@@ -1,4 +1,6 @@
+import { useMutation } from "convex/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "../convex/_generated/api";
 
 function Header() {
 	const [scrolled, setScrolled] = useState(false);
@@ -58,10 +60,8 @@ function HeroAnimation() {
 				<div className="space-y-2.5 text-[13px] leading-relaxed text-body-text/70">
 					<p>
 						Hi families! Quick update on spring soccer. Registration is due{" "}
-						<strong className="text-body-text">
-							this Friday April 4th
-						</strong>{" "}
-						— please fill out the attached form and return it to the office.{" "}
+						<strong className="text-body-text">this Friday April 4th</strong> —
+						please fill out the attached form and return it to the office.{" "}
 						<strong className="text-body-text">
 							Practices start Monday April 7
 						</strong>
@@ -70,11 +70,9 @@ function HeroAnimation() {
 					<p>
 						Your child will need shin guards, cleats, and a water bottle every
 						practice. Also attached is the{" "}
-						<strong className="text-body-text">
-							permission slip
-						</strong>{" "}
-						for the April tournament — please sign and return ASAP. Let me know
-						if you have any questions...
+						<strong className="text-body-text">permission slip</strong> for the
+						April tournament — please sign and return ASAP. Let me know if you
+						have any questions...
 					</p>
 				</div>
 			</div>
@@ -90,25 +88,24 @@ function HeroAnimation() {
 
 			{/* Extracted cards */}
 			<div className="flex flex-col gap-2.5">
-				<ActionCard
-					type="event"
-					title="Soccer Practice starts Apr 7"
-					meta="Mon/Wed 4pm · Field B · Liam"
-				/>
-				<ActionCard
-					type="deadline"
-					title="Registration due Fri Apr 4"
-					meta="Return form to office · You"
-				/>
-				<ActionCard
+				<ExtractedCard
 					type="form"
-					title="Permission slip needs signature"
-					meta="Tournament · You"
+					title="Tournament permission slip"
+					meta="Sign and return ASAP · You"
+					index={0}
 				/>
-				<ActionCard
-					type="bring"
-					title="Shin guards + water bottle"
-					meta="Every practice · Liam"
+				<ExtractedCard
+					type="deadline"
+					title="Soccer registration"
+					meta="Due Fri Apr 4 · Return form to office · You"
+					index={1}
+				/>
+				<ExtractedCard
+					type="event"
+					title="Soccer practice starts Apr 7"
+					meta="Mon/Wed 4pm (Recurring) · Field B · Liam"
+					note="Bring shin guards, cleats, and a water bottle"
+					index={2}
 				/>
 			</div>
 		</div>
@@ -122,34 +119,52 @@ const typeColors: Record<string, string> = {
 	bring: "text-violet-600 bg-violet-50",
 };
 
-function ActionCard({
+function ExtractedCard({
 	type,
 	title,
 	meta,
+	note,
+	index = 0,
 }: {
 	type: string;
 	title: string;
 	meta: string;
+	note?: string;
+	index?: number;
 }) {
-	const idx = ["event", "deadline", "form", "bring"].indexOf(type);
-	const delay = `${0.5 + idx * 0.2}s`;
+	const delay = `${0.5 + index * 0.2}s`;
+	const colorClass = typeColors[type.toLowerCase()] ?? "text-accent bg-accent/10";
 
 	return (
 		<div
-			className="flex animate-[cardSlideIn_0.5s_ease-out_both] items-center gap-3.5 rounded-[10px] border border-card-border bg-white p-4 shadow-sm transition-colors hover:border-accent/20"
+			className="animate-[cardSlideIn_0.5s_ease-out_both] rounded-[10px] border border-card-border border-l-[3px] border-l-accent bg-white p-4 shadow-sm transition-colors hover:border-accent/20"
 			style={{ animationDelay: delay }}
 		>
-			<div className="min-w-0 flex-1">
-				<div className="text-sm font-semibold leading-snug text-text-on-light">
-					{title}
+			<div className="flex items-start gap-3.5">
+				<div className="min-w-0 flex-1">
+					<div className="text-sm font-semibold leading-snug text-text-on-light">
+						{title}
+					</div>
+					<div className="mt-1 font-mono text-xs leading-relaxed text-muted">
+						{meta}
+					</div>
 				</div>
-				<div className="mt-1 font-mono text-xs text-muted">{meta}</div>
+				<span
+					className={`shrink-0 rounded px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wide ${colorClass}`}
+				>
+					{type}
+				</span>
 			</div>
-			<span
-				className={`shrink-0 rounded px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wide ${typeColors[type]}`}
-			>
-				{type}
-			</span>
+			{note ? (
+				<div className="mt-3 rounded-md bg-[#faf7f2] px-3 py-2.5">
+					<div className="font-mono text-[10px] font-medium uppercase tracking-wide text-accent">
+						Notes
+					</div>
+					<div className="mt-1 text-[13px] leading-relaxed text-body-text">
+						{note}
+					</div>
+				</div>
+			) : null}
 		</div>
 	);
 }
@@ -234,8 +249,8 @@ function HowItWorks() {
 					{[
 						{
 							num: "01",
-							title: "Forward or connect",
-							desc: "Connect your Gmail or Outlook — or just forward any family email to your Solenne address. No new habits required.",
+							title: "Connect however works for you",
+							desc: "Email, messages, and many more integrations. Solenne fits into your family’s existing workflow, with no new habits required.",
 						},
 						{
 							num: "02",
@@ -263,78 +278,87 @@ function HowItWorks() {
 				</div>
 
 				{/* Demo */}
-				<div className="grid gap-8 rounded-2xl border border-card-border bg-card-bg p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] sm:p-9 lg:grid-cols-2">
-					<div className="rounded-[10px] border border-card-border bg-[#fafaf8] p-6">
-						<div className="mb-1 text-sm font-semibold text-text-on-light">
-							Fwd: Swim Team — Spring Schedule, Meet Fees & Volunteer Sign-up
+				<div className="grid gap-8 rounded-2xl border border-card-border bg-card-bg p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] sm:p-9 lg:grid-cols-[1fr_auto_1fr] lg:items-center">
+					<div className="relative rounded-[10px] border border-card-border bg-[#fafaf8] p-6">
+						<div className="absolute -top-4 -right-5 hidden rounded-lg border border-[rgba(217,95,43,0.18)] bg-[rgba(217,95,43,0.08)] px-3 py-2 font-mono text-[10px] text-accent sm:block">
+							$45 due Mar 21
 						</div>
-						<div className="mb-4 text-xs text-muted">
-							From: swimcoach@oakridge.org
+						<div className="absolute -bottom-3 -left-4 hidden rounded-lg border border-[rgba(232,168,56,0.24)] bg-[rgba(232,168,56,0.1)] px-3 py-2 font-mono text-[10px] text-[#a16207] sm:block">
+							Volunteer opportunity
 						</div>
-						<div className="space-y-2 text-[13px] leading-relaxed text-body-text">
-							<p>
-								Dear swim families, Spring season kicks off March 24! Practices
-								are Tue/Thu 3:30-5pm at the Aquatic Center. Meet fees are
-								$45/swimmer — due March 21 via the parent portal.
-							</p>
-							<p>
-								We need 3 parent volunteers for the March 29 home meet (timing,
-								registration desk, snack bar). Sign up here. Swimmers need CAPS,
-								GOGGLES, and a TEAM SUIT by first practice. See you at the pool!
-								— Coach Daniels
-							</p>
+						<div className="mb-5 flex items-center gap-3">
+							<div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#ffd8c9] font-display text-sm font-bold text-accent">
+								OD
+							</div>
+							<div className="min-w-0">
+								<div className="text-sm font-semibold text-text-on-light">
+									Oakridge Dolphins Parents
+								</div>
+								<div className="font-mono text-[11px] text-muted">
+									12 participants · Messages
+								</div>
+							</div>
+						</div>
+						<div className="space-y-3 text-[13px] leading-relaxed text-body-text">
+							<div className="max-w-[88%] rounded-2xl rounded-bl-md bg-white px-4 py-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+								<p className="mb-1 font-mono text-[11px] uppercase tracking-wide text-accent">
+									Coach Daniels
+								</p>
+								<p>
+									Spring season starts Mar 24. Practice is Tue/Thu 3:30-5pm at
+									the Aquatic Center.
+								</p>
+							</div>
+							<div className="max-w-[92%] rounded-2xl rounded-bl-md bg-white px-4 py-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+								<p>
+									Meet fees are $45 and due Mar 21 in the parent portal. We also
+									need 3 volunteers for the Mar 29 home meet.
+								</p>
+							</div>
+							<div className="ml-auto max-w-[78%] rounded-2xl rounded-br-md bg-accent/[0.08] px-4 py-3 text-body-text">
+								<p>Got it. Emma still needs a team suit, right?</p>
+							</div>
+							<div className="max-w-[88%] rounded-2xl rounded-bl-md bg-white px-4 py-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+								<p>
+									Yes. Bring cap, goggles, and team suit by first practice.
+								</p>
+							</div>
 						</div>
 					</div>
-					<div className="flex flex-col gap-2.5">
-						<DemoCard
-							type="Event"
-							title="Swim Practice starts Mar 24"
-							meta="Tue/Thu 3:30-5pm · Aquatic Center · Emma"
-						/>
-						<DemoCard
+					<div className="flex items-center justify-center">
+						<div className="flex items-center justify-center gap-1 text-accent lg:flex-col lg:gap-1">
+							<div className="h-px w-6 bg-gradient-to-r from-transparent via-accent/30 to-transparent lg:h-6 lg:w-px lg:bg-gradient-to-b" />
+							<span className="text-[10px] leading-none text-accent/75">→</span>
+							<div className="hidden h-6 w-px bg-gradient-to-b from-accent/30 to-transparent lg:block" />
+						</div>
+					</div>
+					<div className="flex flex-col justify-center gap-2.5">
+						<ExtractedCard
 							type="Payment"
 							title="Meet fees $45 due Mar 21"
 							meta="Parent portal · You"
+							index={0}
 						/>
-						<DemoCard
+						<ExtractedCard
+							type="Event"
+							title="Swim Practice starts Mar 24"
+							meta="Tue/Thu 3:30-5pm (Recurring) · Aquatic Center · Emma"
+							note="Bring cap, goggles, and team suit"
+							index={1}
+						/>
+						<ExtractedCard
 							type="Event"
 							title="Home meet — Mar 29"
-							meta="Volunteer needed · You"
-						/>
-						<DemoCard
-							type="Bring"
-							title="Cap, goggles, team suit"
-							meta="By first practice · Emma"
+							meta="Volunteer opportunity"
+							index={2}
 						/>
 					</div>
-					<p className="font-mono text-xs text-muted sm:col-span-2 sm:text-center">
+					<p className="font-mono text-xs text-muted lg:col-span-3 sm:text-center">
 						Generated automatically. You review, assign, or dismiss.
 					</p>
 				</div>
 			</div>
 		</section>
-	);
-}
-
-function DemoCard({
-	type,
-	title,
-	meta,
-}: {
-	type: string;
-	title: string;
-	meta: string;
-}) {
-	return (
-		<div className="rounded-lg border border-card-border border-l-[3px] border-l-accent bg-white p-3.5 px-4">
-			<div className="mb-1 font-mono text-[10px] font-medium uppercase tracking-wide text-accent">
-				{type}
-			</div>
-			<div className="text-sm font-semibold leading-snug text-text-on-light">
-				{title}
-			</div>
-			<div className="mt-0.5 font-mono text-xs text-muted">{meta}</div>
-		</div>
 	);
 }
 
@@ -515,30 +539,47 @@ function SocialProof() {
 }
 
 function WaitlistForm() {
+	const joinWaitlist = useMutation(api.waitlist.joinWaitlist);
 	const [email, setEmail] = useState("");
 	const [submitted, setSubmitted] = useState(false);
 	const [loading, setLoading] = useState(false);
-	const [copied, setCopied] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const [statusMessage, setStatusMessage] = useState(
+		"We'll reach out when access opens.",
+	);
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	const handleSubmit = useCallback(
-		(e: React.FormEvent) => {
+		async (e: React.FormEvent) => {
 			e.preventDefault();
 			if (!email || loading) return;
-			setLoading(true);
-			setTimeout(() => {
-				setSubmitted(true);
-				setLoading(false);
-			}, 800);
-		},
-		[email, loading],
-	);
 
-	const handleCopy = useCallback(() => {
-		navigator.clipboard.writeText("https://solenne.app/join?ref=abc123");
-		setCopied(true);
-		setTimeout(() => setCopied(false), 2000);
-	}, []);
+			setError(null);
+			setLoading(true);
+
+			try {
+				const result = await joinWaitlist({ email });
+				if (!result.joined) {
+					setError(result.message);
+					inputRef.current?.focus();
+					return;
+				}
+
+				setStatusMessage(result.message);
+				setSubmitted(true);
+			} catch (submitError) {
+				setError(
+					submitError instanceof Error
+						? submitError.message
+						: "Something went wrong. Please try again.",
+				);
+				inputRef.current?.focus();
+			} finally {
+				setLoading(false);
+			}
+		},
+		[email, joinWaitlist, loading],
+	);
 
 	if (submitted) {
 		return (
@@ -546,43 +587,7 @@ function WaitlistForm() {
 				<div className="mb-2 font-display text-5xl font-extrabold text-accent">
 					You're in.
 				</div>
-				<p className="mb-8 text-base text-body-text">
-					Beta rolls out in order — here's how to move up.
-				</p>
-				<div className="mb-6 rounded-xl border border-card-border bg-card-bg p-7">
-					<div className="mb-4 font-display text-base font-bold">
-						Refer 3 parents → skip the line
-					</div>
-					<div className="mb-4 flex justify-center gap-2">
-						<div className="h-2 w-8 rounded-full bg-card-border" />
-						<div className="h-2 w-8 rounded-full bg-card-border" />
-						<div className="h-2 w-8 rounded-full bg-card-border" />
-					</div>
-					<div className="mb-5 font-mono text-xs text-muted">
-						0 of 3 referrals
-					</div>
-					<div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-						<button
-							type="button"
-							className="rounded-lg border border-card-border bg-[#f0eee9] px-5 py-3 font-display text-sm font-semibold text-text-on-light transition-transform hover:-translate-y-0.5"
-							onClick={handleCopy}
-						>
-							{copied ? "Copied!" : "Copy Link"}
-						</button>
-						<button
-							type="button"
-							className="rounded-lg bg-[#25d366] px-5 py-3 font-display text-sm font-semibold text-white transition-transform hover:-translate-y-0.5"
-						>
-							WhatsApp
-						</button>
-						<button
-							type="button"
-							className="rounded-lg bg-blue-500 px-5 py-3 font-display text-sm font-semibold text-white transition-transform hover:-translate-y-0.5"
-						>
-							iMessage
-						</button>
-					</div>
-				</div>
+				<p className="mb-8 text-base text-body-text">{statusMessage}</p>
 			</div>
 		);
 	}
@@ -609,12 +614,85 @@ function WaitlistForm() {
 						{loading ? "Joining..." : "Claim My Spot"}
 					</button>
 				</div>
+				{error ? (
+					<p className="rounded-lg border border-[#dc2626]/15 bg-[#dc2626]/6 px-4 py-3 text-sm text-[#b42318]">
+						{error}
+					</p>
+				) : null}
 			</form>
-			<p className="mt-4 mx-auto max-w-md rounded-lg border border-accent/10 bg-accent/4 p-4 text-[13px] leading-relaxed text-body-text">
-				Your inbox stays private. We extract action items. We never store, sell,
-				or train on your emails.
+			<p className="mt-4 text-center text-[13px] leading-relaxed text-muted">
+				This email is only used to hold your waitlist spot and contact you about
+				access. We won't use it for marketing or sell it.
 			</p>
 		</div>
+	);
+}
+
+function FAQ() {
+	const faqs = [
+		{
+			question: "What exactly does Solenne pull out of a message?",
+			answer:
+				"Solenne extracts the things families actually need to act on: events, deadlines, forms, payments, reminders, schedule changes, and what each person needs to bring or do.",
+		},
+		{
+			question: "Does it only work for email?",
+			answer:
+				"No. Solenne is built for the real mix of family coordination: school emails, activity updates, logistics notes, and household communication that usually lives across multiple channels.",
+		},
+		{
+			question: "What happens after something is extracted?",
+			answer:
+				"It gets turned into a clear household plan: the right date on the calendar, the right reminder at the right time, and the right task assigned to the right person.",
+		},
+		{
+			question: "Do I need a new workflow to use it?",
+			answer:
+				"No. The point is to reduce coordination work, not create more of it. Solenne is designed to fit into the tools and habits your family already has.",
+		},
+		{
+			question: "What about privacy?",
+			answer:
+				"Your inbox stays private. Solenne extracts action items from family communications, but does not store, sell, or train on your emails.",
+		},
+		{
+			question: "Who is Solenne for?",
+			answer:
+				"Families juggling school schedules, activities, childcare, forms, payments, pickups, and partner coordination, especially when critical details are scattered across too many messages.",
+		},
+	];
+
+	return (
+		<section className="border-t border-card-border bg-[#f7f4ee] px-[5vw] py-[clamp(72px,9vw,132px)]">
+			<div className="mx-auto max-w-[900px]">
+				<div className="mb-14 text-center">
+					<p className="mb-3 font-mono text-xs uppercase tracking-[0.24em] text-accent">
+						FAQ
+					</p>
+					<h2 className="font-display text-[clamp(28px,3.4vw,42px)] font-extrabold tracking-tight text-text-on-light">
+						Questions about how Solenne works.
+					</h2>
+				</div>
+				<div className="space-y-4">
+					{faqs.map((faq) => (
+						<details
+							key={faq.question}
+							className="group rounded-2xl border border-card-border bg-white px-6 py-5 shadow-[0_10px_32px_rgba(0,0,0,0.03)]"
+						>
+							<summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-lg font-bold text-text-on-light marker:content-none">
+								<span>{faq.question}</span>
+								<span className="text-2xl font-light text-accent transition-transform duration-200 group-open:rotate-45">
+									+
+								</span>
+							</summary>
+							<p className="pt-4 pr-8 text-[15px] leading-relaxed text-body-text">
+								{faq.answer}
+							</p>
+						</details>
+					))}
+				</div>
+			</div>
+		</section>
 	);
 }
 
@@ -694,7 +772,9 @@ export default function App() {
 			<ProblemSection />
 			<HowItWorks />
 			<Features />
-			<SocialProof />
+			<FAQ />
+			{/* Testimonials/social proof hidden until real customer quotes are available. */}
+			{/* <SocialProof /> */}
 			<FinalCTA />
 			<Footer />
 			<MobileBar />

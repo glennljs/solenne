@@ -10,12 +10,13 @@ export function Hero() {
 						Early Access · Waitlist Open
 					</div>
 					<h1 className="mb-5 sm:mb-7 font-display text-[clamp(32px,6vw,84px)] font-extrabold leading-[1.05] tracking-tighter text-text-on-light">
-						<span className="block">Forward the chaos.</span>
-						<span className="block">Everything lines up.</span>
+						<span className="block">Your family's schedule,</span>
+						<span className="block">clear at a glance.</span>
 					</h1>
 					<p className="mb-8 sm:mb-10 max-w-md text-base sm:text-lg leading-relaxed text-body-text">
-						Solenne turns your family's scattered emails, group chats, and
-						activity updates into one clear household plan — automatically.
+						Solenne reads your family's emails, group chats, and activity
+						updates — and builds a shared calendar with every task assigned
+						to the right person. Every morning, a digest of your family's day.
 					</p>
 					<div className="flex flex-col items-start gap-3 sm:gap-4">
 						<a

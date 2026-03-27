@@ -1,24 +1,9 @@
 export function FAQ() {
 	const faqs = [
 		{
-			question: "What exactly does Solenne pull out of a message?",
+			question: "Who is Solenne for?",
 			answer:
-				"Solenne extracts the things families actually need to act on: events, deadlines, forms, payments, reminders, schedule changes, and what each person needs to bring or do.",
-		},
-		{
-			question: "Does it only work for email?",
-			answer:
-				"No. Solenne is built for the real mix of family coordination: school emails, activity updates, logistics notes, and household communication that usually lives across multiple channels.",
-		},
-		{
-			question: "What happens after something is extracted?",
-			answer:
-				"It gets turned into a clear household plan: the right date on the calendar, the right reminder at the right time, and the right task assigned to the right person.",
-		},
-		{
-			question: "Do I need a new workflow to use it?",
-			answer:
-				"No. The point is to reduce coordination work, not create more of it. Solenne is designed to fit into the tools and habits your family already has.",
+				"Families juggling school schedules, activities, childcare, forms, payments, pickups, and partner coordination — especially when critical details are scattered across too many messages.",
 		},
 		{
 			question: "What about privacy?",
@@ -26,9 +11,29 @@ export function FAQ() {
 				"Your inbox stays private. Solenne extracts action items from family communications, but does not store, sell, or train on your emails.",
 		},
 		{
-			question: "Who is Solenne for?",
+			question: "Do I need a new workflow to use it?",
 			answer:
-				"Families juggling school schedules, activities, childcare, forms, payments, pickups, and partner coordination, especially when critical details are scattered across too many messages.",
+				"No. The point is to reduce coordination work, not create more of it. Solenne is designed to fit into the tools and habits your family already has.",
+		},
+		{
+			question: "What happens after something is extracted?",
+			answer:
+				"It lands on a shared family calendar, assigned to the right person — Mom, Dad, or whichever child it belongs to. Every morning you get a digest: a short summary of your day and your family's, so you're never caught off-guard.",
+		},
+		{
+			question: "Does it only work for email?",
+			answer:
+				"No. Solenne is built for the real mix of family coordination: school emails, activity updates, logistics notes, and household communication that usually lives across multiple channels.",
+		},
+		{
+			question: "What exactly does Solenne pull out of a message?",
+			answer:
+				"Solenne extracts the things families actually need to act on: events, deadlines, forms, payments, reminders, schedule changes, and what each person needs to bring or do.",
+		},
+		{
+			question: "How much does it cost?",
+			answer:
+				"Free during early access. We'll communicate any pricing changes well in advance — you'll never be surprised.",
 		},
 	];
 

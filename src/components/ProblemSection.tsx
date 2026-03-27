@@ -14,6 +14,9 @@ export function ProblemSection() {
 				<p className="text-[clamp(15px,2vw,20px)] leading-relaxed text-body-text/70">
 					The calendar event your partner added but never mentioned.
 				</p>
+				<p className="text-[clamp(15px,2vw,20px)] leading-relaxed text-body-text/70">
+					The schedule only you know — that you've explained three times this week.
+				</p>
 			</div>
 			<p className="mx-auto max-w-xl font-display text-[clamp(16px,2vw,22px)] font-semibold leading-relaxed text-accent">
 				Solenne reads them all. Builds one plan. Tells the right person.

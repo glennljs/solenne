@@ -49,7 +49,7 @@ export function HeroAnimation() {
 			<div className="flex animate-[heroFadeIn_0.8s_ease-out_0.3s_both] items-center justify-center gap-3 py-7">
 				<div className="h-px flex-1 bg-gradient-to-r from-transparent via-accent/30 to-transparent" />
 				<span className="whitespace-nowrap font-mono text-[11px] tracking-wide text-accent">
-					forwarded to Solenne →
+					Solenne reads it →
 				</span>
 				<div className="h-px flex-1 bg-gradient-to-r from-transparent via-accent/30 to-transparent" />
 			</div>

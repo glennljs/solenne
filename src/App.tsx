@@ -13,7 +13,11 @@ type AppProps = {
 };
 
 export default function App({ waitlistEnabled }: AppProps) {
-	if (window.location.pathname === "/privacy") {
+	const normalizedPath = decodeURIComponent(window.location.pathname)
+		.trim()
+		.replace(/\/+$/, "");
+
+	if (normalizedPath === "/privacy") {
 		return <PrivacyPolicyPage />;
 	}
 

@@ -19,12 +19,9 @@ export function PrivacyPolicyPage() {
 
 			<main className="px-[5vw] py-16 sm:py-20">
 				<div className="mx-auto max-w-[720px]">
-					<p className="mb-3 font-mono text-xs uppercase tracking-[0.24em] text-accent">
+					<p className="mb-3 font-mono text-sm uppercase tracking-[0.24em] text-accent">
 						Privacy Policy
 					</p>
-					<h1 className="mb-4 font-display text-[clamp(32px,5vw,56px)] font-extrabold tracking-tight">
-						Email Collection Only
-					</h1>
 					<p className="mb-10 text-sm text-muted">
 						Effective date: March 27, 2026
 					</p>
@@ -88,10 +85,10 @@ export function PrivacyPolicyPage() {
 								You can ask us to delete your email address from the waitlist at
 								any time by contacting us at{" "}
 								<a
-									href="mailto:privacy@solenne.app"
+									href="mailto:solenneapp@gmail.com"
 									className="text-accent underline decoration-accent/30 underline-offset-4"
 								>
-									privacy@solenne.app
+									solenneapp@gmail.com
 								</a>
 								.
 							</p>
@@ -104,10 +101,10 @@ export function PrivacyPolicyPage() {
 							<p>
 								If you have questions about this privacy policy, contact{" "}
 								<a
-									href="mailto:privacy@solenne.app"
+									href="mailto:solenneapp@gmail.com"
 									className="text-accent underline decoration-accent/30 underline-offset-4"
 								>
-									privacy@solenne.app
+									solenneapp@gmail.com
 								</a>
 								.
 							</p>

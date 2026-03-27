@@ -2,7 +2,19 @@ import { useMutation } from "convex/react";
 import { useCallback, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 
-export function WaitlistForm() {
+type WaitlistFormProps = {
+	enabled: boolean;
+};
+
+export function WaitlistForm({ enabled }: WaitlistFormProps) {
+	if (!enabled) {
+		return <WaitlistFormUnavailable />;
+	}
+
+	return <EnabledWaitlistForm />;
+}
+
+function EnabledWaitlistForm() {
 	const joinWaitlist = useMutation(api.waitlist.joinWaitlist);
 	const [email, setEmail] = useState("");
 	const [submitted, setSubmitted] = useState(false);
@@ -88,6 +100,32 @@ export function WaitlistForm() {
 				This email is only used to hold your waitlist spot and contact you about
 				access. We won't use it for marketing or sell it.
 			</p>
+		</div>
+	);
+}
+
+function WaitlistFormUnavailable() {
+	return (
+		<div className="mx-auto max-w-md">
+			<div className="rounded-2xl border border-card-border bg-white px-6 py-5 text-left shadow-[0_10px_32px_rgba(0,0,0,0.03)]">
+				<p className="font-display text-lg font-bold text-text-on-light">
+					Waitlist signup is temporarily unavailable.
+				</p>
+				<p className="mt-2 text-sm leading-relaxed text-body-text">
+					The page is live, but the signup backend is not configured in this
+					deployment yet.
+				</p>
+				<p className="mt-4 text-sm leading-relaxed text-body-text">
+					To join manually, email{" "}
+					<a
+						href="mailto:solenneapp@gmail.com?subject=Solenne%20Waitlist"
+						className="text-accent underline decoration-accent/30 underline-offset-4"
+					>
+						solenneapp@gmail.com
+					</a>
+					.
+				</p>
+			</div>
 		</div>
 	);
 }

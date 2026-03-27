@@ -8,7 +8,11 @@ import { PrivacyPolicyPage } from "./components/PrivacyPolicyPage";
 import { ProblemSection } from "./components/ProblemSection";
 import { HowItWorks } from "./components/HowItWorks";
 
-export default function App() {
+type AppProps = {
+	waitlistEnabled: boolean;
+};
+
+export default function App({ waitlistEnabled }: AppProps) {
 	if (window.location.pathname === "/privacy") {
 		return <PrivacyPolicyPage />;
 	}
@@ -23,7 +27,7 @@ export default function App() {
 			<FAQ />
 			{/* Testimonials/social proof hidden until real customer quotes are available. */}
 			{/* <SocialProof /> */}
-			<FinalCTA />
+			<FinalCTA waitlistEnabled={waitlistEnabled} />
 			<Footer />
 			<MobileBar />
 		</>

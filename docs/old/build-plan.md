@@ -4,7 +4,7 @@
 
 Solenne is a family operations app that consolidates messy family communications into one actionable household plan. A marketing site exists at `/` with a waitlist. We need to build the actual app as a mobile-first web app alongside it, then later build native mobile separately.
 
-Two clickable prototypes (`prototype/index.html` for mobile, `prototype/webapp.html` for desktop) serve as the visual spec. The product spec lives in `docs/spec.md`.
+Two clickable prototypes (`prototype/index.html` for mobile, `prototype/webapp.html` for desktop) serve as the visual spec. The archived product spec lives in `docs/old/old-spec.md`.
 
 **Key decisions made:**
 - **Auth:** Convex Auth — zero cost, platform-agnostic (works with future SwiftUI/React Native), auth data lives in Convex DB alongside app data

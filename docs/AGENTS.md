@@ -7,7 +7,6 @@
 ## Active Docs And Responsibilities
 
 - `final-product-strategy.md`: canonical product strategy and positioning document.
-- `spec.md`: product spec covering scope, objects, flows, and requirements.
 - `landing-page-design.md`: marketing-site design direction and landing-page guidance.
 - `old/`: archived planning docs kept for historical reference only.
 

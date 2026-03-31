@@ -1,0 +1,28 @@
+import { createRootRouteWithContext } from "@tanstack/react-router";
+import { ConvexAuthProvider } from "@convex-dev/auth/react";
+import { Outlet } from "@tanstack/react-router";
+import { PostHogProvider } from "posthog-js/react";
+import { Suspense } from "react";
+import { ErrorBoundary } from "../components/ErrorBoundary";
+import { LoadingScreen } from "../components/LoadingScreen";
+import { posthog } from "../lib/posthog";
+import type { RouterContext } from "../router";
+
+export const Route = createRootRouteWithContext<RouterContext>()({
+	component: RootLayout,
+});
+
+function RootLayout() {
+	const { convex } = Route.useRouteContext();
+	return (
+		<ConvexAuthProvider client={convex}>
+			<PostHogProvider client={posthog}>
+				<ErrorBoundary>
+					<Suspense fallback={<LoadingScreen />}>
+						<Outlet />
+					</Suspense>
+				</ErrorBoundary>
+			</PostHogProvider>
+		</ConvexAuthProvider>
+	);
+}

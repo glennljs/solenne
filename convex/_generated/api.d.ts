@@ -8,6 +8,13 @@
  * @module
  */
 
+import type * as auth from "../auth.js";
+import type * as household_members from "../household_members.js";
+import type * as households from "../households.js";
+import type * as http from "../http.js";
+import type * as invites from "../invites.js";
+import type * as lib_helpers from "../lib/helpers.js";
+import type * as users from "../users.js";
 import type * as waitlist from "../waitlist.js";
 
 import type {
@@ -17,6 +24,13 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  auth: typeof auth;
+  household_members: typeof household_members;
+  households: typeof households;
+  http: typeof http;
+  invites: typeof invites;
+  "lib/helpers": typeof lib_helpers;
+  users: typeof users;
   waitlist: typeof waitlist;
 }>;
 

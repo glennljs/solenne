@@ -2,12 +2,11 @@
 
 ## Purpose
 
-`apps/web` is reserved for the signed-in Solenne web application.
+`apps/web` is the signed-in Solenne web application.
 
 ## Current Status
 
-- This directory is a scaffold and does not yet contain the product implementation.
-- Treat it as the future home for authenticated browser workflows, not for public marketing pages.
+Bootstrapped with Vite + React 19 + TanStack Router v1 + Convex Auth + PostHog.
 
 ## Boundaries
 
@@ -15,12 +14,43 @@
 - Shared backend logic stays in `convex/`.
 - Product docs stay in `docs/`.
 
-## When To Read
+---
 
-- Read this file before bootstrapping the web app or moving signed-in browser functionality into this directory.
+## Frontend Code Guidelines
+
+All agents writing frontend code in this app must follow these principles:
+
+### 1. SLAP (Single Level of Abstraction)
+Each component's JSX should read like a table of contents. No deeply nested `<div>` trees inline. Extract semantic sub-components so the parent reads clearly (e.g. `<StatsBar />`, `<FilterChips />`, `<CardGrid />`), not `<div className="..."><div className="...">`.
+
+### 2. Reusable components
+Extract when a pattern appears **twice** or when it makes a component easier to read (SLAP). Don't abstract prematurely for a single use.
+
+### 3. Design config in variables
+Colors, spacing tokens, and brand values live in `styles.css` `@theme` or `src/lib/constants.ts`. No scattered hardcoded values across components.
+
+### 4. No magic numbers in Tailwind
+Use Tailwind's scale (`gap-3`, `p-4`, `rounded-xl`), not arbitrary values (`gap-[13px]`, `m-[10px]`). Exception: truly one-off values that don't fit the scale (e.g. a specific sidebar width).
+
+### 5. Colocate types
+Define component prop types in the same file. Only extract to a shared location for types used across multiple files (e.g. `Item`, `Member`).
+
+### 6. Composition over props sprawl
+If a component exceeds 5–6 props, use children/slots or break into smaller pieces rather than adding more props.
+
+### 7. Consistent naming
+PascalCase components, filename matches export. `ActionCard.tsx` exports `ActionCard`. No `index.tsx` barrel files (they make search/navigation harder). Route files are the only exception (`__root.tsx`, `_auth/dashboard.tsx`, etc.).
+
+### 8. Named arrow function exports
+Always use `export const Component = () => {}`. No `function` declarations, no `export default`. The only exception to this is route files, which should use function so we can follow Tanstack router best practice of having the route configuration above the root component for the route.
+
+### 9. Single commponent files
+Every component should live with it's own file and should only be colocated with types etc. and not other components.
+
+---
 
 ## When To Update
 
-- Update this file when the web app scaffold becomes a real implementation.
-- Update this file when the signed-in web boundary changes relative to marketing or mobile.
-- Small implementation-only edits do not require updating this file unless they change directory-level guidance.
+- Update this file when the web app scaffold changes significantly.
+- Update this file when directory-level conventions change.
+- Small implementation-only edits do not require updating this file.

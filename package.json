@@ -8,11 +8,14 @@
 		"dev:marketing": "pnpm --filter @solenne/marketing dev",
 		"build:marketing": "pnpm --filter @solenne/marketing build",
 		"preview:marketing": "pnpm --filter @solenne/marketing preview",
+		"dev:web": "pnpm --filter @solenne/web dev",
+		"build:web": "pnpm --filter @solenne/web build",
 		"convex:dev": "pnpm exec convex dev",
 		"lint": "pnpm exec biome check .",
 		"format": "pnpm exec biome format --write ."
 	},
 	"dependencies": {
+		"@convex-dev/auth": "^0.0.87",
 		"convex": "^1.34.0"
 	},
 	"devDependencies": {

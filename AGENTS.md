@@ -21,11 +21,11 @@ Convex agent skills for common tasks can be installed by running `npx convex ai-
 - `convex/`: shared backend, schema, and Convex function surface used by marketing, web, and mobile.
 - `docs/`: canonical active documentation and archived planning material.
 - `prototype/`: static HTML prototypes and reference artifacts. These are not the live app.
-- root config files: workspace-wide tooling, formatting, TypeScript base config, and shared env defaults.
+- root config files: workspace-wide tooling, formatting, TypeScript base config, shared env defaults, and deployment config such as `netlify.toml`.
 
 ## What Belongs Here
 
-- Workspace-wide tooling and config such as `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `biome.json`, `tsconfig.base.json`, `.env.example`, and repo-level docs like `README.md`.
+- Workspace-wide tooling and config such as `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `biome.json`, `tsconfig.base.json`, `.env.example`, `netlify.toml`, and repo-level docs like `README.md`.
 - Cross-cutting structural guidance that affects multiple top-level directories.
 
 ## What Does Not Belong Here

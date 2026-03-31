@@ -20,6 +20,29 @@ const sourceStatus = v.union(
 	v.literal("paused"),
 	v.literal("error"),
 );
+const sourceIngestionMode = v.union(
+	v.literal("inbox"),
+	v.literal("label"),
+	v.literal("mailbox"),
+);
+const gmailAccountStatus = v.union(
+	v.literal("active"),
+	v.literal("paused"),
+	v.literal("reauthRequired"),
+	v.literal("error"),
+);
+const gmailSyncRunType = v.union(
+	v.literal("initialSync"),
+	v.literal("historySync"),
+	v.literal("watchRenewal"),
+	v.literal("recovery"),
+	v.literal("disconnect"),
+);
+const gmailSyncRunStatus = v.union(
+	v.literal("running"),
+	v.literal("completed"),
+	v.literal("failed"),
+);
 const messageStatus = v.union(
 	v.literal("received"),
 	v.literal("processed"),
@@ -123,14 +146,77 @@ export default defineSchema({
 		kind: sourceKind,
 		status: sourceStatus,
 		label: v.optional(v.string()),
+		connectionEmail: v.optional(v.string()),
 		forwardingAddress: v.optional(v.string()),
 		externalAccountId: v.optional(v.string()),
+		ingestionMode: v.optional(sourceIngestionMode),
+		ingestionLabelId: v.optional(v.string()),
 		lastSyncedAt: v.optional(v.number()),
+		watchExpirationAt: v.optional(v.number()),
+		lastError: v.optional(v.string()),
+		lastErrorAt: v.optional(v.number()),
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	})
 		.index("by_householdId", ["householdId"])
-		.index("by_householdId_and_status", ["householdId", "status"]),
+		.index("by_householdId_and_status", ["householdId", "status"])
+		.index("by_kind_and_externalAccountId", ["kind", "externalAccountId"]),
+
+	gmailAccounts: defineTable({
+		sourceId: v.id("sources"),
+		householdId: v.id("households"),
+		connectedByUserId: v.id("users"),
+		googleEmail: v.string(),
+		encryptedRefreshToken: v.string(),
+		refreshTokenIv: v.string(),
+		ingestionMode: sourceIngestionMode,
+		ingestionLabelId: v.optional(v.string()),
+		historyId: v.optional(v.string()),
+		watchExpirationAt: v.optional(v.number()),
+		status: gmailAccountStatus,
+		lastNotificationAt: v.optional(v.number()),
+		lastSyncAttemptAt: v.optional(v.number()),
+		lastSuccessfulSyncAt: v.optional(v.number()),
+		initialBackfillCompletedAt: v.optional(v.number()),
+		lastError: v.optional(v.string()),
+		lastErrorAt: v.optional(v.number()),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	})
+		.index("by_sourceId", ["sourceId"])
+		.index("by_googleEmail", ["googleEmail"])
+		.index("by_status", ["status"])
+		.index("by_status_and_watchExpirationAt", ["status", "watchExpirationAt"]),
+
+	gmailOAuthStates: defineTable({
+		stateHash: v.string(),
+		householdId: v.id("households"),
+		userId: v.id("users"),
+		redirectTo: v.optional(v.string()),
+		expiresAt: v.number(),
+		createdAt: v.number(),
+	})
+		.index("by_stateHash", ["stateHash"])
+		.index("by_expiresAt", ["expiresAt"]),
+
+	gmailNotificationReceipts: defineTable({
+		deliveryId: v.string(),
+		sourceId: v.id("sources"),
+		historyId: v.string(),
+		receivedAt: v.number(),
+	}).index("by_deliveryId", ["deliveryId"]),
+
+	gmailSyncRuns: defineTable({
+		sourceId: v.id("sources"),
+		runType: gmailSyncRunType,
+		trigger: v.string(),
+		status: gmailSyncRunStatus,
+		errorMessage: v.optional(v.string()),
+		startedAt: v.number(),
+		finishedAt: v.optional(v.number()),
+	})
+		.index("by_sourceId", ["sourceId"])
+		.index("by_sourceId_and_startedAt", ["sourceId", "startedAt"]),
 
 	messages: defineTable({
 		householdId: v.id("households"),

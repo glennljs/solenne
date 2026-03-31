@@ -16,6 +16,7 @@ function SettingsPage() {
 			<div className="flex flex-col gap-5">
 				<ProfileSection />
 				<HouseholdSection />
+				<ConnectedAccountsSection />
 				<AccountSection />
 			</div>
 		</div>

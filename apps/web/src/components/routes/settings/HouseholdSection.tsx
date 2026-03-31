@@ -4,9 +4,10 @@ import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { trackEvent } from "../../../lib/analytics";
 import { log } from "../../../lib/logger";
+
+const MEMBER_COLORS = ["#5b8c6d", "#4a7fb5", "#8b6ba8", "#d4930d", "#d95f2b"];
 
 function getInitials(name: string | undefined | null): string {
 	if (!name) return "?";
@@ -72,87 +73,101 @@ export function HouseholdSection() {
 
 	return (
 		<section>
-			<h2 className="text-lg font-medium mb-4">Household</h2>
-			<div className="flex flex-col gap-6 max-w-sm">
-				<div className="flex flex-col gap-1.5">
-					<span className="text-sm font-medium">Name</span>
-					{editingName ? (
-						<div className="flex gap-2">
-							<Input
-								value={nameValue}
-								onChange={(e) => setNameValue(e.target.value)}
-								autoFocus
-								onKeyDown={(e) => {
-									if (e.key === "Enter") void handleSaveName();
-									if (e.key === "Escape") setEditingName(false);
-								}}
-							/>
-							<Button
-								type="button"
-								size="sm"
-								onClick={() => void handleSaveName()}
-								disabled={savingName}
-							>
-								{savingName ? "Saving…" : "Save"}
-							</Button>
-							<Button
-								type="button"
-								size="sm"
-								variant="outline"
-								onClick={() => setEditingName(false)}
-							>
-								Cancel
-							</Button>
+			<div className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[var(--solenne-text-muted)] mb-2 pl-1">
+				Household
+			</div>
+			<div className="bg-card border border-[var(--border)] rounded-[var(--radius)] shadow-[var(--solenne-card-shadow)] overflow-hidden">
+				{/* Household name */}
+				<div className="flex justify-between items-center px-4 md:px-[18px] py-3.5 border-b border-[var(--border)]">
+					<div className="flex items-center gap-3 flex-1 min-w-0">
+						<div className="w-[34px] h-[34px] rounded-[9px] bg-[var(--muted)] flex items-center justify-center text-base flex-shrink-0">
+							🏠
 						</div>
-					) : (
-						<div className="flex items-center gap-2">
-							<span className="text-sm">{household.name}</span>
-							{isOwner && (
+						{editingName ? (
+							<div className="flex gap-2 flex-1">
+								<Input
+									value={nameValue}
+									onChange={(e) => setNameValue(e.target.value)}
+									autoFocus
+									className="bg-[var(--background)] border-[var(--border)] h-8 text-sm"
+									onKeyDown={(e) => {
+										if (e.key === "Enter") void handleSaveName();
+										if (e.key === "Escape") setEditingName(false);
+									}}
+								/>
 								<Button
 									type="button"
-									variant="ghost"
 									size="sm"
-									className="h-6 px-2 text-xs"
-									onClick={handleEditName}
+									onClick={() => void handleSaveName()}
+									disabled={savingName}
+									className="bg-[var(--solenne-accent)] hover:bg-[var(--solenne-accent-hover)] text-white font-display text-xs h-8"
 								>
-									Edit
+									{savingName ? "…" : "Save"}
 								</Button>
-							)}
-						</div>
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									onClick={() => setEditingName(false)}
+									className="font-display text-xs h-8"
+								>
+									Cancel
+								</Button>
+							</div>
+						) : (
+							<div className="flex items-center gap-2 min-w-0">
+								<div>
+									<div className="font-display font-medium text-sm">Name</div>
+									<div className="text-xs text-[var(--solenne-text-muted)]">
+										{household.name}
+									</div>
+								</div>
+							</div>
+						)}
+					</div>
+					{!editingName && isOwner && (
+						<span
+							className="text-[var(--solenne-text-faint)] text-lg cursor-pointer"
+							onClick={handleEditName}
+						>
+							›
+						</span>
 					)}
 				</div>
 
-				<div className="flex flex-col gap-2">
-					<span className="text-sm font-medium">Members</span>
-					{members.map(({ member, user }) => (
-						<div key={member._id} className="flex items-center justify-between gap-3">
-							<div className="flex items-center gap-2">
-								<Avatar className="h-7 w-7">
-									<AvatarFallback className="text-xs">
-										{getInitials(user?.name)}
-									</AvatarFallback>
-								</Avatar>
-								<span className="text-sm">
-									{user?.name ?? user?.email ?? "Unknown"}
-								</span>
-								{member.role === "owner" && (
-									<span className="text-xs text-muted-foreground">Owner</span>
-								)}
+				{/* Members */}
+				{members.map(({ member, user }, i) => (
+					<div
+						key={member._id}
+						className="flex justify-between items-center px-4 md:px-[18px] py-3.5 border-b border-[var(--border)] last:border-b-0"
+					>
+						<div className="flex items-center gap-3">
+							<div
+								className="w-[34px] h-[34px] rounded-full flex items-center justify-center font-display font-bold text-xs text-white"
+								style={{ background: MEMBER_COLORS[i % MEMBER_COLORS.length] }}
+							>
+								{getInitials(user?.name)}
 							</div>
-							{isOwner && member.userId !== currentUser._id && (
-								<Button
-									type="button"
-									variant="ghost"
-									size="sm"
-									className="h-6 px-2 text-xs text-destructive hover:text-destructive"
-									onClick={() => void handleRemoveMember(member.userId)}
-								>
-									Remove
-								</Button>
-							)}
+							<div>
+								<div className="font-display font-medium text-sm">
+									{user?.name ?? user?.email ?? "Unknown"}
+								</div>
+								<div className="text-xs text-[var(--solenne-text-muted)]">
+									{member.role === "owner" ? "Owner" : "Member"}
+								</div>
+							</div>
 						</div>
-					))}
-				</div>
+						{isOwner && member.userId !== currentUser._id && (
+							<button
+								type="button"
+								className="font-display text-xs text-[var(--solenne-danger)] hover:text-[var(--solenne-danger)] cursor-pointer"
+								onClick={() => void handleRemoveMember(member.userId)}
+							>
+								Remove
+							</button>
+						)}
+					</div>
+				))}
 			</div>
 		</section>
 	);

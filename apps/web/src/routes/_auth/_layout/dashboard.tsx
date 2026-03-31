@@ -21,12 +21,18 @@ function DashboardPage() {
 	if (household === null) return <Navigate to="/onboarding" search={{ token: undefined }} replace />;
 
 	return (
-		<div className="max-w-2xl mx-auto px-6 py-8 flex flex-col gap-10">
-			<HouseholdSection household={household} members={members} />
+		<div className="px-5 md:px-8 py-6 md:py-7 flex flex-col gap-7">
+			<HouseholdSection members={members} />
 			{members.length === 1 && (
 				<section>
-					<h2 className="text-lg font-medium mb-3">Invite your partner</h2>
-					<InvitePartnerSection householdId={household._id} />
+					<div className="flex justify-between items-center mb-3.5 mt-1.5">
+						<h2 className="font-display font-bold text-base tracking-[-0.01em]">
+							Invite your partner
+						</h2>
+					</div>
+					<div className="bg-card border border-[var(--border)] rounded-[var(--radius)] p-4 shadow-[var(--solenne-card-shadow)]">
+						<InvitePartnerSection householdId={household._id} />
+					</div>
 				</section>
 			)}
 			<ItemsList householdId={household._id} />

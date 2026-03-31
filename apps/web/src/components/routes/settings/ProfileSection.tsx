@@ -65,52 +65,86 @@ export function ProfileSection() {
 
 	return (
 		<section>
-			<h2 className="text-lg font-medium mb-4">Profile</h2>
-			<form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 max-w-sm">
-				<div className="flex flex-col gap-1.5">
-					<Label htmlFor="profile-email">Email</Label>
-					<Input
-						id="profile-email"
-						type="email"
-						value={user?.email ?? ""}
-						readOnly
-						disabled
-						className="bg-muted"
-					/>
-				</div>
-				<div className="flex flex-col gap-1.5">
-					<Label htmlFor="profile-name">Display name</Label>
-					<Input
-						id="profile-name"
-						{...register("name")}
-						placeholder="Your name"
-					/>
-					{errors.name && (
-						<p className="text-destructive text-sm">{errors.name.message}</p>
-					)}
-				</div>
-				<div className="flex flex-col gap-1.5">
-					<Label htmlFor="profile-timezone">Timezone</Label>
-					<Select
-						value={watch("timezone")}
-						onValueChange={(val) => setValue("timezone", val, { shouldDirty: true })}
-					>
-						<SelectTrigger id="profile-timezone">
-							<SelectValue placeholder="Select timezone" />
-						</SelectTrigger>
-						<SelectContent className="max-h-64">
-							{TIMEZONES.map((tz) => (
-								<SelectItem key={tz} value={tz}>
-									{tz.replace(/_/g, " ")}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-				</div>
-				<Button type="submit" disabled={isSubmitting || !isDirty} className="w-fit">
-					{isSubmitting ? "Saving…" : "Save changes"}
-				</Button>
-			</form>
+			<div className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[var(--solenne-text-muted)] mb-2 pl-1">
+				Profile
+			</div>
+			<div className="bg-card border border-[var(--border)] rounded-[var(--radius)] shadow-[var(--solenne-card-shadow)] overflow-hidden">
+				<form onSubmit={handleSubmit(onSubmit)} className="flex flex-col">
+					{/* Email (read-only) */}
+					<div className="flex justify-between items-center px-4 md:px-[18px] py-3.5 border-b border-[var(--border)]">
+						<div className="flex items-center gap-3">
+							<div className="w-[34px] h-[34px] rounded-[9px] bg-[var(--muted)] flex items-center justify-center text-base">
+								✉️
+							</div>
+							<div>
+								<div className="font-display font-medium text-sm">Email</div>
+								<div className="text-xs text-[var(--solenne-text-muted)]">
+									{user?.email ?? "—"}
+								</div>
+							</div>
+						</div>
+					</div>
+
+					{/* Display name */}
+					<div className="px-4 md:px-[18px] py-3.5 border-b border-[var(--border)]">
+						<div className="flex items-center gap-3 mb-2">
+							<div className="w-[34px] h-[34px] rounded-[9px] bg-[var(--muted)] flex items-center justify-center text-base">
+								👤
+							</div>
+							<Label htmlFor="profile-name" className="font-display font-medium text-sm">
+								Display name
+							</Label>
+						</div>
+						<Input
+							id="profile-name"
+							{...register("name")}
+							placeholder="Your name"
+							className="bg-[var(--background)] border-[var(--border)]"
+						/>
+						{errors.name && (
+							<p className="text-[var(--solenne-danger)] text-xs mt-1">{errors.name.message}</p>
+						)}
+					</div>
+
+					{/* Timezone */}
+					<div className="px-4 md:px-[18px] py-3.5 border-b border-[var(--border)]">
+						<div className="flex items-center gap-3 mb-2">
+							<div className="w-[34px] h-[34px] rounded-[9px] bg-[var(--muted)] flex items-center justify-center text-base">
+								🌐
+							</div>
+							<Label htmlFor="profile-timezone" className="font-display font-medium text-sm">
+								Timezone
+							</Label>
+						</div>
+						<Select
+							value={watch("timezone")}
+							onValueChange={(val) => setValue("timezone", val, { shouldDirty: true })}
+						>
+							<SelectTrigger id="profile-timezone" className="bg-[var(--background)] border-[var(--border)]">
+								<SelectValue placeholder="Select timezone" />
+							</SelectTrigger>
+							<SelectContent className="max-h-64">
+								{TIMEZONES.map((tz) => (
+									<SelectItem key={tz} value={tz}>
+										{tz.replace(/_/g, " ")}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					</div>
+
+					{/* Save button */}
+					<div className="px-4 md:px-[18px] py-3.5">
+						<Button
+							type="submit"
+							disabled={isSubmitting || !isDirty}
+							className="bg-[var(--solenne-accent)] hover:bg-[var(--solenne-accent-hover)] text-white font-display font-semibold text-sm rounded-[var(--radius-sm)]"
+						>
+							{isSubmitting ? "Saving…" : "Save changes"}
+						</Button>
+					</div>
+				</form>
+			</div>
 		</section>
 	);
 }

@@ -1,7 +1,6 @@
 import { api } from "@convex/_generated/api";
 import { useMutation } from "convex/react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -38,53 +37,69 @@ export function AccountSection() {
 
 	return (
 		<section>
-			<h2 className="text-lg font-medium mb-4">Account</h2>
-			<div className="flex flex-col gap-6 max-w-sm">
-				<div className="flex flex-col gap-1.5">
-					<span className="text-sm font-medium">Session</span>
-					<Button
-						type="button"
-						variant="outline"
-						className="w-fit"
-						onClick={() => void signOut()}
-					>
-						Sign out
-					</Button>
-				</div>
+			<div className="font-display text-xs font-bold uppercase tracking-[0.06em] text-[var(--solenne-text-muted)] mb-2 pl-1">
+				Account
+			</div>
+			<div className="bg-card border border-[var(--border)] rounded-[var(--radius)] shadow-[var(--solenne-card-shadow)] overflow-hidden">
+				{/* Sign out */}
+				<button
+					type="button"
+					className="flex justify-between items-center w-full px-4 md:px-[18px] py-3.5 border-b border-[var(--border)] cursor-pointer transition-colors duration-150 hover:bg-[var(--background)] active:bg-[var(--muted)] text-left"
+					onClick={() => void signOut()}
+				>
+					<div className="flex items-center gap-3">
+						<div className="w-[34px] h-[34px] rounded-[9px] bg-[var(--muted)] flex items-center justify-center text-base">
+							🚪
+						</div>
+						<div className="font-display font-medium text-sm">Sign out</div>
+					</div>
+					<span className="text-[var(--solenne-text-faint)] text-lg">›</span>
+				</button>
 
-				<div className="flex flex-col gap-1.5">
-					<span className="text-sm font-medium text-destructive">Danger zone</span>
-					<p className="text-sm text-muted-foreground">
-						Permanently delete your account and all associated data. This cannot be undone.
-					</p>
-					<AlertDialog>
-						<AlertDialogTrigger asChild>
-							<Button type="button" variant="destructive" className="w-fit">
-								Delete account
-							</Button>
-						</AlertDialogTrigger>
-						<AlertDialogContent>
-							<AlertDialogHeader>
-								<AlertDialogTitle>Delete your account?</AlertDialogTitle>
-								<AlertDialogDescription>
-									This will permanently delete your account and all data associated
-									with it, including any households you own. This action cannot be
-									undone.
-								</AlertDialogDescription>
-							</AlertDialogHeader>
-							<AlertDialogFooter>
-								<AlertDialogCancel>Cancel</AlertDialogCancel>
-								<AlertDialogAction
-									onClick={() => void handleDeleteAccount()}
-									disabled={deleting}
-									className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-								>
-									{deleting ? "Deleting…" : "Delete account"}
-								</AlertDialogAction>
-							</AlertDialogFooter>
-						</AlertDialogContent>
-					</AlertDialog>
-				</div>
+				{/* Delete account */}
+				<AlertDialog>
+					<AlertDialogTrigger asChild>
+						<button
+							type="button"
+							className="flex justify-between items-center w-full px-4 md:px-[18px] py-3.5 cursor-pointer transition-colors duration-150 hover:bg-[var(--background)] active:bg-[var(--muted)] text-left"
+						>
+							<div className="flex items-center gap-3">
+								<div className="w-[34px] h-[34px] rounded-[9px] bg-[rgba(192,64,48,0.08)] flex items-center justify-center text-base">
+									⚠️
+								</div>
+								<div>
+									<div className="font-display font-medium text-sm text-[var(--solenne-danger)]">
+										Delete account
+									</div>
+									<div className="text-xs text-[var(--solenne-text-muted)]">
+										Permanently delete all data
+									</div>
+								</div>
+							</div>
+							<span className="text-[var(--solenne-text-faint)] text-lg">›</span>
+						</button>
+					</AlertDialogTrigger>
+					<AlertDialogContent>
+						<AlertDialogHeader>
+							<AlertDialogTitle className="font-display">Delete your account?</AlertDialogTitle>
+							<AlertDialogDescription>
+								This will permanently delete your account and all data associated
+								with it, including any households you own. This action cannot be
+								undone.
+							</AlertDialogDescription>
+						</AlertDialogHeader>
+						<AlertDialogFooter>
+							<AlertDialogCancel className="font-display">Cancel</AlertDialogCancel>
+							<AlertDialogAction
+								onClick={() => void handleDeleteAccount()}
+								disabled={deleting}
+								className="bg-[var(--solenne-danger)] text-white hover:bg-[var(--solenne-danger)]/90 font-display"
+							>
+								{deleting ? "Deleting…" : "Delete account"}
+							</AlertDialogAction>
+						</AlertDialogFooter>
+					</AlertDialogContent>
+				</AlertDialog>
 			</div>
 		</section>
 	);

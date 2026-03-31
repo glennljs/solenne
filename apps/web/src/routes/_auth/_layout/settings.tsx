@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Separator } from "@/components/ui/separator";
 import { ProfileSection } from "../../../components/routes/settings/ProfileSection";
 import { HouseholdSection } from "../../../components/routes/settings/HouseholdSection";
 import { AccountSection } from "../../../components/routes/settings/AccountSection";
+import { ConnectedAccountsSection } from "../../../components/routes/settings/ConnectedAccountsSection";
 
 export const Route = createFileRoute("/_auth/_layout/settings")({
 	component: SettingsPage,
@@ -10,13 +10,14 @@ export const Route = createFileRoute("/_auth/_layout/settings")({
 
 function SettingsPage() {
 	return (
-		<div className="max-w-2xl mx-auto px-6 py-8 flex flex-col gap-10">
-			<h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-			<ProfileSection />
-			<Separator />
-			<HouseholdSection />
-			<Separator />
-			<AccountSection />
+		<div className="px-5 md:px-8 py-6 md:py-7 flex flex-col gap-6">
+			<h1 className="font-display font-bold text-xl tracking-[-0.02em]">Settings</h1>
+
+			<div className="flex flex-col gap-5">
+				<ProfileSection />
+				<HouseholdSection />
+				<AccountSection />
+			</div>
 		</div>
 	);
 }

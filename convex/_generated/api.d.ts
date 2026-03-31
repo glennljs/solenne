@@ -14,6 +14,7 @@ import type * as household_members from "../household_members.js";
 import type * as households from "../households.js";
 import type * as http from "../http.js";
 import type * as invites from "../invites.js";
+import type * as items from "../items.js";
 import type * as lib_helpers from "../lib/helpers.js";
 import type * as users from "../users.js";
 import type * as waitlist from "../waitlist.js";
@@ -31,6 +32,7 @@ declare const fullApi: ApiFromModules<{
   households: typeof households;
   http: typeof http;
   invites: typeof invites;
+  items: typeof items;
   "lib/helpers": typeof lib_helpers;
   users: typeof users;
   waitlist: typeof waitlist;

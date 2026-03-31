@@ -14,7 +14,9 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthOnboardingRouteImport } from './routes/_auth/onboarding'
-import { Route as AuthDashboardRouteImport } from './routes/_auth/dashboard'
+import { Route as AuthLayoutRouteImport } from './routes/_auth/_layout'
+import { Route as AuthLayoutSettingsRouteImport } from './routes/_auth/_layout/settings'
+import { Route as AuthLayoutDashboardRouteImport } from './routes/_auth/_layout/dashboard'
 
 const SignUpRoute = SignUpRouteImport.update({
   id: '/sign-up',
@@ -40,25 +42,36 @@ const AuthOnboardingRoute = AuthOnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => AuthRoute,
 } as any)
-const AuthDashboardRoute = AuthDashboardRouteImport.update({
+const AuthLayoutRoute = AuthLayoutRouteImport.update({
+  id: '/_layout',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthLayoutSettingsRoute = AuthLayoutSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AuthLayoutRoute,
+} as any)
+const AuthLayoutDashboardRoute = AuthLayoutDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
-  getParentRoute: () => AuthRoute,
+  getParentRoute: () => AuthLayoutRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
-  '/dashboard': typeof AuthDashboardRoute
   '/onboarding': typeof AuthOnboardingRoute
+  '/dashboard': typeof AuthLayoutDashboardRoute
+  '/settings': typeof AuthLayoutSettingsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
-  '/dashboard': typeof AuthDashboardRoute
   '/onboarding': typeof AuthOnboardingRoute
+  '/dashboard': typeof AuthLayoutDashboardRoute
+  '/settings': typeof AuthLayoutSettingsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -66,22 +79,32 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
-  '/_auth/dashboard': typeof AuthDashboardRoute
+  '/_auth/_layout': typeof AuthLayoutRouteWithChildren
   '/_auth/onboarding': typeof AuthOnboardingRoute
+  '/_auth/_layout/dashboard': typeof AuthLayoutDashboardRoute
+  '/_auth/_layout/settings': typeof AuthLayoutSettingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sign-in' | '/sign-up' | '/dashboard' | '/onboarding'
+  fullPaths:
+    | '/'
+    | '/sign-in'
+    | '/sign-up'
+    | '/onboarding'
+    | '/dashboard'
+    | '/settings'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/sign-in' | '/sign-up' | '/dashboard' | '/onboarding'
+  to: '/' | '/sign-in' | '/sign-up' | '/onboarding' | '/dashboard' | '/settings'
   id:
     | '__root__'
     | '/'
     | '/_auth'
     | '/sign-in'
     | '/sign-up'
-    | '/_auth/dashboard'
+    | '/_auth/_layout'
     | '/_auth/onboarding'
+    | '/_auth/_layout/dashboard'
+    | '/_auth/_layout/settings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -128,23 +151,51 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthOnboardingRouteImport
       parentRoute: typeof AuthRoute
     }
-    '/_auth/dashboard': {
-      id: '/_auth/dashboard'
+    '/_auth/_layout': {
+      id: '/_auth/_layout'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthLayoutRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/_layout/settings': {
+      id: '/_auth/_layout/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthLayoutSettingsRouteImport
+      parentRoute: typeof AuthLayoutRoute
+    }
+    '/_auth/_layout/dashboard': {
+      id: '/_auth/_layout/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
-      preLoaderRoute: typeof AuthDashboardRouteImport
-      parentRoute: typeof AuthRoute
+      preLoaderRoute: typeof AuthLayoutDashboardRouteImport
+      parentRoute: typeof AuthLayoutRoute
     }
   }
 }
 
+interface AuthLayoutRouteChildren {
+  AuthLayoutDashboardRoute: typeof AuthLayoutDashboardRoute
+  AuthLayoutSettingsRoute: typeof AuthLayoutSettingsRoute
+}
+
+const AuthLayoutRouteChildren: AuthLayoutRouteChildren = {
+  AuthLayoutDashboardRoute: AuthLayoutDashboardRoute,
+  AuthLayoutSettingsRoute: AuthLayoutSettingsRoute,
+}
+
+const AuthLayoutRouteWithChildren = AuthLayoutRoute._addFileChildren(
+  AuthLayoutRouteChildren,
+)
+
 interface AuthRouteChildren {
-  AuthDashboardRoute: typeof AuthDashboardRoute
+  AuthLayoutRoute: typeof AuthLayoutRouteWithChildren
   AuthOnboardingRoute: typeof AuthOnboardingRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
-  AuthDashboardRoute: AuthDashboardRoute,
+  AuthLayoutRoute: AuthLayoutRouteWithChildren,
   AuthOnboardingRoute: AuthOnboardingRoute,
 }
 

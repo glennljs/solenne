@@ -1,7 +1,11 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { requireHouseholdMember, requireUser } from "./lib/helpers";
+import {
+	requireHouseholdMember,
+	requireHouseholdOwner,
+	requireUser,
+} from "./lib/helpers";
 
 export const createHousehold = mutation({
 	args: { name: v.string(), displayName: v.optional(v.string()) },
@@ -48,5 +52,16 @@ export const getHousehold = query({
 	handler: async (ctx, args) => {
 		await requireHouseholdMember(ctx, args.householdId);
 		return await ctx.db.get(args.householdId);
+	},
+});
+
+export const updateName = mutation({
+	args: { householdId: v.id("households"), name: v.string() },
+	handler: async (ctx, args) => {
+		await requireHouseholdOwner(ctx, args.householdId);
+		await ctx.db.patch(args.householdId, {
+			name: args.name.trim(),
+			updatedAt: Date.now(),
+		});
 	},
 });

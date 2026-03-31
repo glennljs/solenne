@@ -13,6 +13,23 @@ export const getMembers = query({
 	},
 });
 
+export const getMembersWithUsers = query({
+	args: { householdId: v.id("households") },
+	handler: async (ctx, args) => {
+		await requireHouseholdMember(ctx, args.householdId);
+		const members = await ctx.db
+			.query("householdMembers")
+			.withIndex("by_householdId", (q) => q.eq("householdId", args.householdId))
+			.take(100);
+		return await Promise.all(
+			members.map(async (member) => ({
+				member,
+				user: await ctx.db.get(member.userId),
+			})),
+		);
+	},
+});
+
 export const removeMember = mutation({
 	args: {
 		householdId: v.id("households"),

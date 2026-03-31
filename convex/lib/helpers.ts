@@ -17,8 +17,8 @@ export async function requireHouseholdMember(
 ) {
 	const { userId } = await requireUser(ctx);
 	const membership = await ctx.db
-		.query("household_members")
-		.withIndex("by_household_and_user", (q) =>
+		.query("householdMembers")
+		.withIndex("by_householdId_and_userId", (q) =>
 			q.eq("householdId", householdId).eq("userId", userId),
 		)
 		.unique();

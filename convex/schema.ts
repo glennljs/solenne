@@ -2,8 +2,95 @@ import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+const { users: _authUsers, ...authOnlyTables } = authTables;
+
+const householdMemberRole = v.union(v.literal("owner"), v.literal("member"));
+const householdMemberStatus = v.union(
+	v.literal("active"),
+	v.literal("inactive"),
+);
+const sourceKind = v.union(
+	v.literal("forwardingEmail"),
+	v.literal("gmail"),
+	v.literal("outlook"),
+	v.literal("manual"),
+);
+const sourceStatus = v.union(
+	v.literal("active"),
+	v.literal("paused"),
+	v.literal("error"),
+);
+const messageStatus = v.union(
+	v.literal("received"),
+	v.literal("processed"),
+	v.literal("needsReview"),
+	v.literal("archived"),
+	v.literal("error"),
+);
+const itemStatus = v.union(
+	v.literal("new"),
+	v.literal("active"),
+	v.literal("waiting"),
+	v.literal("done"),
+	v.literal("dismissed"),
+);
+const itemType = v.union(
+	v.literal("task"),
+	v.literal("event"),
+	v.literal("deadline"),
+	v.literal("payment"),
+	v.literal("form"),
+	v.literal("pickup"),
+	v.literal("bring"),
+	v.literal("other"),
+);
+const itemOrigin = v.union(v.literal("ai"), v.literal("manual"));
+const itemChangeState = v.union(
+	v.literal("none"),
+	v.literal("updated"),
+	v.literal("superseded"),
+);
+const itemEventType = v.union(
+	v.literal("created"),
+	v.literal("extracted"),
+	v.literal("edited"),
+	v.literal("assigned"),
+	v.literal("statusChanged"),
+	v.literal("dueDateChanged"),
+	v.literal("completed"),
+	v.literal("reopened"),
+	v.literal("dismissed"),
+	v.literal("sourceUpdated"),
+);
+const inviteStatus = v.union(
+	v.literal("pending"),
+	v.literal("accepted"),
+	v.literal("expired"),
+	v.literal("revoked"),
+);
+
 export default defineSchema({
-	...authTables,
+	users: defineTable({
+		name: v.optional(v.string()),
+		image: v.optional(v.string()),
+		email: v.optional(v.string()),
+		emailVerificationTime: v.optional(v.number()),
+		phone: v.optional(v.string()),
+		phoneVerificationTime: v.optional(v.number()),
+		isAnonymous: v.optional(v.boolean()),
+		tokenIdentifier: v.optional(v.string()),
+		timezone: v.optional(v.string()),
+		defaultHouseholdId: v.optional(v.id("households")),
+		onboardingCompletedAt: v.optional(v.number()),
+		lastSeenAt: v.optional(v.number()),
+		createdAt: v.optional(v.number()),
+		updatedAt: v.optional(v.number()),
+	})
+		.index("email", ["email"])
+		.index("phone", ["phone"])
+		.index("by_tokenIdentifier", ["tokenIdentifier"]),
+
+	...authOnlyTables,
 
 	waitlist: defineTable({
 		email: v.string(),
@@ -14,24 +101,146 @@ export default defineSchema({
 		name: v.string(),
 		createdBy: v.id("users"),
 		createdAt: v.number(),
-	}).index("by_created_by", ["createdBy"]),
+		updatedAt: v.number(),
+	}).index("by_createdBy", ["createdBy"]),
 
-	household_members: defineTable({
+	householdMembers: defineTable({
 		householdId: v.id("households"),
 		userId: v.id("users"),
-		role: v.union(v.literal("owner"), v.literal("member")),
+		role: householdMemberRole,
+		status: householdMemberStatus,
+		createdAt: v.number(),
 		joinedAt: v.number(),
 	})
-		.index("by_household", ["householdId"])
-		.index("by_user", ["userId"])
-		.index("by_household_and_user", ["householdId", "userId"]),
+		.index("by_householdId", ["householdId"])
+		.index("by_userId", ["userId"])
+		.index("by_householdId_and_userId", ["householdId", "userId"])
+		.index("by_householdId_and_status", ["householdId", "status"]),
 
-	invite_tokens: defineTable({
+	sources: defineTable({
 		householdId: v.id("households"),
-		token: v.string(),
-		role: v.union(v.literal("owner"), v.literal("member")),
 		createdBy: v.id("users"),
+		kind: sourceKind,
+		status: sourceStatus,
+		label: v.optional(v.string()),
+		forwardingAddress: v.optional(v.string()),
+		externalAccountId: v.optional(v.string()),
+		lastSyncedAt: v.optional(v.number()),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	})
+		.index("by_householdId", ["householdId"])
+		.index("by_householdId_and_status", ["householdId", "status"]),
+
+	messages: defineTable({
+		householdId: v.id("households"),
+		sourceId: v.id("sources"),
+		status: messageStatus,
+		subject: v.optional(v.string()),
+		fromName: v.optional(v.string()),
+		fromAddress: v.optional(v.string()),
+		replyToAddress: v.optional(v.string()),
+		toAddresses: v.optional(v.array(v.string())),
+		ccAddresses: v.optional(v.array(v.string())),
+		externalMessageId: v.optional(v.string()),
+		externalThreadId: v.optional(v.string()),
+		snippet: v.optional(v.string()),
+		// Keep message content normalized and bounded in Convex; full raw MIME belongs
+		// in storage and is referenced by rawMimeStorageId when needed.
+		normalizedText: v.optional(v.string()),
+		normalizedHtml: v.optional(v.string()),
+		contentTruncated: v.boolean(),
+		rawMimeStorageId: v.optional(v.id("_storage")),
+		hasAttachments: v.boolean(),
+		attachmentCount: v.number(),
+		sentAt: v.optional(v.number()),
+		receivedAt: v.number(),
+		processedAt: v.optional(v.number()),
+	})
+		.index("by_householdId", ["householdId"])
+		.index("by_householdId_and_status", ["householdId", "status"])
+		.index("by_sourceId", ["sourceId"])
+		.index("by_sourceId_and_externalThreadId", [
+			"sourceId",
+			"externalThreadId",
+		])
+		.index("by_sourceId_and_externalMessageId", [
+			"sourceId",
+			"externalMessageId",
+		]),
+
+	items: defineTable({
+		householdId: v.id("households"),
+		sourceId: v.optional(v.id("sources")),
+		messageId: v.optional(v.id("messages")),
+		ownerUserId: v.optional(v.id("users")),
+		status: itemStatus,
+		type: itemType,
+		origin: itemOrigin,
+		changeState: itemChangeState,
+		needsReview: v.boolean(),
+		title: v.string(),
+		summary: v.optional(v.string()),
+		location: v.optional(v.string()),
+		dueAt: v.optional(v.number()),
+		startAt: v.optional(v.number()),
+		endAt: v.optional(v.number()),
+		allDay: v.optional(v.boolean()),
+		confidenceScore: v.optional(v.number()),
+		completedAt: v.optional(v.number()),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	})
+		.index("by_householdId", ["householdId"])
+		.index("by_householdId_and_status", ["householdId", "status"])
+		.index("by_messageId", ["messageId"])
+		.index("by_sourceId", ["sourceId"])
+		.index("by_ownerUserId_and_dueAt", ["ownerUserId", "dueAt"]),
+
+	itemEvents: defineTable({
+		householdId: v.id("households"),
+		itemId: v.id("items"),
+		messageId: v.optional(v.id("messages")),
+		actorUserId: v.optional(v.id("users")),
+		eventType: itemEventType,
+		summary: v.optional(v.string()),
+		data: v.optional(v.record(v.string(), v.string())),
+		createdAt: v.number(),
+	})
+		.index("by_householdId", ["householdId"])
+		.index("by_itemId", ["itemId"])
+		.index("by_messageId", ["messageId"]),
+
+	invites: defineTable({
+		householdId: v.id("households"),
+		email: v.optional(v.string()),
+		token: v.string(),
+		role: householdMemberRole,
+		status: inviteStatus,
+		createdBy: v.id("users"),
+		createdAt: v.number(),
 		expiresAt: v.number(),
-		usedAt: v.optional(v.number()),
-	}).index("by_token", ["token"]),
+		acceptedAt: v.optional(v.number()),
+		acceptedByUserId: v.optional(v.id("users")),
+	})
+		.index("by_token", ["token"])
+		.index("by_householdId", ["householdId"])
+		.index("by_householdId_and_status", ["householdId", "status"]),
+
+	notificationPrefs: defineTable({
+		householdId: v.id("households"),
+		userId: v.id("users"),
+		emailEnabled: v.boolean(),
+		pushEnabled: v.boolean(),
+		digestEnabled: v.boolean(),
+		dueSoonEnabled: v.boolean(),
+		changeSummaryEnabled: v.boolean(),
+		quietHoursStart: v.optional(v.string()),
+		quietHoursEnd: v.optional(v.string()),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	})
+		.index("by_householdId", ["householdId"])
+		.index("by_userId", ["userId"])
+		.index("by_householdId_and_userId", ["householdId", "userId"]),
 });

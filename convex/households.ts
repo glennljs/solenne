@@ -7,16 +7,20 @@ export const createHousehold = mutation({
 	args: { name: v.string() },
 	handler: async (ctx, args) => {
 		const { userId } = await requireUser(ctx);
+		const now = Date.now();
 		const householdId = await ctx.db.insert("households", {
 			name: args.name,
 			createdBy: userId,
-			createdAt: Date.now(),
+			createdAt: now,
+			updatedAt: now,
 		});
-		await ctx.db.insert("household_members", {
+		await ctx.db.insert("householdMembers", {
 			householdId,
 			userId,
 			role: "owner",
-			joinedAt: Date.now(),
+			status: "active",
+			createdAt: now,
+			joinedAt: now,
 		});
 		return householdId;
 	},
@@ -28,8 +32,8 @@ export const getCurrentHousehold = query({
 		const userId = await getAuthUserId(ctx);
 		if (!userId) return null;
 		const memberships = await ctx.db
-			.query("household_members")
-			.withIndex("by_user", (q) => q.eq("userId", userId))
+			.query("householdMembers")
+			.withIndex("by_userId", (q) => q.eq("userId", userId))
 			.take(1);
 		if (memberships.length === 0) return null;
 		return await ctx.db.get(memberships[0].householdId);

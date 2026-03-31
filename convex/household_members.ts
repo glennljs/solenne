@@ -7,8 +7,8 @@ export const getMembers = query({
 	handler: async (ctx, args) => {
 		await requireHouseholdMember(ctx, args.householdId);
 		return await ctx.db
-			.query("household_members")
-			.withIndex("by_household", (q) => q.eq("householdId", args.householdId))
+			.query("householdMembers")
+			.withIndex("by_householdId", (q) => q.eq("householdId", args.householdId))
 			.take(100);
 	},
 });
@@ -24,8 +24,8 @@ export const removeMember = mutation({
 			throw new ConvexError("Cannot remove yourself as owner");
 		}
 		const membership = await ctx.db
-			.query("household_members")
-			.withIndex("by_household_and_user", (q) =>
+			.query("householdMembers")
+			.withIndex("by_householdId_and_userId", (q) =>
 				q
 					.eq("householdId", args.householdId)
 					.eq("userId", args.targetUserId),
@@ -44,17 +44,20 @@ export const addMember = internalMutation({
 	},
 	handler: async (ctx, args) => {
 		const existing = await ctx.db
-			.query("household_members")
-			.withIndex("by_household_and_user", (q) =>
+			.query("householdMembers")
+			.withIndex("by_householdId_and_userId", (q) =>
 				q.eq("householdId", args.householdId).eq("userId", args.userId),
 			)
 			.unique();
 		if (existing) return;
-		await ctx.db.insert("household_members", {
+		const now = Date.now();
+		await ctx.db.insert("householdMembers", {
 			householdId: args.householdId,
 			userId: args.userId,
 			role: args.role,
-			joinedAt: Date.now(),
+			status: "active",
+			createdAt: now,
+			joinedAt: now,
 		});
 	},
 });

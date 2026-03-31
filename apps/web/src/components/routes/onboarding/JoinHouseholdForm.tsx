@@ -8,10 +8,15 @@ import { Label } from "@/components/ui/label";
 import { trackEvent } from "../../../lib/analytics";
 import { log } from "../../../lib/logger";
 
-export const JoinHouseholdForm = () => {
+interface JoinHouseholdFormProps {
+	initialToken?: string;
+}
+
+export const JoinHouseholdForm = ({ initialToken = "" }: JoinHouseholdFormProps) => {
 	const acceptInvite = useMutation(api.invites.acceptInvite);
 	const navigate = useNavigate();
-	const [token, setToken] = useState("");
+	const [displayName, setDisplayName] = useState("");
+	const [token, setToken] = useState(initialToken);
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
 
@@ -20,7 +25,10 @@ export const JoinHouseholdForm = () => {
 		setError(null);
 		setLoading(true);
 		try {
-			const householdId = await acceptInvite({ token: token.trim() });
+			const householdId = await acceptInvite({
+				token: token.trim(),
+				displayName: displayName.trim() || undefined,
+			});
 			trackEvent("invite_accepted", { householdId });
 			await navigate({ to: "/dashboard" });
 		} catch (err) {
@@ -34,6 +42,17 @@ export const JoinHouseholdForm = () => {
 
 	return (
 		<form onSubmit={handleSubmit} className="flex flex-col gap-4">
+			<div className="flex flex-col gap-1">
+				<Label htmlFor="join-display-name">Your name</Label>
+				<Input
+					id="join-display-name"
+					type="text"
+					value={displayName}
+					onChange={(event) => setDisplayName(event.target.value)}
+					placeholder="Jane Smith"
+					required
+				/>
+			</div>
 			<div className="flex flex-col gap-1">
 				<Label htmlFor="invite-token">Invite token</Label>
 				<Input

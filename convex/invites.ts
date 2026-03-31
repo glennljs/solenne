@@ -45,10 +45,60 @@ export const getInviteInfo = query({
 	},
 });
 
+export const sendInvite = mutation({
+	args: {
+		householdId: v.id("households"),
+		email: v.string(),
+		role: v.union(v.literal("owner"), v.literal("member")),
+	},
+	handler: async (ctx, args) => {
+		const membership = await requireHouseholdOwner(ctx, args.householdId);
+
+		// Prevent duplicate pending invite for the same email
+		const pending = await ctx.db
+			.query("invites")
+			.withIndex("by_householdId_and_status", (q) =>
+				q.eq("householdId", args.householdId).eq("status", "pending"),
+			)
+			.take(50);
+		if (pending.some((i) => i.email === args.email)) {
+			throw new ConvexError("An active invite already exists for this email");
+		}
+
+		const token = crypto.randomUUID();
+		const now = Date.now();
+		await ctx.db.insert("invites", {
+			householdId: args.householdId,
+			email: args.email,
+			token,
+			role: args.role,
+			status: "pending",
+			createdBy: membership.userId,
+			createdAt: now,
+			expiresAt: now + 48 * 3_600_000,
+		});
+
+		const household = await ctx.db.get(args.householdId);
+		const inviter = await ctx.db.get(membership.userId);
+
+		await ctx.runMutation(internal.email.sendInviteEmail, {
+			to: args.email,
+			householdName: household!.name,
+			inviterName: inviter?.name,
+			token,
+		});
+
+		return token;
+	},
+});
+
 export const acceptInvite = mutation({
-	args: { token: v.string() },
+	args: { token: v.string(), displayName: v.optional(v.string()) },
 	handler: async (ctx, args) => {
 		const { userId } = await requireUser(ctx);
+		if (args.displayName) {
+			await ctx.db.patch(userId, { name: args.displayName.trim() });
+		}
 		const tokenDoc = await ctx.db
 			.query("invites")
 			.withIndex("by_token", (q) => q.eq("token", args.token))

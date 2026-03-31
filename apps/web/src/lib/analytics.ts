@@ -5,6 +5,7 @@ type AnalyticsEvents = {
 	user_signed_up: Record<string, never>;
 	user_signed_out: Record<string, never>;
 	household_created: { householdId: string };
+	invite_sent: { householdId: string };
 	invite_accepted: { householdId: string };
 	page_viewed: { path: string; title?: string };
 };

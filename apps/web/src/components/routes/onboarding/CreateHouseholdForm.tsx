@@ -11,6 +11,7 @@ import { log } from "../../../lib/logger";
 export const CreateHouseholdForm = () => {
 	const createHousehold = useMutation(api.households.createHousehold);
 	const navigate = useNavigate();
+	const [displayName, setDisplayName] = useState("");
 	const [name, setName] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
@@ -20,7 +21,10 @@ export const CreateHouseholdForm = () => {
 		setError(null);
 		setLoading(true);
 		try {
-			const householdId = await createHousehold({ name });
+			const householdId = await createHousehold({
+				name,
+				displayName: displayName.trim() || undefined,
+			});
 			trackEvent("household_created", { householdId });
 			await navigate({ to: "/dashboard" });
 		} catch (err) {
@@ -34,6 +38,17 @@ export const CreateHouseholdForm = () => {
 
 	return (
 		<form onSubmit={handleSubmit} className="flex flex-col gap-4">
+			<div className="flex flex-col gap-1">
+				<Label htmlFor="display-name">Your name</Label>
+				<Input
+					id="display-name"
+					type="text"
+					value={displayName}
+					onChange={(event) => setDisplayName(event.target.value)}
+					placeholder="Jane Smith"
+					required
+				/>
+			</div>
 			<div className="flex flex-col gap-1">
 				<Label htmlFor="household-name">Household name</Label>
 				<Input

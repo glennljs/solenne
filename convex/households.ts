@@ -4,9 +4,12 @@ import { mutation, query } from "./_generated/server";
 import { requireHouseholdMember, requireUser } from "./lib/helpers";
 
 export const createHousehold = mutation({
-	args: { name: v.string() },
+	args: { name: v.string(), displayName: v.optional(v.string()) },
 	handler: async (ctx, args) => {
 		const { userId } = await requireUser(ctx);
+		if (args.displayName) {
+			await ctx.db.patch(userId, { name: args.displayName.trim() });
+		}
 		const now = Date.now();
 		const householdId = await ctx.db.insert("households", {
 			name: args.name,

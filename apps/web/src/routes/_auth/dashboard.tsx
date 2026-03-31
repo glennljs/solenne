@@ -3,6 +3,7 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { Navigate, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 import { DashboardHeader } from "../../components/routes/dashboard/DashboardHeader";
+import { InvitePartnerSection } from "../../components/routes/dashboard/InvitePartnerSection";
 import { LoadingScreen } from "../../components/LoadingScreen";
 import { trackEvent } from "../../lib/analytics";
 import { log } from "../../lib/logger";
@@ -18,7 +19,7 @@ function DashboardPage() {
 	const navigate = useNavigate();
 
 	if (household === undefined) return <LoadingScreen />;
-	if (household === null) return <Navigate to="/onboarding" replace />;
+	if (household === null) return <Navigate to="/onboarding" search={{ token: undefined }} replace />;
 
 	const handleSignOut = async () => {
 		try {
@@ -34,9 +35,12 @@ function DashboardPage() {
 	};
 
 	return (
-		<div className="p-8">
+		<div className="p-8 flex flex-col gap-8">
 			<DashboardHeader name={household.name} onSignOut={handleSignOut} />
-			<p className="text-gray-500">Welcome to your household dashboard.</p>
+			<div className="max-w-sm">
+				<h2 className="text-lg font-medium mb-3">Invite your partner</h2>
+				<InvitePartnerSection householdId={household._id} />
+			</div>
 		</div>
 	);
 }

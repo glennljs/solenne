@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { log } from "../lib/logger";
 
 // React requires a class component for error boundaries. The class is kept as a
@@ -26,13 +27,9 @@ export class ErrorBoundary extends Component<Props, State> {
 			return (
 				<div className="flex flex-col items-center justify-center h-screen gap-4 p-8 text-center">
 					<h1 className="text-xl font-semibold">Something went wrong.</h1>
-					<button
-						type="button"
-						className="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200"
-						onClick={() => this.setState({ hasError: false })}
-					>
+					<Button variant="outline" onClick={() => this.setState({ hasError: false })}>
 						Try again
-					</button>
+					</Button>
 				</div>
 			);
 		}

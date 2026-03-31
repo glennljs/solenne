@@ -1,9 +1,11 @@
 import { useAuthActions } from "@convex-dev/auth/react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { AuthField } from "../components/AuthField";
 import { trackEvent } from "../lib/analytics";
 import { log } from "../lib/logger";
+import { useAuthCompletionRedirect } from "../lib/useAuthCompletionRedirect";
 
 export const Route = createFileRoute("/sign-in")({
 	component: SignInPage,
@@ -11,7 +13,8 @@ export const Route = createFileRoute("/sign-in")({
 
 function SignInPage() {
 	const { signIn } = useAuthActions();
-	const navigate = useNavigate();
+	const { isWaitingForRedirect, beginRedirectWait, cancelRedirectWait } =
+		useAuthCompletionRedirect("/dashboard");
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState<string | null>(null);
@@ -21,16 +24,25 @@ function SignInPage() {
 		event.preventDefault();
 		setError(null);
 		setLoading(true);
+		let shouldKeepSubmitting = false;
 		try {
-			await signIn("password", { email, password, flow: "signIn" });
+			const result = await signIn("password", { email, password, flow: "signIn" });
+			if (!result.signingIn) {
+				setLoading(false);
+				return;
+			}
 			trackEvent("user_signed_in");
-			await navigate({ to: "/dashboard" });
+			beginRedirectWait();
+			shouldKeepSubmitting = true;
 		} catch (err) {
+			cancelRedirectWait();
 			const message = err instanceof Error ? err.message : "Sign in failed.";
 			setError(message);
 			log.warn("Sign in failed", { message });
 		} finally {
-			setLoading(false);
+			if (!shouldKeepSubmitting) {
+				setLoading(false);
+			}
 		}
 	};
 
@@ -41,18 +53,14 @@ function SignInPage() {
 				<form onSubmit={handleSubmit} className="flex flex-col gap-4">
 					<AuthField id="email" label="Email" type="email" value={email} onChange={setEmail} />
 					<AuthField id="password" label="Password" type="password" value={password} onChange={setPassword} />
-					{error && <p className="text-red-500 text-sm">{error}</p>}
-					<button
-						type="submit"
-						disabled={loading}
-						className="w-full py-3 rounded-lg bg-gray-900 text-white hover:bg-gray-700 disabled:opacity-50"
-					>
-						{loading ? "Signing in…" : "Sign in"}
-					</button>
+					{error && <p className="text-destructive text-sm">{error}</p>}
+					<Button type="submit" disabled={loading || isWaitingForRedirect} className="w-full">
+						{loading || isWaitingForRedirect ? "Signing in…" : "Sign in"}
+					</Button>
 				</form>
-				<p className="mt-4 text-center text-sm text-gray-500">
+				<p className="mt-4 text-center text-sm text-muted-foreground">
 					No account?{" "}
-					<Link to="/sign-up" className="text-gray-900 underline">
+					<Link to="/sign-up" className="text-foreground underline">
 						Sign up
 					</Link>
 				</p>

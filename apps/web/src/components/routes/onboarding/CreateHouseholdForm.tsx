@@ -2,6 +2,9 @@ import { api } from "@convex/_generated/api";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
 import { type FormEvent, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { trackEvent } from "../../../lib/analytics";
 import { log } from "../../../lib/logger";
 
@@ -32,27 +35,20 @@ export const CreateHouseholdForm = () => {
 	return (
 		<form onSubmit={handleSubmit} className="flex flex-col gap-4">
 			<div className="flex flex-col gap-1">
-				<label htmlFor="household-name" className="text-sm font-medium text-gray-700">
-					Household name
-				</label>
-				<input
+				<Label htmlFor="household-name">Household name</Label>
+				<Input
 					id="household-name"
 					type="text"
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 					placeholder="The Smith Family"
 					required
-					className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-900"
 				/>
 			</div>
-			{error && <p className="text-red-500 text-sm">{error}</p>}
-			<button
-				type="submit"
-				disabled={loading}
-				className="w-full py-3 rounded-lg bg-gray-900 text-white hover:bg-gray-700 disabled:opacity-50"
-			>
+			{error && <p className="text-destructive text-sm">{error}</p>}
+			<Button type="submit" disabled={loading} className="w-full">
 				{loading ? "Creating…" : "Create household"}
-			</button>
+			</Button>
 		</form>
 	);
 };

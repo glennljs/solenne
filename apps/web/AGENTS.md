@@ -47,6 +47,9 @@ Always use `export const Component = () => {}`. No `function` declarations, no `
 ### 9. Single commponent files
 Every component should live with it's own file and should only be colocated with types etc. and not other components.
 
+### 10. Shadcn
+Install and use shadcn components where necessary.
+
 ---
 
 ## When To Update

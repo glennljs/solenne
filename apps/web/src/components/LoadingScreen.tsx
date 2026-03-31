@@ -4,6 +4,6 @@ export const LoadingScreen = () => (
 		aria-label="Loading"
 		aria-live="polite"
 	>
-		<div className="size-8 rounded-full border-2 border-gray-200 border-t-gray-900 animate-spin" />
+		<div className="size-8 rounded-full border-2 border-border border-t-foreground animate-spin" />
 	</div>
 );

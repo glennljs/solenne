@@ -15,7 +15,7 @@
 		"format": "pnpm exec biome format --write ."
 	},
 	"dependencies": {
-		"@convex-dev/auth": "^0.0.87",
+		"@convex-dev/auth": "^0.0.89",
 		"convex": "^1.34.0"
 	},
 	"devDependencies": {

@@ -1,3 +1,6 @@
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
 type Props = {
 	id: string;
 	label: string;
@@ -8,16 +11,13 @@ type Props = {
 
 export const AuthField = ({ id, label, type, value, onChange }: Props) => (
 	<div className="flex flex-col gap-1">
-		<label htmlFor={id} className="text-sm font-medium text-gray-700">
-			{label}
-		</label>
-		<input
+		<Label htmlFor={id}>{label}</Label>
+		<Input
 			id={id}
 			type={type}
 			value={value}
 			onChange={(e) => onChange(e.target.value)}
 			required
-			className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-900"
 		/>
 	</div>
 );

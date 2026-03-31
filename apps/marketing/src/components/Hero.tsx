@@ -15,8 +15,8 @@ export function Hero() {
 					</h1>
 					<p className="mb-8 sm:mb-10 max-w-md text-base sm:text-lg leading-relaxed text-body-text">
 						Solenne reads your family's emails, group chats, and activity
-						updates — and builds a shared calendar with every task assigned
-						to the right person. Every morning, a digest of your family's day.
+						updates — and builds a shared calendar with every task assigned to
+						the right person. Every morning, a digest of your family's day.
 					</p>
 					<div className="flex flex-col items-start gap-3 sm:gap-4">
 						<a

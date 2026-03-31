@@ -15,7 +15,8 @@ export function FinalCTA({ waitlistEnabled }: FinalCTAProps) {
 					Your family's schedule. See it clearly.
 				</h2>
 				<p className="mb-8 sm:mb-10 mx-auto max-w-md text-base sm:text-lg leading-relaxed text-body-text">
-					Join the waitlist. Free during early access — we'll reach out when your spot is ready.
+					Join the waitlist. Free during early access — we'll reach out when
+					your spot is ready.
 				</p>
 				<WaitlistForm enabled={waitlistEnabled} />
 			</div>

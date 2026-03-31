@@ -1,0 +1,2264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Solenne — Web App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.development.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.development.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.9/babel.min.js"></script>
+<style>
+/* ========== RESET ========== */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ========== TOKENS ========== */
+:root {
+  --bg: #f6f3ed;
+  --bg-warm: #f0ece4;
+  --bg-attention: #fef8f0;
+  --card: #ffffff;
+  --card-border: #eae7e0;
+  --card-shadow: 0 1px 3px rgba(15,17,23,0.04), 0 4px 12px rgba(15,17,23,0.03);
+  --card-shadow-hover: 0 2px 8px rgba(15,17,23,0.07), 0 8px 24px rgba(15,17,23,0.05);
+
+  --accent: #d95f2b;
+  --accent-soft: rgba(217,95,43,0.07);
+  --accent-hover: #c4521f;
+  --amber: #d4930d;
+  --amber-soft: rgba(212,147,13,0.08);
+  --green: #4a8c5e;
+  --green-soft: rgba(74,140,94,0.08);
+  --blue: #3a75b0;
+  --blue-soft: rgba(58,117,176,0.08);
+  --violet: #7c5fad;
+  --violet-soft: rgba(124,95,173,0.08);
+  --danger: #c04030;
+
+  --emma: #5b8c6d;
+  --emma-soft: rgba(91,140,109,0.10);
+  --liam: #4a7fb5;
+  --liam-soft: rgba(74,127,181,0.10);
+  --family: #8b6ba8;
+  --family-soft: rgba(139,107,168,0.10);
+
+  --sidebar-bg: #1c1b19;
+  --sidebar-hover: rgba(255,255,255,0.06);
+  --sidebar-active: rgba(217,95,43,0.12);
+  --sidebar-text: rgba(255,255,255,0.45);
+  --sidebar-text-active: #f0ede8;
+
+  --text-primary: #1a1a1a;
+  --text-secondary: #4a4a4a;
+  --text-muted: #8a8a8a;
+  --text-faint: #b0ada6;
+
+  --font-display: 'Outfit', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  --sidebar-width: 240px;
+  --detail-width: 420px;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-xs: 7px;
+}
+
+/* ========== BASE ========== */
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; height: 100%; }
+body {
+  font-family: var(--font-body);
+  color: var(--text-primary);
+  background: var(--bg);
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ========== LAYOUT ========== */
+.app-layout {
+  display: flex;
+  height: 100vh;
+}
+
+/* ========== SIDEBAR ========== */
+.sidebar {
+  width: var(--sidebar-width);
+  background: var(--sidebar-bg);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow-y: auto;
+  border-right: 1px solid rgba(255,255,255,0.06);
+}
+.sidebar-brand {
+  padding: 28px 24px 32px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sidebar-logo {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  color: var(--accent);
+  letter-spacing: -0.04em;
+  text-transform: lowercase;
+}
+.sidebar-family-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(255,255,255,0.3);
+  padding: 3px 8px;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.sidebar-nav { flex: 1; padding: 0 12px; }
+.sidebar-section-label {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255,255,255,0.2);
+  padding: 20px 12px 8px;
+}
+.nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-bottom: 2px;
+  position: relative;
+  color: var(--sidebar-text);
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+}
+.nav-btn:hover { background: var(--sidebar-hover); color: rgba(255,255,255,0.7); }
+.nav-btn.active {
+  background: var(--sidebar-active);
+  color: var(--sidebar-text-active);
+}
+.nav-btn-icon {
+  width: 20px;
+  text-align: center;
+  font-size: 16px;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.nav-btn-label {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 14px;
+}
+.nav-btn.active .nav-btn-label { font-weight: 600; }
+.nav-btn-badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+}
+
+/* Sidebar footer */
+.sidebar-footer {
+  padding: 16px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+.sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.sidebar-user:hover { background: var(--sidebar-hover); }
+.sidebar-user-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(217,95,43,0.2);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+}
+.sidebar-user-info { flex: 1; }
+.sidebar-user-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  color: rgba(255,255,255,0.8);
+}
+.sidebar-user-role {
+  font-size: 11px;
+  color: rgba(255,255,255,0.3);
+}
+
+/* ========== MAIN CONTENT ========== */
+.main-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+.topbar {
+  height: 64px;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--card-border);
+  background: var(--bg);
+  flex-shrink: 0;
+  z-index: 10;
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.topbar-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.topbar-subtitle {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.topbar-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  min-width: 220px;
+}
+.topbar-search:hover { border-color: var(--text-faint); }
+.topbar-search-text {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--text-faint);
+}
+.topbar-search-kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-faint);
+  padding: 2px 6px;
+  border: 1px solid var(--card-border);
+  border-radius: 4px;
+  margin-left: auto;
+}
+.notif-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: border-color 0.2s;
+  font-size: 16px;
+}
+.notif-btn:hover { border-color: var(--text-faint); }
+.notif-btn-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--bg);
+}
+
+/* ========== CONTENT AREA ========== */
+.content-area {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+.content-main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px 32px;
+  min-width: 0;
+}
+.content-main::-webkit-scrollbar { width: 6px; }
+.content-main::-webkit-scrollbar-track { background: transparent; }
+.content-main::-webkit-scrollbar-thumb { background: var(--card-border); border-radius: 3px; }
+
+/* ========== DETAIL PANEL ========== */
+.detail-panel {
+  width: 0;
+  overflow: hidden;
+  border-left: 1px solid var(--card-border);
+  background: var(--card);
+  transition: width 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  flex-shrink: 0;
+}
+.detail-panel.open { width: var(--detail-width); }
+.detail-panel-inner {
+  width: var(--detail-width);
+  height: 100%;
+  overflow-y: auto;
+  padding: 28px 24px;
+}
+.detail-panel-inner::-webkit-scrollbar { width: 4px; }
+.detail-panel-inner::-webkit-scrollbar-thumb { background: var(--card-border); border-radius: 2px; }
+.detail-close {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.detail-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--text-muted);
+  transition: all 0.15s;
+}
+.detail-close-btn:hover { background: var(--bg-warm); color: var(--text-primary); }
+
+/* ========== STATS BAR ========== */
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 28px;
+}
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--card-shadow);
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+}
+.stat-card.accent::before { background: var(--accent); }
+.stat-card.blue::before { background: var(--blue); }
+.stat-card.amber::before { background: var(--amber); }
+.stat-card.green::before { background: var(--green); }
+.stat-card-value {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 28px;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.stat-card-label {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.stat-card-icon {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  font-size: 20px;
+  opacity: 0.15;
+}
+
+/* ========== FILTER ROW ========== */
+.filter-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  align-items: center;
+}
+.filter-chip {
+  padding: 7px 16px;
+  border-radius: 20px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1.5px solid var(--card-border);
+  background: var(--card);
+  color: var(--text-secondary);
+  transition: all 0.2s;
+}
+.filter-chip:hover { border-color: var(--text-faint); }
+.filter-chip.active {
+  background: var(--text-primary);
+  color: #fff;
+  border-color: var(--text-primary);
+}
+.filter-chip .chip-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+/* ========== SECTION HEADERS ========== */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  margin-top: 6px;
+}
+.section-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+.section-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--bg-warm);
+  padding: 3px 10px;
+  border-radius: 10px;
+}
+.section-spacer { height: 32px; }
+
+/* ========== ACTION CARDS (GRID) ========== */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.action-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+  position: relative;
+  overflow: hidden;
+}
+.action-card:hover {
+  box-shadow: var(--card-shadow-hover);
+  border-color: var(--text-faint);
+  transform: translateY(-1px);
+}
+.action-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), var(--card-shadow-hover);
+}
+.action-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3.5px;
+  border-radius: 0 3px 3px 0;
+}
+.action-card.type-event::before { background: var(--blue); }
+.action-card.type-deadline::before { background: var(--amber); }
+.action-card.type-form::before { background: var(--violet); }
+.action-card.type-payment::before { background: var(--accent); }
+.action-card.type-bring::before { background: var(--green); }
+.action-card.type-change::before { background: var(--danger); }
+.action-card.type-task::before { background: var(--text-muted); }
+
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.card-type-badge {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.badge-event { background: var(--blue-soft); color: var(--blue); }
+.badge-deadline { background: var(--amber-soft); color: var(--amber); }
+.badge-form { background: var(--violet-soft); color: var(--violet); }
+.badge-payment { background: var(--accent-soft); color: var(--accent); }
+.badge-bring { background: var(--green-soft); color: var(--green); }
+.badge-change { background: rgba(192,64,48,0.08); color: var(--danger); }
+.badge-task { background: rgba(138,138,138,0.08); color: var(--text-muted); }
+
+.card-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  line-height: 1.3;
+  flex: 1;
+}
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.meta-child {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.child-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.meta-date {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.meta-source {
+  font-size: 11px;
+  color: var(--text-faint);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 6px;
+}
+.card-action-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 8px;
+  padding: 6px 10px;
+  background: var(--bg);
+  border-radius: var(--radius-xs);
+  line-height: 1.4;
+}
+.card-change-flag {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--danger);
+  margin-top: 8px;
+  padding: 5px 8px;
+  background: rgba(192,64,48,0.05);
+  border-radius: var(--radius-xs);
+}
+
+/* Urgency */
+.urgency-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.urgency-high { background: var(--danger); animation: urgencyPulse 2s ease-in-out infinite; }
+.urgency-medium { background: var(--amber); }
+
+@keyframes urgencyPulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(192,64,48,0.3); }
+  50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(192,64,48,0); }
+}
+
+/* ========== DETAIL PANEL CONTENT ========== */
+.detail-type-badge {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 4px 10px;
+  border-radius: 7px;
+  margin-bottom: 12px;
+}
+.detail-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-bottom: 20px;
+}
+.detail-info-grid {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 10px 16px;
+  margin-bottom: 24px;
+}
+.detail-info-label {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.detail-info-value {
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.detail-source-box {
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  margin-bottom: 20px;
+}
+.detail-source-label {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+.detail-source-from {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 2px;
+}
+.detail-source-subject {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+.detail-source-excerpt {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.6;
+  font-style: italic;
+}
+.detail-confidence {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.confidence-bar-bg {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.confidence-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--green);
+  transition: width 0.6s ease;
+}
+.confidence-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.detail-actions {
+  display: flex;
+  gap: 10px;
+}
+.detail-btn {
+  flex: 1;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.15s, opacity 0.15s;
+}
+.detail-btn:hover { opacity: 0.9; }
+.detail-btn:active { transform: scale(0.97); }
+.detail-btn-primary { background: var(--accent); color: #fff; }
+.detail-btn-secondary { background: var(--bg); color: var(--text-primary); }
+
+/* ========== CALENDAR ========== */
+.cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.cal-month {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.cal-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.cal-nav-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--text-muted);
+  transition: all 0.15s;
+}
+.cal-nav-btn:hover { border-color: var(--text-faint); color: var(--text-primary); }
+.cal-toggle {
+  display: flex;
+  background: var(--bg-warm);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-left: 12px;
+}
+.cal-toggle-btn {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 16px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: all 0.2s;
+}
+.cal-toggle-btn.active {
+  background: var(--card);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  border-radius: 8px;
+}
+
+.cal-grid-layout {
+  display: flex;
+  gap: 24px;
+}
+.cal-week-col {
+  width: 260px;
+  flex-shrink: 0;
+}
+.cal-schedule-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.week-strip-v {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.week-day-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.week-day-h:hover { background: var(--bg-warm); }
+.week-day-h.selected { background: var(--text-primary); }
+.week-day-h.selected .wdh-name,
+.week-day-h.selected .wdh-num { color: #fff; }
+.week-day-h.selected .wdh-name { opacity: 0.6; }
+.wdh-name {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  width: 36px;
+}
+.wdh-num {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--text-primary);
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+.week-day-h.today .wdh-num { background: var(--accent); color: #fff; }
+.week-day-h.selected.today .wdh-num { background: var(--accent); }
+.wdh-dots {
+  display: flex;
+  gap: 4px;
+}
+.wdh-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.week-day-h.selected .wdh-dot { opacity: 0.6; }
+.wdh-label {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.week-day-h.selected .wdh-label { color: rgba(255,255,255,0.4); }
+
+/* Timeline */
+.timeline-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 16px;
+}
+.day-timeline { position: relative; }
+.timeline-event {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 14px;
+  position: relative;
+}
+.timeline-time {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  width: 64px;
+  flex-shrink: 0;
+  padding-top: 12px;
+  text-align: right;
+}
+.timeline-block {
+  flex: 1;
+  padding: 14px 18px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.timeline-block:hover { transform: scale(1.01); }
+.timeline-block-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+.timeline-block-meta {
+  font-size: 12px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.timeline-connector {
+  position: absolute;
+  left: 72px;
+  top: 0;
+  bottom: -14px;
+  width: 2px;
+  background: var(--card-border);
+}
+.timeline-dot-marker {
+  position: absolute;
+  left: 67px;
+  top: 16px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2.5px solid var(--bg);
+  z-index: 1;
+}
+
+.all-day-strip {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.all-day-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.all-day-items { display: flex; gap: 8px; flex-wrap: wrap; }
+.all-day-chip {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 8px;
+}
+
+/* ========== TASKS ========== */
+.tasks-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.tasks-toggle {
+  display: flex;
+  background: var(--bg-warm);
+  border-radius: 12px;
+  padding: 3px;
+}
+.tasks-toggle-btn {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 20px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  border-radius: 10px;
+  transition: all 0.25s;
+}
+.tasks-toggle-btn.active {
+  background: var(--card);
+  color: var(--text-primary);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.task-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.task-column-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 12px;
+}
+.task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.task-item:hover { box-shadow: var(--card-shadow-hover); transform: translateY(-1px); }
+.task-checkbox {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 2px solid var(--card-border);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  cursor: pointer;
+  margin-top: 1px;
+}
+.task-checkbox.checked { background: var(--green); border-color: var(--green); }
+.task-checkbox.checked svg { opacity: 1; }
+.task-checkbox svg { opacity: 0; transition: opacity 0.15s; }
+.task-content { flex: 1; }
+.task-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+.task-title.completed { text-decoration: line-through; color: var(--text-muted); }
+.task-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 3px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ========== DIGEST ========== */
+.digest-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.digest-hero {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, #1a1a1a 0%, #2d2520 100%);
+  border-radius: var(--radius);
+  padding: 32px 28px;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.digest-hero::after {
+  content: '';
+  position: absolute;
+  top: -30px;
+  right: -30px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.12;
+  filter: blur(40px);
+}
+.digest-hero::before {
+  content: '';
+  position: absolute;
+  bottom: -40px;
+  left: 30%;
+  width: 200px;
+  height: 120px;
+  border-radius: 50%;
+  background: var(--amber);
+  opacity: 0.06;
+  filter: blur(50px);
+}
+.digest-week {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(255,255,255,0.4);
+  margin-bottom: 10px;
+  letter-spacing: 0.02em;
+}
+.digest-headline {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin-bottom: 20px;
+  max-width: 500px;
+}
+.digest-stats {
+  display: flex;
+  gap: 32px;
+}
+.digest-stat-val {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 28px;
+  color: var(--accent);
+}
+.digest-stat-label {
+  font-size: 12px;
+  color: rgba(255,255,255,0.4);
+}
+.digest-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 22px;
+  box-shadow: var(--card-shadow);
+}
+.digest-section-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text-primary);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.digest-section-icon {
+  font-size: 16px;
+}
+.digest-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--card-border);
+}
+.digest-item:last-child { border-bottom: none; }
+.digest-item-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.digest-item-text {
+  font-size: 13px;
+  color: var(--text-secondary);
+  flex: 1;
+  line-height: 1.4;
+}
+.digest-item-date {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* ========== SETTINGS ========== */
+.settings-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.settings-full { grid-column: 1 / -1; }
+.profile-header-web {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 32px;
+  padding: 24px 28px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  box-shadow: var(--card-shadow);
+}
+.profile-avatars-web { display: flex; }
+.profile-avatar-web {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 17px;
+  border: 3px solid var(--card);
+  margin-left: -8px;
+}
+.profile-avatar-web:first-child { margin-left: 0; }
+.profile-info { flex: 1; }
+.profile-name-web {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.profile-plan-web {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+  margin-top: 2px;
+}
+.settings-group { margin-bottom: 4px; }
+.settings-group-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+  padding-left: 4px;
+}
+.settings-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--card-shadow);
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  cursor: pointer;
+  transition: background 0.15s;
+  border-bottom: 1px solid var(--card-border);
+}
+.settings-row:last-child { border-bottom: none; }
+.settings-row:hover { background: var(--bg); }
+.settings-row-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.settings-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+.settings-row-label {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 500;
+}
+.settings-row-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.settings-chevron {
+  color: var(--text-faint);
+  font-size: 18px;
+}
+.connected-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+/* ========== ANIMATIONS ========== */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fade-in { animation: fadeInUp 0.4s ease both; }
+.d1 { animation-delay: 0.05s; }
+.d2 { animation-delay: 0.1s; }
+.d3 { animation-delay: 0.15s; }
+.d4 { animation-delay: 0.2s; }
+.d5 { animation-delay: 0.25s; }
+
+.empty-state {
+  text-align: center;
+  padding: 60px 0;
+  color: var(--text-faint);
+}
+.empty-state-icon { font-size: 36px; margin-bottom: 10px; }
+.empty-state-text {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+}
+.empty-state-sub { font-size: 12px; margin-top: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+var useState = React.useState;
+
+/* ========== DATA ========== */
+var FAMILY = {
+  name: "The Lees",
+  members: [
+    { id: "glenn", name: "Glenn", role: "Dad", initial: "G", color: "#d95f2b" },
+    { id: "sarah", name: "Sarah", role: "Mom", initial: "S", color: "#8b6ba8" },
+    { id: "emma", name: "Emma", age: 8, role: "3rd grade", initial: "E", color: "#5b8c6d" },
+    { id: "liam", name: "Liam", age: 5, role: "Kindergarten", initial: "L", color: "#4a7fb5" }
+  ]
+};
+
+var CHILD_COLORS = { emma: "var(--emma)", liam: "var(--liam)", family: "var(--family)" };
+
+var ITEMS = [
+  {
+    id: 1, type: "deadline", title: "Soccer Registration Due",
+    child: "emma", childName: "Emma", dueDate: "Mon, Mar 31", urgency: "high",
+    source: "coach@soccerclub.com", sourceSubject: "Spring Season Registration",
+    action: "Complete online form + pay $150",
+    excerpt: "...registration for the spring season closes March 31. Please complete the online form and submit payment of $150 per player. Uniforms will be distributed at the first practice on April 5...",
+    confidence: 0.95, owner: "glenn", status: "attention"
+  },
+  {
+    id: 2, type: "change", title: "Pickup Time Changed to 3:15 PM",
+    child: "liam", childName: "Liam", dueDate: "Tue, Apr 1", urgency: "high",
+    source: "aftercare@westfield.edu", sourceSubject: "Aftercare Schedule Update",
+    changeFrom: "3:00 PM", changeTo: "3:15 PM",
+    excerpt: "...due to staffing adjustments, aftercare pickup time for Kindergarten will shift from 3:00 PM to 3:15 PM beginning April 1...",
+    confidence: 0.92, owner: "sarah", status: "attention"
+  },
+  {
+    id: 3, type: "form", title: "Field Trip Permission Slip",
+    child: "emma", childName: "Emma", dueDate: "Wed, Apr 2", urgency: "medium",
+    source: "teacher@westfield.edu", sourceSubject: "Science Museum Field Trip - April 9",
+    action: "Sign and return permission form",
+    excerpt: "...your child is invited to join our field trip to the National Science Museum on April 9. Please sign the attached permission slip and return by April 2...",
+    confidence: 0.97, owner: "glenn", status: "attention"
+  },
+  {
+    id: 4, type: "payment", title: "Piano Recital Costume Fee",
+    child: "emma", childName: "Emma", dueDate: "Tue, Apr 1", urgency: "medium",
+    source: "pianoschool@gmail.com", sourceSubject: "Spring Recital - Costume Fee",
+    action: "Pay $35 online",
+    excerpt: "...the spring recital will be held May 3. A costume fee of $35 is due by April 1. You can pay through our parent portal...",
+    confidence: 0.91, owner: "sarah", status: "attention"
+  },
+  {
+    id: 5, type: "bring", title: "Crazy Hat Day",
+    child: "emma", childName: "Emma", dueDate: "Mon, Mar 31", urgency: "low",
+    source: "room-parent@westfield.edu", sourceSubject: "Spirit Week Reminder!",
+    action: "Send Emma with a fun hat",
+    excerpt: "...Spirit Week kicks off Monday! Here is the schedule: Monday - Crazy Hat Day, Tuesday - Pajama Day, Wednesday - Twin Day...",
+    confidence: 0.98, owner: "glenn", status: "captured"
+  },
+  {
+    id: 6, type: "event", title: "Parent-Teacher Conference",
+    child: "emma", childName: "Emma", dueDate: "Thu, Apr 3", urgency: "low",
+    time: "2:30 PM", location: "Room 204",
+    source: "teacher@westfield.edu", sourceSubject: "Spring Conference Sign-Up",
+    excerpt: "...your conference is confirmed for Thursday, April 3 at 2:30 PM in Room 204. Both parents are welcome to attend...",
+    confidence: 0.99, owner: "sarah", status: "upcoming"
+  },
+  {
+    id: 7, type: "event", title: "Swimming Lesson",
+    child: "liam", childName: "Liam", dueDate: "Tue, Apr 1", urgency: "low",
+    time: "4:00 PM", location: "Community Pool",
+    source: "aquatics@commpool.org", sourceSubject: "Session 3 Schedule",
+    confidence: 0.99, owner: "glenn", status: "upcoming"
+  },
+  {
+    id: 8, type: "event", title: "Science Museum Field Trip",
+    child: "emma", childName: "Emma", dueDate: "Wed, Apr 9", urgency: "low",
+    time: "9:00 AM", location: "National Science Museum",
+    source: "teacher@westfield.edu", sourceSubject: "Science Museum Field Trip - April 9",
+    action: "Pack lunch + wear closed-toe shoes",
+    confidence: 0.97, owner: "glenn", status: "upcoming"
+  },
+  {
+    id: 9, type: "task", title: "RSVP to Lily's Birthday Party",
+    child: "emma", childName: "Emma", dueDate: "Sat, Apr 5", urgency: "low",
+    source: "lily.mom@gmail.com", sourceSubject: "You're invited! Lily turns 8!",
+    action: "Reply yes/no + note any allergies",
+    excerpt: "...Lily is turning 8! We'd love for Emma to join us at Jump Zone on Saturday, April 5 from 2-4 PM. Please RSVP by March 30...",
+    confidence: 0.88, owner: "sarah", status: "captured"
+  },
+  {
+    id: 10, type: "deadline", title: "Summer Camp Early Bird Ends",
+    child: "family", childName: "Family", dueDate: "Thu, Apr 10", urgency: "low",
+    source: "info@campsolshine.com", sourceSubject: "Early Bird Pricing - Save 20%",
+    action: "Register by Apr 10 for 20% off",
+    excerpt: "...our early bird discount ends April 10! Register now and save 20% on weekly rates for ages 5-12...",
+    confidence: 0.85, owner: "glenn", status: "captured"
+  }
+];
+
+var BADGE_MAP = {
+  event: { label: "Event", cls: "badge-event" },
+  deadline: { label: "Deadline", cls: "badge-deadline" },
+  form: { label: "Form", cls: "badge-form" },
+  payment: { label: "Payment", cls: "badge-payment" },
+  bring: { label: "Bring", cls: "badge-bring" },
+  change: { label: "Updated", cls: "badge-change" },
+  task: { label: "Task", cls: "badge-task" }
+};
+
+/* ========== ICONS ========== */
+
+function MailIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2" y="4" width="20" height="16" rx="2"/>
+      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="11" cy="11" r="8"/>
+      <path d="m21 21-4.3-4.3"/>
+    </svg>
+  );
+}
+
+/* ========== ACTION CARD ========== */
+
+function ActionCard(props) {
+  var item = props.item;
+  var onClick = props.onClick;
+  var isSelected = props.isSelected;
+  var badge = BADGE_MAP[item.type];
+
+  return (
+    <div className={"action-card type-" + item.type + (isSelected ? " selected" : "")} onClick={function() { onClick(item); }}>
+      <div className="card-top">
+        <div className="card-title">{item.title}</div>
+        <div className={"card-type-badge " + badge.cls}>{badge.label}</div>
+      </div>
+      <div className="card-meta">
+        <div className="meta-child">
+          <span className="child-dot" style={{ background: CHILD_COLORS[item.child] || "var(--family)" }} />
+          {item.childName}
+        </div>
+        {item.urgency === "high" && <span className="urgency-dot urgency-high" />}
+        <span className="meta-date">{item.dueDate}{item.time ? " \u00B7 " + item.time : ""}</span>
+      </div>
+      {item.action && <div className="card-action-hint">{item.action}</div>}
+      {item.type === "change" && (
+        <div className="card-change-flag">
+          Changed: {item.changeFrom} &rarr; {item.changeTo}
+        </div>
+      )}
+      <div className="meta-source"><MailIcon /> {item.source}</div>
+    </div>
+  );
+}
+
+/* ========== FILTER CHIPS ========== */
+
+function FilterChips(props) {
+  var active = props.active;
+  var onChange = props.onChange;
+  var chips = [
+    { id: "all", label: "All" },
+    { id: "emma", label: "Emma", color: "var(--emma)" },
+    { id: "liam", label: "Liam", color: "var(--liam)" },
+    { id: "family", label: "Family", color: "var(--family)" }
+  ];
+
+  return (
+    <div className="filter-row">
+      {chips.map(function(c) {
+        return (
+          <div key={c.id} className={"filter-chip " + (active === c.id ? "active" : "")} onClick={function() { onChange(c.id); }}>
+            {c.color && <span className="chip-dot" style={{ background: active === c.id ? "#fff" : c.color }} />}
+            {c.label}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ========== DETAIL PANEL ========== */
+
+function DetailPanel(props) {
+  var item = props.item;
+  var onClose = props.onClose;
+
+  if (!item) return <div className="detail-panel" />;
+
+  var badge = BADGE_MAP[item.type];
+  var owner = FAMILY.members.find(function(m) { return m.id === item.owner; });
+
+  return (
+    <div className={"detail-panel open"}>
+      <div className="detail-panel-inner">
+        <div className="detail-close">
+          <div className={"detail-type-badge " + badge.cls}>{badge.label}</div>
+          <div className="detail-close-btn" onClick={onClose}>&times;</div>
+        </div>
+        <div className="detail-title">{item.title}</div>
+
+        <div className="detail-info-grid">
+          <div className="detail-info-label">For</div>
+          <div className="detail-info-value" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <span className="child-dot" style={{ background: CHILD_COLORS[item.child] || "var(--family)" }} />
+            {item.childName}
+          </div>
+          <div className="detail-info-label">Date</div>
+          <div className="detail-info-value" style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}>
+            {item.dueDate}{item.time ? " at " + item.time : ""}
+          </div>
+          {item.location && (
+            <React.Fragment>
+              <div className="detail-info-label">Location</div>
+              <div className="detail-info-value">{item.location}</div>
+            </React.Fragment>
+          )}
+          {owner && (
+            <React.Fragment>
+              <div className="detail-info-label">Assigned to</div>
+              <div className="detail-info-value">{owner.name}</div>
+            </React.Fragment>
+          )}
+          {item.action && (
+            <React.Fragment>
+              <div className="detail-info-label">Action</div>
+              <div className="detail-info-value" style={{ fontWeight: 500 }}>{item.action}</div>
+            </React.Fragment>
+          )}
+        </div>
+
+        {item.type === "change" && (
+          <div className="card-change-flag" style={{ marginBottom: 20 }}>
+            Schedule changed: {item.changeFrom} &rarr; {item.changeTo}
+          </div>
+        )}
+
+        <div className="detail-source-box">
+          <div className="detail-source-label">Source Email</div>
+          <div className="detail-source-from">From: {item.source}</div>
+          <div className="detail-source-subject">{item.sourceSubject}</div>
+          {item.excerpt && <div className="detail-source-excerpt">{item.excerpt}</div>}
+        </div>
+
+        <div className="detail-confidence">
+          <span className="confidence-label">AI Confidence</span>
+          <div className="confidence-bar-bg">
+            <div className="confidence-bar-fill" style={{ width: ((item.confidence || 0.9) * 100) + "%" }} />
+          </div>
+          <span className="confidence-label">{Math.round((item.confidence || 0.9) * 100)}%</span>
+        </div>
+
+        <div className="detail-actions">
+          <button className="detail-btn detail-btn-secondary" onClick={onClose}>Dismiss</button>
+          <button className="detail-btn detail-btn-primary">Approve</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ========== INBOX SCREEN ========== */
+
+function InboxScreen(props) {
+  var selectedItem = props.selectedItem;
+  var onCardClick = props.onCardClick;
+  var filterState = useState("all");
+  var filter = filterState[0];
+  var setFilter = filterState[1];
+
+  var filtered = filter === "all" ? ITEMS : ITEMS.filter(function(i) { return i.child === filter; });
+  var attention = filtered.filter(function(i) { return i.status === "attention"; });
+  var upcoming = filtered.filter(function(i) { return i.status === "upcoming"; });
+  var captured = filtered.filter(function(i) { return i.status === "captured"; });
+
+  return (
+    <div>
+      <div className="stats-bar fade-in">
+        <div className="stat-card accent">
+          <div className="stat-card-value" style={{ color: "var(--accent)" }}>{attention.length}</div>
+          <div className="stat-card-label">Need Attention</div>
+          <div className="stat-card-icon">&#9888;</div>
+        </div>
+        <div className="stat-card blue">
+          <div className="stat-card-value" style={{ color: "var(--blue)" }}>{upcoming.length}</div>
+          <div className="stat-card-label">Upcoming Events</div>
+          <div className="stat-card-icon">&#128197;</div>
+        </div>
+        <div className="stat-card amber">
+          <div className="stat-card-value" style={{ color: "var(--amber)" }}>{captured.length}</div>
+          <div className="stat-card-label">Recently Captured</div>
+          <div className="stat-card-icon">&#128229;</div>
+        </div>
+        <div className="stat-card green">
+          <div className="stat-card-value" style={{ color: "var(--green)" }}>2</div>
+          <div className="stat-card-label">Completed This Week</div>
+          <div className="stat-card-icon">&#10003;</div>
+        </div>
+      </div>
+
+      <FilterChips active={filter} onChange={setFilter} />
+
+      {attention.length > 0 && (
+        <div className="fade-in d1">
+          <div className="section-header">
+            <div className="section-title">Needs Attention</div>
+            <div className="section-count">{attention.length}</div>
+          </div>
+          <div className="cards-grid">
+            {attention.map(function(item) {
+              return <ActionCard key={item.id} item={item} onClick={onCardClick} isSelected={selectedItem && selectedItem.id === item.id} />;
+            })}
+          </div>
+        </div>
+      )}
+
+      {upcoming.length > 0 && (
+        <div className="fade-in d2">
+          <div className="section-spacer" />
+          <div className="section-header">
+            <div className="section-title">Coming Up</div>
+            <div className="section-count">{upcoming.length}</div>
+          </div>
+          <div className="cards-grid">
+            {upcoming.map(function(item) {
+              return <ActionCard key={item.id} item={item} onClick={onCardClick} isSelected={selectedItem && selectedItem.id === item.id} />;
+            })}
+          </div>
+        </div>
+      )}
+
+      {captured.length > 0 && (
+        <div className="fade-in d3">
+          <div className="section-spacer" />
+          <div className="section-header">
+            <div className="section-title">Recently Captured</div>
+            <div className="section-count">{captured.length}</div>
+          </div>
+          <div className="cards-grid">
+            {captured.map(function(item) {
+              return <ActionCard key={item.id} item={item} onClick={onCardClick} isSelected={selectedItem && selectedItem.id === item.id} />;
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ========== CALENDAR SCREEN ========== */
+
+function CalendarScreen() {
+  var dayState = useState(4);
+  var selectedDay = dayState[0];
+  var setSelectedDay = dayState[1];
+  var viewState = useState("week");
+  var view = viewState[0];
+  var setView = viewState[1];
+
+  var days = [
+    { name: "Mon", num: 24, dots: [], events: 0 },
+    { name: "Tue", num: 25, dots: [{ color: "var(--liam)" }], events: 3 },
+    { name: "Wed", num: 26, dots: [{ color: "var(--emma)" }], events: 2 },
+    { name: "Thu", num: 27, dots: [{ color: "var(--emma)" }], events: 1 },
+    { name: "Fri", num: 28, dots: [], today: true, events: 3 },
+    { name: "Sat", num: 29, dots: [], events: 0 },
+    { name: "Sun", num: 30, dots: [{ color: "var(--emma)" }], events: 1 }
+  ];
+
+  var schedules = {
+    0: [],
+    1: [
+      { time: "8:15 AM", title: "Drop-off \u2014 Westfield Elementary", childName: "Liam", color: "var(--liam)", bg: "var(--liam-soft)" },
+      { time: "3:15 PM", title: "Pickup \u2014 Aftercare (new time)", childName: "Liam", color: "var(--liam)", bg: "var(--liam-soft)", flag: "Updated" },
+      { time: "4:00 PM", title: "Swimming Lesson", childName: "Liam", color: "var(--liam)", bg: "var(--liam-soft)", location: "Community Pool" }
+    ],
+    2: [
+      { time: "8:15 AM", title: "Drop-off", childName: "Both kids", color: "var(--family)", bg: "var(--family-soft)" },
+      { time: "3:30 PM", title: "Piano Practice", childName: "Emma", color: "var(--emma)", bg: "var(--emma-soft)", location: "Home" }
+    ],
+    3: [
+      { time: "2:30 PM", title: "Parent-Teacher Conference", childName: "Emma", color: "var(--emma)", bg: "var(--emma-soft)", location: "Room 204" }
+    ],
+    4: [
+      { time: "8:15 AM", title: "Drop-off", childName: "Both kids", color: "var(--family)", bg: "var(--family-soft)" },
+      { time: "3:00 PM", title: "Pickup \u2014 Emma", childName: "Emma", color: "var(--emma)", bg: "var(--emma-soft)" },
+      { time: "3:15 PM", title: "Pickup \u2014 Liam (aftercare)", childName: "Liam", color: "var(--liam)", bg: "var(--liam-soft)" }
+    ],
+    5: [],
+    6: [
+      { time: "10:00 AM", title: "Soccer Practice", childName: "Emma", color: "var(--emma)", bg: "var(--emma-soft)", location: "Jefferson Park" }
+    ]
+  };
+
+  var allDayItems = {
+    0: [
+      { label: "Soccer Reg Due", color: "var(--emma)", bg: "var(--emma-soft)" },
+      { label: "Crazy Hat Day", color: "var(--emma)", bg: "var(--emma-soft)" }
+    ]
+  };
+
+  var schedule = schedules[selectedDay] || [];
+  var dayAllDay = allDayItems[selectedDay] || [];
+
+  return (
+    <div>
+      <div className="cal-header fade-in">
+        <div className="cal-month">March 2026</div>
+        <div className="cal-controls">
+          <button className="cal-nav-btn">&lsaquo;</button>
+          <button className="cal-nav-btn">&rsaquo;</button>
+          <div className="cal-toggle">
+            <button className={"cal-toggle-btn " + (view === "week" ? "active" : "")} onClick={function() { setView("week"); }}>Week</button>
+            <button className={"cal-toggle-btn " + (view === "month" ? "active" : "")} onClick={function() { setView("month"); }}>Month</button>
+          </div>
+        </div>
+      </div>
+
+      <div className="cal-grid-layout fade-in d1">
+        <div className="cal-week-col">
+          <div className="week-strip-v">
+            {days.map(function(d, i) {
+              var cls = "week-day-h";
+              if (selectedDay === i) cls += " selected";
+              if (d.today) cls += " today";
+              return (
+                <div key={i} className={cls} onClick={function() { setSelectedDay(i); }}>
+                  <div className="wdh-name">{d.name}</div>
+                  <div className="wdh-num">{d.num}</div>
+                  <div className="wdh-dots">
+                    {d.dots.map(function(e, j) {
+                      return <span key={j} className="wdh-dot" style={{ background: e.color }} />;
+                    })}
+                  </div>
+                  {d.events > 0 && <div className="wdh-label">{d.events} event{d.events > 1 ? "s" : ""}</div>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="cal-schedule-col">
+          {dayAllDay.length > 0 && (
+            <div className="all-day-strip">
+              <div className="all-day-tag">All Day</div>
+              <div className="all-day-items">
+                {dayAllDay.map(function(a, i) {
+                  return <span key={i} className="all-day-chip" style={{ background: a.bg, color: a.color }}>{a.label}</span>;
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="timeline-title">
+            {schedule.length > 0 ? days[selectedDay].name + ", March " + days[selectedDay].num : ""}
+          </div>
+
+          <div className="day-timeline">
+            {schedule.map(function(ev, i) {
+              return (
+                <div key={i} className="timeline-event">
+                  {i < schedule.length - 1 && <div className="timeline-connector" />}
+                  <div className="timeline-dot-marker" style={{ background: ev.color }} />
+                  <div className="timeline-time">{ev.time}</div>
+                  <div className="timeline-block" style={{ background: ev.bg, border: "1px solid " + ev.color + "22" }}>
+                    <div className="timeline-block-title">{ev.title}</div>
+                    <div className="timeline-block-meta">
+                      <span className="child-dot" style={{ background: ev.color }} />
+                      {ev.childName}
+                      {ev.location && <span style={{ color: "var(--text-muted)" }}>&middot; {ev.location}</span>}
+                      {ev.flag && <span style={{ color: "var(--danger)", fontWeight: 600, fontSize: 11 }}>{ev.flag}</span>}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            {schedule.length === 0 && (
+              <div className="empty-state">
+                <div className="empty-state-icon">&#127881;</div>
+                <div className="empty-state-text">Free day!</div>
+                <div className="empty-state-sub">No events scheduled</div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ========== TASKS SCREEN ========== */
+
+function TasksScreen() {
+  var viewState = useState("mine");
+  var view = viewState[0];
+  var setView = viewState[1];
+  var checkedState = useState({});
+  var checked = checkedState[0];
+  var setChecked = checkedState[1];
+
+  function toggle(id) {
+    var next = {};
+    for (var k in checked) next[k] = checked[k];
+    next[id] = !checked[id];
+    setChecked(next);
+  }
+
+  var myTasks = [
+    { id: "t1", title: "Complete soccer registration form", childName: "Emma", due: "Mar 31", color: "var(--emma)" },
+    { id: "t2", title: "Sign field trip permission slip", childName: "Emma", due: "Apr 2", color: "var(--emma)" },
+    { id: "t3", title: "Pack crazy hat for Spirit Week", childName: "Emma", due: "Mar 31", color: "var(--emma)" },
+    { id: "t4", title: "Register for summer camp (early bird)", childName: "Family", due: "Apr 10", color: "var(--family)" }
+  ];
+
+  var everyoneTasks = [
+    { id: "e1", title: "Pay piano recital costume fee", assignee: "Sarah", childName: "Emma", due: "Apr 1", color: "var(--emma)" },
+    { id: "e2", title: "RSVP to Lily's birthday party", assignee: "Sarah", childName: "Emma", due: "Apr 5", color: "var(--emma)" },
+    { id: "e3", title: "Update Liam's aftercare pickup time", assignee: "Sarah", childName: "Liam", due: "Apr 1", color: "var(--liam)" },
+    { id: "e4", title: "Complete soccer registration form", assignee: "Glenn", childName: "Emma", due: "Mar 31", color: "var(--emma)" },
+    { id: "e5", title: "Sign field trip permission slip", assignee: "Glenn", childName: "Emma", due: "Apr 2", color: "var(--emma)" },
+    { id: "e6", title: "Pack crazy hat for Spirit Week", assignee: "Glenn", childName: "Emma", due: "Mar 31", color: "var(--emma)" },
+    { id: "e7", title: "Register for summer camp (early bird)", assignee: "Glenn", childName: "Family", due: "Apr 10", color: "var(--family)" }
+  ];
+
+  var tasks = view === "mine" ? myTasks : everyoneTasks;
+  var dueSoon = tasks.filter(function(t) { return t.due === "Mar 31" || t.due === "Apr 1"; });
+  var later = tasks.filter(function(t) { return t.due !== "Mar 31" && t.due !== "Apr 1"; });
+
+  function renderTask(t, i) {
+    return (
+      <div key={t.id} className="task-item">
+        <div className={"task-checkbox " + (checked[t.id] ? "checked" : "")} onClick={function(e) { e.stopPropagation(); toggle(t.id); }}>
+          <CheckIcon />
+        </div>
+        <div className="task-content">
+          <div className={"task-title " + (checked[t.id] ? "completed" : "")}>{t.title}</div>
+          <div className="task-sub">
+            <span className="child-dot" style={{ background: t.color }} />
+            {t.childName}
+            <span style={{ color: "var(--text-faint)" }}>&middot;</span>
+            {t.due}
+            {t.assignee && <span><span style={{ color: "var(--text-faint)" }}>&middot;</span> {t.assignee}</span>}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="tasks-header fade-in">
+        <div className="tasks-toggle">
+          <button className={"tasks-toggle-btn " + (view === "mine" ? "active" : "")} onClick={function() { setView("mine"); }}>My Tasks</button>
+          <button className={"tasks-toggle-btn " + (view === "everyone" ? "active" : "")} onClick={function() { setView("everyone"); }}>Everyone's</button>
+        </div>
+      </div>
+
+      <div className="task-columns fade-in d1">
+        <div>
+          <div className="task-column-title">Due Soon</div>
+          {dueSoon.map(renderTask)}
+        </div>
+        <div>
+          <div className="task-column-title">This Week</div>
+          {later.map(function(t, i) { return renderTask(t, i); })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ========== DIGEST SCREEN ========== */
+
+function DigestScreen() {
+  return (
+    <div>
+      <div className="digest-grid">
+        <div className="digest-hero fade-in">
+          <div className="digest-week">WEEK OF MAR 24 &mdash; MAR 30, 2026</div>
+          <div className="digest-headline">Busy week ahead: 4 deadlines, 2 schedule changes</div>
+          <div className="digest-stats">
+            <div>
+              <div className="digest-stat-val">10</div>
+              <div className="digest-stat-label">items captured</div>
+            </div>
+            <div>
+              <div className="digest-stat-val">4</div>
+              <div className="digest-stat-label">need action</div>
+            </div>
+            <div>
+              <div className="digest-stat-val">6</div>
+              <div className="digest-stat-label">events this week</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="digest-card fade-in d1">
+          <div className="digest-section-title">
+            <span className="digest-section-icon">&#9888;</span>
+            Don't Forget
+          </div>
+          <div className="digest-item">
+            <div className="digest-item-dot" style={{ background: "var(--emma)" }} />
+            <div className="digest-item-text">Soccer registration closes &mdash; form + $150</div>
+            <div className="digest-item-date">Mar 31</div>
+          </div>
+          <div className="digest-item">
+            <div className="digest-item-dot" style={{ background: "var(--emma)" }} />
+            <div className="digest-item-text">Crazy Hat Day &mdash; pack a hat for Emma</div>
+            <div className="digest-item-date">Mar 31</div>
+          </div>
+          <div className="digest-item">
+            <div className="digest-item-dot" style={{ background: "var(--emma)" }} />
+            <div className="digest-item-text">Piano costume fee due ($35)</div>
+            <div className="digest-item-date">Apr 1</div>
+          </div>
+          <div className="digest-item">
+            <div className="digest-item-dot" style={{ background: "var(--emma)" }} />
+            <div className="digest-item-text">Field trip permission slip &mdash; sign &amp; return</div>
+            <div className="digest-item-date">Apr 2</div>
+          </div>
+        </div>
+
+        <div className="digest-card fade-in d2">
+          <div className="digest-section-title">
+            <span className="digest-section-icon">&#128260;</span>
+            Schedule Changes
+          </div>
+          <div className="digest-item">
+            <div className="digest-item-dot" style={{ background: "var(--danger)" }} />
+            <div className="digest-item-text">Liam's aftercare pickup changed: 3:00 &rarr; 3:15 PM</div>
+            <div className="digest-item-date">Starting Apr 1</div>
+          </div>
+        </div>
+
+        <div className="digest-card fade-in d3" style={{ gridColumn: "1 / -1" }}>
+          <div className="digest-section-title">
+            <span className="digest-section-icon">&#128064;</span>
+            Looking Ahead
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 32px" }}>
+            <div>
+              <div className="digest-item">
+                <div className="digest-item-dot" style={{ background: "var(--emma)" }} />
+                <div className="digest-item-text">Parent-Teacher Conference &mdash; Room 204</div>
+                <div className="digest-item-date">Apr 3</div>
+              </div>
+              <div className="digest-item">
+                <div className="digest-item-dot" style={{ background: "var(--emma)" }} />
+                <div className="digest-item-text">Lily's birthday party &mdash; needs RSVP</div>
+                <div className="digest-item-date">Apr 5</div>
+              </div>
+            </div>
+            <div>
+              <div className="digest-item">
+                <div className="digest-item-dot" style={{ background: "var(--emma)" }} />
+                <div className="digest-item-text">Science Museum field trip</div>
+                <div className="digest-item-date">Apr 9</div>
+              </div>
+              <div className="digest-item">
+                <div className="digest-item-dot" style={{ background: "var(--family)" }} />
+                <div className="digest-item-text">Summer camp early bird pricing ends</div>
+                <div className="digest-item-date">Apr 10</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ========== SETTINGS SCREEN ========== */
+
+function SettingsScreen() {
+  return (
+    <div>
+      <div className="profile-header-web fade-in">
+        <div className="profile-avatars-web">
+          {FAMILY.members.map(function(m) {
+            return (
+              <div key={m.id} className="profile-avatar-web" style={{ background: m.color + "18", color: m.color }}>
+                {m.initial}
+              </div>
+            );
+          })}
+        </div>
+        <div className="profile-info">
+          <div className="profile-name-web">{FAMILY.name}</div>
+          <div className="profile-plan-web">Family Plan</div>
+        </div>
+      </div>
+
+      <div className="settings-layout">
+        <div className="settings-group fade-in d1">
+          <div className="settings-group-title">Family Members</div>
+          <div className="settings-card">
+            {FAMILY.members.map(function(m) {
+              return (
+                <div key={m.id} className="settings-row">
+                  <div className="settings-row-left">
+                    <div className="settings-icon" style={{ background: m.color + "18", color: m.color, fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 15 }}>{m.initial}</div>
+                    <div>
+                      <div className="settings-row-label">{m.name}</div>
+                      <div className="settings-row-sub">{m.role}{m.age ? ", age " + m.age : ""}</div>
+                    </div>
+                  </div>
+                  <div className="settings-chevron">&rsaquo;</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="settings-group fade-in d2">
+          <div className="settings-group-title">Connected Accounts</div>
+          <div className="settings-card">
+            <div className="settings-row">
+              <div className="settings-row-left">
+                <div className="settings-icon" style={{ background: "var(--accent-soft)" }}>&#9993;</div>
+                <div>
+                  <div className="settings-row-label">Gmail</div>
+                  <div className="settings-row-sub">glenn@gmail.com</div>
+                </div>
+              </div>
+              <div className="connected-badge">Connected</div>
+            </div>
+            <div className="settings-row">
+              <div className="settings-row-left">
+                <div className="settings-icon" style={{ background: "var(--blue-soft)" }}>&#9993;</div>
+                <div>
+                  <div className="settings-row-label">Outlook</div>
+                  <div className="settings-row-sub">Not connected</div>
+                </div>
+              </div>
+              <div className="settings-chevron">&rsaquo;</div>
+            </div>
+            <div className="settings-row">
+              <div className="settings-row-left">
+                <div className="settings-icon" style={{ background: "var(--green-soft)" }}>&#128197;</div>
+                <div>
+                  <div className="settings-row-label">Google Calendar</div>
+                  <div className="settings-row-sub">glenn@gmail.com</div>
+                </div>
+              </div>
+              <div className="connected-badge">Synced</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="settings-group settings-full fade-in d3">
+          <div className="settings-group-title">Preferences</div>
+          <div className="settings-card">
+            <div className="settings-row">
+              <div className="settings-row-left">
+                <div className="settings-icon" style={{ background: "var(--amber-soft)" }}>&#128276;</div>
+                <div><div className="settings-row-label">Notifications</div></div>
+              </div>
+              <div className="settings-chevron">&rsaquo;</div>
+            </div>
+            <div className="settings-row">
+              <div className="settings-row-left">
+                <div className="settings-icon" style={{ background: "var(--green-soft)" }}>&#128274;</div>
+                <div><div className="settings-row-label">Privacy &amp; Data</div></div>
+              </div>
+              <div className="settings-chevron">&rsaquo;</div>
+            </div>
+            <div className="settings-row">
+              <div className="settings-row-left">
+                <div className="settings-icon" style={{ background: "var(--violet-soft)" }}>&#128172;</div>
+                <div><div className="settings-row-label">Weekly Digest Settings</div></div>
+              </div>
+              <div className="settings-chevron">&rsaquo;</div>
+            </div>
+            <div className="settings-row">
+              <div className="settings-row-left">
+                <div className="settings-icon" style={{ background: "var(--blue-soft)" }}>&#128101;</div>
+                <div><div className="settings-row-label">Caregiver Access</div></div>
+              </div>
+              <div className="settings-chevron">&rsaquo;</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ========== SIDEBAR ========== */
+
+function Sidebar(props) {
+  var tab = props.tab;
+  var setTab = props.setTab;
+
+  var mainNav = [
+    { id: "inbox", label: "Action Inbox", icon: "&#128229;", badge: 4 },
+    { id: "calendar", label: "Calendar", icon: "&#128197;" },
+    { id: "tasks", label: "Tasks", icon: "&#9745;", badge: 4 },
+    { id: "digest", label: "Weekly Digest", icon: "&#128202;" }
+  ];
+
+  var settingsNav = [
+    { id: "settings", label: "Settings", icon: "&#9881;" }
+  ];
+
+  function renderNavBtn(item) {
+    return (
+      <button
+        key={item.id}
+        className={"nav-btn " + (tab === item.id ? "active" : "")}
+        onClick={function() { setTab(item.id); }}
+      >
+        <span className="nav-btn-icon" dangerouslySetInnerHTML={{ __html: item.icon }} />
+        <span className="nav-btn-label">{item.label}</span>
+        {item.badge && <span className="nav-btn-badge">{item.badge}</span>}
+      </button>
+    );
+  }
+
+  return (
+    <div className="sidebar">
+      <div className="sidebar-brand">
+        <div className="sidebar-logo">solenne</div>
+        <div className="sidebar-family-tag">The Lees</div>
+      </div>
+
+      <div className="sidebar-nav">
+        <div className="sidebar-section-label">Overview</div>
+        {mainNav.map(renderNavBtn)}
+        <div className="sidebar-section-label">Account</div>
+        {settingsNav.map(renderNavBtn)}
+      </div>
+
+      <div className="sidebar-footer">
+        <div className="sidebar-user">
+          <div className="sidebar-user-avatar">G</div>
+          <div className="sidebar-user-info">
+            <div className="sidebar-user-name">Glenn Lee</div>
+            <div className="sidebar-user-role">Admin Parent</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ========== TOPBAR TITLES ========== */
+
+var TAB_TITLES = {
+  inbox: { title: "Action Inbox", sub: "Friday, March 28, 2026" },
+  calendar: { title: "Calendar", sub: "Family Schedule" },
+  tasks: { title: "Tasks", sub: "Your household to-dos" },
+  digest: { title: "Weekly Digest", sub: "Week of Mar 24 \u2014 Mar 30" },
+  settings: { title: "Settings", sub: "Manage your household" }
+};
+
+/* ========== MAIN APP ========== */
+
+function App() {
+  var tabState = useState("inbox");
+  var tab = tabState[0];
+  var setTab = tabState[1];
+  var detailState = useState(null);
+  var detailItem = detailState[0];
+  var setDetailItem = detailState[1];
+
+  function handleCardClick(item) {
+    if (detailItem && detailItem.id === item.id) {
+      setDetailItem(null);
+    } else {
+      setDetailItem(item);
+    }
+  }
+
+  function closeDetail() {
+    setDetailItem(null);
+  }
+
+  var titleInfo = TAB_TITLES[tab] || TAB_TITLES.inbox;
+
+  return (
+    <div className="app-layout">
+      <Sidebar tab={tab} setTab={setTab} />
+
+      <div className="main-area">
+        <div className="topbar">
+          <div className="topbar-left">
+            <div>
+              <div className="topbar-title">{titleInfo.title}</div>
+              <div className="topbar-subtitle">{titleInfo.sub}</div>
+            </div>
+          </div>
+          <div className="topbar-right">
+            <div className="topbar-search">
+              <SearchIcon />
+              <span className="topbar-search-text">Search items...</span>
+              <span className="topbar-search-kbd">&#8984;K</span>
+            </div>
+            <div className="notif-btn">
+              &#128276;
+              <div className="notif-btn-badge">4</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="content-area">
+          <div className="content-main">
+            {tab === "inbox" && <InboxScreen selectedItem={detailItem} onCardClick={handleCardClick} />}
+            {tab === "calendar" && <CalendarScreen />}
+            {tab === "tasks" && <TasksScreen />}
+            {tab === "digest" && <DigestScreen />}
+            {tab === "settings" && <SettingsScreen />}
+          </div>
+
+          {tab === "inbox" && <DetailPanel item={detailItem} onClose={closeDetail} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+</script>
+</body>
+</html>

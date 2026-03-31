@@ -24,7 +24,8 @@ export function ExtractedCard({
 	index?: number;
 }) {
 	const delay = `${0.5 + index * 0.2}s`;
-	const colorClass = typeColors[type.toLowerCase()] ?? "text-accent bg-accent/10";
+	const colorClass =
+		typeColors[type.toLowerCase()] ?? "text-accent bg-accent/10";
 
 	return (
 		<div

@@ -6,7 +6,7 @@
 		"useIgnoreFile": true
 	},
 	"files": {
-		"includes": ["**", "!convex/_generated"],
+		"includes": ["**", "!convex/_generated", "!.claude", "!prototype"],
 		"ignoreUnknown": false
 	},
 	"formatter": {

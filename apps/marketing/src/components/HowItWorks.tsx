@@ -85,9 +85,7 @@ export function HowItWorks() {
 								<p>Got it. Emma still needs a team suit, right?</p>
 							</div>
 							<div className="max-w-[92%] sm:max-w-[88%] rounded-2xl rounded-bl-md bg-white px-3 sm:px-4 py-2.5 sm:py-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
-								<p>
-									Yes. Bring cap, goggles, and team suit by first practice.
-								</p>
+								<p>Yes. Bring cap, goggles, and team suit by first practice.</p>
 							</div>
 						</div>
 					</div>
@@ -120,75 +118,140 @@ export function HowItWorks() {
 						/>
 					</div>
 					{/* Output: divider */}
-				<div className="lg:col-span-3 flex items-center gap-3">
-					<div className="h-px flex-1 bg-gradient-to-r from-transparent via-accent/30 to-transparent" />
-					<span className="whitespace-nowrap font-mono text-[11px] tracking-wide text-accent">
-						Solenne organises + digests →
-					</span>
-					<div className="h-px flex-1 bg-gradient-to-r from-transparent via-accent/30 to-transparent" />
-				</div>
+					<div className="lg:col-span-3 flex items-center gap-3">
+						<div className="h-px flex-1 bg-gradient-to-r from-transparent via-accent/30 to-transparent" />
+						<span className="whitespace-nowrap font-mono text-[11px] tracking-wide text-accent">
+							Solenne organises + digests →
+						</span>
+						<div className="h-px flex-1 bg-gradient-to-r from-transparent via-accent/30 to-transparent" />
+					</div>
 
-				{/* Output: 2-column row */}
-				<div className="lg:col-span-3 grid gap-4 sm:grid-cols-2">
-					{/* This Week panel */}
-					<div className="rounded-[10px] border border-card-border bg-[#fafaf8] p-4 sm:p-5">
-						<div className="mb-3 sm:mb-4 flex items-center justify-between">
-							<div>
-								<div className="font-display text-sm sm:text-base font-bold text-text-on-light">This Week</div>
-								<div className="font-mono text-[10px] text-muted">Mar 24 – Mar 30</div>
+					{/* Output: 2-column row */}
+					<div className="lg:col-span-3 grid gap-4 sm:grid-cols-2">
+						{/* This Week panel */}
+						<div className="rounded-[10px] border border-card-border bg-[#fafaf8] p-4 sm:p-5">
+							<div className="mb-3 sm:mb-4 flex items-center justify-between">
+								<div>
+									<div className="font-display text-sm sm:text-base font-bold text-text-on-light">
+										This Week
+									</div>
+									<div className="font-mono text-[10px] text-muted">
+										Mar 24 – Mar 30
+									</div>
+								</div>
+								<div className="flex items-center gap-2">
+									{[
+										{ name: "Mom", color: "#d95f2b" },
+										{ name: "Dad", color: "#4a90d9" },
+										{ name: "Emma", color: "#7c5cbf" },
+									].map((m) => (
+										<div key={m.name} className="flex items-center gap-1">
+											<span
+												className="size-2 rounded-full"
+												style={{ background: m.color }}
+											/>
+											<span className="font-mono text-[9px] sm:text-[10px] text-muted">
+												{m.name}
+											</span>
+										</div>
+									))}
+								</div>
 							</div>
-							<div className="flex items-center gap-2">
+							<div className="space-y-2">
 								{[
-									{ name: "Mom", color: "#d95f2b" },
-									{ name: "Dad", color: "#4a90d9" },
-									{ name: "Emma", color: "#7c5cbf" },
-								].map((m) => (
-									<div key={m.name} className="flex items-center gap-1">
-										<span className="size-2 rounded-full" style={{ background: m.color }} />
-										<span className="font-mono text-[9px] sm:text-[10px] text-muted">{m.name}</span>
+									{
+										day: "Mon 24",
+										label: "Swim Practice — Aquatic Center · 3:30pm",
+										person: "Emma",
+										color: "#7c5cbf",
+										bg: "bg-violet-50",
+									},
+									{
+										day: "Fri 21",
+										label: "Meet fees $45 — Parent portal",
+										person: "Mom",
+										color: "#d95f2b",
+										bg: "bg-orange-50",
+									},
+									{
+										day: "Thu 27",
+										label: "Swim Practice — Aquatic Center · 3:30pm",
+										person: "Emma",
+										color: "#7c5cbf",
+										bg: "bg-violet-50",
+									},
+									{
+										day: "Sat 29",
+										label: "Home meet — Volunteer needed",
+										person: "Dad",
+										color: "#4a90d9",
+										bg: "bg-blue-50",
+									},
+								].map((row) => (
+									<div
+										key={row.day + row.label}
+										className="flex items-center gap-2 rounded-lg border border-card-border bg-white px-3 py-2"
+									>
+										<div className="w-10 shrink-0 font-mono text-[10px] text-muted">
+											{row.day}
+										</div>
+										<div className="min-w-0 flex-1 text-[11px] sm:text-[12px] font-medium text-text-on-light truncate">
+											{row.label}
+										</div>
+										<div
+											className={`shrink-0 flex items-center gap-1 rounded-full px-2 py-0.5 ${row.bg}`}
+										>
+											<span
+												className="size-1.5 rounded-full"
+												style={{ background: row.color }}
+											/>
+											<span
+												className="font-mono text-[9px] font-medium"
+												style={{ color: row.color }}
+											>
+												{row.person}
+											</span>
+										</div>
 									</div>
 								))}
 							</div>
 						</div>
-						<div className="space-y-2">
-							{[
-								{ day: "Mon 24", label: "Swim Practice — Aquatic Center · 3:30pm", person: "Emma", color: "#7c5cbf", bg: "bg-violet-50" },
-								{ day: "Fri 21", label: "Meet fees $45 — Parent portal", person: "Mom", color: "#d95f2b", bg: "bg-orange-50" },
-								{ day: "Thu 27", label: "Swim Practice — Aquatic Center · 3:30pm", person: "Emma", color: "#7c5cbf", bg: "bg-violet-50" },
-								{ day: "Sat 29", label: "Home meet — Volunteer needed", person: "Dad", color: "#4a90d9", bg: "bg-blue-50" },
-							].map((row) => (
-								<div key={row.day + row.label} className="flex items-center gap-2 rounded-lg border border-card-border bg-white px-3 py-2">
-									<div className="w-10 shrink-0 font-mono text-[10px] text-muted">{row.day}</div>
-									<div className="min-w-0 flex-1 text-[11px] sm:text-[12px] font-medium text-text-on-light truncate">{row.label}</div>
-									<div className={`shrink-0 flex items-center gap-1 rounded-full px-2 py-0.5 ${row.bg}`}>
-										<span className="size-1.5 rounded-full" style={{ background: row.color }} />
-										<span className="font-mono text-[9px] font-medium" style={{ color: row.color }}>{row.person}</span>
+
+						{/* Morning Digest panel */}
+						<div className="rounded-[10px] border border-card-border bg-[#fafaf8] p-4 sm:p-5">
+							<div className="mb-3 flex items-center justify-between">
+								<div className="flex items-center gap-2">
+									<div className="font-display text-sm sm:text-base font-bold text-text-on-light">
+										Morning Digest
 									</div>
+									<span className="rounded-full bg-accent/10 px-2 py-0.5 font-mono text-[9px] sm:text-[10px] uppercase tracking-wide text-accent">
+										AI
+									</span>
 								</div>
-							))}
-						</div>
-					</div>
-
-					{/* Morning Digest panel */}
-					<div className="rounded-[10px] border border-card-border bg-[#fafaf8] p-4 sm:p-5">
-						<div className="mb-3 flex items-center justify-between">
-							<div className="flex items-center gap-2">
-								<div className="font-display text-sm sm:text-base font-bold text-text-on-light">Morning Digest</div>
-								<span className="rounded-full bg-accent/10 px-2 py-0.5 font-mono text-[9px] sm:text-[10px] uppercase tracking-wide text-accent">AI</span>
+								<div className="font-mono text-[10px] text-muted">
+									Mon Mar 24
+								</div>
 							</div>
-							<div className="font-mono text-[10px] text-muted">Mon Mar 24</div>
-						</div>
-						<div className="space-y-2 text-[12px] sm:text-[13px] leading-relaxed text-body-text">
-							<p>Emma has swim practice at 3:30pm today — remind her to pack cap, goggles, and team suit.</p>
-							<p>Meet fees of $45 are due Friday. You haven't paid yet — the link is in the parent portal.</p>
-							<p className="text-muted">Nothing on your schedule today. David is handling pickup.</p>
+							<div className="space-y-2 text-[12px] sm:text-[13px] leading-relaxed text-body-text">
+								<p>
+									Emma has swim practice at 3:30pm today — remind her to pack
+									cap, goggles, and team suit.
+								</p>
+								<p>
+									Meet fees of $45 are due Friday. You haven't paid yet — the
+									link is in the parent portal.
+								</p>
+								<p className="text-muted">
+									Nothing on your schedule today. David is handling pickup.
+								</p>
+							</div>
 						</div>
 					</div>
-				</div>
 
-				<p className="font-mono text-xs text-muted lg:col-span-3 sm:text-center">
-					Generated automatically — extracted, assigned, and on your shared calendar.
-				</p>
+					<p className="font-mono text-xs text-muted lg:col-span-3 sm:text-center">
+						Generated automatically — extracted, assigned, and on your shared
+						calendar.
+					</p>
 				</div>
 			</div>
 		</section>

@@ -41,9 +41,7 @@ export function PrivacyPolicyPage() {
 							<h2 className="mb-2 font-display text-2xl font-bold text-text-on-light">
 								How we use it
 							</h2>
-							<p>
-								We use your email address only to:
-							</p>
+							<p>We use your email address only to:</p>
 							<ul className="mt-3 list-disc space-y-2 pl-6">
 								<li>hold your place on the waitlist, and</li>
 								<li>contact you about access to Solenne.</li>
@@ -57,11 +55,12 @@ export function PrivacyPolicyPage() {
 							<ul className="list-disc space-y-2 pl-6">
 								<li>We do not sell your email address.</li>
 								<li>
-									We do not share your email address with third parties for their
-									own marketing.
+									We do not share your email address with third parties for
+									their own marketing.
 								</li>
 								<li>
-									We do not use your email address for unrelated marketing emails.
+									We do not use your email address for unrelated marketing
+									emails.
 								</li>
 							</ul>
 						</section>

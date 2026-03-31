@@ -3,10 +3,10 @@ import { FinalCTA } from "./components/FinalCTA";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { Hero } from "./components/Hero";
+import { HowItWorks } from "./components/HowItWorks";
 import { MobileBar } from "./components/MobileBar";
 import { PrivacyPolicyPage } from "./components/PrivacyPolicyPage";
 import { ProblemSection } from "./components/ProblemSection";
-import { HowItWorks } from "./components/HowItWorks";
 
 type AppProps = {
 	waitlistEnabled: boolean;

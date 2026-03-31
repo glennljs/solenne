@@ -1,3 +1,9 @@
+# Solenne Root Instructions
+
+## Purpose
+
+This file defines the repo-level structure and ownership rules for the Solenne monorepo. Read it before making cross-directory changes or introducing new top-level directories.
+
 <!-- convex-ai-start -->
 This project uses [Convex](https://convex.dev) as its backend.
 
@@ -5,3 +11,37 @@ When working on Convex code, **always read `convex/_generated/ai/guidelines.md` 
 
 Convex agent skills for common tasks can be installed by running `npx convex ai-files install`.
 <!-- convex-ai-end -->
+
+## Monorepo Structure
+
+- `apps/`: deployable frontends.
+  `marketing` owns the public site, waitlist, and public trust/legal pages.
+  `web` owns the future signed-in browser client.
+  `mobile` owns the future Expo/native client.
+- `convex/`: shared backend, schema, and Convex function surface used by marketing, web, and mobile.
+- `docs/`: canonical active documentation and archived planning material.
+- `prototype/`: static HTML prototypes and reference artifacts. These are not the live app.
+- root config files: workspace-wide tooling, formatting, TypeScript base config, and shared env defaults.
+
+## What Belongs Here
+
+- Workspace-wide tooling and config such as `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `biome.json`, `tsconfig.base.json`, `.env.example`, and repo-level docs like `README.md`.
+- Cross-cutting structural guidance that affects multiple top-level directories.
+
+## What Does Not Belong Here
+
+- App-specific implementation details that belong in an app-local `AGENTS.md`.
+- Backend-specific API rules that belong in `convex/AGENTS.md`.
+- Product or design docs that belong in `docs/`.
+
+## When To Read
+
+- Read this file before changing repo structure, workspace config, shared scripts, or moving code/docs between top-level directories.
+- Read this file before adding a new app, package, service, or top-level folder.
+
+## When To Update
+
+- Update this file when the monorepo structure changes.
+- Update this file when top-level directory responsibilities change.
+- Update this file when root tooling, workspace conventions, or shared env expectations change.
+- Small implementation-only edits inside a single subtree do not require updating this file unless they change directory-level guidance.

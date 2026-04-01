@@ -26,7 +26,13 @@ export const CreateHouseholdForm = () => {
 				displayName: displayName.trim() || undefined,
 			});
 			trackEvent("household_created", { householdId });
-			await navigate({ to: "/dashboard" });
+			await navigate({
+				to: "/dashboard",
+				search: {
+					gmail: undefined,
+					reason: undefined,
+				},
+			});
 		} catch (err) {
 			const message = err instanceof Error ? err.message : "Failed to create household.";
 			setError(message);

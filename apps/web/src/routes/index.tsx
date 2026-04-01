@@ -9,5 +9,17 @@ export const Route = createFileRoute("/")({
 function IndexRedirect() {
 	const { isLoading, isAuthenticated } = useConvexAuth();
 	if (isLoading) return <LoadingScreen />;
-	return <Navigate to={isAuthenticated ? "/dashboard" : "/sign-in"} replace />;
+	if (isAuthenticated) {
+		return (
+			<Navigate
+				to="/dashboard"
+				search={{
+					gmail: undefined,
+					reason: undefined,
+				}}
+				replace
+			/>
+		);
+	}
+	return <Navigate to="/sign-in" replace />;
 }

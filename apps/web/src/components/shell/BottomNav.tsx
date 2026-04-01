@@ -17,6 +17,10 @@ export function BottomNav() {
 					<Link
 						key={tab.to}
 						to={tab.to}
+						search={{
+							gmail: undefined,
+							reason: undefined,
+						}}
 						className="flex flex-col items-center gap-[3px] px-4 py-1 relative [-webkit-tap-highlight-color:transparent] active:scale-[0.88] transition-transform duration-150"
 					>
 						{/* Active pill indicator */}

@@ -23,7 +23,18 @@ function OnboardingPage() {
 	);
 
 	if (household === undefined) return <LoadingScreen />;
-	if (household !== null) return <Navigate to="/dashboard" replace />;
+	if (household !== null) {
+		return (
+			<Navigate
+				to="/dashboard"
+				search={{
+					gmail: undefined,
+					reason: undefined,
+				}}
+				replace
+			/>
+		);
+	}
 
 	return (
 		<div className="min-h-screen flex items-center justify-center">

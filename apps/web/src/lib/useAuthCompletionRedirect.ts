@@ -11,7 +11,24 @@ export const useAuthCompletionRedirect = (to: AuthRedirectTarget) => {
 
 	useEffect(() => {
 		if (!isAuthenticated) return;
-		void navigate({ to, replace: true });
+		if (to === "/dashboard") {
+			void navigate({
+				to,
+				search: {
+					gmail: undefined,
+					reason: undefined,
+				},
+				replace: true,
+			});
+			return;
+		}
+		void navigate({
+			to,
+			search: {
+				token: undefined,
+			},
+			replace: true,
+		});
 	}, [isAuthenticated, navigate, to]);
 
 	return {

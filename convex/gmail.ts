@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internalMutation, internalQuery } from "./_generated/server";
+import { internalMutation, internalQuery, query } from "./_generated/server";
 import { requireHouseholdMember } from "./lib/helpers";
 
 const sourceStatus = v.union(
@@ -8,11 +8,50 @@ const sourceStatus = v.union(
 	v.literal("paused"),
 	v.literal("error"),
 );
+const accountStatus = v.union(
+	v.literal("active"),
+	v.literal("paused"),
+	v.literal("reauthRequired"),
+	v.literal("error"),
+);
 const ingestionMode = v.union(
 	v.literal("inbox"),
 	v.literal("label"),
 	v.literal("mailbox"),
 );
+const gmailConnectionView = v.union(
+	v.object({
+		status: v.literal("disconnected"),
+	}),
+	v.object({
+		status: accountStatus,
+		sourceId: v.id("sources"),
+		email: v.string(),
+		ingestionMode,
+		ingestionLabelId: v.optional(v.string()),
+		lastSyncedAt: v.optional(v.number()),
+		initialBackfillCompletedAt: v.optional(v.number()),
+		watchExpirationAt: v.optional(v.number()),
+		lastError: v.optional(v.string()),
+		lastErrorAt: v.optional(v.number()),
+	}),
+);
+type GmailConnectionView =
+	| {
+			status: "disconnected";
+	  }
+	| {
+			status: "active" | "paused" | "error" | "reauthRequired";
+			sourceId: Id<"sources">;
+			email: string;
+			ingestionMode: "inbox" | "label" | "mailbox";
+			ingestionLabelId?: string;
+			lastSyncedAt?: number;
+			initialBackfillCompletedAt?: number;
+			watchExpirationAt?: number;
+			lastError?: string;
+			lastErrorAt?: number;
+	  };
 
 export const getAuthorizedHousehold = internalQuery({
 	args: { householdId: v.id("households") },
@@ -23,6 +62,41 @@ export const getAuthorizedHousehold = internalQuery({
 			userId: membership.userId,
 			role: membership.role,
 		};
+	},
+});
+
+export const getCurrentHouseholdConnection = query({
+	args: { householdId: v.id("households") },
+	returns: gmailConnectionView,
+	handler: async (ctx, args): Promise<GmailConnectionView> => {
+		await requireHouseholdMember(ctx, args.householdId);
+
+		for await (const source of ctx.db
+			.query("sources")
+			.withIndex("by_householdId", (q) => q.eq("householdId", args.householdId))) {
+			if (source.kind !== "gmail") continue;
+
+			const account = await ctx.db
+				.query("gmailAccounts")
+				.withIndex("by_sourceId", (q) => q.eq("sourceId", source._id))
+				.unique();
+			if (!account) continue;
+
+			return {
+				status: account.status,
+				sourceId: source._id,
+				email: account.googleEmail,
+				ingestionMode: account.ingestionMode,
+				ingestionLabelId: account.ingestionLabelId,
+				lastSyncedAt: source.lastSyncedAt,
+				initialBackfillCompletedAt: account.initialBackfillCompletedAt,
+				watchExpirationAt: account.watchExpirationAt,
+				lastError: account.lastError ?? source.lastError,
+				lastErrorAt: account.lastErrorAt ?? source.lastErrorAt,
+			};
+		}
+
+		return { status: "disconnected" };
 	},
 });
 

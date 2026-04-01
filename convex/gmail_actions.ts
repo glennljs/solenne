@@ -7,8 +7,6 @@ import type { Id } from "./_generated/dataModel";
 import { action, internalAction, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 
-const internalApi = internal as any;
-
 const GOOGLE_OAUTH_BASE_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GMAIL_API_BASE_URL = "https://gmail.googleapis.com/gmail/v1/users/me";
@@ -89,6 +87,12 @@ type ParsedMessage = {
 	attachmentCount: number;
 	sentAt?: number;
 	receivedAt: number;
+};
+
+type ConsumedOAuthState = {
+	householdId: Id<"households">;
+	userId: Id<"users">;
+	redirectTo?: string;
 };
 
 class HistoryExpiredError extends Error {}
@@ -433,7 +437,7 @@ async function recordSyncSuccess(
 	markInitialBackfill: boolean,
 ): Promise<void> {
 	const now = Date.now();
-	await ctx.runMutation(internalApi.gmail_state.patchAccount, {
+	await ctx.runMutation(internal.gmail_state.patchAccount, {
 		sourceId,
 		status: "active",
 		historyId,
@@ -443,7 +447,7 @@ async function recordSyncSuccess(
 		lastErrorAt: now,
 		nowTs: now,
 	});
-	await ctx.runMutation(internalApi.gmail.patchSourceState, {
+	await ctx.runMutation(internal.gmail.patchSourceState, {
 		sourceId,
 		status: "active",
 		lastSyncedAt: now,
@@ -451,7 +455,7 @@ async function recordSyncSuccess(
 		lastErrorAt: now,
 		nowTs: now,
 	});
-	await ctx.runMutation(internalApi.gmail_state.finishSyncRun, {
+	await ctx.runMutation(internal.gmail_state.finishSyncRun, {
 		runId: runId as never,
 		status: "completed",
 		finishedAt: now,
@@ -467,21 +471,21 @@ async function recordSyncFailure(
 	const now = Date.now();
 	const message = error instanceof Error ? error.message : String(error);
 	const status = isInvalidGrant(error) ? "reauthRequired" : "error";
-	await ctx.runMutation(internalApi.gmail_state.patchAccount, {
+	await ctx.runMutation(internal.gmail_state.patchAccount, {
 		sourceId,
 		status,
 		lastError: message,
 		lastErrorAt: now,
 		nowTs: now,
 	});
-	await ctx.runMutation(internalApi.gmail.patchSourceState, {
+	await ctx.runMutation(internal.gmail.patchSourceState, {
 		sourceId,
 		status: "error",
 		lastError: message,
 		lastErrorAt: now,
 		nowTs: now,
 	});
-	await ctx.runMutation(internalApi.gmail_state.finishSyncRun, {
+	await ctx.runMutation(internal.gmail_state.finishSyncRun, {
 		runId: runId as never,
 		status: "failed",
 		finishedAt: now,
@@ -495,24 +499,24 @@ async function runSync(
 	runType: "initialSync" | "historySync" | "recovery",
 	trigger: string,
 ): Promise<void> {
-	const source = await ctx.runQuery(internalApi.gmail.getSourceById, { sourceId });
+	const source = await ctx.runQuery(internal.gmail.getSourceById, { sourceId });
 	if (!source || source.kind !== "gmail") {
 		throw new ConvexError("Gmail source not found");
 	}
-	const account = await ctx.runQuery(internalApi.gmail_state.getBySourceId, {
+	const account = await ctx.runQuery(internal.gmail_state.getBySourceId, {
 		sourceId,
 	});
 	if (!account) {
 		throw new ConvexError("Gmail account state not found");
 	}
 	const now = Date.now();
-	const runId = await ctx.runMutation(internalApi.gmail_state.startSyncRun, {
+	const runId = await ctx.runMutation(internal.gmail_state.startSyncRun, {
 		sourceId,
 		runType,
 		trigger,
 		startedAt: now,
 	});
-	await ctx.runMutation(internalApi.gmail_state.patchAccount, {
+	await ctx.runMutation(internal.gmail_state.patchAccount, {
 		sourceId,
 		lastSyncAttemptAt: now,
 		nowTs: now,
@@ -551,7 +555,7 @@ async function runSync(
 				continue;
 			}
 			const messageId: Id<"messages"> = await ctx.runMutation(
-				internalApi.gmail.upsertMessage,
+				internal.gmail.upsertMessage,
 				{
 					householdId: source.householdId,
 					sourceId,
@@ -574,7 +578,7 @@ async function runSync(
 					processedAt: undefined,
 				},
 			);
-			await ctx.runMutation(internalApi.ingestion.onMessageIngested, { messageId });
+			await ctx.runMutation(internal.ingestion.onMessageIngested, { messageId });
 		}
 
 		await recordSyncSuccess(
@@ -613,12 +617,12 @@ export const beginConnect = action({
 	},
 	returns: v.object({ authUrl: v.string() }),
 	handler: async (ctx, args) => {
-		const membership = await ctx.runQuery(internalApi.gmail.getAuthorizedHousehold, {
+		const membership = await ctx.runQuery(internal.gmail.getAuthorizedHousehold, {
 			householdId: args.householdId,
 		});
 		const state = randomBytes(32).toString("hex");
 		const now = Date.now();
-		await ctx.runMutation(internalApi.gmail_state.createOauthState, {
+		await ctx.runMutation(internal.gmail_state.createOauthState, {
 			stateHash: sha256Hex(state),
 			householdId: args.householdId,
 			userId: membership.userId,
@@ -642,14 +646,22 @@ export const beginConnect = action({
 	},
 });
 
-export const completeOAuthCallback = internalAction({
+export const completeOAuthCallback: ReturnType<typeof internalAction> = internalAction({
 	args: { code: v.string(), state: v.string() },
 	returns: v.object({ redirectUrl: v.string() }),
-	handler: async (ctx, args) => {
-		const oauthState = await ctx.runMutation(internalApi.gmail_state.consumeOauthState, {
-			stateHash: sha256Hex(args.state),
-			nowTs: Date.now(),
-		});
+	handler: async (
+		ctx,
+		args,
+	): Promise<{
+		redirectUrl: string;
+	}> => {
+		const oauthState: ConsumedOAuthState | null = await ctx.runMutation(
+			internal.gmail_state.consumeOauthState,
+			{
+				stateHash: sha256Hex(args.state),
+				nowTs: Date.now(),
+			},
+		);
 		if (!oauthState) {
 			throw new ConvexError("Invalid or expired Gmail OAuth state");
 		}
@@ -658,7 +670,7 @@ export const completeOAuthCallback = internalAction({
 		const profile = await getProfile(tokenResponse.access_token);
 		const googleEmail = profile.emailAddress.trim().toLowerCase();
 		const existingSource = await ctx.runQuery(
-			internalApi.gmail.getGmailSourceByExternalAccountId,
+			internal.gmail.getGmailSourceByExternalAccountId,
 			{
 				externalAccountId: googleEmail,
 			},
@@ -671,7 +683,7 @@ export const completeOAuthCallback = internalAction({
 
 		const now = Date.now();
 		const sourceId: Id<"sources"> = await ctx.runMutation(
-			internalApi.gmail.upsertGmailSource,
+			internal.gmail.upsertGmailSource,
 			{
 				householdId: oauthState.householdId,
 				createdBy: oauthState.userId,
@@ -687,7 +699,7 @@ export const completeOAuthCallback = internalAction({
 			},
 		);
 
-		const priorAccount = await ctx.runQuery(internalApi.gmail_state.getBySourceId, {
+		const priorAccount = await ctx.runQuery(internal.gmail_state.getBySourceId, {
 			sourceId,
 		});
 		const refreshToken =
@@ -705,13 +717,13 @@ export const completeOAuthCallback = internalAction({
 		const watch = await startWatch(tokenResponse.access_token, "inbox");
 		const watchExpirationAt = watch.expiration ? Number(watch.expiration) : undefined;
 
-		await ctx.runMutation(internalApi.gmail.patchSourceState, {
+		await ctx.runMutation(internal.gmail.patchSourceState, {
 			sourceId,
 			status: "active",
 			watchExpirationAt,
 			nowTs: now,
 		});
-		await ctx.runMutation(internalApi.gmail_state.upsertAccount, {
+		await ctx.runMutation(internal.gmail_state.upsertAccount, {
 			sourceId,
 			householdId: oauthState.householdId,
 			connectedByUserId: oauthState.userId,
@@ -731,7 +743,7 @@ export const completeOAuthCallback = internalAction({
 			lastNotificationAt: undefined,
 			nowTs: now,
 		});
-		await ctx.scheduler.runAfter(0, internalApi.gmail_actions.runInitialSync, {
+		await ctx.scheduler.runAfter(0, internal.gmail_actions.runInitialSync, {
 			sourceId,
 		});
 
@@ -764,15 +776,15 @@ export const renewSourceWatch = internalAction({
 	args: { sourceId: v.id("sources") },
 	returns: v.null(),
 	handler: async (ctx, args) => {
-		const source = await ctx.runQuery(internalApi.gmail.getSourceById, {
+		const source = await ctx.runQuery(internal.gmail.getSourceById, {
 			sourceId: args.sourceId,
 		});
 		if (!source || source.kind !== "gmail") return null;
-		const account = await ctx.runQuery(internalApi.gmail_state.getBySourceId, {
+		const account = await ctx.runQuery(internal.gmail_state.getBySourceId, {
 			sourceId: args.sourceId,
 		});
 		if (!account || account.status !== "active") return null;
-		const runId = await ctx.runMutation(internalApi.gmail_state.startSyncRun, {
+		const runId = await ctx.runMutation(internal.gmail_state.startSyncRun, {
 			sourceId: args.sourceId,
 			runType: "watchRenewal",
 			trigger: "cron",
@@ -791,20 +803,20 @@ export const renewSourceWatch = internalAction({
 			);
 			const now = Date.now();
 			const watchExpirationAt = watch.expiration ? Number(watch.expiration) : undefined;
-			await ctx.runMutation(internalApi.gmail_state.patchAccount, {
+			await ctx.runMutation(internal.gmail_state.patchAccount, {
 				sourceId: args.sourceId,
 				historyId: watch.historyId ?? account.historyId,
 				watchExpirationAt,
 				status: "active",
 				nowTs: now,
 			});
-			await ctx.runMutation(internalApi.gmail.patchSourceState, {
+			await ctx.runMutation(internal.gmail.patchSourceState, {
 				sourceId: args.sourceId,
 				status: "active",
 				watchExpirationAt,
 				nowTs: now,
 			});
-			await ctx.runMutation(internalApi.gmail_state.finishSyncRun, {
+			await ctx.runMutation(internal.gmail_state.finishSyncRun, {
 				runId: runId as never,
 				status: "completed",
 				finishedAt: now,
@@ -820,12 +832,12 @@ export const renewExpiringWatches = internalAction({
 	args: {},
 	returns: v.null(),
 	handler: async (ctx) => {
-		const accounts = await ctx.runQuery(internalApi.gmail_state.listExpiringAccounts, {
+		const accounts = await ctx.runQuery(internal.gmail_state.listExpiringAccounts, {
 			beforeTs: Date.now() + WATCH_RENEWAL_WINDOW_MS,
 			limit: 50,
 		});
 		for (const account of accounts) {
-			await ctx.scheduler.runAfter(0, internalApi.gmail_actions.renewSourceWatch, {
+			await ctx.scheduler.runAfter(0, internal.gmail_actions.renewSourceWatch, {
 				sourceId: asSourceId(account.sourceId),
 			});
 		}
@@ -837,7 +849,7 @@ export const recoverStaleSources = internalAction({
 	args: {},
 	returns: v.null(),
 	handler: async (ctx) => {
-		const accounts = await ctx.runQuery(internalApi.gmail_state.listAccountsByStatus, {
+		const accounts = await ctx.runQuery(internal.gmail_state.listAccountsByStatus, {
 			status: "active",
 			limit: 100,
 		});
@@ -845,7 +857,7 @@ export const recoverStaleSources = internalAction({
 		for (const account of accounts) {
 			const staleAt = account.lastSuccessfulSyncAt ?? 0;
 			if (staleAt > cutoff) continue;
-			await ctx.scheduler.runAfter(0, internalApi.gmail_actions.processHistoryDelta, {
+			await ctx.scheduler.runAfter(0, internal.gmail_actions.processHistoryDelta, {
 				sourceId: asSourceId(account.sourceId),
 				trigger: "staleRecovery",
 			});
@@ -880,14 +892,14 @@ export const handlePubSubPush = internalAction({
 		if (!payload.emailAddress || !payload.historyId) {
 			throw new ConvexError("Invalid Gmail push payload");
 		}
-		const account = await ctx.runQuery(internalApi.gmail_state.getByGoogleEmail, {
+		const account = await ctx.runQuery(internal.gmail_state.getByGoogleEmail, {
 			googleEmail: payload.emailAddress.trim().toLowerCase(),
 		});
 		if (!account) {
 			return { accepted: true, duplicate: false };
 		}
 		const accepted = await ctx.runMutation(
-			internalApi.gmail_state.recordNotificationReceipt,
+			internal.gmail_state.recordNotificationReceipt,
 			{
 				deliveryId,
 				sourceId: account.sourceId,
@@ -898,12 +910,12 @@ export const handlePubSubPush = internalAction({
 		if (!accepted) {
 			return { accepted: true, duplicate: true };
 		}
-		await ctx.runMutation(internalApi.gmail_state.patchAccount, {
+		await ctx.runMutation(internal.gmail_state.patchAccount, {
 			sourceId: account.sourceId,
 			lastNotificationAt: Date.now(),
 			nowTs: Date.now(),
 		});
-		await ctx.scheduler.runAfter(0, internalApi.gmail_actions.processHistoryDelta, {
+		await ctx.scheduler.runAfter(0, internal.gmail_actions.processHistoryDelta, {
 			sourceId: asSourceId(account.sourceId),
 			trigger: "pubsub",
 		});
@@ -915,13 +927,13 @@ export const pauseSource = action({
 	args: { sourceId: v.id("sources") },
 	returns: v.null(),
 	handler: async (ctx, args) => {
-		const source = await ctx.runQuery(internalApi.gmail.getAuthorizedSource, {
+		const source = await ctx.runQuery(internal.gmail.getAuthorizedSource, {
 			sourceId: args.sourceId,
 		});
 		if (source.kind !== "gmail") {
 			throw new ConvexError("Source is not a Gmail source");
 		}
-		const account = await ctx.runQuery(internalApi.gmail_state.getBySourceId, {
+		const account = await ctx.runQuery(internal.gmail_state.getBySourceId, {
 			sourceId: args.sourceId,
 		});
 		if (account) {
@@ -935,13 +947,13 @@ export const pauseSource = action({
 			} catch {
 				// Best-effort stop; local pause still applies.
 			}
-			await ctx.runMutation(internalApi.gmail_state.patchAccount, {
+			await ctx.runMutation(internal.gmail_state.patchAccount, {
 				sourceId: args.sourceId,
 				status: "paused",
 				nowTs: Date.now(),
 			});
 		}
-		await ctx.runMutation(internalApi.gmail.patchSourceState, {
+		await ctx.runMutation(internal.gmail.patchSourceState, {
 			sourceId: args.sourceId,
 			status: "paused",
 			nowTs: Date.now(),
@@ -954,13 +966,13 @@ export const resumeSource = action({
 	args: { sourceId: v.id("sources") },
 	returns: v.null(),
 	handler: async (ctx, args) => {
-		const source = await ctx.runQuery(internalApi.gmail.getAuthorizedSource, {
+		const source = await ctx.runQuery(internal.gmail.getAuthorizedSource, {
 			sourceId: args.sourceId,
 		});
 		if (source.kind !== "gmail") {
 			throw new ConvexError("Source is not a Gmail source");
 		}
-		const account = await ctx.runQuery(internalApi.gmail_state.getBySourceId, {
+		const account = await ctx.runQuery(internal.gmail_state.getBySourceId, {
 			sourceId: args.sourceId,
 		});
 		if (!account) {
@@ -978,20 +990,20 @@ export const resumeSource = action({
 		);
 		const watchExpirationAt = watch.expiration ? Number(watch.expiration) : undefined;
 		const now = Date.now();
-		await ctx.runMutation(internalApi.gmail_state.patchAccount, {
+		await ctx.runMutation(internal.gmail_state.patchAccount, {
 			sourceId: args.sourceId,
 			status: "active",
 			historyId: watch.historyId ?? account.historyId,
 			watchExpirationAt,
 			nowTs: now,
 		});
-		await ctx.runMutation(internalApi.gmail.patchSourceState, {
+		await ctx.runMutation(internal.gmail.patchSourceState, {
 			sourceId: args.sourceId,
 			status: "active",
 			watchExpirationAt,
 			nowTs: now,
 		});
-		await ctx.scheduler.runAfter(0, internalApi.gmail_actions.processHistoryDelta, {
+		await ctx.scheduler.runAfter(0, internal.gmail_actions.processHistoryDelta, {
 			sourceId: args.sourceId,
 			trigger: "manualResume",
 		});
@@ -1003,17 +1015,17 @@ export const disconnectSource = action({
 	args: { sourceId: v.id("sources") },
 	returns: v.null(),
 	handler: async (ctx, args) => {
-		const source = await ctx.runQuery(internalApi.gmail.getAuthorizedSource, {
+		const source = await ctx.runQuery(internal.gmail.getAuthorizedSource, {
 			sourceId: args.sourceId,
 		});
 		if (source.kind !== "gmail") {
 			throw new ConvexError("Source is not a Gmail source");
 		}
-		const account = await ctx.runQuery(internalApi.gmail_state.getBySourceId, {
+		const account = await ctx.runQuery(internal.gmail_state.getBySourceId, {
 			sourceId: args.sourceId,
 		});
 		if (account) {
-			const runId = await ctx.runMutation(internalApi.gmail_state.startSyncRun, {
+			const runId = await ctx.runMutation(internal.gmail_state.startSyncRun, {
 				sourceId: args.sourceId,
 				runType: "disconnect",
 				trigger: "manual",
@@ -1029,16 +1041,16 @@ export const disconnectSource = action({
 			} catch {
 				// Best-effort disconnect.
 			}
-			await ctx.runMutation(internalApi.gmail_state.removeAccount, {
+			await ctx.runMutation(internal.gmail_state.removeAccount, {
 				sourceId: args.sourceId,
 			});
-			await ctx.runMutation(internalApi.gmail_state.finishSyncRun, {
+			await ctx.runMutation(internal.gmail_state.finishSyncRun, {
 				runId: runId as never,
 				status: "completed",
 				finishedAt: Date.now(),
 			});
 		}
-		await ctx.runMutation(internalApi.gmail.patchSourceState, {
+		await ctx.runMutation(internal.gmail.patchSourceState, {
 			sourceId: args.sourceId,
 			status: "paused",
 			nowTs: Date.now(),

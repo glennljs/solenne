@@ -9,10 +9,16 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as crons from "../crons.js";
 import type * as email from "../email.js";
+import type * as gmail from "../gmail.js";
+import type * as gmail_actions from "../gmail_actions.js";
+import type * as gmail_http from "../gmail_http.js";
+import type * as gmail_state from "../gmail_state.js";
 import type * as household_members from "../household_members.js";
 import type * as households from "../households.js";
 import type * as http from "../http.js";
+import type * as ingestion from "../ingestion.js";
 import type * as invites from "../invites.js";
 import type * as items from "../items.js";
 import type * as lib_helpers from "../lib/helpers.js";
@@ -27,10 +33,16 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  crons: typeof crons;
   email: typeof email;
+  gmail: typeof gmail;
+  gmail_actions: typeof gmail_actions;
+  gmail_http: typeof gmail_http;
+  gmail_state: typeof gmail_state;
   household_members: typeof household_members;
   households: typeof households;
   http: typeof http;
+  ingestion: typeof ingestion;
   invites: typeof invites;
   items: typeof items;
   "lib/helpers": typeof lib_helpers;

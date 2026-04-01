@@ -63,6 +63,10 @@ export function Sidebar() {
 						<Link
 							key={navItem.to}
 							to={navItem.to}
+							search={{
+								gmail: undefined,
+								reason: undefined,
+							}}
 							className={`flex items-center gap-3 px-3 py-2.5 rounded-[10px] mb-0.5 transition-all duration-150 text-sm ${
 								isActive
 									? "bg-[var(--sidebar-accent)] text-[var(--sidebar-accent-foreground)] font-semibold"

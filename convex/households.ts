@@ -1,6 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { ensureForwardingSourceForHousehold } from "./forwarding";
 import {
 	requireHouseholdMember,
 	requireHouseholdOwner,
@@ -28,6 +29,12 @@ export const createHousehold = mutation({
 			status: "active",
 			createdAt: now,
 			joinedAt: now,
+		});
+
+		await ensureForwardingSourceForHousehold(ctx, {
+			householdId,
+			createdBy: userId,
+			householdName: args.name.trim() || args.name,
 		});
 		return householdId;
 	},

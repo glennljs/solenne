@@ -152,6 +152,7 @@ export default defineSchema({
 		ingestionMode: v.optional(sourceIngestionMode),
 		ingestionLabelId: v.optional(v.string()),
 		lastSyncedAt: v.optional(v.number()),
+		lastReceivedAt: v.optional(v.number()),
 		watchExpirationAt: v.optional(v.number()),
 		lastError: v.optional(v.string()),
 		lastErrorAt: v.optional(v.number()),
@@ -159,8 +160,10 @@ export default defineSchema({
 		updatedAt: v.number(),
 	})
 		.index("by_householdId", ["householdId"])
+		.index("by_householdId_and_kind", ["householdId", "kind"])
 		.index("by_householdId_and_status", ["householdId", "status"])
-		.index("by_kind_and_externalAccountId", ["kind", "externalAccountId"]),
+		.index("by_kind_and_externalAccountId", ["kind", "externalAccountId"])
+		.index("by_kind_and_forwardingAddress", ["kind", "forwardingAddress"]),
 
 	gmailAccounts: defineTable({
 		sourceId: v.id("sources"),
@@ -236,6 +239,17 @@ export default defineSchema({
 		normalizedText: v.optional(v.string()),
 		normalizedHtml: v.optional(v.string()),
 		contentTruncated: v.boolean(),
+		attachmentDescriptors: v.optional(
+			v.array(
+				v.object({
+					providerAttachmentId: v.string(),
+					filename: v.optional(v.string()),
+					contentType: v.optional(v.string()),
+					contentDisposition: v.optional(v.string()),
+					contentId: v.optional(v.string()),
+				}),
+			),
+		),
 		rawMimeStorageId: v.optional(v.id("_storage")),
 		hasAttachments: v.boolean(),
 		attachmentCount: v.number(),

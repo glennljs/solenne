@@ -1,9 +1,15 @@
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
 import { GmailConnectionRow } from "./GmailConnectionRow";
+import { ForwardingEmailRow } from "./ForwardingEmailRow";
 
 export const ConnectedAccountsSection = () => {
 	const household = useQuery(api.households.getCurrentHousehold);
+	const forwardingInbox = useQuery(
+		api.forwarding.getCurrentHouseholdForwardingInbox,
+		household ? { householdId: household._id } : "skip",
+	);
+	const forwardingInboxState = household === null ? null : forwardingInbox;
 	const gmailConnection = useQuery(
 		api.gmail.getCurrentHouseholdConnection,
 		household ? { householdId: household._id } : "skip",
@@ -17,6 +23,7 @@ export const ConnectedAccountsSection = () => {
 				Connected Accounts
 			</div>
 			<div className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-card shadow-[var(--solenne-card-shadow)]">
+				<ForwardingEmailRow forwardingInbox={forwardingInboxState} />
 				<GmailConnectionRow
 					connection={connection}
 					householdId={household?._id ?? null}

@@ -7,6 +7,7 @@
 ## Mandatory Read First
 
 - Always read `convex/_generated/ai/guidelines.md` before changing Convex code.
+- Since convex is a document store with a flexible schema, any schema changes, especially new columns MUST ALWAYS be tied to a relevant backfill migration if necessary.
 
 ## What Belongs Here
 

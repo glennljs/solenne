@@ -6,8 +6,13 @@
 		"useIgnoreFile": true
 	},
 	"files": {
-		"includes": ["**", "!convex/_generated", "!.claude", "!prototype"],
-		"excludes": ["apps/web/src/routeTree.gen.ts"],
+		"includes": [
+			"apps/web/src/**",
+			"convex/**",
+			"!convex/_generated",
+			"!apps/web/src/routeTree.gen.ts",
+			"!apps/web/src/components/ui"
+		],
 		"ignoreUnknown": false
 	},
 	"formatter": {

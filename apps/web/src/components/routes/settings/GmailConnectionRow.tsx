@@ -38,7 +38,9 @@ type GmailConnectionRowProps = {
 	householdId: Id<"households"> | null;
 };
 
-function getConnectionMeta(connection: Exclude<GmailConnection, { status: "disconnected" }>) {
+function getConnectionMeta(
+	connection: Exclude<GmailConnection, { status: "disconnected" }>,
+) {
 	if (connection.status === "paused") {
 		return "Sync is paused. New messages will not be imported until you resume.";
 	}
@@ -48,7 +50,9 @@ function getConnectionMeta(connection: Exclude<GmailConnection, { status: "disco
 	}
 
 	if (connection.status === "error") {
-		return connection.lastError || "Gmail needs attention before sync can continue.";
+		return (
+			connection.lastError || "Gmail needs attention before sync can continue."
+		);
 	}
 
 	if (!connection.initialBackfillCompletedAt) {
@@ -150,7 +154,9 @@ export const GmailConnectionRow = ({
 			window.location.assign(authUrl);
 		} catch (caught) {
 			const message =
-				caught instanceof Error ? caught.message : "Failed to start Gmail connection.";
+				caught instanceof Error
+					? caught.message
+					: "Failed to start Gmail connection.";
 			setError(message);
 			setPendingAction(null);
 			log.error("Begin Gmail connect failed", { message });
@@ -166,9 +172,13 @@ export const GmailConnectionRow = ({
 		try {
 			await pauseSource({ sourceId: connection.sourceId });
 		} catch (caught) {
-			const message = caught instanceof Error ? caught.message : "Failed to pause Gmail.";
+			const message =
+				caught instanceof Error ? caught.message : "Failed to pause Gmail.";
 			setError(message);
-			log.error("Pause Gmail failed", { message, sourceId: connection.sourceId });
+			log.error("Pause Gmail failed", {
+				message,
+				sourceId: connection.sourceId,
+			});
 		} finally {
 			setPendingAction(null);
 		}
@@ -183,9 +193,13 @@ export const GmailConnectionRow = ({
 		try {
 			await resumeSource({ sourceId: connection.sourceId });
 		} catch (caught) {
-			const message = caught instanceof Error ? caught.message : "Failed to resume Gmail.";
+			const message =
+				caught instanceof Error ? caught.message : "Failed to resume Gmail.";
 			setError(message);
-			log.error("Resume Gmail failed", { message, sourceId: connection.sourceId });
+			log.error("Resume Gmail failed", {
+				message,
+				sourceId: connection.sourceId,
+			});
 		} finally {
 			setPendingAction(null);
 		}
@@ -201,7 +215,9 @@ export const GmailConnectionRow = ({
 			await disconnectSource({ sourceId: connection.sourceId });
 		} catch (caught) {
 			const message =
-				caught instanceof Error ? caught.message : "Failed to disconnect Gmail.";
+				caught instanceof Error
+					? caught.message
+					: "Failed to disconnect Gmail.";
 			setError(message);
 			log.error("Disconnect Gmail failed", {
 				message,
@@ -266,7 +282,7 @@ export const GmailConnectionRow = ({
 										{pendingAction === "resume" ? "Resuming…" : "Resume"}
 									</Button>
 								) : connection?.status === "error" ||
-								  connection?.status === "reauthRequired" ? (
+									connection?.status === "reauthRequired" ? (
 									<Button
 										type="button"
 										size="sm"
@@ -274,7 +290,9 @@ export const GmailConnectionRow = ({
 										disabled={pendingAction !== null}
 										className="bg-[var(--solenne-accent)] font-display text-white hover:bg-[var(--solenne-accent-hover)]"
 									>
-										{pendingAction === "connect" ? "Redirecting…" : "Reconnect Gmail"}
+										{pendingAction === "connect"
+											? "Redirecting…"
+											: "Reconnect Gmail"}
 									</Button>
 								) : (
 									<Button
@@ -307,8 +325,8 @@ export const GmailConnectionRow = ({
 												Disconnect Gmail?
 											</AlertDialogTitle>
 											<AlertDialogDescription>
-												Solenne will stop syncing new Gmail messages for this household.
-												Previously imported items will stay in place.
+												Solenne will stop syncing new Gmail messages for this
+												household. Previously imported items will stay in place.
 											</AlertDialogDescription>
 										</AlertDialogHeader>
 										<AlertDialogFooter>

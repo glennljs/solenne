@@ -12,7 +12,9 @@ interface InvitePartnerSectionProps {
 	householdId: Id<"households">;
 }
 
-export const InvitePartnerSection = ({ householdId }: InvitePartnerSectionProps) => {
+export const InvitePartnerSection = ({
+	householdId,
+}: InvitePartnerSectionProps) => {
 	const sendInvite = useMutation(api.invites.sendInvite);
 	const [email, setEmail] = useState("");
 	const [error, setError] = useState<string | null>(null);
@@ -25,11 +27,16 @@ export const InvitePartnerSection = ({ householdId }: InvitePartnerSectionProps)
 		setError(null);
 		setLoading(true);
 		try {
-			const token = await sendInvite({ householdId, email: email.trim(), role: "member" });
+			const token = await sendInvite({
+				householdId,
+				email: email.trim(),
+				role: "member",
+			});
 			trackEvent("invite_sent", { householdId });
 			setSentToken(token);
 		} catch (err) {
-			const message = err instanceof Error ? err.message : "Failed to send invite.";
+			const message =
+				err instanceof Error ? err.message : "Failed to send invite.";
 			setError(message);
 			log.error("Send invite failed", { message });
 		} finally {
@@ -48,7 +55,8 @@ export const InvitePartnerSection = ({ householdId }: InvitePartnerSectionProps)
 		return (
 			<div className="flex flex-col gap-3">
 				<p className="text-sm text-muted-foreground">
-					Invite sent to <strong>{email}</strong>. Share this token as a backup if the email doesn't arrive:
+					Invite sent to <strong>{email}</strong>. Share this token as a backup
+					if the email doesn't arrive:
 				</p>
 				<div className="flex gap-2">
 					<Input value={sentToken} readOnly className="font-mono text-sm" />
@@ -60,7 +68,10 @@ export const InvitePartnerSection = ({ householdId }: InvitePartnerSectionProps)
 					type="button"
 					variant="ghost"
 					className="w-fit"
-					onClick={() => { setSentToken(null); setEmail(""); }}
+					onClick={() => {
+						setSentToken(null);
+						setEmail("");
+					}}
 				>
 					Send another invite
 				</Button>

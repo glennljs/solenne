@@ -26,7 +26,11 @@ function SignUpPage() {
 		setLoading(true);
 		let shouldKeepSubmitting = false;
 		try {
-			const result = await signIn("password", { email, password, flow: "signUp" });
+			const result = await signIn("password", {
+				email,
+				password,
+				flow: "signUp",
+			});
 			if (!result.signingIn) {
 				setLoading(false);
 				return;
@@ -51,11 +55,29 @@ function SignUpPage() {
 			<div className="w-full max-w-sm p-8">
 				<h1 className="mb-6 text-2xl font-semibold">Create an account</h1>
 				<form onSubmit={handleSubmit} className="flex flex-col gap-4">
-					<AuthField id="email" label="Email" type="email" value={email} onChange={setEmail} />
-					<AuthField id="password" label="Password" type="password" value={password} onChange={setPassword} />
+					<AuthField
+						id="email"
+						label="Email"
+						type="email"
+						value={email}
+						onChange={setEmail}
+					/>
+					<AuthField
+						id="password"
+						label="Password"
+						type="password"
+						value={password}
+						onChange={setPassword}
+					/>
 					{error && <p className="text-destructive text-sm">{error}</p>}
-					<Button type="submit" disabled={loading || isWaitingForRedirect} className="w-full">
-						{loading || isWaitingForRedirect ? "Creating account…" : "Create account"}
+					<Button
+						type="submit"
+						disabled={loading || isWaitingForRedirect}
+						className="w-full"
+					>
+						{loading || isWaitingForRedirect
+							? "Creating account…"
+							: "Create account"}
 					</Button>
 				</form>
 				<p className="mt-4 text-center text-sm text-muted-foreground">

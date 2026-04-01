@@ -99,7 +99,8 @@ class HistoryExpiredError extends Error {}
 
 function requireEnv(name: string): string {
 	const value = process.env[name];
-	if (!value) throw new ConvexError(`Missing required environment variable: ${name}`);
+	if (!value)
+		throw new ConvexError(`Missing required environment variable: ${name}`);
 	return value;
 }
 
@@ -115,17 +116,18 @@ async function encryptRefreshToken(plaintext: string): Promise<{
 	ciphertext: string;
 	iv: string;
 }> {
-	const rawKey = Buffer.from(requireEnv("GOOGLE_TOKEN_ENCRYPTION_KEY"), "base64");
-	if (rawKey.byteLength !== 32) {
-		throw new ConvexError("GOOGLE_TOKEN_ENCRYPTION_KEY must decode to 32 bytes");
-	}
-	const key = await crypto.subtle.importKey(
-		"raw",
-		rawKey,
-		"AES-GCM",
-		false,
-		["encrypt"],
+	const rawKey = Buffer.from(
+		requireEnv("GOOGLE_TOKEN_ENCRYPTION_KEY"),
+		"base64",
 	);
+	if (rawKey.byteLength !== 32) {
+		throw new ConvexError(
+			"GOOGLE_TOKEN_ENCRYPTION_KEY must decode to 32 bytes",
+		);
+	}
+	const key = await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, [
+		"encrypt",
+	]);
 	const iv = randomBytes(12);
 	const encrypted = await crypto.subtle.encrypt(
 		{ name: "AES-GCM", iv },
@@ -138,18 +140,22 @@ async function encryptRefreshToken(plaintext: string): Promise<{
 	};
 }
 
-async function decryptRefreshToken(ciphertext: string, iv: string): Promise<string> {
-	const rawKey = Buffer.from(requireEnv("GOOGLE_TOKEN_ENCRYPTION_KEY"), "base64");
-	if (rawKey.byteLength !== 32) {
-		throw new ConvexError("GOOGLE_TOKEN_ENCRYPTION_KEY must decode to 32 bytes");
-	}
-	const key = await crypto.subtle.importKey(
-		"raw",
-		rawKey,
-		"AES-GCM",
-		false,
-		["decrypt"],
+async function decryptRefreshToken(
+	ciphertext: string,
+	iv: string,
+): Promise<string> {
+	const rawKey = Buffer.from(
+		requireEnv("GOOGLE_TOKEN_ENCRYPTION_KEY"),
+		"base64",
 	);
+	if (rawKey.byteLength !== 32) {
+		throw new ConvexError(
+			"GOOGLE_TOKEN_ENCRYPTION_KEY must decode to 32 bytes",
+		);
+	}
+	const key = await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, [
+		"decrypt",
+	]);
 	const decrypted = await crypto.subtle.decrypt(
 		{ name: "AES-GCM", iv: Buffer.from(iv, "base64") },
 		key,
@@ -158,16 +164,14 @@ async function decryptRefreshToken(ciphertext: string, iv: string): Promise<stri
 	return new TextDecoder().decode(decrypted);
 }
 
-async function fetchJson<T>(
-	input: string,
-	init: RequestInit,
-): Promise<T> {
+async function fetchJson<T>(input: string, init: RequestInit): Promise<T> {
 	const response = await fetch(input, init);
 	if (!response.ok) {
 		let details = "";
 		try {
 			const body = await response.json();
-			details = body.error_description ?? body.error?.message ?? JSON.stringify(body);
+			details =
+				body.error_description ?? body.error?.message ?? JSON.stringify(body);
 			if (response.status === 404 && body.error?.status === "NOT_FOUND") {
 				throw new HistoryExpiredError(details || "history cursor expired");
 			}
@@ -183,7 +187,9 @@ async function fetchJson<T>(
 	return (await response.json()) as T;
 }
 
-async function exchangeCodeForTokens(code: string): Promise<GoogleTokenResponse> {
+async function exchangeCodeForTokens(
+	code: string,
+): Promise<GoogleTokenResponse> {
 	return await fetchJson<GoogleTokenResponse>(GOOGLE_TOKEN_URL, {
 		method: "POST",
 		headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -327,7 +333,10 @@ async function listHistoryMessageIds(
 	return { ids: [...ids], historyId: latestHistoryId };
 }
 
-async function getMessage(accessToken: string, messageId: string): Promise<GmailMessage> {
+async function getMessage(
+	accessToken: string,
+	messageId: string,
+): Promise<GmailMessage> {
 	return await fetchJson<GmailMessage>(
 		`${GMAIL_API_BASE_URL}/messages/${messageId}?format=full`,
 		{
@@ -355,7 +364,10 @@ function collectBody(
 	if (mimeType === "text/html" && part.body?.data) {
 		bucket.html.push(decodeBase64Url(part.body.data));
 	}
-	if ((part.filename && part.filename.trim() !== "") || part.body?.attachmentId) {
+	if (
+		(part.filename && part.filename.trim() !== "") ||
+		part.body?.attachmentId
+	) {
 		bucket.attachmentCount += 1;
 	}
 	for (const child of part.parts ?? []) {
@@ -363,8 +375,13 @@ function collectBody(
 	}
 }
 
-function findHeader(headers: GmailHeader[] | undefined, name: string): string | undefined {
-	return headers?.find((header) => header.name.toLowerCase() === name.toLowerCase())?.value;
+function findHeader(
+	headers: GmailHeader[] | undefined,
+	name: string,
+): string | undefined {
+	return headers?.find(
+		(header) => header.name.toLowerCase() === name.toLowerCase(),
+	)?.value;
 }
 
 function splitAddresses(value: string | undefined): string[] | undefined {
@@ -392,17 +409,25 @@ function parseMailbox(value: string | undefined): {
 }
 
 function parseMessage(message: GmailMessage): ParsedMessage {
-	const bucket = { text: [] as string[], html: [] as string[], attachmentCount: 0 };
+	const bucket = {
+		text: [] as string[],
+		html: [] as string[],
+		attachmentCount: 0,
+	};
 	collectBody(message.payload, bucket);
 	const headers = message.payload?.headers ?? [];
 	const from = parseMailbox(findHeader(headers, "From"));
 	const plainText = bucket.text.join("\n\n").trim();
 	const htmlText = bucket.html.join("\n\n").trim();
-	const normalizedText = plainText.length > 0 ? plainText.slice(0, 100_000) : undefined;
-	const normalizedHtml = htmlText.length > 0 ? htmlText.slice(0, 100_000) : undefined;
+	const normalizedText =
+		plainText.length > 0 ? plainText.slice(0, 100_000) : undefined;
+	const normalizedHtml =
+		htmlText.length > 0 ? htmlText.slice(0, 100_000) : undefined;
 	const dateHeader = findHeader(headers, "Date");
 	const sentAt = dateHeader ? Date.parse(dateHeader) : NaN;
-	const receivedAt = message.internalDate ? Number(message.internalDate) : Date.now();
+	const receivedAt = message.internalDate
+		? Number(message.internalDate)
+		: Date.now();
 	return {
 		subject: findHeader(headers, "Subject"),
 		fromName: from.name,
@@ -578,7 +603,9 @@ async function runSync(
 					processedAt: undefined,
 				},
 			);
-			await ctx.runMutation(internal.ingestion.onMessageIngested, { messageId });
+			await ctx.runMutation(internal.ingestion.onMessageIngested, {
+				messageId,
+			});
 		}
 
 		await recordSyncSuccess(
@@ -599,7 +626,9 @@ async function runSync(
 	}
 }
 
-async function verifyPubSubJwt(authorizationHeader: string | undefined): Promise<void> {
+async function verifyPubSubJwt(
+	authorizationHeader: string | undefined,
+): Promise<void> {
 	if (!authorizationHeader?.startsWith("Bearer ")) {
 		throw new ConvexError("Missing Pub/Sub bearer token");
 	}
@@ -617,9 +646,12 @@ export const beginConnect = action({
 	},
 	returns: v.object({ authUrl: v.string() }),
 	handler: async (ctx, args) => {
-		const membership = await ctx.runQuery(internal.gmail.getAuthorizedHousehold, {
-			householdId: args.householdId,
-		});
+		const membership = await ctx.runQuery(
+			internal.gmail.getAuthorizedHousehold,
+			{
+				householdId: args.householdId,
+			},
+		);
 		const state = randomBytes(32).toString("hex");
 		const now = Date.now();
 		await ctx.runMutation(internal.gmail_state.createOauthState, {
@@ -632,7 +664,10 @@ export const beginConnect = action({
 		});
 		const authUrl = new URL(GOOGLE_OAUTH_BASE_URL);
 		authUrl.searchParams.set("client_id", requireEnv("GOOGLE_CLIENT_ID"));
-		authUrl.searchParams.set("redirect_uri", requireEnv("GOOGLE_OAUTH_REDIRECT_URL"));
+		authUrl.searchParams.set(
+			"redirect_uri",
+			requireEnv("GOOGLE_OAUTH_REDIRECT_URL"),
+		);
 		authUrl.searchParams.set("response_type", "code");
 		authUrl.searchParams.set(
 			"scope",
@@ -646,113 +681,123 @@ export const beginConnect = action({
 	},
 });
 
-export const completeOAuthCallback: ReturnType<typeof internalAction> = internalAction({
-	args: { code: v.string(), state: v.string() },
-	returns: v.object({ redirectUrl: v.string() }),
-	handler: async (
-		ctx,
-		args,
-	): Promise<{
-		redirectUrl: string;
-	}> => {
-		const oauthState: ConsumedOAuthState | null = await ctx.runMutation(
-			internal.gmail_state.consumeOauthState,
-			{
-				stateHash: sha256Hex(args.state),
-				nowTs: Date.now(),
-			},
-		);
-		if (!oauthState) {
-			throw new ConvexError("Invalid or expired Gmail OAuth state");
-		}
-
-		const tokenResponse = await exchangeCodeForTokens(args.code);
-		const profile = await getProfile(tokenResponse.access_token);
-		const googleEmail = profile.emailAddress.trim().toLowerCase();
-		const existingSource = await ctx.runQuery(
-			internal.gmail.getGmailSourceByExternalAccountId,
-			{
-				externalAccountId: googleEmail,
-			},
-		);
-		if (existingSource && existingSource.householdId !== oauthState.householdId) {
-			throw new ConvexError(
-				"This Gmail account is already connected to another household",
+export const completeOAuthCallback: ReturnType<typeof internalAction> =
+	internalAction({
+		args: { code: v.string(), state: v.string() },
+		returns: v.object({ redirectUrl: v.string() }),
+		handler: async (
+			ctx,
+			args,
+		): Promise<{
+			redirectUrl: string;
+		}> => {
+			const oauthState: ConsumedOAuthState | null = await ctx.runMutation(
+				internal.gmail_state.consumeOauthState,
+				{
+					stateHash: sha256Hex(args.state),
+					nowTs: Date.now(),
+				},
 			);
-		}
+			if (!oauthState) {
+				throw new ConvexError("Invalid or expired Gmail OAuth state");
+			}
 
-		const now = Date.now();
-		const sourceId: Id<"sources"> = await ctx.runMutation(
-			internal.gmail.upsertGmailSource,
-			{
+			const tokenResponse = await exchangeCodeForTokens(args.code);
+			const profile = await getProfile(tokenResponse.access_token);
+			const googleEmail = profile.emailAddress.trim().toLowerCase();
+			const existingSource = await ctx.runQuery(
+				internal.gmail.getGmailSourceByExternalAccountId,
+				{
+					externalAccountId: googleEmail,
+				},
+			);
+			if (
+				existingSource &&
+				existingSource.householdId !== oauthState.householdId
+			) {
+				throw new ConvexError(
+					"This Gmail account is already connected to another household",
+				);
+			}
+
+			const now = Date.now();
+			const sourceId: Id<"sources"> = await ctx.runMutation(
+				internal.gmail.upsertGmailSource,
+				{
+					householdId: oauthState.householdId,
+					createdBy: oauthState.userId,
+					connectionEmail: googleEmail,
+					externalAccountId: googleEmail,
+					ingestionMode: "inbox",
+					ingestionLabelId: undefined,
+					watchExpirationAt: undefined,
+					status: "active",
+					lastError: "",
+					lastErrorAt: now,
+					nowTs: now,
+				},
+			);
+
+			const priorAccount = await ctx.runQuery(
+				internal.gmail_state.getBySourceId,
+				{
+					sourceId,
+				},
+			);
+			const refreshToken =
+				tokenResponse.refresh_token ??
+				(priorAccount
+					? await decryptRefreshToken(
+							priorAccount.encryptedRefreshToken,
+							priorAccount.refreshTokenIv,
+						)
+					: undefined);
+			if (!refreshToken) {
+				throw new ConvexError("Google did not return a refresh token");
+			}
+			const encrypted = await encryptRefreshToken(refreshToken);
+			const watch = await startWatch(tokenResponse.access_token, "inbox");
+			const watchExpirationAt = watch.expiration
+				? Number(watch.expiration)
+				: undefined;
+
+			await ctx.runMutation(internal.gmail.patchSourceState, {
+				sourceId,
+				status: "active",
+				watchExpirationAt,
+				nowTs: now,
+			});
+			await ctx.runMutation(internal.gmail_state.upsertAccount, {
+				sourceId,
 				householdId: oauthState.householdId,
-				createdBy: oauthState.userId,
-				connectionEmail: googleEmail,
-				externalAccountId: googleEmail,
+				connectedByUserId: oauthState.userId,
+				googleEmail,
+				encryptedRefreshToken: encrypted.ciphertext,
+				refreshTokenIv: encrypted.iv,
 				ingestionMode: "inbox",
 				ingestionLabelId: undefined,
-				watchExpirationAt: undefined,
+				historyId: watch.historyId ?? profile.historyId,
+				watchExpirationAt,
 				status: "active",
 				lastError: "",
 				lastErrorAt: now,
+				initialBackfillCompletedAt: undefined,
+				lastSuccessfulSyncAt: undefined,
+				lastSyncAttemptAt: undefined,
+				lastNotificationAt: undefined,
 				nowTs: now,
-			},
-		);
+			});
+			await ctx.scheduler.runAfter(0, internal.gmail_actions.runInitialSync, {
+				sourceId,
+			});
 
-		const priorAccount = await ctx.runQuery(internal.gmail_state.getBySourceId, {
-			sourceId,
-		});
-		const refreshToken =
-			tokenResponse.refresh_token ??
-			(priorAccount
-				? await decryptRefreshToken(
-						priorAccount.encryptedRefreshToken,
-						priorAccount.refreshTokenIv,
-					)
-				: undefined);
-		if (!refreshToken) {
-			throw new ConvexError("Google did not return a refresh token");
-		}
-		const encrypted = await encryptRefreshToken(refreshToken);
-		const watch = await startWatch(tokenResponse.access_token, "inbox");
-		const watchExpirationAt = watch.expiration ? Number(watch.expiration) : undefined;
-
-		await ctx.runMutation(internal.gmail.patchSourceState, {
-			sourceId,
-			status: "active",
-			watchExpirationAt,
-			nowTs: now,
-		});
-		await ctx.runMutation(internal.gmail_state.upsertAccount, {
-			sourceId,
-			householdId: oauthState.householdId,
-			connectedByUserId: oauthState.userId,
-			googleEmail,
-			encryptedRefreshToken: encrypted.ciphertext,
-			refreshTokenIv: encrypted.iv,
-			ingestionMode: "inbox",
-			ingestionLabelId: undefined,
-			historyId: watch.historyId ?? profile.historyId,
-			watchExpirationAt,
-			status: "active",
-			lastError: "",
-			lastErrorAt: now,
-			initialBackfillCompletedAt: undefined,
-			lastSuccessfulSyncAt: undefined,
-			lastSyncAttemptAt: undefined,
-			lastNotificationAt: undefined,
-			nowTs: now,
-		});
-		await ctx.scheduler.runAfter(0, internal.gmail_actions.runInitialSync, {
-			sourceId,
-		});
-
-		return {
-			redirectUrl:
-				oauthState.redirectTo ?? `${requireEnv("SITE_URL")}/dashboard?gmail=connected`,
-		};
-	},
-});
+			return {
+				redirectUrl:
+					oauthState.redirectTo ??
+					`${requireEnv("SITE_URL")}/dashboard?gmail=connected`,
+			};
+		},
+	});
 
 export const runInitialSync = internalAction({
 	args: { sourceId: v.id("sources") },
@@ -802,7 +847,9 @@ export const renewSourceWatch = internalAction({
 				account.ingestionLabelId,
 			);
 			const now = Date.now();
-			const watchExpirationAt = watch.expiration ? Number(watch.expiration) : undefined;
+			const watchExpirationAt = watch.expiration
+				? Number(watch.expiration)
+				: undefined;
 			await ctx.runMutation(internal.gmail_state.patchAccount, {
 				sourceId: args.sourceId,
 				historyId: watch.historyId ?? account.historyId,
@@ -832,10 +879,13 @@ export const renewExpiringWatches = internalAction({
 	args: {},
 	returns: v.null(),
 	handler: async (ctx) => {
-		const accounts = await ctx.runQuery(internal.gmail_state.listExpiringAccounts, {
-			beforeTs: Date.now() + WATCH_RENEWAL_WINDOW_MS,
-			limit: 50,
-		});
+		const accounts = await ctx.runQuery(
+			internal.gmail_state.listExpiringAccounts,
+			{
+				beforeTs: Date.now() + WATCH_RENEWAL_WINDOW_MS,
+				limit: 50,
+			},
+		);
 		for (const account of accounts) {
 			await ctx.scheduler.runAfter(0, internal.gmail_actions.renewSourceWatch, {
 				sourceId: asSourceId(account.sourceId),
@@ -849,18 +899,25 @@ export const recoverStaleSources = internalAction({
 	args: {},
 	returns: v.null(),
 	handler: async (ctx) => {
-		const accounts = await ctx.runQuery(internal.gmail_state.listAccountsByStatus, {
-			status: "active",
-			limit: 100,
-		});
+		const accounts = await ctx.runQuery(
+			internal.gmail_state.listAccountsByStatus,
+			{
+				status: "active",
+				limit: 100,
+			},
+		);
 		const cutoff = Date.now() - STALE_SYNC_WINDOW_MS;
 		for (const account of accounts) {
 			const staleAt = account.lastSuccessfulSyncAt ?? 0;
 			if (staleAt > cutoff) continue;
-			await ctx.scheduler.runAfter(0, internal.gmail_actions.processHistoryDelta, {
-				sourceId: asSourceId(account.sourceId),
-				trigger: "staleRecovery",
-			});
+			await ctx.scheduler.runAfter(
+				0,
+				internal.gmail_actions.processHistoryDelta,
+				{
+					sourceId: asSourceId(account.sourceId),
+					trigger: "staleRecovery",
+				},
+			);
 		}
 		return null;
 	},
@@ -885,7 +942,9 @@ export const handlePubSubPush = internalAction({
 		if (!deliveryId || !data) {
 			throw new ConvexError("Invalid Pub/Sub payload");
 		}
-		const payload = JSON.parse(Buffer.from(data, "base64").toString("utf8")) as {
+		const payload = JSON.parse(
+			Buffer.from(data, "base64").toString("utf8"),
+		) as {
 			emailAddress?: string;
 			historyId?: string;
 		};
@@ -915,10 +974,14 @@ export const handlePubSubPush = internalAction({
 			lastNotificationAt: Date.now(),
 			nowTs: Date.now(),
 		});
-		await ctx.scheduler.runAfter(0, internal.gmail_actions.processHistoryDelta, {
-			sourceId: asSourceId(account.sourceId),
-			trigger: "pubsub",
-		});
+		await ctx.scheduler.runAfter(
+			0,
+			internal.gmail_actions.processHistoryDelta,
+			{
+				sourceId: asSourceId(account.sourceId),
+				trigger: "pubsub",
+			},
+		);
 		return { accepted: true, duplicate: false };
 	},
 });
@@ -988,7 +1051,9 @@ export const resumeSource = action({
 			account.ingestionMode,
 			account.ingestionLabelId,
 		);
-		const watchExpirationAt = watch.expiration ? Number(watch.expiration) : undefined;
+		const watchExpirationAt = watch.expiration
+			? Number(watch.expiration)
+			: undefined;
 		const now = Date.now();
 		await ctx.runMutation(internal.gmail_state.patchAccount, {
 			sourceId: args.sourceId,
@@ -1003,10 +1068,14 @@ export const resumeSource = action({
 			watchExpirationAt,
 			nowTs: now,
 		});
-		await ctx.scheduler.runAfter(0, internal.gmail_actions.processHistoryDelta, {
-			sourceId: args.sourceId,
-			trigger: "manualResume",
-		});
+		await ctx.scheduler.runAfter(
+			0,
+			internal.gmail_actions.processHistoryDelta,
+			{
+				sourceId: args.sourceId,
+				trigger: "manualResume",
+			},
+		);
 		return null;
 	},
 });

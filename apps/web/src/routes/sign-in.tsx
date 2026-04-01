@@ -26,7 +26,11 @@ function SignInPage() {
 		setLoading(true);
 		let shouldKeepSubmitting = false;
 		try {
-			const result = await signIn("password", { email, password, flow: "signIn" });
+			const result = await signIn("password", {
+				email,
+				password,
+				flow: "signIn",
+			});
 			if (!result.signingIn) {
 				setLoading(false);
 				return;
@@ -51,10 +55,26 @@ function SignInPage() {
 			<div className="w-full max-w-sm p-8">
 				<h1 className="mb-6 text-2xl font-semibold">Sign in</h1>
 				<form onSubmit={handleSubmit} className="flex flex-col gap-4">
-					<AuthField id="email" label="Email" type="email" value={email} onChange={setEmail} />
-					<AuthField id="password" label="Password" type="password" value={password} onChange={setPassword} />
+					<AuthField
+						id="email"
+						label="Email"
+						type="email"
+						value={email}
+						onChange={setEmail}
+					/>
+					<AuthField
+						id="password"
+						label="Password"
+						type="password"
+						value={password}
+						onChange={setPassword}
+					/>
 					{error && <p className="text-destructive text-sm">{error}</p>}
-					<Button type="submit" disabled={loading || isWaitingForRedirect} className="w-full">
+					<Button
+						type="submit"
+						disabled={loading || isWaitingForRedirect}
+						className="w-full"
+					>
 						{loading || isWaitingForRedirect ? "Signing in…" : "Sign in"}
 					</Button>
 				</form>

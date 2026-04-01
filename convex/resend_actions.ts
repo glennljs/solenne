@@ -101,7 +101,9 @@ function normalizeEmailAddress(address: string): string {
 function normalizeEmailList(values: unknown): string[] | undefined {
 	if (!Array.isArray(values)) return undefined;
 	const normalized = values
-		.map((value) => (typeof value === "string" ? normalizeEmailAddress(value) : null))
+		.map((value) =>
+			typeof value === "string" ? normalizeEmailAddress(value) : null,
+		)
 		.filter((value): value is string => value !== null && value.length > 0);
 	return normalized.length > 0 ? Array.from(new Set(normalized)) : undefined;
 }
@@ -128,7 +130,10 @@ function parseDate(value: string | undefined): number | undefined {
 	return Number.isNaN(parsed) ? undefined : parsed;
 }
 
-function trimToLength(value: string, maxLength: number): {
+function trimToLength(
+	value: string,
+	maxLength: number,
+): {
 	value: string;
 	truncated: boolean;
 } {
@@ -157,8 +162,12 @@ function normalizeReceivedEmail(email: ResendReceivedEmail): NormalizedEmail {
 	const receivedAt = parseDate(email.created_at) ?? Date.now();
 	const text = email.text ?? undefined;
 	const html = email.html ?? undefined;
-	const normalizedText = text ? trimToLength(text, MAX_NORMALIZED_BODY_LENGTH) : undefined;
-	const normalizedHtml = html ? trimToLength(html, MAX_NORMALIZED_BODY_LENGTH) : undefined;
+	const normalizedText = text
+		? trimToLength(text, MAX_NORMALIZED_BODY_LENGTH)
+		: undefined;
+	const normalizedHtml = html
+		? trimToLength(html, MAX_NORMALIZED_BODY_LENGTH)
+		: undefined;
 	const subject = email.subject ?? undefined;
 	const from = email.from ? parseDisplayNameAndAddress(email.from) : {};
 	const replyToAddress = normalizeEmailList(email.reply_to)?.[0];
@@ -196,17 +205,24 @@ function normalizeReceivedEmail(email: ResendReceivedEmail): NormalizedEmail {
 	};
 }
 
-async function fetchReceivedEmail(emailId: string): Promise<ResendReceivedEmail> {
-	const response = await fetch(`${RESEND_API_BASE_URL}/emails/receiving/${emailId}`, {
-		method: "GET",
-		headers: {
-			Authorization: `Bearer ${requireEnv("RESEND_API_KEY")}`,
+async function fetchReceivedEmail(
+	emailId: string,
+): Promise<ResendReceivedEmail> {
+	const response = await fetch(
+		`${RESEND_API_BASE_URL}/emails/receiving/${emailId}`,
+		{
+			method: "GET",
+			headers: {
+				Authorization: `Bearer ${requireEnv("RESEND_API_KEY")}`,
+			},
 		},
-	});
+	);
 
 	if (!response.ok) {
 		const details = await response.text();
-		throw new Error(`Failed to fetch received email ${emailId}: ${response.status} ${details}`);
+		throw new Error(
+			`Failed to fetch received email ${emailId}: ${response.status} ${details}`,
+		);
 	}
 
 	return (await response.json()) as ResendReceivedEmail;
@@ -216,7 +232,9 @@ export const processInboundEmailEvent = internalAction({
 	args: { event: v.any() },
 	handler: async (ctx, args) => {
 		const nowTs = Date.now();
-		const event = isRecord(args.event) ? (args.event as ResendInboundEvent) : null;
+		const event = isRecord(args.event)
+			? (args.event as ResendInboundEvent)
+			: null;
 		if (!event || event.type !== "email.received" || !isRecord(event.data)) {
 			return { status: "ignored" as const };
 		}
@@ -228,15 +246,20 @@ export const processInboundEmailEvent = internalAction({
 
 		const recipients = Array.isArray(event.data.to)
 			? event.data.to
-					.map((value) => (typeof value === "string" ? normalizeEmailAddress(value) : ""))
+					.map((value) =>
+						typeof value === "string" ? normalizeEmailAddress(value) : "",
+					)
 					.filter((value) => value.length > 0)
 			: [];
 
 		let source: Doc<"sources"> | null = null;
 		for (const recipient of recipients) {
-			source = await ctx.runQuery(internal.forwarding.getSourceByForwardingAddress, {
-				forwardingAddress: recipient,
-			});
+			source = await ctx.runQuery(
+				internal.forwarding.getSourceByForwardingAddress,
+				{
+					forwardingAddress: recipient,
+				},
+			);
 			if (source) break;
 		}
 		if (!source) {
@@ -271,7 +294,9 @@ export const processInboundEmailEvent = internalAction({
 				},
 			);
 
-			await ctx.runMutation(internal.ingestion.onMessageIngested, { messageId });
+			await ctx.runMutation(internal.ingestion.onMessageIngested, {
+				messageId,
+			});
 			await ctx.runMutation(internal.forwarding.patchForwardingSourceState, {
 				sourceId: source._id,
 				status: "active",
@@ -281,7 +306,8 @@ export const processInboundEmailEvent = internalAction({
 
 			return { status: "processed" as const, messageId };
 		} catch (error) {
-			const message = error instanceof Error ? error.message : "inbound_processing_failed";
+			const message =
+				error instanceof Error ? error.message : "inbound_processing_failed";
 			await ctx.runMutation(internal.forwarding.patchForwardingSourceState, {
 				sourceId: source._id,
 				status: "error",

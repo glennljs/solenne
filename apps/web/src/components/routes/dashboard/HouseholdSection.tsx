@@ -45,7 +45,8 @@ export function HouseholdSection({ members }: HouseholdSectionProps) {
 			{/* Mobile greeting */}
 			<div className="md:hidden">
 				<h1 className="font-display font-[800] text-[26px] tracking-[-0.03em] leading-[1.15]">
-					{getGreeting()}{firstName ? `, ${firstName}` : ""}
+					{getGreeting()}
+					{firstName ? `, ${firstName}` : ""}
 				</h1>
 				<p className="font-mono text-xs text-[var(--solenne-text-muted)] mt-1 tracking-[0.01em]">
 					{formatDate()}

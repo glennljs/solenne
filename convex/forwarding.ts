@@ -120,7 +120,11 @@ export async function ensureForwardingSourceForHousehold(
 	}
 
 	const now = Date.now();
-	for (let attempt = 0; attempt < MAX_FORWARDING_ADDRESS_ATTEMPTS; attempt += 1) {
+	for (
+		let attempt = 0;
+		attempt < MAX_FORWARDING_ADDRESS_ATTEMPTS;
+		attempt += 1
+	) {
 		const forwardingAddress = generateForwardingAddress(args.householdName);
 		const [sourceWithAddress] = await ctx.db
 			.query("sources")
@@ -176,7 +180,9 @@ export const getCurrentHouseholdForwardingInbox = query({
 		const [source] = await ctx.db
 			.query("sources")
 			.withIndex("by_householdId_and_kind", (q) =>
-				q.eq("householdId", args.householdId).eq("kind", FORWARDING_SOURCE_KIND),
+				q
+					.eq("householdId", args.householdId)
+					.eq("kind", FORWARDING_SOURCE_KIND),
 			)
 			.take(1);
 		if (!source || !source.forwardingAddress) {
@@ -233,7 +239,8 @@ export const patchForwardingSourceState = internalMutation({
 			updatedAt: args.nowTs,
 		};
 		if (args.status !== undefined) patch.status = args.status;
-		if (args.lastReceivedAt !== undefined) patch.lastReceivedAt = args.lastReceivedAt;
+		if (args.lastReceivedAt !== undefined)
+			patch.lastReceivedAt = args.lastReceivedAt;
 		if (args.lastError !== undefined) patch.lastError = args.lastError;
 		if (args.lastErrorAt !== undefined) patch.lastErrorAt = args.lastErrorAt;
 
@@ -273,7 +280,9 @@ export const upsertForwardedMessage = internalMutation({
 			throw new ConvexError("Source is not a forwarding inbox");
 		}
 		if (source.householdId !== args.householdId) {
-			throw new ConvexError("Source does not belong to the specified household");
+			throw new ConvexError(
+				"Source does not belong to the specified household",
+			);
 		}
 
 		const attachmentDescriptors = args.attachmentDescriptors.slice(0, 25);

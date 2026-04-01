@@ -29,7 +29,8 @@ export const ConnectedAccountsSection = () => {
 					householdId={household?._id ?? null}
 				/>
 				<div className="px-4 py-3 text-xs text-[var(--solenne-text-muted)] md:px-[18px]">
-					More connectors will land here once Gmail is stable for every household.
+					More connectors will land here once Gmail is stable for every
+					household.
 				</div>
 			</div>
 		</section>

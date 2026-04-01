@@ -41,14 +41,20 @@ function decodeBase64(base64: string): ArrayBuffer {
 	const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
 	const binary = atob(padded);
 	const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-	return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+	return bytes.buffer.slice(
+		bytes.byteOffset,
+		bytes.byteOffset + bytes.byteLength,
+	);
 }
 
 function encodeBase64(bytes: Uint8Array): string {
 	return btoa(String.fromCharCode(...bytes));
 }
 
-async function verifyInboundWebhook(payload: string, headers: Headers): Promise<boolean> {
+async function verifyInboundWebhook(
+	payload: string,
+	headers: Headers,
+): Promise<boolean> {
 	const { id, timestamp, signature } = parseWebhookSignatureHeaders(headers);
 	if (!id || !timestamp || !signature) return false;
 
@@ -63,7 +69,9 @@ async function verifyInboundWebhook(payload: string, headers: Headers): Promise<
 	const secret = process.env.RESEND_WEBHOOK_SECRET;
 	if (!secret) return false;
 
-	const signingSecret = secret.startsWith("whsec_") ? secret.slice("whsec_".length) : secret;
+	const signingSecret = secret.startsWith("whsec_")
+		? secret.slice("whsec_".length)
+		: secret;
 	const cryptoKey = await crypto.subtle.importKey(
 		"raw",
 		decodeBase64(signingSecret),
@@ -78,7 +86,9 @@ async function verifyInboundWebhook(payload: string, headers: Headers): Promise<
 	);
 	const expected = encodeBase64(new Uint8Array(signed));
 
-	return extractSignatureCandidates(signature).some((candidate) => candidate === expected);
+	return extractSignatureCandidates(signature).some(
+		(candidate) => candidate === expected,
+	);
 }
 
 function isEmailReceivedEvent(event: unknown): boolean {

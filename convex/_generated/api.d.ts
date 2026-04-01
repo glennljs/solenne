@@ -10,6 +10,7 @@
 
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
+import type * as debug_ingestion_actions from "../debug_ingestion_actions.js";
 import type * as email from "../email.js";
 import type * as forwarding from "../forwarding.js";
 import type * as gmail from "../gmail.js";
@@ -20,8 +21,10 @@ import type * as household_members from "../household_members.js";
 import type * as households from "../households.js";
 import type * as http from "../http.js";
 import type * as ingestion from "../ingestion.js";
+import type * as ingestion_actions from "../ingestion_actions.js";
 import type * as invites from "../invites.js";
 import type * as items from "../items.js";
+import type * as lib_email_extraction from "../lib/email_extraction.js";
 import type * as lib_helpers from "../lib/helpers.js";
 import type * as resend_actions from "../resend_actions.js";
 import type * as resend_http from "../resend_http.js";
@@ -37,6 +40,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   crons: typeof crons;
+  debug_ingestion_actions: typeof debug_ingestion_actions;
   email: typeof email;
   forwarding: typeof forwarding;
   gmail: typeof gmail;
@@ -47,8 +51,10 @@ declare const fullApi: ApiFromModules<{
   households: typeof households;
   http: typeof http;
   ingestion: typeof ingestion;
+  ingestion_actions: typeof ingestion_actions;
   invites: typeof invites;
   items: typeof items;
+  "lib/email_extraction": typeof lib_email_extraction;
   "lib/helpers": typeof lib_helpers;
   resend_actions: typeof resend_actions;
   resend_http: typeof resend_http;

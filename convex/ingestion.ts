@@ -1,9 +1,308 @@
-import { v } from "convex/values";
-import { internalMutation } from "./_generated/server";
+import { ConvexError, v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
+import { internal } from "./_generated/api";
+import {
+	internalMutation,
+	internalQuery,
+	mutation,
+	query,
+} from "./_generated/server";
+import { requireHouseholdMember } from "./lib/helpers";
+
+const itemType = v.union(
+	v.literal("task"),
+	v.literal("event"),
+	v.literal("deadline"),
+	v.literal("payment"),
+	v.literal("form"),
+	v.literal("pickup"),
+	v.literal("bring"),
+	v.literal("other"),
+);
+const persistedCandidateValidator = v.object({
+	itemType,
+	title: v.string(),
+	summary: v.optional(v.string()),
+	location: v.optional(v.string()),
+	dueAt: v.optional(v.number()),
+	startAt: v.optional(v.number()),
+	endAt: v.optional(v.number()),
+	allDay: v.optional(v.boolean()),
+	confidenceScore: v.optional(v.number()),
+	requiresReview: v.boolean(),
+	evidenceText: v.optional(v.string()),
+	sourceFingerprint: v.string(),
+});
 
 export const onMessageIngested = internalMutation({
 	args: { messageId: v.id("messages") },
-	handler: async (_ctx, _args) => {
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		await ctx.scheduler.runAfter(
+			0,
+			internal.ingestion_actions.processMessageExtraction,
+			{ messageId: args.messageId },
+		);
 		return null;
+	},
+});
+
+export const getMessageForExtraction = internalQuery({
+	args: { messageId: v.id("messages") },
+	handler: async (ctx, args) => {
+		return await ctx.db.get(args.messageId);
+	},
+});
+
+export const getExistingRunForInput = internalQuery({
+	args: {
+		messageId: v.id("messages"),
+		provider: v.string(),
+		model: v.string(),
+		promptVersion: v.string(),
+		inputHash: v.string(),
+	},
+	handler: async (ctx, args) => {
+		const runs = await ctx.db
+			.query("messageExtractionRuns")
+			.withIndex("by_messageId", (q) => q.eq("messageId", args.messageId))
+			.order("desc")
+			.take(20);
+
+		return (
+			runs.find(
+				(run) =>
+					run.provider === args.provider &&
+					run.model === args.model &&
+					run.promptVersion === args.promptVersion &&
+					run.inputHash === args.inputHash &&
+					(run.status === "running" || run.status === "completed"),
+			) ?? null
+		);
+	},
+});
+
+export const startExtractionRun = internalMutation({
+	args: {
+		messageId: v.id("messages"),
+		householdId: v.id("households"),
+		sourceId: v.id("sources"),
+		provider: v.string(),
+		model: v.string(),
+		promptVersion: v.string(),
+		inputHash: v.string(),
+		startedAt: v.number(),
+	},
+	returns: v.id("messageExtractionRuns"),
+	handler: async (ctx, args) => {
+		return await ctx.db.insert("messageExtractionRuns", {
+			messageId: args.messageId,
+			householdId: args.householdId,
+			sourceId: args.sourceId,
+			provider: args.provider,
+			model: args.model,
+			promptVersion: args.promptVersion,
+			inputHash: args.inputHash,
+			status: "running",
+			startedAt: args.startedAt,
+			candidateCount: 0,
+		});
+	},
+});
+
+export const completeExtractionRun = internalMutation({
+	args: {
+		runId: v.id("messageExtractionRuns"),
+		messageId: v.id("messages"),
+		candidates: v.array(persistedCandidateValidator),
+		finishedAt: v.number(),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const run = await ctx.db.get(args.runId);
+		if (!run) throw new ConvexError("Extraction run not found");
+
+		await ctx.db.patch(run._id, {
+			status: "completed",
+			finishedAt: args.finishedAt,
+			candidateCount: args.candidates.length,
+		});
+
+		for (const candidate of args.candidates) {
+			await ctx.db.insert("extractionCandidates", {
+				householdId: run.householdId,
+				sourceId: run.sourceId,
+				messageId: run.messageId,
+				runId: run._id,
+				status: "pendingReview",
+				itemType: candidate.itemType,
+				title: candidate.title,
+				summary: candidate.summary,
+				location: candidate.location,
+				dueAt: candidate.dueAt,
+				startAt: candidate.startAt,
+				endAt: candidate.endAt,
+				allDay: candidate.allDay,
+				confidenceScore: candidate.confidenceScore,
+				requiresReview: candidate.requiresReview,
+				evidenceText: candidate.evidenceText,
+				sourceFingerprint: candidate.sourceFingerprint,
+				createdAt: args.finishedAt,
+				updatedAt: args.finishedAt,
+			});
+		}
+
+		const nextStatus: Doc<"messages">["status"] = args.candidates.some(
+			(candidate) => candidate.requiresReview,
+		)
+			? "needsReview"
+			: "processed";
+		await ctx.db.patch(args.messageId, {
+			status: nextStatus,
+			processedAt: args.finishedAt,
+		});
+		return null;
+	},
+});
+
+export const failExtractionRun = internalMutation({
+	args: {
+		runId: v.id("messageExtractionRuns"),
+		messageId: v.id("messages"),
+		errorMessage: v.string(),
+		finishedAt: v.number(),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const run = await ctx.db.get(args.runId);
+		if (!run) throw new ConvexError("Extraction run not found");
+
+		await ctx.db.patch(run._id, {
+			status: "failed",
+			errorMessage: args.errorMessage,
+			finishedAt: args.finishedAt,
+		});
+		await ctx.db.patch(args.messageId, {
+			status: "error",
+		});
+		return null;
+	},
+});
+
+export const listCandidatesByHousehold = query({
+	args: {
+		householdId: v.id("households"),
+		limit: v.optional(v.number()),
+	},
+	handler: async (ctx, args) => {
+		await requireHouseholdMember(ctx, args.householdId);
+		const candidates = await ctx.db
+			.query("extractionCandidates")
+			.withIndex("by_householdId_and_status", (q) =>
+				q.eq("householdId", args.householdId).eq("status", "pendingReview"),
+			)
+			.order("desc")
+			.take(args.limit ?? 50);
+
+		const messagesById = new Map<Id<"messages">, Doc<"messages"> | null>();
+		for (const candidate of candidates) {
+			if (!messagesById.has(candidate.messageId)) {
+				messagesById.set(
+					candidate.messageId,
+					await ctx.db.get(candidate.messageId),
+				);
+			}
+		}
+
+		return candidates.map((candidate) => {
+			const message = messagesById.get(candidate.messageId) ?? null;
+			return {
+				...candidate,
+				message: message
+					? {
+							subject: message.subject,
+							fromName: message.fromName,
+							fromAddress: message.fromAddress,
+							receivedAt: message.receivedAt,
+							snippet: message.snippet,
+						}
+					: null,
+			};
+		});
+	},
+});
+
+export const approveCandidate = mutation({
+	args: {
+		candidateId: v.id("extractionCandidates"),
+	},
+	handler: async (ctx, args) => {
+		const candidate = await ctx.db.get(args.candidateId);
+		if (!candidate) throw new ConvexError("Candidate not found");
+		if (candidate.status !== "pendingReview") {
+			throw new ConvexError("Candidate is not pending review");
+		}
+
+		await requireHouseholdMember(ctx, candidate.householdId);
+
+		const now = Date.now();
+		const itemId = await ctx.db.insert("items", {
+			householdId: candidate.householdId,
+			sourceId: candidate.sourceId,
+			messageId: candidate.messageId,
+			status: "new",
+			type: candidate.itemType,
+			origin: "ai",
+			changeState: "none",
+			needsReview: false,
+			title: candidate.title,
+			summary: candidate.summary,
+			location: candidate.location,
+			dueAt: candidate.dueAt,
+			startAt: candidate.startAt,
+			endAt: candidate.endAt,
+			allDay: candidate.allDay,
+			confidenceScore: candidate.confidenceScore,
+			createdAt: now,
+			updatedAt: now,
+		});
+
+		await ctx.db.patch(args.candidateId, {
+			status: "promoted",
+			updatedAt: now,
+		});
+
+		await ctx.db.insert("itemEvents", {
+			householdId: candidate.householdId,
+			itemId,
+			messageId: candidate.messageId,
+			eventType: "extracted",
+			summary: "Approved from email extraction candidate",
+			createdAt: now,
+		});
+
+		return { itemId, candidateId: args.candidateId };
+	},
+});
+
+export const dismissCandidate = mutation({
+	args: {
+		candidateId: v.id("extractionCandidates"),
+	},
+	handler: async (ctx, args) => {
+		const candidate = await ctx.db.get(args.candidateId);
+		if (!candidate) throw new ConvexError("Candidate not found");
+		if (candidate.status !== "pendingReview") {
+			throw new ConvexError("Candidate is not pending review");
+		}
+
+		await requireHouseholdMember(ctx, candidate.householdId);
+
+		await ctx.db.patch(args.candidateId, {
+			status: "dismissed",
+			updatedAt: Date.now(),
+		});
+
+		return { candidateId: args.candidateId };
 	},
 });

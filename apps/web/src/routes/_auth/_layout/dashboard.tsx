@@ -4,6 +4,7 @@ import { useQuery } from "convex/react";
 import { GmailConnectionFeedbackBanner } from "../../../components/GmailConnectionFeedbackBanner";
 import { HouseholdSection } from "../../../components/routes/dashboard/HouseholdSection";
 import { InvitePartnerSection } from "../../../components/routes/dashboard/InvitePartnerSection";
+import { CandidateReviewSection } from "../../../components/routes/dashboard/CandidateReviewSection";
 import { ItemsList } from "../../../components/routes/dashboard/ItemsList";
 import { LoadingScreen } from "../../../components/LoadingScreen";
 import { useGmailConnectionBanner } from "../../../lib/useGmailConnectionBanner";
@@ -32,8 +33,10 @@ function DashboardPage() {
 		to: "/dashboard",
 	});
 
-	if (household === undefined || members === undefined) return <LoadingScreen />;
-	if (household === null) return <Navigate to="/onboarding" search={{ token: undefined }} replace />;
+	if (household === undefined || members === undefined)
+		return <LoadingScreen />;
+	if (household === null)
+		return <Navigate to="/onboarding" search={{ token: undefined }} replace />;
 
 	return (
 		<div className="px-5 md:px-8 py-6 md:py-7 flex flex-col gap-7">
@@ -58,6 +61,7 @@ function DashboardPage() {
 					</div>
 				</section>
 			)}
+			<CandidateReviewSection householdId={household._id} />
 			<ItemsList householdId={household._id} />
 		</div>
 	);

@@ -12,7 +12,9 @@ interface JoinHouseholdFormProps {
 	initialToken?: string;
 }
 
-export const JoinHouseholdForm = ({ initialToken = "" }: JoinHouseholdFormProps) => {
+export const JoinHouseholdForm = ({
+	initialToken = "",
+}: JoinHouseholdFormProps) => {
 	const acceptInvite = useMutation(api.invites.acceptInvite);
 	const navigate = useNavigate();
 	const [displayName, setDisplayName] = useState("");
@@ -38,7 +40,8 @@ export const JoinHouseholdForm = ({ initialToken = "" }: JoinHouseholdFormProps)
 				},
 			});
 		} catch (err) {
-			const message = err instanceof Error ? err.message : "Failed to accept invite.";
+			const message =
+				err instanceof Error ? err.message : "Failed to accept invite.";
 			setError(message);
 			log.error("Accept invite failed", { message });
 		} finally {

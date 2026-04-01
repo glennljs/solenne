@@ -5,7 +5,10 @@ type OnboardingTabSwitcherProps = {
 	onSwitch: (tab: "create" | "join") => void;
 };
 
-export const OnboardingTabSwitcher = ({ activeTab, onSwitch }: OnboardingTabSwitcherProps) => (
+export const OnboardingTabSwitcher = ({
+	activeTab,
+	onSwitch,
+}: OnboardingTabSwitcherProps) => (
 	<ToggleGroup
 		type="single"
 		value={activeTab}

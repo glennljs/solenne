@@ -224,7 +224,8 @@ export const patchAccount = internalMutation({
 			updatedAt: args.nowTs,
 		};
 		for (const [key, value] of Object.entries(args)) {
-			if (key === "sourceId" || key === "nowTs" || value === undefined) continue;
+			if (key === "sourceId" || key === "nowTs" || value === undefined)
+				continue;
 			if (typeof value === "string" || typeof value === "number") {
 				patch[key] = value;
 			}

@@ -43,9 +43,7 @@ export const removeMember = mutation({
 		const membership = await ctx.db
 			.query("householdMembers")
 			.withIndex("by_householdId_and_userId", (q) =>
-				q
-					.eq("householdId", args.householdId)
-					.eq("userId", args.targetUserId),
+				q.eq("householdId", args.householdId).eq("userId", args.targetUserId),
 			)
 			.unique();
 		if (!membership) throw new ConvexError("Member not found");

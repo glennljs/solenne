@@ -50,6 +50,16 @@ const messageStatus = v.union(
 	v.literal("archived"),
 	v.literal("error"),
 );
+const extractionRunStatus = v.union(
+	v.literal("running"),
+	v.literal("completed"),
+	v.literal("failed"),
+);
+const extractionCandidateStatus = v.union(
+	v.literal("pendingReview"),
+	v.literal("promoted"),
+	v.literal("dismissed"),
+);
 const itemStatus = v.union(
 	v.literal("new"),
 	v.literal("active"),
@@ -221,6 +231,23 @@ export default defineSchema({
 		.index("by_sourceId", ["sourceId"])
 		.index("by_sourceId_and_startedAt", ["sourceId", "startedAt"]),
 
+	messageExtractionRuns: defineTable({
+		messageId: v.id("messages"),
+		householdId: v.id("households"),
+		sourceId: v.id("sources"),
+		provider: v.string(),
+		model: v.string(),
+		promptVersion: v.string(),
+		inputHash: v.string(),
+		status: extractionRunStatus,
+		errorMessage: v.optional(v.string()),
+		startedAt: v.number(),
+		finishedAt: v.optional(v.number()),
+		candidateCount: v.number(),
+	})
+		.index("by_messageId", ["messageId"])
+		.index("by_householdId", ["householdId"]),
+
 	messages: defineTable({
 		householdId: v.id("households"),
 		sourceId: v.id("sources"),
@@ -260,14 +287,36 @@ export default defineSchema({
 		.index("by_householdId", ["householdId"])
 		.index("by_householdId_and_status", ["householdId", "status"])
 		.index("by_sourceId", ["sourceId"])
-		.index("by_sourceId_and_externalThreadId", [
-			"sourceId",
-			"externalThreadId",
-		])
+		.index("by_sourceId_and_externalThreadId", ["sourceId", "externalThreadId"])
 		.index("by_sourceId_and_externalMessageId", [
 			"sourceId",
 			"externalMessageId",
 		]),
+
+	extractionCandidates: defineTable({
+		householdId: v.id("households"),
+		sourceId: v.id("sources"),
+		messageId: v.id("messages"),
+		runId: v.id("messageExtractionRuns"),
+		status: extractionCandidateStatus,
+		itemType,
+		title: v.string(),
+		summary: v.optional(v.string()),
+		location: v.optional(v.string()),
+		dueAt: v.optional(v.number()),
+		startAt: v.optional(v.number()),
+		endAt: v.optional(v.number()),
+		allDay: v.optional(v.boolean()),
+		confidenceScore: v.optional(v.number()),
+		requiresReview: v.boolean(),
+		evidenceText: v.optional(v.string()),
+		sourceFingerprint: v.string(),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	})
+		.index("by_messageId", ["messageId"])
+		.index("by_runId", ["runId"])
+		.index("by_householdId_and_status", ["householdId", "status"]),
 
 	items: defineTable({
 		householdId: v.id("households"),

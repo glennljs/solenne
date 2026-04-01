@@ -73,8 +73,12 @@ export function Sidebar() {
 									: "text-[var(--sidebar-foreground)] hover:bg-white/[0.06] hover:text-white/70"
 							}`}
 						>
-							<span className="w-5 text-base flex-shrink-0">{navItem.icon}</span>
-							<span className="font-display font-medium text-sm">{navItem.label}</span>
+							<span className="w-5 text-base flex-shrink-0">
+								{navItem.icon}
+							</span>
+							<span className="font-display font-medium text-sm">
+								{navItem.label}
+							</span>
 						</Link>
 					);
 				})}

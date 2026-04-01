@@ -36,7 +36,9 @@ export function HouseholdSection() {
 
 	if (!household || !members || !currentUser) return null;
 
-	const currentMembership = members.find((m) => m.member.userId === currentUser._id);
+	const currentMembership = members.find(
+		(m) => m.member.userId === currentUser._id,
+	);
 	const isOwner = currentMembership?.member.role === "owner";
 
 	const handleEditName = () => {

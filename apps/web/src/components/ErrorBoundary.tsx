@@ -27,7 +27,10 @@ export class ErrorBoundary extends Component<Props, State> {
 			return (
 				<div className="flex flex-col items-center justify-center h-screen gap-4 p-8 text-center">
 					<h1 className="text-xl font-semibold">Something went wrong.</h1>
-					<Button variant="outline" onClick={() => this.setState({ hasError: false })}>
+					<Button
+						variant="outline"
+						onClick={() => this.setState({ hasError: false })}
+					>
 						Try again
 					</Button>
 				</div>

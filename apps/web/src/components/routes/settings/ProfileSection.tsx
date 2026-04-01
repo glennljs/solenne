@@ -46,7 +46,8 @@ export function ProfileSection() {
 		if (user) {
 			reset({
 				name: user.name ?? "",
-				timezone: user.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+				timezone:
+					user.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
 			});
 		}
 	}, [user, reset]);
@@ -91,7 +92,10 @@ export function ProfileSection() {
 							<div className="w-[34px] h-[34px] rounded-[9px] bg-[var(--muted)] flex items-center justify-center text-base">
 								👤
 							</div>
-							<Label htmlFor="profile-name" className="font-display font-medium text-sm">
+							<Label
+								htmlFor="profile-name"
+								className="font-display font-medium text-sm"
+							>
 								Display name
 							</Label>
 						</div>
@@ -102,7 +106,9 @@ export function ProfileSection() {
 							className="bg-[var(--background)] border-[var(--border)]"
 						/>
 						{errors.name && (
-							<p className="text-[var(--solenne-danger)] text-xs mt-1">{errors.name.message}</p>
+							<p className="text-[var(--solenne-danger)] text-xs mt-1">
+								{errors.name.message}
+							</p>
 						)}
 					</div>
 
@@ -112,15 +118,23 @@ export function ProfileSection() {
 							<div className="w-[34px] h-[34px] rounded-[9px] bg-[var(--muted)] flex items-center justify-center text-base">
 								🌐
 							</div>
-							<Label htmlFor="profile-timezone" className="font-display font-medium text-sm">
+							<Label
+								htmlFor="profile-timezone"
+								className="font-display font-medium text-sm"
+							>
 								Timezone
 							</Label>
 						</div>
 						<Select
 							value={watch("timezone")}
-							onValueChange={(val) => setValue("timezone", val, { shouldDirty: true })}
+							onValueChange={(val) =>
+								setValue("timezone", val, { shouldDirty: true })
+							}
 						>
-							<SelectTrigger id="profile-timezone" className="bg-[var(--background)] border-[var(--border)]">
+							<SelectTrigger
+								id="profile-timezone"
+								className="bg-[var(--background)] border-[var(--border)]"
+							>
 								<SelectValue placeholder="Select timezone" />
 							</SelectTrigger>
 							<SelectContent className="max-h-64">

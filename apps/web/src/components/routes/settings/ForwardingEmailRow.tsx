@@ -133,11 +133,12 @@ export const ForwardingEmailRow = ({
 							<p className="mt-1 text-xs leading-5 text-[var(--solenne-text-muted)]">
 								{meta}
 							</p>
-							{forwardingInbox?.status === "error" && forwardingInbox.lastError && (
-								<div className="mt-2 rounded-[var(--radius-sm)] border border-[rgba(192,64,48,0.16)] bg-[rgba(192,64,48,0.06)] px-3 py-2 text-xs text-[var(--solenne-danger)]">
-									{forwardingInbox.lastError}
-								</div>
-							)}
+							{forwardingInbox?.status === "error" &&
+								forwardingInbox.lastError && (
+									<div className="mt-2 rounded-[var(--radius-sm)] border border-[rgba(192,64,48,0.16)] bg-[rgba(192,64,48,0.06)] px-3 py-2 text-xs text-[var(--solenne-danger)]">
+										{forwardingInbox.lastError}
+									</div>
+								)}
 						</div>
 					</div>
 

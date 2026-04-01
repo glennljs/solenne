@@ -27,7 +27,9 @@ function SettingsPage() {
 
 	return (
 		<div className="px-5 md:px-8 py-6 md:py-7 flex flex-col gap-6">
-			<h1 className="font-display font-bold text-xl tracking-[-0.02em]">Settings</h1>
+			<h1 className="font-display font-bold text-xl tracking-[-0.02em]">
+				Settings
+			</h1>
 			{banner && (
 				<GmailConnectionFeedbackBanner
 					title={banner.title}

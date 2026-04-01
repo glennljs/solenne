@@ -16,7 +16,8 @@ export const listByHousehold = query({
 		return items
 			.sort(
 				(a, b) =>
-					(a.dueAt ?? Number.POSITIVE_INFINITY) - (b.dueAt ?? Number.POSITIVE_INFINITY),
+					(a.dueAt ?? Number.POSITIVE_INFINITY) -
+					(b.dueAt ?? Number.POSITIVE_INFINITY),
 			)
 			.slice(0, args.limit ?? 100);
 	},

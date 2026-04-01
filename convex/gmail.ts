@@ -73,7 +73,9 @@ export const getCurrentHouseholdConnection = query({
 
 		for await (const source of ctx.db
 			.query("sources")
-			.withIndex("by_householdId", (q) => q.eq("householdId", args.householdId))) {
+			.withIndex("by_householdId", (q) =>
+				q.eq("householdId", args.householdId),
+			)) {
 			if (source.kind !== "gmail") continue;
 
 			const account = await ctx.db
@@ -164,7 +166,9 @@ export const upsertGmailSource = internalMutation({
 		};
 		if (existing) {
 			if (existing.householdId !== args.householdId) {
-				throw new ConvexError("This Gmail account is already connected to another household");
+				throw new ConvexError(
+					"This Gmail account is already connected to another household",
+				);
 			}
 			await ctx.db.patch(existing._id, patch);
 			return existing._id;

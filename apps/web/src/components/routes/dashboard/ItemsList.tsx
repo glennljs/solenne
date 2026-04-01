@@ -6,15 +6,58 @@ interface ItemsListProps {
 	householdId: Id<"households">;
 }
 
-const TYPE_CONFIG: Record<string, { label: string; color: string; softColor: string; borderColor: string }> = {
-	task: { label: "TASK", color: "var(--solenne-text-muted)", softColor: "rgba(138,138,138,0.08)", borderColor: "var(--solenne-text-muted)" },
-	event: { label: "EVENT", color: "var(--solenne-blue)", softColor: "var(--solenne-blue-soft)", borderColor: "var(--solenne-blue)" },
-	deadline: { label: "DEADLINE", color: "var(--solenne-amber)", softColor: "var(--solenne-amber-soft)", borderColor: "var(--solenne-amber)" },
-	payment: { label: "PAYMENT", color: "var(--solenne-accent)", softColor: "var(--solenne-accent-soft)", borderColor: "var(--solenne-accent)" },
-	form: { label: "FORM", color: "var(--solenne-violet)", softColor: "var(--solenne-violet-soft)", borderColor: "var(--solenne-violet)" },
-	pickup: { label: "PICKUP", color: "var(--solenne-green)", softColor: "var(--solenne-green-soft)", borderColor: "var(--solenne-green)" },
-	bring: { label: "BRING", color: "var(--solenne-green)", softColor: "var(--solenne-green-soft)", borderColor: "var(--solenne-green)" },
-	other: { label: "OTHER", color: "var(--solenne-text-muted)", softColor: "rgba(138,138,138,0.08)", borderColor: "var(--solenne-text-muted)" },
+const TYPE_CONFIG: Record<
+	string,
+	{ label: string; color: string; softColor: string; borderColor: string }
+> = {
+	task: {
+		label: "TASK",
+		color: "var(--solenne-text-muted)",
+		softColor: "rgba(138,138,138,0.08)",
+		borderColor: "var(--solenne-text-muted)",
+	},
+	event: {
+		label: "EVENT",
+		color: "var(--solenne-blue)",
+		softColor: "var(--solenne-blue-soft)",
+		borderColor: "var(--solenne-blue)",
+	},
+	deadline: {
+		label: "DEADLINE",
+		color: "var(--solenne-amber)",
+		softColor: "var(--solenne-amber-soft)",
+		borderColor: "var(--solenne-amber)",
+	},
+	payment: {
+		label: "PAYMENT",
+		color: "var(--solenne-accent)",
+		softColor: "var(--solenne-accent-soft)",
+		borderColor: "var(--solenne-accent)",
+	},
+	form: {
+		label: "FORM",
+		color: "var(--solenne-violet)",
+		softColor: "var(--solenne-violet-soft)",
+		borderColor: "var(--solenne-violet)",
+	},
+	pickup: {
+		label: "PICKUP",
+		color: "var(--solenne-green)",
+		softColor: "var(--solenne-green-soft)",
+		borderColor: "var(--solenne-green)",
+	},
+	bring: {
+		label: "BRING",
+		color: "var(--solenne-green)",
+		softColor: "var(--solenne-green-soft)",
+		borderColor: "var(--solenne-green)",
+	},
+	other: {
+		label: "OTHER",
+		color: "var(--solenne-text-muted)",
+		softColor: "rgba(138,138,138,0.08)",
+		borderColor: "var(--solenne-text-muted)",
+	},
 };
 
 function formatDueDate(dueAt: number): string {
@@ -46,7 +89,8 @@ export function ItemsList({ householdId }: ItemsListProps) {
 			{items.length === 0 ? (
 				<div className="bg-card border border-[var(--border)] rounded-[var(--radius)] p-6 text-center shadow-[var(--solenne-card-shadow)]">
 					<p className="text-sm text-[var(--solenne-text-muted)]">
-						No items yet. Connect an email source to start extracting tasks and events.
+						No items yet. Connect an email source to start extracting tasks and
+						events.
 					</p>
 				</div>
 			) : (

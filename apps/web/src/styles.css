@@ -6,130 +6,139 @@
 /* ========== SOLENNE DESIGN TOKENS ========== */
 
 @theme inline {
-  --font-display: 'Outfit', sans-serif;
-  --font-body: 'DM Sans', sans-serif;
-  --font-mono: 'IBM Plex Mono', monospace;
+	--font-display: "Outfit", sans-serif;
+	--font-body: "DM Sans", sans-serif;
+	--font-mono: "IBM Plex Mono", monospace;
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-chart-1: var(--chart-1);
+	--color-chart-2: var(--chart-2);
+	--color-chart-3: var(--chart-3);
+	--color-chart-4: var(--chart-4);
+	--color-chart-5: var(--chart-5);
+	--color-sidebar: var(--sidebar);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-ring: var(--sidebar-ring);
 }
 
 :root {
-  --radius: 14px;
+	--radius: 14px;
 
-  /* Warm palette from Solenne prototype */
-  --background: #f6f3ed;
-  --foreground: #1a1a1a;
-  --card: #ffffff;
-  --card-foreground: #1a1a1a;
-  --popover: #ffffff;
-  --popover-foreground: #1a1a1a;
-  --primary: #d95f2b;
-  --primary-foreground: #ffffff;
-  --secondary: #f0ece4;
-  --secondary-foreground: #1a1a1a;
-  --muted: #f0ece4;
-  --muted-foreground: #8a8a8a;
-  --accent: #f0ece4;
-  --accent-foreground: #1a1a1a;
-  --destructive: #c04030;
-  --border: #eae7e0;
-  --input: #eae7e0;
-  --ring: #d95f2b;
+	/* Warm palette from Solenne prototype */
+	--background: #f6f3ed;
+	--foreground: #1a1a1a;
+	--card: #ffffff;
+	--card-foreground: #1a1a1a;
+	--popover: #ffffff;
+	--popover-foreground: #1a1a1a;
+	--primary: #d95f2b;
+	--primary-foreground: #ffffff;
+	--secondary: #f0ece4;
+	--secondary-foreground: #1a1a1a;
+	--muted: #f0ece4;
+	--muted-foreground: #8a8a8a;
+	--accent: #f0ece4;
+	--accent-foreground: #1a1a1a;
+	--destructive: #c04030;
+	--border: #eae7e0;
+	--input: #eae7e0;
+	--ring: #d95f2b;
 
-  --chart-1: #d95f2b;
-  --chart-2: #4a8c5e;
-  --chart-3: #3a75b0;
-  --chart-4: #d4930d;
-  --chart-5: #7c5fad;
+	--chart-1: #d95f2b;
+	--chart-2: #4a8c5e;
+	--chart-3: #3a75b0;
+	--chart-4: #d4930d;
+	--chart-5: #7c5fad;
 
-  /* Dark sidebar */
-  --sidebar: #1c1b19;
-  --sidebar-foreground: rgba(255, 255, 255, 0.45);
-  --sidebar-primary: #d95f2b;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: rgba(217, 95, 43, 0.12);
-  --sidebar-accent-foreground: #f0ede8;
-  --sidebar-border: rgba(255, 255, 255, 0.06);
-  --sidebar-ring: #d95f2b;
+	/* Dark sidebar */
+	--sidebar: #1c1b19;
+	--sidebar-foreground: rgba(255, 255, 255, 0.45);
+	--sidebar-primary: #d95f2b;
+	--sidebar-primary-foreground: #ffffff;
+	--sidebar-accent: rgba(217, 95, 43, 0.12);
+	--sidebar-accent-foreground: #f0ede8;
+	--sidebar-border: rgba(255, 255, 255, 0.06);
+	--sidebar-ring: #d95f2b;
 
-  /* Solenne extended palette */
-  --solenne-accent: #d95f2b;
-  --solenne-accent-soft: rgba(217, 95, 43, 0.07);
-  --solenne-accent-hover: #c4521f;
-  --solenne-amber: #d4930d;
-  --solenne-amber-soft: rgba(212, 147, 13, 0.08);
-  --solenne-green: #4a8c5e;
-  --solenne-green-soft: rgba(74, 140, 94, 0.08);
-  --solenne-blue: #3a75b0;
-  --solenne-blue-soft: rgba(58, 117, 176, 0.08);
-  --solenne-violet: #7c5fad;
-  --solenne-violet-soft: rgba(124, 95, 173, 0.08);
-  --solenne-danger: #c04030;
+	/* Solenne extended palette */
+	--solenne-accent: #d95f2b;
+	--solenne-accent-soft: rgba(217, 95, 43, 0.07);
+	--solenne-accent-hover: #c4521f;
+	--solenne-amber: #d4930d;
+	--solenne-amber-soft: rgba(212, 147, 13, 0.08);
+	--solenne-green: #4a8c5e;
+	--solenne-green-soft: rgba(74, 140, 94, 0.08);
+	--solenne-blue: #3a75b0;
+	--solenne-blue-soft: rgba(58, 117, 176, 0.08);
+	--solenne-violet: #7c5fad;
+	--solenne-violet-soft: rgba(124, 95, 173, 0.08);
+	--solenne-danger: #c04030;
 
-  --solenne-text-primary: #1a1a1a;
-  --solenne-text-secondary: #4a4a4a;
-  --solenne-text-muted: #8a8a8a;
-  --solenne-text-faint: #b0ada6;
+	--solenne-text-primary: #1a1a1a;
+	--solenne-text-secondary: #4a4a4a;
+	--solenne-text-muted: #8a8a8a;
+	--solenne-text-faint: #b0ada6;
 
-  --solenne-card-shadow: 0 1px 3px rgba(15, 17, 23, 0.04), 0 4px 12px rgba(15, 17, 23, 0.03);
-  --solenne-card-shadow-hover: 0 2px 8px rgba(15, 17, 23, 0.07), 0 8px 24px rgba(15, 17, 23, 0.05);
+	--solenne-card-shadow:
+		0 1px 3px rgba(15, 17, 23, 0.04), 0 4px 12px rgba(15, 17, 23, 0.03);
+	--solenne-card-shadow-hover:
+		0 2px 8px rgba(15, 17, 23, 0.07), 0 8px 24px rgba(15, 17, 23, 0.05);
 
-  --sidebar-width: 240px;
-  --nav-height: 72px;
+	--sidebar-width: 240px;
+	--nav-height: 72px;
 }
 
 /* ========== BASE ========== */
 html {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
 }
 
 body {
-  font-family: 'DM Sans', sans-serif;
-  background: var(--background);
-  color: var(--foreground);
+	font-family: "DM Sans", sans-serif;
+	background: var(--background);
+	color: var(--foreground);
 }
 
 /* Display headings use Outfit */
-h1, h2, h3, h4, h5, h6 {
-  font-family: 'Outfit', sans-serif;
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	font-family: "Outfit", sans-serif;
 }
 
 /* Mono elements */
-code, kbd, .font-mono {
-  font-family: 'IBM Plex Mono', monospace;
+code,
+kbd,
+.font-mono {
+	font-family: "IBM Plex Mono", monospace;
 }

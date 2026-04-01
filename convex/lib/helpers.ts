@@ -31,6 +31,7 @@ export async function requireHouseholdOwner(
 	householdId: Id<"households">,
 ) {
 	const membership = await requireHouseholdMember(ctx, householdId);
-	if (membership.role !== "owner") throw new ConvexError("Owner access required");
+	if (membership.role !== "owner")
+		throw new ConvexError("Owner access required");
 	return membership;
 }

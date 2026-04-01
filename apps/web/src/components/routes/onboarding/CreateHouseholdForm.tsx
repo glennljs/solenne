@@ -34,7 +34,8 @@ export const CreateHouseholdForm = () => {
 				},
 			});
 		} catch (err) {
-			const message = err instanceof Error ? err.message : "Failed to create household.";
+			const message =
+				err instanceof Error ? err.message : "Failed to create household.";
 			setError(message);
 			log.error("Create household failed", { message });
 		} finally {

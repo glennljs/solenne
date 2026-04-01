@@ -76,20 +76,26 @@ export function AccountSection() {
 									</div>
 								</div>
 							</div>
-							<span className="text-[var(--solenne-text-faint)] text-lg">›</span>
+							<span className="text-[var(--solenne-text-faint)] text-lg">
+								›
+							</span>
 						</button>
 					</AlertDialogTrigger>
 					<AlertDialogContent>
 						<AlertDialogHeader>
-							<AlertDialogTitle className="font-display">Delete your account?</AlertDialogTitle>
+							<AlertDialogTitle className="font-display">
+								Delete your account?
+							</AlertDialogTitle>
 							<AlertDialogDescription>
-								This will permanently delete your account and all data associated
-								with it, including any households you own. This action cannot be
-								undone.
+								This will permanently delete your account and all data
+								associated with it, including any households you own. This
+								action cannot be undone.
 							</AlertDialogDescription>
 						</AlertDialogHeader>
 						<AlertDialogFooter>
-							<AlertDialogCancel className="font-display">Cancel</AlertDialogCancel>
+							<AlertDialogCancel className="font-display">
+								Cancel
+							</AlertDialogCancel>
 							<AlertDialogAction
 								onClick={() => void handleDeleteAccount()}
 								disabled={deleting}

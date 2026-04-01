@@ -10,7 +10,10 @@ export const gmailOAuthCallback = httpAction(async (ctx, request) => {
 	const error = url.searchParams.get("error");
 	const fallbackUrl = `${process.env.SITE_URL ?? ""}/dashboard?gmail=error`;
 	if (error) {
-		return Response.redirect(`${fallbackUrl}&reason=${encodeURIComponent(error)}`, 302);
+		return Response.redirect(
+			`${fallbackUrl}&reason=${encodeURIComponent(error)}`,
+			302,
+		);
 	}
 	if (!code || !state) {
 		return Response.redirect(
@@ -19,10 +22,13 @@ export const gmailOAuthCallback = httpAction(async (ctx, request) => {
 		);
 	}
 	try {
-		const result = await ctx.runAction(internalApi.gmail_actions.completeOAuthCallback, {
-			code,
-			state,
-		});
+		const result = await ctx.runAction(
+			internalApi.gmail_actions.completeOAuthCallback,
+			{
+				code,
+				state,
+			},
+		);
 		return Response.redirect(result.redirectUrl, 302);
 	} catch (caught) {
 		const reason =

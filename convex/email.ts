@@ -15,7 +15,9 @@ export const sendInviteEmail = internalMutation({
 	handler: async (ctx, args) => {
 		const siteUrl = process.env.SITE_URL ?? "https://app.solenne.life";
 		const acceptUrl = `${siteUrl}/onboarding?token=${args.token}`;
-		const inviterText = args.inviterName ? `${args.inviterName} has` : "You've been";
+		const inviterText = args.inviterName
+			? `${args.inviterName} has`
+			: "You've been";
 
 		// TODO: Convert this to a Resend template (or better email content)
 		await resend.sendEmail(ctx, {

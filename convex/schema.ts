@@ -1,6 +1,7 @@
 import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { actionabilityValidator } from "./lib/actionability";
 
 const { users: _authUsers, ...authOnlyTables } = authTables;
 
@@ -128,6 +129,7 @@ export default defineSchema({
 	waitlist: defineTable({
 		email: v.string(),
 		submittedAt: v.number(),
+		hookVariant: v.optional(v.string()),
 	}).index("by_email", ["email"]),
 
 	households: defineTable({
@@ -299,6 +301,8 @@ export default defineSchema({
 		messageId: v.id("messages"),
 		runId: v.id("messageExtractionRuns"),
 		status: extractionCandidateStatus,
+		// Optional during the rollout so existing documents remain schema-valid.
+		actionability: v.optional(actionabilityValidator),
 		itemType,
 		title: v.string(),
 		summary: v.optional(v.string()),
@@ -318,12 +322,24 @@ export default defineSchema({
 		.index("by_runId", ["runId"])
 		.index("by_householdId_and_status", ["householdId", "status"]),
 
+	extractionFlags: defineTable({
+		householdId: v.id("households"),
+		candidateId: v.id("extractionCandidates"),
+		category: v.optional(v.string()),
+		comment: v.optional(v.string()),
+		createdAt: v.number(),
+	})
+		.index("by_candidateId", ["candidateId"])
+		.index("by_householdId", ["householdId"]),
+
 	items: defineTable({
 		householdId: v.id("households"),
 		sourceId: v.optional(v.id("sources")),
 		messageId: v.optional(v.id("messages")),
 		ownerUserId: v.optional(v.id("users")),
 		status: itemStatus,
+		// Optional during the rollout so existing documents remain schema-valid.
+		actionability: v.optional(actionabilityValidator),
 		type: itemType,
 		origin: itemOrigin,
 		changeState: itemChangeState,
@@ -344,7 +360,8 @@ export default defineSchema({
 		.index("by_householdId_and_status", ["householdId", "status"])
 		.index("by_messageId", ["messageId"])
 		.index("by_sourceId", ["sourceId"])
-		.index("by_ownerUserId_and_dueAt", ["ownerUserId", "dueAt"]),
+		.index("by_ownerUserId_and_dueAt", ["ownerUserId", "dueAt"])
+		.index("by_householdId_and_dueAt", ["householdId", "dueAt"]),
 
 	itemEvents: defineTable({
 		householdId: v.id("households"),

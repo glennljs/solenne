@@ -2,6 +2,7 @@ import { Link, useMatches } from "@tanstack/react-router";
 
 const TABS = [
 	{ to: "/dashboard", label: "Inbox", icon: "📬" },
+	{ to: "/calendar", label: "Calendar", icon: "📅" },
 	{ to: "/settings", label: "More", icon: "⚙️" },
 ] as const;
 

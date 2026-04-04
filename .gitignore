@@ -13,6 +13,8 @@ node_modules
 dist
 dist-ssr
 *.local
+evals/email/output
+evals/email/cache
 
 # Editor directories and files
 .vscode/*

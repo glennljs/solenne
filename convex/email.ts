@@ -21,7 +21,7 @@ export const sendInviteEmail = internalMutation({
 
 		// TODO: Convert this to a Resend template (or better email content)
 		await resend.sendEmail(ctx, {
-			from: process.env.EMAIL_FROM ?? "Solenne <glenn@solenne.life>",
+			from: process.env.EMAIL_FROM ?? "Glenn <glenn@solenne.life>",
 			to: args.to,
 			subject: `You're invited to join ${args.householdName} on Solenne`,
 			html: `<p>${inviterText} invited you to join <strong>${args.householdName}</strong> on Solenne.</p><p><a href="${acceptUrl}">Accept invitation</a></p><p>Or copy this token: <code>${args.token}</code></p>`,

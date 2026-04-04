@@ -20,6 +20,7 @@ Convex agent skills for common tasks can be installed by running `npx convex ai-
   `mobile` owns the future Expo/native client.
 - `convex/`: shared backend, schema, and Convex function surface used by marketing, web, and mobile.
 - `docs/`: canonical active documentation and archived planning material.
+- `evals/`: standalone offline evaluation harnesses, synthetic corpora, and model-selection tooling. These do not define production runtime behavior.
 - `prototype/`: static HTML prototypes and reference artifacts. These are not the live app.
 - root config files: workspace-wide tooling, formatting, TypeScript base config, shared env defaults, and deployment config such as `netlify.toml`.
 

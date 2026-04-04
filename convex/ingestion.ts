@@ -1,12 +1,16 @@
 import { ConvexError, v } from "convex/values";
-import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
 import {
 	internalMutation,
 	internalQuery,
 	mutation,
 	query,
 } from "./_generated/server";
+import {
+	actionabilityValidator,
+	normalizeActionability,
+} from "./lib/actionability";
 import { requireHouseholdMember } from "./lib/helpers";
 
 const itemType = v.union(
@@ -20,6 +24,7 @@ const itemType = v.union(
 	v.literal("other"),
 );
 const persistedCandidateValidator = v.object({
+	actionability: v.optional(actionabilityValidator),
 	itemType,
 	title: v.string(),
 	summary: v.optional(v.string()),
@@ -135,6 +140,7 @@ export const completeExtractionRun = internalMutation({
 				messageId: run.messageId,
 				runId: run._id,
 				status: "pendingReview",
+				actionability: normalizeActionability(candidate.actionability),
 				itemType: candidate.itemType,
 				title: candidate.title,
 				summary: candidate.summary,
@@ -218,6 +224,7 @@ export const listCandidatesByHousehold = query({
 			const message = messagesById.get(candidate.messageId) ?? null;
 			return {
 				...candidate,
+				actionability: normalizeActionability(candidate.actionability),
 				message: message
 					? {
 							subject: message.subject,
@@ -251,6 +258,7 @@ export const approveCandidate = mutation({
 			sourceId: candidate.sourceId,
 			messageId: candidate.messageId,
 			status: "new",
+			actionability: normalizeActionability(candidate.actionability),
 			type: candidate.itemType,
 			origin: "ai",
 			changeState: "none",
@@ -304,5 +312,37 @@ export const dismissCandidate = mutation({
 		});
 
 		return { candidateId: args.candidateId };
+	},
+});
+
+export const flagCandidate = mutation({
+	args: {
+		candidateId: v.id("extractionCandidates"),
+		category: v.optional(v.string()),
+		comment: v.optional(v.string()),
+	},
+	handler: async (ctx, args) => {
+		const candidate = await ctx.db.get(args.candidateId);
+		if (!candidate) throw new ConvexError("Candidate not found");
+		if (candidate.status !== "pendingReview") {
+			throw new ConvexError("Candidate is not pending review");
+		}
+
+		await requireHouseholdMember(ctx, candidate.householdId);
+
+		const flagId = await ctx.db.insert("extractionFlags", {
+			householdId: candidate.householdId,
+			candidateId: args.candidateId,
+			category: args.category,
+			comment: args.comment,
+			createdAt: Date.now(),
+		});
+
+		await ctx.db.patch(args.candidateId, {
+			status: "dismissed",
+			updatedAt: Date.now(),
+		});
+
+		return { candidateId: args.candidateId, flagId };
 	},
 });

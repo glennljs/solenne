@@ -6,6 +6,7 @@ import { useSignOut } from "../../lib/useSignOut";
 const NAV_ITEMS = [
 	{ label: "Overview", section: true },
 	{ to: "/dashboard", label: "Action Inbox", icon: "📬" },
+	{ to: "/calendar", label: "Calendar", icon: "📅" },
 	{ label: "Account", section: true },
 	{ to: "/settings", label: "Settings", icon: "⚙️" },
 ] as const;

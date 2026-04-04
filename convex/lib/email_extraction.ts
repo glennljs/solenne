@@ -1,4 +1,6 @@
-export const EXTRACTION_PROMPT_VERSION = "email-extraction-v1";
+import { type Actionability, normalizeActionability } from "./actionability";
+
+export const EXTRACTION_PROMPT_VERSION = "email-extraction-v6";
 export const MAX_EXTRACTION_INPUT_LENGTH = 12_000;
 
 const ITEM_TYPES = [
@@ -45,6 +47,7 @@ export type CanonicalizedEmailInput = {
 };
 
 export type PersistedExtractionCandidate = {
+	actionability: Actionability;
 	itemType: ItemType;
 	title: string;
 	summary?: string;
@@ -60,6 +63,7 @@ export type PersistedExtractionCandidate = {
 };
 
 type RawCandidate = {
+	actionability: Actionability;
 	itemType: ItemType;
 	title: string;
 	summary?: string;
@@ -384,6 +388,7 @@ export function parseExtractionResponse(payload: unknown): RawCandidate[] {
 
 		return [
 			{
+				actionability: normalizeActionability(candidate.actionability),
 				itemType,
 				title,
 				summary: getCandidateString(candidate, [

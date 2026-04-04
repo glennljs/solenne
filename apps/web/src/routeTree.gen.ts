@@ -17,6 +17,7 @@ import { Route as AuthOnboardingRouteImport } from './routes/_auth/onboarding'
 import { Route as AuthLayoutRouteImport } from './routes/_auth/_layout'
 import { Route as AuthLayoutSettingsRouteImport } from './routes/_auth/_layout/settings'
 import { Route as AuthLayoutDashboardRouteImport } from './routes/_auth/_layout/dashboard'
+import { Route as AuthLayoutCalendarRouteImport } from './routes/_auth/_layout/calendar'
 
 const SignUpRoute = SignUpRouteImport.update({
   id: '/sign-up',
@@ -56,12 +57,18 @@ const AuthLayoutDashboardRoute = AuthLayoutDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthLayoutRoute,
 } as any)
+const AuthLayoutCalendarRoute = AuthLayoutCalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => AuthLayoutRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/onboarding': typeof AuthOnboardingRoute
+  '/calendar': typeof AuthLayoutCalendarRoute
   '/dashboard': typeof AuthLayoutDashboardRoute
   '/settings': typeof AuthLayoutSettingsRoute
 }
@@ -70,6 +77,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/onboarding': typeof AuthOnboardingRoute
+  '/calendar': typeof AuthLayoutCalendarRoute
   '/dashboard': typeof AuthLayoutDashboardRoute
   '/settings': typeof AuthLayoutSettingsRoute
 }
@@ -81,6 +89,7 @@ export interface FileRoutesById {
   '/sign-up': typeof SignUpRoute
   '/_auth/_layout': typeof AuthLayoutRouteWithChildren
   '/_auth/onboarding': typeof AuthOnboardingRoute
+  '/_auth/_layout/calendar': typeof AuthLayoutCalendarRoute
   '/_auth/_layout/dashboard': typeof AuthLayoutDashboardRoute
   '/_auth/_layout/settings': typeof AuthLayoutSettingsRoute
 }
@@ -91,10 +100,18 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/onboarding'
+    | '/calendar'
     | '/dashboard'
     | '/settings'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/sign-in' | '/sign-up' | '/onboarding' | '/dashboard' | '/settings'
+  to:
+    | '/'
+    | '/sign-in'
+    | '/sign-up'
+    | '/onboarding'
+    | '/calendar'
+    | '/dashboard'
+    | '/settings'
   id:
     | '__root__'
     | '/'
@@ -103,6 +120,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/_auth/_layout'
     | '/_auth/onboarding'
+    | '/_auth/_layout/calendar'
     | '/_auth/_layout/dashboard'
     | '/_auth/_layout/settings'
   fileRoutesById: FileRoutesById
@@ -172,15 +190,24 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLayoutDashboardRouteImport
       parentRoute: typeof AuthLayoutRoute
     }
+    '/_auth/_layout/calendar': {
+      id: '/_auth/_layout/calendar'
+      path: '/calendar'
+      fullPath: '/calendar'
+      preLoaderRoute: typeof AuthLayoutCalendarRouteImport
+      parentRoute: typeof AuthLayoutRoute
+    }
   }
 }
 
 interface AuthLayoutRouteChildren {
+  AuthLayoutCalendarRoute: typeof AuthLayoutCalendarRoute
   AuthLayoutDashboardRoute: typeof AuthLayoutDashboardRoute
   AuthLayoutSettingsRoute: typeof AuthLayoutSettingsRoute
 }
 
 const AuthLayoutRouteChildren: AuthLayoutRouteChildren = {
+  AuthLayoutCalendarRoute: AuthLayoutCalendarRoute,
   AuthLayoutDashboardRoute: AuthLayoutDashboardRoute,
   AuthLayoutSettingsRoute: AuthLayoutSettingsRoute,
 }

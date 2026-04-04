@@ -1,11 +1,14 @@
 import { v } from "convex/values";
 import { mutation } from "./_generated/server";
+import { resend } from "./email";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const WAITLIST_FOLLOW_UP_TEMPLATE_ID = "waitlist-follow-up";
 
 export const joinWaitlist = mutation({
 	args: {
 		email: v.string(),
+		hookVariant: v.optional(v.string()),
 	},
 	handler: async (ctx, args) => {
 		const email = args.email.trim().toLowerCase();
@@ -29,6 +32,15 @@ export const joinWaitlist = mutation({
 		await ctx.db.insert("waitlist", {
 			email,
 			submittedAt: Date.now(),
+			hookVariant: args.hookVariant,
+		});
+
+		await resend.sendEmail(ctx, {
+			from: process.env.EMAIL_FROM ?? "Glenn <glenn@solenne.life>",
+			to: email,
+			template: {
+				id: WAITLIST_FOLLOW_UP_TEMPLATE_ID,
+			},
 		});
 
 		return {

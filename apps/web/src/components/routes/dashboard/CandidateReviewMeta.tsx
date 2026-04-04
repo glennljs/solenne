@@ -1,4 +1,5 @@
 interface CandidateReviewMetaProps {
+	actionability?: "action" | "fyi";
 	dueAt?: number;
 	startAt?: number;
 	endAt?: number;
@@ -37,6 +38,7 @@ function formatTimeRange(
 }
 
 export function CandidateReviewMeta({
+	actionability,
 	dueAt,
 	startAt,
 	endAt,
@@ -48,6 +50,8 @@ export function CandidateReviewMeta({
 
 	return (
 		<div className="flex flex-col gap-1.5 mt-2 text-[11px] text-[var(--solenne-text-muted)] font-mono">
+			{actionability === "fyi" && <div>FYI item</div>}
+
 			{/* Date/time row */}
 			{hasTime && (
 				<div>

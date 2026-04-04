@@ -1,6 +1,11 @@
 import { useMutation } from "convex/react";
 import { useCallback, useRef, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
+import { useHookVariant } from "../hooks/useHookVariant";
+import {
+	captureWaitlistJoinFailed,
+	captureWaitlistJoined,
+} from "../posthog";
 
 type WaitlistFormProps = {
 	enabled: boolean;
@@ -15,6 +20,8 @@ export function WaitlistForm({ enabled }: WaitlistFormProps) {
 }
 
 function EnabledWaitlistForm() {
+	const hook = useHookVariant();
+	const hookVariant = hook.id;
 	const joinWaitlist = useMutation(api.waitlist.joinWaitlist);
 	const [email, setEmail] = useState("");
 	const [submitted, setSubmitted] = useState(false);
@@ -34,16 +41,29 @@ function EnabledWaitlistForm() {
 			setLoading(true);
 
 			try {
-				const result = await joinWaitlist({ email });
+				const result = await joinWaitlist({ email, hookVariant });
 				if (!result.joined) {
+					captureWaitlistJoinFailed({
+						hookVariant,
+						reason: result.message,
+					});
 					setError(result.message);
 					inputRef.current?.focus();
 					return;
 				}
 
+				captureWaitlistJoined({ hookVariant });
 				setStatusMessage(result.message);
 				setSubmitted(true);
 			} catch (submitError) {
+				const reason =
+					submitError instanceof Error
+						? submitError.message
+						: "Something went wrong. Please try again.";
+				captureWaitlistJoinFailed({
+					hookVariant,
+					reason,
+				});
 				setError(
 					submitError instanceof Error
 						? submitError.message
@@ -54,7 +74,7 @@ function EnabledWaitlistForm() {
 				setLoading(false);
 			}
 		},
-		[email, joinWaitlist, loading],
+		[email, hookVariant, joinWaitlist, loading],
 	);
 
 	if (submitted) {

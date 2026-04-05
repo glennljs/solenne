@@ -15,7 +15,22 @@ function getCurrentPath() {
 }
 
 function isEnabled() {
-	return Boolean(posthogKey);
+	return Boolean(posthogKey) && import.meta.env.PROD;
+}
+
+function getUiHost(apiHost: string) {
+	return apiHost.includes("eu.")
+		? "https://eu.posthog.com"
+		: "https://us.posthog.com";
+}
+
+function normalizeEmail(email: string) {
+	return email.trim().toLowerCase();
+}
+
+function getEmailDomain(email: string) {
+	const [, domain] = normalizeEmail(email).split("@");
+	return domain ?? "unknown";
 }
 
 export function initPostHog() {
@@ -25,34 +40,52 @@ export function initPostHog() {
 
 	posthog.init(posthogKey, {
 		api_host: posthogHost,
-		capture_pageview: "history_change",
-		capture_pageleave: "if_capture_pageview",
-		defaults: "2025-05-24",
+		ui_host: getUiHost(posthogHost),
 		person_profiles: "identified_only",
+		defaults: '2026-01-30',
 	});
 
 	initialized = true;
 }
 
-type WaitlistEvent = {
+type WaitlistContext = {
 	hookVariant: string;
 };
 
-export function captureWaitlistJoined({ hookVariant }: WaitlistEvent) {
+type WaitlistJoinedEvent = WaitlistContext & {
+	email: string;
+};
+
+export function captureWaitlistJoined({
+	email,
+	hookVariant,
+}: WaitlistJoinedEvent) {
 	if (!isEnabled()) {
 		return;
 	}
 
+	const normalizedEmail = normalizeEmail(email);
+
+	posthog.identify(normalizedEmail, {
+		email: normalizedEmail,
+		email_domain: getEmailDomain(normalizedEmail),
+		waitlist_status: "joined",
+		waitlist_source: "marketing_site",
+		hook_variant: hookVariant,
+	});
+
 	posthog.capture("waitlist_joined", {
 		hook_variant: hookVariant,
 		path: getCurrentPath(),
+		waitlist_source: "marketing_site",
+		email_domain: getEmailDomain(normalizedEmail),
 	});
 }
 
 export function captureWaitlistJoinFailed({
 	hookVariant,
 	reason,
-}: WaitlistEvent & { reason: string }) {
+}: WaitlistContext & { reason: string }) {
 	if (!isEnabled()) {
 		return;
 	}

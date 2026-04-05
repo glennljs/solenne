@@ -52,7 +52,7 @@ function EnabledWaitlistForm() {
 					return;
 				}
 
-				captureWaitlistJoined({ hookVariant });
+				captureWaitlistJoined({ email, hookVariant });
 				setStatusMessage(result.message);
 				setSubmitted(true);
 			} catch (submitError) {

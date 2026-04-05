@@ -15,7 +15,7 @@ if (!convexUrl) {
 	const posthogKey = import.meta.env.VITE_POSTHOG_KEY;
 	const posthogHost = import.meta.env.VITE_POSTHOG_HOST;
 
-	if (posthogKey && posthogHost) {
+	if (posthogKey && posthogHost && import.meta.env.PROD) {
 		initPostHog(posthogKey, posthogHost);
 	}
 

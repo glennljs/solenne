@@ -1,10 +1,18 @@
 import posthog from "posthog-js";
 
+function getUiHost(apiHost: string): string {
+	return apiHost.includes("eu.")
+		? "https://eu.posthog.com"
+		: "https://us.posthog.com";
+}
+
 export function initPostHog(key: string, host: string): void {
 	posthog.init(key, {
 		api_host: host,
+		ui_host: getUiHost(host),
 		person_profiles: "identified_only",
 		capture_pageview: false,
+		defaults: '2026-01-30',
 	});
 }
 

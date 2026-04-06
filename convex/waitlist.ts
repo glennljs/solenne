@@ -1,9 +1,17 @@
 import { v } from "convex/values";
-import { mutation } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import { resend } from "./email";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WAITLIST_FOLLOW_UP_TEMPLATE_ID = "waitlist-follow-up";
+
+export const getWaitlistCount = query({
+	args: {},
+	handler: async (ctx) => {
+		const entries = await ctx.db.query("waitlist").take(500);
+		return entries.length;
+	},
+});
 
 export const joinWaitlist = mutation({
 	args: {

@@ -41,7 +41,7 @@ export function SocialProof() {
 				</h2>
 				<div className="mb-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
 					<Testimonial
-						quote="I forwarded one school email and it just... built my whole April."
+						quote="I forwarded one school email and it pulled out three deadlines I would've missed."
 						name="Jamie"
 						context="Mom of 3, Toronto"
 						color="#D95F2B"

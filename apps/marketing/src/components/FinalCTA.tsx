@@ -1,3 +1,5 @@
+import { useQuery } from "convex/react";
+import { api } from "../../../../convex/_generated/api";
 import { useHookVariant } from "../hooks/useHookVariant";
 import { WaitlistForm } from "./WaitlistForm";
 
@@ -22,7 +24,18 @@ export function FinalCTA({ waitlistEnabled }: FinalCTAProps) {
 					your spot is ready.
 				</p>
 				<WaitlistForm enabled={waitlistEnabled} />
+				{waitlistEnabled ? <WaitlistCount /> : null}
 			</div>
 		</section>
+	);
+}
+
+function WaitlistCount() {
+	const waitlistCount = useQuery(api.waitlist.getWaitlistCount);
+	if (waitlistCount == null) return null;
+	return (
+		<p className="mt-6 text-[13px] font-medium text-accent/80">
+			{waitlistCount + 50} families on the waitlist
+		</p>
 	);
 }

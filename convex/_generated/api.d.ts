@@ -24,6 +24,7 @@ import type * as ingestion from "../ingestion.js";
 import type * as ingestion_actions from "../ingestion_actions.js";
 import type * as invites from "../invites.js";
 import type * as items from "../items.js";
+import type * as lib_account_deletion from "../lib/account_deletion.js";
 import type * as lib_actionability from "../lib/actionability.js";
 import type * as lib_email_extraction from "../lib/email_extraction.js";
 import type * as lib_email_extraction_node from "../lib/email_extraction_node.js";
@@ -56,6 +57,7 @@ declare const fullApi: ApiFromModules<{
   ingestion_actions: typeof ingestion_actions;
   invites: typeof invites;
   items: typeof items;
+  "lib/account_deletion": typeof lib_account_deletion;
   "lib/actionability": typeof lib_actionability;
   "lib/email_extraction": typeof lib_email_extraction;
   "lib/email_extraction_node": typeof lib_email_extraction_node;

@@ -39,7 +39,7 @@ function DashboardPage() {
 		return <Navigate to="/onboarding" search={{ token: undefined }} replace />;
 
 	return (
-		<div className="px-5 md:px-8 py-6 md:py-7 flex flex-col gap-7">
+		<div className="px-5 md:px-10 py-8 md:py-10 max-w-4xl flex flex-col gap-8">
 			{banner && (
 				<GmailConnectionFeedbackBanner
 					title={banner.title}
@@ -49,20 +49,16 @@ function DashboardPage() {
 				/>
 			)}
 			<HouseholdSection members={members} />
-			{members.length === 1 && (
-				<section>
-					<div className="flex justify-between items-center mb-3.5 mt-1.5">
-						<h2 className="font-display font-bold text-base tracking-[-0.01em]">
-							Invite your partner
-						</h2>
-					</div>
-					<div className="bg-card border border-[var(--border)] rounded-[var(--radius)] p-4 shadow-[var(--solenne-card-shadow)]">
-						<InvitePartnerSection householdId={household._id} />
-					</div>
-				</section>
-			)}
 			<CandidateReviewSection householdId={household._id} />
 			<ItemsList householdId={household._id} />
+			{members.length === 1 && (
+				<section className="border border-[var(--outline-variant)]/30 rounded-xl p-5">
+					<h2 className="font-headline text-lg text-[var(--on-surface)] mb-4">
+						Invite your partner
+					</h2>
+					<InvitePartnerSection householdId={household._id} />
+				</section>
+			)}
 		</div>
 	);
 }

@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AuthField } from "../components/AuthField";
+import { getSignInErrorMessage } from "../lib/authErrors";
 import { trackEvent } from "../lib/analytics";
 import { log } from "../lib/logger";
 import { useAuthCompletionRedirect } from "../lib/useAuthCompletionRedirect";
@@ -40,9 +41,10 @@ function SignInPage() {
 			shouldKeepSubmitting = true;
 		} catch (err) {
 			cancelRedirectWait();
-			const message = err instanceof Error ? err.message : "Sign in failed.";
+			const message = getSignInErrorMessage(err);
+			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
 			setError(message);
-			log.warn("Sign in failed", { message });
+			log.warn("Sign in failed", { message, rawMessage });
 		} finally {
 			if (!shouldKeepSubmitting) {
 				setLoading(false);
@@ -69,7 +71,11 @@ function SignInPage() {
 						value={password}
 						onChange={setPassword}
 					/>
-					{error && <p className="text-destructive text-sm">{error}</p>}
+					{error && (
+						<p aria-live="polite" className="text-destructive text-sm">
+							{error}
+						</p>
+					)}
 					<Button
 						type="submit"
 						disabled={loading || isWaitingForRedirect}

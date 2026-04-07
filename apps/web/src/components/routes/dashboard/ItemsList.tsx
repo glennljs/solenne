@@ -1,6 +1,7 @@
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useQuery } from "convex/react";
+import type { CSSProperties } from "react";
 import { formatDueDate, TYPE_CONFIG } from "../../../lib/itemTypeConfig";
 
 interface ItemsListProps {
@@ -14,12 +15,34 @@ interface DashboardItemData {
 	title: string;
 	summary?: string;
 	dueAt?: number;
+	startAt?: number;
+}
+
+function getItemTimestamp(item: DashboardItemData): number | undefined {
+	return item.startAt ?? item.dueAt;
+}
+
+function isItemPast(item: DashboardItemData): boolean {
+	const ts = getItemTimestamp(item);
+	if (ts === undefined) return false;
+	return ts < Date.now();
+}
+
+function getUrgencyStyle(item: DashboardItemData): CSSProperties {
+	const ts = getItemTimestamp(item);
+	if (ts === undefined) return {};
+	const msUntil = ts - Date.now();
+	const days = msUntil / (1000 * 60 * 60 * 24);
+	if (days <= 2) return { borderLeft: "3px solid var(--solenne-terracotta)" };
+	if (days <= 7) return { borderLeft: "3px solid var(--solenne-amber)" };
+	return {};
 }
 
 function splitItems(items: DashboardItemData[]) {
+	const futureItems = items.filter((item) => !isItemPast(item));
 	return {
-		upcomingItems: items.filter((item) => item.actionability !== "fyi"),
-		fyiItems: items.filter((item) => item.actionability === "fyi"),
+		upcomingItems: futureItems.filter((item) => item.actionability !== "fyi"),
+		fyiItems: futureItems.filter((item) => item.actionability === "fyi"),
 	};
 }
 
@@ -31,12 +54,12 @@ function renderItemSection(
 	if (items.length === 0) {
 		return emptyCopy ? (
 			<section>
-				<div className="flex justify-between items-center mb-3.5 mt-1.5">
-					<h2 className="font-display font-bold text-base tracking-[-0.01em]">
+				<div className="flex items-center justify-between mb-4 px-1">
+					<h2 className="font-headline text-xl text-[var(--on-surface)]">
 						{title}
 					</h2>
 				</div>
-				<div className="bg-card border border-[var(--border)] rounded-[var(--radius)] p-6 text-center shadow-[var(--solenne-card-shadow)]">
+				<div className="bg-[var(--surface-container-low)] rounded-lg p-6 text-center">
 					<p className="text-sm text-[var(--solenne-text-muted)]">
 						{emptyCopy}
 					</p>
@@ -47,68 +70,75 @@ function renderItemSection(
 
 	return (
 		<section>
-			<div className="flex justify-between items-center mb-3.5 mt-1.5">
-				<h2 className="font-display font-bold text-base tracking-[-0.01em]">
+			<div className="flex items-center justify-between mb-4 px-1">
+				<h2 className="font-headline text-xl text-[var(--on-surface)] flex items-center gap-2">
 					{title}
+					<span className="text-sm font-body font-normal px-2 py-0.5 bg-[var(--surface-container-high)] rounded-full text-[var(--solenne-text-muted)]">
+						{items.length}
+					</span>
 				</h2>
-				<span className="font-mono text-[11px] text-[var(--solenne-text-muted)] bg-[var(--muted)] px-2.5 py-0.5 rounded-[10px]">
-					{items.length}
-				</span>
 			</div>
 
-			<div className="grid grid-cols-1 md:grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-3">
+			<div className="space-y-3">
 				{items.map((item) => {
 					const config = TYPE_CONFIG[item.type] ?? TYPE_CONFIG.other;
 					const isFyi = item.actionability === "fyi";
+					const urgencyStyle = isFyi ? {} : getUrgencyStyle(item);
 					return (
 						<div
 							key={item._id}
-							className="bg-card border border-[var(--border)] rounded-[var(--radius)] p-4 md:px-[18px] shadow-[var(--solenne-card-shadow)] cursor-pointer relative overflow-hidden transition-all duration-150 hover:shadow-[var(--solenne-card-shadow-hover)] hover:border-[var(--solenne-text-faint)] hover:-translate-y-px active:scale-[0.985]"
+							className="group bg-[var(--surface-container-lowest)] rounded-lg p-5 flex flex-col gap-3 transition-all duration-200 hover:shadow-[var(--solenne-card-shadow-hover)] border border-[var(--outline-variant)]/10 cursor-pointer overflow-hidden"
 							style={{
 								background: isFyi
-									? "color-mix(in srgb, var(--card) 88%, var(--muted) 12%)"
-									: undefined,
+									? "var(--surface-container-low)"
+									: "var(--surface-container-lowest)",
+								...urgencyStyle,
 							}}
 						>
-							<div
-								className="absolute left-0 top-0 bottom-0 w-[3.5px] rounded-l-[var(--radius)]"
-								style={{ background: config.borderColor }}
-							/>
-
-							<div className="flex justify-between gap-2.5 mb-2">
-								<span className="font-display font-semibold text-[15px] tracking-[-0.01em] text-[var(--solenne-text-primary)] leading-[1.3] flex-1">
-									{item.title}
-								</span>
-								<div className="flex gap-1.5 flex-shrink-0 self-start">
-									{isFyi && (
-										<span className="font-display font-bold text-[10px] uppercase tracking-[0.06em] px-2 py-0.5 rounded-md whitespace-nowrap bg-[var(--solenne-blue-soft)] text-[var(--solenne-blue)]">
-											FYI
-										</span>
-									)}
+							<div className="flex gap-4 items-start">
+								<div
+									className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0"
+									style={{
+										background: config.softColor,
+										color: config.color,
+									}}
+								>
 									<span
-										className="font-display font-bold text-[10px] uppercase tracking-[0.06em] px-2 py-0.5 rounded-md whitespace-nowrap"
-										style={{
-											background: config.softColor,
-											color: config.color,
-										}}
+										className="material-symbols-outlined"
+										style={{ fontSize: "18px" }}
 									>
-										{config.label}
+										{getItemIcon(item.type)}
 									</span>
 								</div>
-							</div>
-
-							<div className="flex items-center gap-2.5 flex-wrap mt-0.5">
-								{item.dueAt !== undefined && (
-									<span className="font-mono text-[11px] text-[var(--solenne-text-muted)]">
-										{formatDueDate(item.dueAt)}
-									</span>
-								)}
+								<div className="flex-1 min-w-0">
+									<div className="flex items-center gap-2 mb-1">
+										<span
+											className="text-[10px] font-body font-medium uppercase tracking-widest"
+											style={{ color: config.color }}
+										>
+											{config.label}
+										</span>
+										{isFyi && (
+											<span className="text-[10px] font-body font-medium uppercase tracking-widest text-[var(--solenne-blue)]">
+												· FYI
+											</span>
+										)}
+									</div>
+									<h3 className="font-body font-medium text-[var(--on-surface)] text-base leading-snug">
+										{item.title}
+									</h3>
+									{item.dueAt !== undefined && (
+										<p className="text-xs text-[var(--on-surface-variant)] mt-1">
+											{formatDueDate(item.dueAt)}
+										</p>
+									)}
+								</div>
 							</div>
 
 							{item.summary && (
-								<div className="text-xs text-[var(--solenne-text-secondary)] mt-2 py-1.5 px-2.5 bg-[var(--background)] rounded-[var(--radius-sm)] leading-[1.4]">
+								<p className="text-sm text-[var(--on-surface-variant)] leading-relaxed px-1">
 									{item.summary}
-								</div>
+								</p>
 							)}
 						</div>
 					);
@@ -116,6 +146,20 @@ function renderItemSection(
 			</div>
 		</section>
 	);
+}
+
+function getItemIcon(type: string): string {
+	const icons: Record<string, string> = {
+		task: "task_alt",
+		event: "event",
+		deadline: "schedule",
+		payment: "payments",
+		form: "description",
+		pickup: "directions_car",
+		bring: "shopping_bag",
+		other: "inbox",
+	};
+	return icons[type] ?? "inbox";
 }
 
 export function ItemsList({ householdId }: ItemsListProps) {
@@ -126,7 +170,7 @@ export function ItemsList({ householdId }: ItemsListProps) {
 	const { upcomingItems, fyiItems } = splitItems(items);
 
 	return (
-		<div className="flex flex-col gap-6">
+		<div className="flex flex-col gap-8">
 			{renderItemSection(
 				"Upcoming",
 				upcomingItems,

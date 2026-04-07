@@ -1,0 +1,10 @@
+interface:
+  display_name: "Convex Worktree Local Dev"
+  short_description: "Use isolated local Convex deployments for worktrees."
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/icon.svg"
+  brand_color: "#F97316"
+  default_prompt: "Use $convex-worktree-local-dev to explain or set up safe Convex local deployments for parallel git worktrees, including exact commands, isolation checks, and likely failure modes."
+
+policy:
+  allow_implicit_invocation: true

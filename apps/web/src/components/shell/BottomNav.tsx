@@ -1,17 +1,33 @@
 import { Link, useMatches } from "@tanstack/react-router";
 
 const TABS = [
-	{ to: "/dashboard", label: "Inbox", icon: "📬" },
-	{ to: "/calendar", label: "Calendar", icon: "📅" },
-	{ to: "/settings", label: "More", icon: "⚙️" },
+	{ to: "/dashboard", label: "Inbox", icon: "all_inbox" },
+	{ to: "/calendar", label: "Calendar", icon: "calendar_today" },
+	{ to: "/settings", label: "More", icon: "person" },
 ] as const;
+
+function Icon({ name, filled }: { name: string; filled?: boolean }) {
+	return (
+		<span
+			className="material-symbols-outlined"
+			style={{
+				fontSize: "22px",
+				fontVariationSettings: filled
+					? "'FILL' 1, 'wght' 300, 'GRAD' 0, 'opsz' 24"
+					: "'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24",
+			}}
+		>
+			{name}
+		</span>
+	);
+}
 
 export function BottomNav() {
 	const matches = useMatches();
 	const currentPath = matches[matches.length - 1]?.pathname ?? "";
 
 	return (
-		<nav className="md:hidden fixed bottom-0 inset-x-0 h-[var(--nav-height)] bg-[var(--background)]/85 backdrop-blur-[20px] backdrop-saturate-[1.4] border-t border-black/[0.06] flex justify-around pt-2 pb-5 z-50">
+		<nav className="md:hidden fixed bottom-0 inset-x-0 z-50 flex justify-around items-center px-4 pb-7 pt-3 bg-[var(--background)]/90 backdrop-blur-xl rounded-t-3xl border-t border-[var(--outline-variant)]/20 shadow-[0_-4px_20px_rgba(30,27,23,0.04)]">
 			{TABS.map((tab) => {
 				const isActive = currentPath.startsWith(tab.to);
 				return (
@@ -22,26 +38,16 @@ export function BottomNav() {
 							gmail: undefined,
 							reason: undefined,
 						}}
-						className="flex flex-col items-center gap-[3px] px-4 py-1 relative [-webkit-tap-highlight-color:transparent] active:scale-[0.88] transition-transform duration-150"
+						className={`flex flex-col items-center justify-center gap-1 px-5 py-2 rounded-2xl transition-all duration-150 [-webkit-tap-highlight-color:transparent] active:scale-90 ${
+							isActive
+								? "bg-[var(--solenne-sage-soft)] text-[var(--solenne-sage)]"
+								: "text-[var(--outline)]"
+						}`}
 					>
-						{/* Active pill indicator */}
-						<div
-							className={`absolute top-0 w-10 h-[3px] rounded-b-[3px] bg-[var(--solenne-accent)] transition-opacity duration-250 ${
-								isActive ? "opacity-100" : "opacity-0"
-							}`}
-						/>
+						<Icon name={tab.icon} filled={isActive} />
 						<span
-							className={`text-[22px] leading-none transition-opacity duration-250 ${
-								isActive ? "opacity-100" : "opacity-35"
-							}`}
-						>
-							{tab.icon}
-						</span>
-						<span
-							className={`font-display text-[10px] transition-colors duration-250 ${
-								isActive
-									? "text-[var(--solenne-accent)] font-bold"
-									: "text-[var(--solenne-text-muted)] font-semibold"
+							className={`text-[10px] uppercase tracking-widest font-body transition-colors ${
+								isActive ? "font-semibold" : ""
 							}`}
 						>
 							{tab.label}

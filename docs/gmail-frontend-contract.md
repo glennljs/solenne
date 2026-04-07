@@ -169,6 +169,11 @@ Behavior:
 - After success, refetch the Gmail connection query and show the disconnected state.
 - Existing imported messages are not deleted by the current backend implementation.
 
+Account deletion behaves differently from disconnect:
+
+- If the deleting user is the only active owner of a household, Solenne deletes that household and its connected ingestion/source history.
+- If another active owner remains, Solenne removes the deleting user from the household and keeps household-level connections in place for the remaining members.
+
 ## Redirect Contract
 
 The frontend must handle two callback outcomes via URL search params:

@@ -15,6 +15,7 @@
 		"eval:email:smoke": "node evals/email/runner/cli.mjs --preset smoke --cases-per-category 2",
 		"lint": "pnpm exec biome check .",
 		"format": "pnpm exec biome format --write .",
+		"test:convex": "pnpm exec vitest run",
 		"test:eval:email": "node --test evals/email/tests/*.test.mjs"
 	},
 	"dependencies": {
@@ -28,8 +29,11 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.4.9",
+		"@edge-runtime/vm": "5.0.0",
 		"@types/email-reply-parser": "^1.4.2",
 		"@types/node": "^25.5.0",
-		"typescript": "^6.0.2"
+		"convex-test": "0.0.46",
+		"typescript": "^6.0.2",
+		"vitest": "4.1.2"
 	}
 }

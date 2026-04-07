@@ -212,6 +212,8 @@ export default defineSchema({
 		createdAt: v.number(),
 	})
 		.index("by_stateHash", ["stateHash"])
+		.index("by_householdId", ["householdId"])
+		.index("by_userId", ["userId"])
 		.index("by_expiresAt", ["expiresAt"]),
 
 	gmailNotificationReceipts: defineTable({
@@ -219,7 +221,9 @@ export default defineSchema({
 		sourceId: v.id("sources"),
 		historyId: v.string(),
 		receivedAt: v.number(),
-	}).index("by_deliveryId", ["deliveryId"]),
+	})
+		.index("by_deliveryId", ["deliveryId"])
+		.index("by_sourceId", ["sourceId"]),
 
 	gmailSyncRuns: defineTable({
 		sourceId: v.id("sources"),

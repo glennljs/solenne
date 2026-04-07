@@ -85,17 +85,17 @@ export function CandidateReviewDrawer({
 				<SheetHeader>
 					<div className="flex items-center justify-between">
 						<div className="flex flex-col gap-2 pr-8">
-							<SheetTitle className="font-display font-semibold text-[17px] tracking-[-0.01em] text-[var(--solenne-text-primary)] leading-[1.3]">
+							<SheetTitle className="font-headline text-[22px] text-[var(--on-surface)] leading-snug">
 								{candidate.title}
 							</SheetTitle>
-							<div className="flex flex-wrap gap-1.5">
+							<div className="flex flex-wrap gap-1.5 mt-1">
 								{candidate.requiresReview && (
-									<span className="font-display font-bold text-[10px] uppercase tracking-[0.06em] px-2 py-0.5 rounded-md whitespace-nowrap bg-[var(--solenne-amber-soft)] text-[var(--solenne-amber)]">
-										REVIEW
+									<span className="font-body text-[10px] font-medium uppercase tracking-widest px-2.5 py-1 rounded-full bg-[var(--solenne-terracotta-soft)] text-[var(--solenne-terracotta)] whitespace-nowrap">
+										Needs Review
 									</span>
 								)}
 								{candidate.actionability === "fyi" && (
-									<span className="font-display font-bold text-[10px] uppercase tracking-[0.06em] px-2 py-0.5 rounded-md whitespace-nowrap bg-[var(--solenne-blue-soft)] text-[var(--solenne-blue)]">
+									<span className="font-body text-[10px] font-medium uppercase tracking-widest px-2.5 py-1 rounded-full bg-[var(--solenne-blue-soft)] text-[var(--solenne-blue)] whitespace-nowrap">
 										FYI
 									</span>
 								)}
@@ -127,7 +127,7 @@ export function CandidateReviewDrawer({
 						{/* Confidence score */}
 						{confidencePercent !== null && (
 							<div className="flex flex-col gap-1.5">
-								<span className="font-display font-semibold text-[11px] uppercase tracking-[0.06em] text-[var(--solenne-text-muted)]">
+								<span className="font-body text-[11px] uppercase tracking-widest text-[var(--solenne-text-muted)]">
 									Confidence
 								</span>
 								<div className="flex items-center gap-2.5">
@@ -161,10 +161,10 @@ export function CandidateReviewDrawer({
 						{/* Summary */}
 						{candidate.summary && (
 							<div className="flex flex-col gap-1.5">
-								<span className="font-display font-semibold text-[11px] uppercase tracking-[0.06em] text-[var(--solenne-text-muted)]">
+								<span className="font-body text-[11px] uppercase tracking-widest text-[var(--solenne-text-muted)]">
 									Summary
 								</span>
-								<p className="text-sm text-[var(--solenne-text-secondary)] leading-[1.5]">
+								<p className="text-sm text-[var(--on-surface-variant)] leading-relaxed">
 									{candidate.summary}
 								</p>
 							</div>
@@ -175,7 +175,7 @@ export function CandidateReviewDrawer({
 							candidate.startAt !== undefined ||
 							candidate.location) && (
 							<div className="flex flex-col gap-1.5">
-								<span className="font-display font-semibold text-[11px] uppercase tracking-[0.06em] text-[var(--solenne-text-muted)]">
+								<span className="font-body text-[11px] uppercase tracking-widest text-[var(--solenne-text-muted)]">
 									Details
 								</span>
 								<CandidateReviewMeta
@@ -192,12 +192,12 @@ export function CandidateReviewDrawer({
 						{/* Source message */}
 						{candidate.message && (
 							<div className="flex flex-col gap-1.5">
-								<span className="font-display font-semibold text-[11px] uppercase tracking-[0.06em] text-[var(--solenne-text-muted)]">
+								<span className="font-body text-[11px] uppercase tracking-widest text-[var(--solenne-text-muted)]">
 									Source message
 								</span>
-								<div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] p-3 flex flex-col gap-2">
+								<div className="rounded-lg bg-[var(--surface-container-low)] p-4 flex flex-col gap-2">
 									{candidate.message.subject && (
-										<p className="text-sm font-display font-semibold text-[var(--solenne-text-primary)] leading-[1.3]">
+										<p className="text-sm font-body font-semibold text-[var(--on-surface)] leading-snug">
 											{candidate.message.subject}
 										</p>
 									)}
@@ -223,7 +223,7 @@ export function CandidateReviewDrawer({
 										</span>
 									</div>
 									{candidate.message.snippet && (
-										<p className="text-xs text-[var(--solenne-text-secondary)] leading-[1.5] mt-1">
+										<p className="text-xs text-[var(--on-surface-variant)] leading-relaxed mt-1">
 											{candidate.message.snippet}
 										</p>
 									)}
@@ -234,10 +234,10 @@ export function CandidateReviewDrawer({
 						{/* Evidence text */}
 						{candidate.evidenceText && (
 							<div className="flex flex-col gap-1.5">
-								<span className="font-display font-semibold text-[11px] uppercase tracking-[0.06em] text-[var(--solenne-text-muted)]">
+								<span className="font-body text-[11px] uppercase tracking-widest text-[var(--solenne-text-muted)]">
 									Extracted from
 								</span>
-								<blockquote className="text-sm italic text-[var(--solenne-text-secondary)] leading-[1.5] border-l-2 border-[var(--border)] pl-3">
+								<blockquote className="font-headline italic text-sm text-[var(--on-surface-variant)] leading-relaxed bg-[var(--surface-container-highest)]/40 p-4 rounded-lg border-l-4 border-[var(--primary)]">
 									"{candidate.evidenceText}"
 								</blockquote>
 							</div>
@@ -253,7 +253,7 @@ export function CandidateReviewDrawer({
 								<button
 									type="button"
 									onClick={() => setShowFlagForm(true)}
-									className="text-xs font-display text-[var(--solenne-text-muted)] hover:text-[var(--solenne-accent)] transition-colors self-center"
+									className="text-xs font-body text-[var(--solenne-text-muted)] hover:text-[var(--solenne-sage)] transition-colors self-center"
 								>
 									Flag as incorrect
 								</button>
@@ -262,7 +262,7 @@ export function CandidateReviewDrawer({
 
 						{showFlagForm && (
 							<div className="flex flex-col gap-3 border-t border-[var(--border)] pt-3">
-								<span className="font-display font-semibold text-[13px] text-[var(--solenne-text-primary)]">
+								<span className="font-body font-semibold text-[13px] text-[var(--on-surface)]">
 									What's wrong with this item?
 								</span>
 
@@ -277,10 +277,10 @@ export function CandidateReviewDrawer({
 													flagCategory === cat.value ? null : cat.value,
 												)
 											}
-											className={`text-[11px] font-display font-semibold px-2.5 py-1 rounded-md border transition-colors ${
+											className={`text-[11px] font-body font-medium px-2.5 py-1 rounded-full transition-colors ${
 												flagCategory === cat.value
-													? "bg-[var(--solenne-accent-soft)] text-[var(--solenne-accent)] border-[var(--solenne-accent)]/20"
-													: "bg-[var(--muted)] text-[var(--solenne-text-muted)] border-[var(--border)] hover:border-[var(--solenne-text-faint)]"
+													? "bg-[var(--solenne-sage-soft)] text-[var(--solenne-sage)]"
+													: "bg-[var(--surface-container-high)] text-[var(--solenne-text-muted)] hover:bg-[var(--surface-container-highest)]"
 											}`}
 										>
 											{cat.label}
@@ -294,7 +294,7 @@ export function CandidateReviewDrawer({
 									onChange={(e) => setFlagComment(e.target.value)}
 									placeholder="What's wrong? (optional)"
 									rows={2}
-									className="w-full text-sm rounded-[var(--radius)] border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-[var(--solenne-text-primary)] placeholder:text-[var(--solenne-text-muted)] focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+									className="w-full text-sm rounded-lg bg-[var(--surface-container-high)] px-3 py-2 text-[var(--on-surface)] placeholder:text-[var(--solenne-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 resize-none border-0"
 								/>
 
 								{/* Privacy notice */}
@@ -315,7 +315,7 @@ export function CandidateReviewDrawer({
 										type="button"
 										disabled={flagInflight}
 										onClick={handleSubmitFlag}
-										className="flex-1 text-xs font-display font-semibold tracking-wide px-3 py-1.5 rounded-md bg-[var(--solenne-accent-soft)] text-[var(--solenne-accent)] border border-[var(--solenne-accent)]/20 hover:bg-[var(--solenne-accent)]/15 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+										className="flex-1 text-xs font-body font-semibold px-3 py-2 rounded-lg bg-[var(--solenne-sage-soft)] text-[var(--solenne-sage)] hover:bg-[var(--primary-fixed)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
 									>
 										{flagInflight ? "Submitting..." : "Submit Flag"}
 									</button>
@@ -323,7 +323,7 @@ export function CandidateReviewDrawer({
 										type="button"
 										disabled={flagInflight}
 										onClick={resetFlagForm}
-										className="text-xs font-display text-[var(--solenne-text-muted)] hover:text-[var(--solenne-text-primary)] transition-colors px-3 py-1.5"
+										className="text-xs font-body text-[var(--solenne-text-muted)] hover:text-[var(--on-surface)] transition-colors px-3 py-2"
 									>
 										Cancel
 									</button>

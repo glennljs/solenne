@@ -38,20 +38,16 @@ function formatTimeRange(
 }
 
 export function CandidateReviewMeta({
-	actionability,
 	dueAt,
 	startAt,
 	endAt,
 	allDay,
 	location,
-	evidenceText,
 }: CandidateReviewMetaProps) {
 	const hasTime = startAt !== undefined || dueAt !== undefined;
 
 	return (
-		<div className="flex flex-col gap-1.5 mt-2 text-[11px] text-[var(--solenne-text-muted)] font-mono">
-			{actionability === "fyi" && <div>FYI item</div>}
-
+		<div className="flex flex-col gap-1.5 mt-2 text-[11px] text-[var(--on-surface-variant)] font-body">
 			{/* Date/time row */}
 			{hasTime && (
 				<div>
@@ -62,12 +58,10 @@ export function CandidateReviewMeta({
 			)}
 
 			{/* Location row */}
-			{location && <div>📍 {location}</div>}
-
-			{/* Evidence row */}
-			{evidenceText && (
-				<div className="text-[var(--solenne-text-secondary)] italic leading-[1.4]">
-					"{evidenceText}"
+			{location && (
+				<div className="flex items-center gap-1">
+					<span className="material-symbols-outlined" style={{ fontSize: "13px" }}>location_on</span>
+					{location}
 				</div>
 			)}
 		</div>

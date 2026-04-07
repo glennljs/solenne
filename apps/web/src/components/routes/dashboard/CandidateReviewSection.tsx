@@ -30,16 +30,16 @@ function renderCandidateGrid(
 
 	return (
 		<section>
-			<div className="flex justify-between items-center mb-3.5 mt-1.5">
-				<h2 className="font-display font-bold text-base tracking-[-0.01em]">
+			<div className="flex items-center justify-between mb-4 px-1">
+				<h2 className="font-headline text-xl text-[var(--on-surface)] flex items-center gap-2">
 					{title}
+					<span className="text-sm font-body font-normal px-2 py-0.5 bg-[var(--surface-container-high)] rounded-full text-[var(--solenne-text-muted)]">
+						{candidates.length}
+					</span>
 				</h2>
-				<span className="font-mono text-[11px] text-[var(--solenne-text-muted)] bg-[var(--muted)] px-2.5 py-0.5 rounded-[10px]">
-					{candidates.length}
-				</span>
 			</div>
 
-			<div className="grid grid-cols-1 md:grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-3">
+			<div className="flex flex-col gap-3">
 				{candidates.map((candidate) => (
 					<CandidateReviewCard
 						key={candidate._id}

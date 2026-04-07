@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Convex Worktree Local Dev">
+  <rect width="256" height="256" rx="48" fill="#F97316"/>
+  <path d="M64 76h56c15.464 0 28 12.536 28 28v48c0 15.464-12.536 28-28 28H64V76zm28 28v48h28v-48H92z" fill="#fff"/>
+  <path d="M156 76h36c15.464 0 28 12.536 28 28v76h-28v-28h-36V76zm28 28v20h8v-20h-8z" fill="#fff" opacity=".92"/>
+  <path d="M168 164h52v16h-52z" fill="#fff" opacity=".92"/>
+</svg>

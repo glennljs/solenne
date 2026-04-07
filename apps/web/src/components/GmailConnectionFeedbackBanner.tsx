@@ -7,16 +7,16 @@ type GmailConnectionFeedbackBannerProps = {
 
 const bannerToneClasses = {
 	success: {
-		accent: "var(--solenne-green)",
-		background: "var(--solenne-green-soft)",
-		border: "rgba(74, 140, 94, 0.2)",
-		icon: "✓",
+		accent: "var(--solenne-sage)",
+		background: "var(--solenne-sage-soft)",
+		border: "rgba(81, 96, 81, 0.2)",
+		icon: "check_circle",
 	},
 	error: {
-		accent: "var(--solenne-danger)",
-		background: "rgba(192, 64, 48, 0.08)",
-		border: "rgba(192, 64, 48, 0.18)",
-		icon: "!",
+		accent: "var(--solenne-terracotta)",
+		background: "var(--solenne-terracotta-soft)",
+		border: "rgba(135, 77, 57, 0.2)",
+		icon: "warning",
 	},
 } as const;
 
@@ -30,27 +30,24 @@ export const GmailConnectionFeedbackBanner = ({
 
 	return (
 		<div
-			className="flex items-start justify-between gap-3 rounded-[var(--radius)] border px-4 py-3 shadow-[var(--solenne-card-shadow)]"
+			className="flex items-start justify-between gap-3 rounded-lg px-4 py-3"
 			style={{
 				backgroundColor: palette.background,
 				borderColor: palette.border,
 			}}
 		>
 			<div className="flex items-start gap-3">
-				<div
-					className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-sm font-bold"
-					style={{
-						backgroundColor: "rgba(255,255,255,0.72)",
-						color: palette.accent,
-					}}
+				<span
+					className="material-symbols-outlined flex-shrink-0 mt-0.5"
+					style={{ color: palette.accent, fontSize: "20px", fontVariationSettings: "'FILL' 1, 'wght' 300" }}
 				>
 					{palette.icon}
-				</div>
+				</span>
 				<div className="min-w-0">
-					<p className="font-display text-sm font-semibold text-[var(--solenne-text-primary)]">
+					<p className="font-body text-sm font-semibold text-[var(--on-surface)]">
 						{title}
 					</p>
-					<p className="mt-1 text-sm leading-5 text-[var(--solenne-text-secondary)]">
+					<p className="mt-0.5 text-sm leading-5 text-[var(--on-surface-variant)]">
 						{message}
 					</p>
 				</div>
@@ -58,7 +55,7 @@ export const GmailConnectionFeedbackBanner = ({
 			<button
 				type="button"
 				onClick={onDismiss}
-				className="shrink-0 rounded-full px-2 py-1 font-display text-xs font-semibold text-[var(--solenne-text-muted)] transition-colors hover:text-[var(--solenne-text-primary)]"
+				className="shrink-0 rounded-full px-2 py-1 font-body text-xs font-medium text-[var(--solenne-text-muted)] transition-colors hover:text-[var(--on-surface)]"
 			>
 				Dismiss
 			</button>

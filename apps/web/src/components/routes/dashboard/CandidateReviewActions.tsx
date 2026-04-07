@@ -38,13 +38,13 @@ export function CandidateReviewActions({
 	};
 
 	return (
-		<div className="flex flex-col gap-1.5 mt-3 pt-3 border-t border-[var(--border)]">
+		<div className="flex flex-col gap-1.5 pt-3">
 			<div className="flex gap-2">
 				<button
 					type="button"
 					disabled={inflight !== null}
 					onClick={handleApprove}
-					className="flex-1 text-xs font-display font-semibold tracking-wide px-3 py-1.5 rounded-md bg-[var(--solenne-green-soft)] text-[var(--solenne-green)] border border-[var(--solenne-green)]/20 hover:bg-[var(--solenne-green)]/15 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+					className="flex-1 text-xs font-body font-semibold px-3 py-2 rounded-lg bg-[var(--solenne-sage)] text-white hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
 				>
 					{inflight === "approve" ? "Approving…" : "Approve"}
 				</button>
@@ -52,13 +52,13 @@ export function CandidateReviewActions({
 					type="button"
 					disabled={inflight !== null}
 					onClick={handleDismiss}
-					className="flex-1 text-xs font-display font-semibold tracking-wide px-3 py-1.5 rounded-md bg-[var(--muted)] text-[var(--solenne-text-muted)] border border-[var(--border)] hover:bg-[var(--muted)]/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+					className="flex-1 text-xs font-body font-medium px-3 py-2 rounded-lg text-[var(--on-surface-variant)] hover:text-[var(--on-surface)] hover:bg-[var(--surface-container-high)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
 				>
 					{inflight === "dismiss" ? "Dismissing…" : "Dismiss"}
 				</button>
 			</div>
 			{error && (
-				<p className="text-[11px] text-[var(--solenne-accent)] text-center">
+				<p className="text-[11px] text-[var(--solenne-terracotta)] text-center">
 					{error}
 				</p>
 			)}

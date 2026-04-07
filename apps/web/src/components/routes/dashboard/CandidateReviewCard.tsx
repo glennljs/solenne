@@ -4,55 +4,55 @@ import { CandidateReviewMeta } from "./CandidateReviewMeta";
 
 const TYPE_CONFIG: Record<
 	string,
-	{ label: string; color: string; softColor: string; borderColor: string }
+	{ label: string; color: string; softColor: string; icon: string }
 > = {
 	task: {
-		label: "TASK",
+		label: "Task",
 		color: "var(--solenne-text-muted)",
-		softColor: "rgba(138,138,138,0.08)",
-		borderColor: "var(--solenne-text-muted)",
+		softColor: "var(--surface-container)",
+		icon: "task_alt",
 	},
 	event: {
-		label: "EVENT",
+		label: "Event",
 		color: "var(--solenne-blue)",
 		softColor: "var(--solenne-blue-soft)",
-		borderColor: "var(--solenne-blue)",
+		icon: "event",
 	},
 	deadline: {
-		label: "DEADLINE",
+		label: "Deadline",
 		color: "var(--solenne-amber)",
 		softColor: "var(--solenne-amber-soft)",
-		borderColor: "var(--solenne-amber)",
+		icon: "schedule",
 	},
 	payment: {
-		label: "PAYMENT",
-		color: "var(--solenne-accent)",
-		softColor: "var(--solenne-accent-soft)",
-		borderColor: "var(--solenne-accent)",
+		label: "Payment",
+		color: "var(--solenne-sage)",
+		softColor: "var(--solenne-sage-soft)",
+		icon: "payments",
 	},
 	form: {
-		label: "FORM",
+		label: "Form",
 		color: "var(--solenne-violet)",
 		softColor: "var(--solenne-violet-soft)",
-		borderColor: "var(--solenne-violet)",
+		icon: "description",
 	},
 	pickup: {
-		label: "PICKUP",
-		color: "var(--solenne-green)",
-		softColor: "var(--solenne-green-soft)",
-		borderColor: "var(--solenne-green)",
+		label: "Pickup",
+		color: "var(--solenne-sage)",
+		softColor: "var(--solenne-sage-soft)",
+		icon: "directions_car",
 	},
 	bring: {
-		label: "BRING",
-		color: "var(--solenne-green)",
-		softColor: "var(--solenne-green-soft)",
-		borderColor: "var(--solenne-green)",
+		label: "Bring",
+		color: "var(--solenne-sage)",
+		softColor: "var(--solenne-sage-soft)",
+		icon: "shopping_bag",
 	},
 	other: {
-		label: "OTHER",
+		label: "Other",
 		color: "var(--solenne-text-muted)",
-		softColor: "rgba(138,138,138,0.08)",
-		borderColor: "var(--solenne-text-muted)",
+		softColor: "var(--surface-container)",
+		icon: "inbox",
 	},
 };
 
@@ -93,63 +93,73 @@ export function CandidateReviewCard({
 
 	return (
 		<article
-			className="bg-card border border-[var(--border)] rounded-[var(--radius)] p-4 md:px-[18px] shadow-[var(--solenne-card-shadow)] relative overflow-hidden cursor-pointer hover:shadow-[var(--solenne-card-shadow-hover)] hover:border-[var(--solenne-text-faint)] hover:-translate-y-px transition-all"
+			className="group bg-[var(--surface-container-lowest)] rounded-lg p-5 flex flex-col gap-3 transition-all duration-200 hover:shadow-[var(--solenne-card-shadow-hover)] border border-[var(--outline-variant)]/10 cursor-pointer"
 			style={{
 				background: isFyi
-					? "color-mix(in srgb, var(--card) 88%, var(--muted) 12%)"
-					: undefined,
+					? "var(--surface-container-low)"
+					: "var(--surface-container-lowest)",
 			}}
 		>
-			{/* Left color bar */}
-			<div
-				className="absolute left-0 top-0 bottom-0 w-[3.5px] rounded-l-[var(--radius)]"
-				style={{ background: config.borderColor }}
-			/>
-
 			<button
 				type="button"
 				onClick={onClick}
 				className="w-full text-left"
 				aria-label={`Open details for ${candidate.title}`}
 			>
-				<div className="flex justify-between gap-2 mb-1">
-					<span className="font-display font-semibold text-[15px] tracking-[-0.01em] text-[var(--solenne-text-primary)] leading-[1.3] flex-1">
-						{candidate.title}
-					</span>
-					<div className="flex gap-1.5 flex-shrink-0 self-start">
-						{candidate.requiresReview && (
-							<span className="font-display font-bold text-[10px] uppercase tracking-[0.06em] px-2 py-0.5 rounded-md whitespace-nowrap bg-[var(--solenne-amber-soft)] text-[var(--solenne-amber)]">
-								REVIEW
-							</span>
-						)}
-						{isFyi && (
-							<span className="font-display font-bold text-[10px] uppercase tracking-[0.06em] px-2 py-0.5 rounded-md whitespace-nowrap bg-[var(--solenne-blue-soft)] text-[var(--solenne-blue)]">
-								FYI
-							</span>
-						)}
+				<div className="flex gap-4 items-start">
+					<div
+						className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 relative"
+						style={{
+							background: config.softColor,
+							color: config.color,
+						}}
+					>
 						<span
-							className="font-display font-bold text-[10px] uppercase tracking-[0.06em] px-2 py-0.5 rounded-md whitespace-nowrap"
-							style={{
-								background: config.softColor,
-								color: config.color,
-							}}
+							className="material-symbols-outlined"
+							style={{ fontSize: "18px" }}
 						>
-							{config.label}
+							{config.icon}
 						</span>
+						{candidate.requiresReview && (
+							<div className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-[var(--solenne-terracotta)] rounded-full border-2 border-[var(--background)]" />
+						)}
+					</div>
+					<div className="flex-1 min-w-0">
+						<div className="flex items-center gap-2 mb-1 flex-wrap">
+							<span
+								className="text-[10px] font-body font-medium uppercase tracking-widest"
+								style={{ color: config.color }}
+							>
+								{config.label}
+							</span>
+							{candidate.requiresReview && (
+								<span className="text-[10px] font-body font-medium uppercase tracking-widest text-[var(--solenne-terracotta)]">
+									· Review
+								</span>
+							)}
+							{isFyi && (
+								<span className="text-[10px] font-body font-medium uppercase tracking-widest text-[var(--solenne-blue)]">
+									· FYI
+								</span>
+							)}
+						</div>
+						<h3 className="font-body font-medium text-[var(--on-surface)] text-base leading-snug">
+							{candidate.title}
+						</h3>
+
+						{candidate.confidenceScore !== undefined &&
+							candidate.confidenceScore < 0.65 && (
+								<p className="text-xs text-[var(--solenne-amber)] mt-0.5">
+									Low confidence
+								</p>
+							)}
 					</div>
 				</div>
 
-				{candidate.confidenceScore !== undefined &&
-					candidate.confidenceScore < 0.65 && (
-						<div className="text-[11px] text-[var(--solenne-amber)] font-mono mb-1">
-							Low confidence
-						</div>
-					)}
-
 				{candidate.summary && (
-					<div className="text-xs text-[var(--solenne-text-secondary)] py-1.5 px-2.5 bg-[var(--background)] rounded-[var(--radius-sm)] leading-[1.4]">
+					<p className="text-sm text-[var(--on-surface-variant)] leading-relaxed px-1 pt-1">
 						{candidate.summary}
-					</div>
+					</p>
 				)}
 
 				<CandidateReviewMeta

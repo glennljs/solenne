@@ -87,9 +87,10 @@ export function AccountSection() {
 								Delete your account?
 							</AlertDialogTitle>
 							<AlertDialogDescription>
-								This will permanently delete your account and all data
-								associated with it, including any households you own. This
-								action cannot be undone.
+								This permanently deletes your account. If you are the only
+								active owner of a household, Solenne also deletes that household
+								and its connected inbox history. If another owner remains, only
+								your membership is removed. This action cannot be undone.
 							</AlertDialogDescription>
 						</AlertDialogHeader>
 						<AlertDialogFooter>

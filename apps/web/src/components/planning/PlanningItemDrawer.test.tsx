@@ -226,4 +226,43 @@ describe("PlanningItemDrawer", () => {
 		expect(screen.getByRole("checkbox")).toBeChecked();
 		expect(screen.getByLabelText("Start")).toHaveValue("2026-04-08");
 	});
+
+	test("preserves in-progress edits across reactive updates for the same record", () => {
+		const candidate = {
+			_id: "candidate1" as Id<"extractionCandidates">,
+			updatedAt: 1,
+			actionability: "action" as const,
+			itemType: "event",
+			title: "School concert",
+			summary: "Original summary",
+			requiresReview: true,
+			message: {
+				receivedAt: 1,
+			},
+		};
+
+		const { rerender } = render(
+			<PlanningItemDrawer
+				mode="candidate"
+				candidate={candidate}
+				open
+				onOpenChange={() => undefined}
+			/>,
+		);
+
+		fireEvent.change(screen.getByLabelText("Title"), {
+			target: { value: "Draft title" },
+		});
+
+		rerender(
+			<PlanningItemDrawer
+				mode="candidate"
+				candidate={{ ...candidate, title: "Server title", updatedAt: 2 }}
+				open
+				onOpenChange={() => undefined}
+			/>,
+		);
+
+		expect(screen.getByLabelText("Title")).toHaveValue("Draft title");
+	});
 });

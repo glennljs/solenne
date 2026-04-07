@@ -10,6 +10,7 @@
 - `gmail-frontend-contract.md`: canonical frontend integration contract for connecting and managing Gmail accounts from the signed-in product.
 - `item-date-semantics.md`: canonical contract for how `startAt`, `dueAt`, and `primaryDateAt` drive inbox and calendar behavior.
 - `landing-page-design.md`: marketing-site design direction and landing-page guidance.
+- `webapp-maintainability-audit-2026-04-08.md`: read-only maintainability, security, and performance audit of the signed-in web app and its Convex-backed flows.
 - `old/`: archived planning docs kept for historical reference only.
 
 ## Boundaries

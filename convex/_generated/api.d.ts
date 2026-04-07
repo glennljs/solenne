@@ -32,6 +32,7 @@ import type * as lib_email_timing from "../lib/email_timing.js";
 import type * as lib_gmail_forwarding_verification from "../lib/gmail_forwarding_verification.js";
 import type * as lib_helpers from "../lib/helpers.js";
 import type * as lib_itemDates from "../lib/itemDates.js";
+import type * as lib_itemVisibility from "../lib/itemVisibility.js";
 import type * as migrations from "../migrations.js";
 import type * as onboarding from "../onboarding.js";
 import type * as resend_actions from "../resend_actions.js";
@@ -70,6 +71,7 @@ declare const fullApi: ApiFromModules<{
   "lib/gmail_forwarding_verification": typeof lib_gmail_forwarding_verification;
   "lib/helpers": typeof lib_helpers;
   "lib/itemDates": typeof lib_itemDates;
+  "lib/itemVisibility": typeof lib_itemVisibility;
   migrations: typeof migrations;
   onboarding: typeof onboarding;
   resend_actions: typeof resend_actions;

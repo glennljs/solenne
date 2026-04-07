@@ -14,6 +14,7 @@ import {
 import { extractGmailForwardingVerification } from "./lib/gmail_forwarding_verification";
 import { requireHouseholdMember } from "./lib/helpers";
 import { getPrimaryDateAt } from "./lib/itemDates";
+import { getVisiblePrimaryDateAt } from "./lib/itemVisibility";
 
 const itemType = v.union(
 	v.literal("task"),
@@ -339,6 +340,7 @@ export const approveCandidate = mutation({
 		await requireHouseholdMember(ctx, candidate.householdId);
 
 		const now = Date.now();
+		const primaryDateAt = getPrimaryDateAt(candidate);
 		const itemId = await ctx.db.insert("items", {
 			householdId: candidate.householdId,
 			sourceId: candidate.sourceId,
@@ -352,7 +354,13 @@ export const approveCandidate = mutation({
 			title: candidate.title,
 			summary: candidate.summary,
 			location: candidate.location,
-			primaryDateAt: getPrimaryDateAt(candidate),
+			primaryDateAt,
+			visiblePrimaryDateAt: getVisiblePrimaryDateAt({
+				status: "new",
+				primaryDateAt,
+				startAt: candidate.startAt,
+				dueAt: candidate.dueAt,
+			}),
 			dueAt: candidate.dueAt,
 			startAt: candidate.startAt,
 			endAt: candidate.endAt,

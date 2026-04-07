@@ -5,8 +5,11 @@ import { mutation, query } from "./_generated/server";
 import { normalizeActionability } from "./lib/actionability";
 import { requireHouseholdMember, requireUser } from "./lib/helpers";
 import { getPrimaryDateAt } from "./lib/itemDates";
+import {
+	getVisiblePrimaryDateAt,
+	UNDATED_VISIBLE_PRIMARY_DATE_AT,
+} from "./lib/itemVisibility";
 
-const VISIBLE_ITEM_STATUSES = ["new", "active", "waiting", "done"] as const;
 const editableOptionalString = v.union(v.string(), v.null());
 const editableOptionalNumber = v.union(v.number(), v.null());
 const editableOptionalBoolean = v.union(v.boolean(), v.null());
@@ -43,11 +46,6 @@ const compareByCalendarAt = (
 	b: Doc<"items"> & { calendarAt: number },
 ) => a.calendarAt - b.calendarAt || a.createdAt - b.createdAt;
 
-const compareByPrimaryDate = (a: Doc<"items">, b: Doc<"items">) =>
-	(getPrimaryDateAt(a) ?? Number.POSITIVE_INFINITY) -
-		(getPrimaryDateAt(b) ?? Number.POSITIVE_INFINITY) ||
-	a.createdAt - b.createdAt;
-
 function normalizeOptionalString(value: string | null | undefined) {
 	if (value === null || value === undefined) return undefined;
 	const trimmed = value.trim();
@@ -81,10 +79,7 @@ function normalizeEditableItemPatch(args: {
 	};
 }
 
-function validateItemTiming(patch: {
-	startAt?: number;
-	endAt?: number;
-}) {
+function validateItemTiming(patch: { startAt?: number; endAt?: number }) {
 	if (patch.endAt !== undefined && patch.startAt === undefined) {
 		throw new ConvexError("End time requires a start time");
 	}
@@ -97,60 +92,64 @@ function validateItemTiming(patch: {
 	}
 }
 
-async function listItemsByStatuses(
-	ctx: QueryCtx,
-	householdId: Id<"households">,
-) {
-	const results = await Promise.all(
-		VISIBLE_ITEM_STATUSES.map((status) =>
-			ctx.db
-				.query("items")
-				.withIndex("by_householdId_and_status", (q) =>
-					q.eq("householdId", householdId).eq("status", status),
-				)
-				.take(200),
-		),
-	);
-	return results.flat();
-}
+const MAX_CALENDAR_ITEMS = 1_000;
 
-async function listDateRangeItemsByStatuses(
+async function listVisibleItemsByDateRange(
 	ctx: QueryCtx,
 	householdId: Id<"households">,
 	rangeStart: number,
 	rangeEnd: number,
 ) {
-	const [dueResults, startResults] = await Promise.all([
-		Promise.all(
-			VISIBLE_ITEM_STATUSES.map((status) =>
-				ctx.db
-					.query("items")
-					.withIndex("by_householdId_and_status_and_dueAt", (q) =>
-						q
-							.eq("householdId", householdId)
-							.eq("status", status)
-							.gte("dueAt", rangeStart)
-							.lte("dueAt", rangeEnd),
-					)
-					.take(500),
-			),
-		),
-		Promise.all(
-			VISIBLE_ITEM_STATUSES.map((status) =>
-				ctx.db
-					.query("items")
-					.withIndex("by_householdId_and_status_and_startAt", (q) =>
-						q
-							.eq("householdId", householdId)
-							.eq("status", status)
-							.gte("startAt", rangeStart)
-							.lte("startAt", rangeEnd),
-					)
-					.take(500),
-			),
-		),
-	]);
-	return { dueItems: dueResults.flat(), startItems: startResults.flat() };
+	const boundedRangeEnd = Math.min(
+		rangeEnd,
+		UNDATED_VISIBLE_PRIMARY_DATE_AT - 1,
+	);
+	if (boundedRangeEnd < rangeStart) {
+		return [];
+	}
+
+	return await ctx.db
+		.query("items")
+		.withIndex("by_householdId_and_visiblePrimaryDateAt", (q) =>
+			q
+				.eq("householdId", householdId)
+				.gte("visiblePrimaryDateAt", rangeStart)
+				.lte("visiblePrimaryDateAt", boundedRangeEnd),
+		)
+		.take(MAX_CALENDAR_ITEMS);
+}
+
+async function listVisibleItems(
+	ctx: QueryCtx,
+	householdId: Id<"households">,
+	limit: number,
+) {
+	return await ctx.db
+		.query("items")
+		.withIndex("by_householdId_and_visiblePrimaryDateAt", (q) =>
+			q.eq("householdId", householdId).gte("visiblePrimaryDateAt", 0),
+		)
+		.take(limit);
+}
+
+function serializeCalendarItem(item: Doc<"items">) {
+	const calendarAt = getPrimaryDateAt(item);
+	if (calendarAt === undefined) {
+		return null;
+	}
+
+	return {
+		...serializeItem(item),
+		calendarAt,
+		calendarTimeKind:
+			item.startAt === calendarAt ? ("start" as const) : ("due" as const),
+	};
+}
+
+function isCalendarItem(
+	item: ReturnType<typeof serializeCalendarItem>,
+): item is NonNullable<ReturnType<typeof serializeCalendarItem>> {
+	return item !== null;
 }
 
 export const listByHouseholdAndDateRange = query({
@@ -161,41 +160,17 @@ export const listByHouseholdAndDateRange = query({
 	},
 	handler: async (ctx, args) => {
 		await requireHouseholdMember(ctx, args.householdId);
-		const { dueItems, startItems } = await listDateRangeItemsByStatuses(
+		const items = await listVisibleItemsByDateRange(
 			ctx,
 			args.householdId,
 			args.rangeStart,
 			args.rangeEnd,
 		);
 
-		const itemsById = new Map<
-			Doc<"items">["_id"],
-			Doc<"items"> & { calendarAt: number; calendarTimeKind: "start" | "due" }
-		>();
-		for (const item of dueItems) {
-			if (item.dueAt === undefined) continue;
-			itemsById.set(item._id, {
-				...item,
-				calendarAt: item.dueAt,
-				calendarTimeKind: "due",
-			});
-		}
-		for (const item of startItems) {
-			if (item.startAt === undefined) continue;
-			itemsById.set(item._id, {
-				...item,
-				calendarAt: item.startAt,
-				calendarTimeKind: "start",
-			});
-		}
-
-		return [...itemsById.values()]
-			.sort(compareByCalendarAt)
-			.map((item) => ({
-				...serializeItem(item),
-				calendarAt: item.calendarAt,
-				calendarTimeKind: item.calendarTimeKind,
-			}));
+		return items
+			.map(serializeCalendarItem)
+			.filter(isCalendarItem)
+			.sort(compareByCalendarAt);
 	},
 });
 
@@ -206,11 +181,9 @@ export const listByHousehold = query({
 	},
 	handler: async (ctx, args) => {
 		await requireHouseholdMember(ctx, args.householdId);
-		const items = await listItemsByStatuses(ctx, args.householdId);
-		return items
-			.sort(compareByPrimaryDate)
-			.map(serializeItem)
-			.slice(0, args.limit ?? 100);
+		const limit = args.limit ?? 100;
+		const items = await listVisibleItems(ctx, args.householdId, limit);
+		return items.map(serializeItem);
 	},
 });
 
@@ -258,6 +231,12 @@ export const create = mutation({
 			householdId: args.householdId,
 			status: "new",
 			...patch,
+			visiblePrimaryDateAt: getVisiblePrimaryDateAt({
+				status: "new",
+				primaryDateAt: patch.primaryDateAt,
+				startAt: patch.startAt,
+				dueAt: patch.dueAt,
+			}),
 			origin: "manual",
 			changeState: "none",
 			needsReview: false,
@@ -303,6 +282,12 @@ export const update = mutation({
 
 		await ctx.db.patch(args.itemId, {
 			...patch,
+			visiblePrimaryDateAt: getVisiblePrimaryDateAt({
+				status: item.status,
+				primaryDateAt: patch.primaryDateAt,
+				startAt: patch.startAt,
+				dueAt: patch.dueAt,
+			}),
 			updatedAt: now,
 		});
 
@@ -339,6 +324,7 @@ export const dismiss = mutation({
 
 		await ctx.db.patch(args.itemId, {
 			status: "dismissed",
+			visiblePrimaryDateAt: undefined,
 			updatedAt: now,
 		});
 

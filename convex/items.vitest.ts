@@ -56,6 +56,7 @@ describe("items date semantics", () => {
 				needsReview: false,
 				title: "School concert",
 				startAt: now + 86_400_000,
+				visiblePrimaryDateAt: now + 86_400_000,
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -69,6 +70,7 @@ describe("items date semantics", () => {
 				needsReview: false,
 				title: "Permission slip",
 				dueAt: now + 2 * 86_400_000,
+				visiblePrimaryDateAt: now + 2 * 86_400_000,
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -112,6 +114,7 @@ describe("items date semantics", () => {
 				needsReview: false,
 				title: "Due later",
 				dueAt: now + 2 * 86_400_000,
+				visiblePrimaryDateAt: now + 2 * 86_400_000,
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -125,6 +128,7 @@ describe("items date semantics", () => {
 				needsReview: false,
 				title: "Starts first",
 				startAt: now + 86_400_000,
+				visiblePrimaryDateAt: now + 86_400_000,
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -137,6 +141,7 @@ describe("items date semantics", () => {
 				changeState: "none",
 				needsReview: false,
 				title: "Undated note",
+				visiblePrimaryDateAt: Number.MAX_SAFE_INTEGER,
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -158,6 +163,119 @@ describe("items date semantics", () => {
 			now + 2 * 86_400_000,
 			undefined,
 		]);
+	});
+
+	test("applies the limit after globally sorting visible items", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_150_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		await t.run(async (ctx) => {
+			await ctx.db.insert("items", {
+				householdId,
+				status: "done",
+				actionability: "action",
+				type: "deadline",
+				origin: "ai",
+				changeState: "none",
+				needsReview: false,
+				title: "Earliest done item",
+				dueAt: now + 86_400_000,
+				primaryDateAt: now + 86_400_000,
+				visiblePrimaryDateAt: now + 86_400_000,
+				createdAt: now,
+				updatedAt: now,
+			});
+			await ctx.db.insert("items", {
+				householdId,
+				status: "waiting",
+				actionability: "action",
+				type: "form",
+				origin: "ai",
+				changeState: "none",
+				needsReview: false,
+				title: "Second waiting item",
+				dueAt: now + 2 * 86_400_000,
+				primaryDateAt: now + 2 * 86_400_000,
+				visiblePrimaryDateAt: now + 2 * 86_400_000,
+				createdAt: now,
+				updatedAt: now,
+			});
+			await ctx.db.insert("items", {
+				householdId,
+				status: "new",
+				actionability: "action",
+				type: "task",
+				origin: "ai",
+				changeState: "none",
+				needsReview: false,
+				title: "Later new item",
+				dueAt: now + 10 * 86_400_000,
+				primaryDateAt: now + 10 * 86_400_000,
+				visiblePrimaryDateAt: now + 10 * 86_400_000,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		const items = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.items.listByHousehold, {
+				householdId,
+				limit: 2,
+			});
+
+		expect(items.map((item) => item.title)).toEqual([
+			"Earliest done item",
+			"Second waiting item",
+		]);
+	});
+
+	test("excludes undated items from broad calendar range queries", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_175_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		await t.run(async (ctx) => {
+			await ctx.db.insert("items", {
+				householdId,
+				status: "new",
+				actionability: "action",
+				type: "event",
+				origin: "ai",
+				changeState: "none",
+				needsReview: false,
+				title: "Dated item",
+				startAt: now + 86_400_000,
+				primaryDateAt: now + 86_400_000,
+				visiblePrimaryDateAt: now + 86_400_000,
+				createdAt: now,
+				updatedAt: now,
+			});
+			await ctx.db.insert("items", {
+				householdId,
+				status: "new",
+				actionability: "action",
+				type: "other",
+				origin: "ai",
+				changeState: "none",
+				needsReview: false,
+				title: "Undated item",
+				visiblePrimaryDateAt: Number.MAX_SAFE_INTEGER,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		const items = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.items.listByHouseholdAndDateRange, {
+				householdId,
+				rangeStart: 0,
+				rangeEnd: Number.MAX_SAFE_INTEGER,
+			});
+
+		expect(items.map((item) => item.title)).toEqual(["Dated item"]);
 	});
 
 	test("backfills primaryDateAt for existing item records", async () => {
@@ -227,18 +345,21 @@ describe("items date semantics", () => {
 		});
 
 		await t.run(async (ctx) => {
-			expect((await ctx.db.get(seeded.startOnlyId))?.primaryDateAt).toBe(
-				now + 86_400_000,
-			);
-			expect((await ctx.db.get(seeded.dueOnlyId))?.primaryDateAt).toBe(
-				now + 2 * 86_400_000,
-			);
-			expect((await ctx.db.get(seeded.mixedId))?.primaryDateAt).toBe(
-				now + 3 * 86_400_000,
-			);
-			expect((await ctx.db.get(seeded.undatedId))?.primaryDateAt).toBe(
-				undefined,
-			);
+			expect(await ctx.db.get(seeded.startOnlyId)).toMatchObject({
+				primaryDateAt: now + 86_400_000,
+				visiblePrimaryDateAt: now + 86_400_000,
+			});
+			expect(await ctx.db.get(seeded.dueOnlyId)).toMatchObject({
+				primaryDateAt: now + 2 * 86_400_000,
+				visiblePrimaryDateAt: now + 2 * 86_400_000,
+			});
+			expect(await ctx.db.get(seeded.mixedId)).toMatchObject({
+				primaryDateAt: now + 3 * 86_400_000,
+				visiblePrimaryDateAt: now + 3 * 86_400_000,
+			});
+			const undatedItem = await ctx.db.get(seeded.undatedId);
+			expect(undatedItem?.primaryDateAt).toBeUndefined();
+			expect(undatedItem?.visiblePrimaryDateAt).toBe(Number.MAX_SAFE_INTEGER);
 		});
 	});
 
@@ -250,9 +371,9 @@ describe("items date semantics", () => {
 		const endAt = startAt + 3_600_000;
 		const dueAt = now + 2 * 86_400_000;
 
-		const { itemId } = await t.withIdentity(asUserIdentity(userId)).mutation(
-			api.items.create,
-			{
+		const { itemId } = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.items.create, {
 				householdId,
 				title: "  School concert  ",
 				summary: "  Bring snacks  ",
@@ -263,8 +384,7 @@ describe("items date semantics", () => {
 				startAt,
 				endAt,
 				dueAt,
-			},
-		);
+			});
 
 		await t.run(async (ctx) => {
 			const item = await ctx.db.get(itemId);
@@ -283,6 +403,7 @@ describe("items date semantics", () => {
 				endAt,
 				dueAt,
 				primaryDateAt: startAt,
+				visiblePrimaryDateAt: startAt,
 			});
 			expect(item?.sourceId).toBeUndefined();
 			expect(item?.messageId).toBeUndefined();
@@ -308,9 +429,9 @@ describe("items date semantics", () => {
 		const now = 1_712_275_000_000;
 		const { userId, householdId } = await seedHousehold(t, now);
 
-		const { itemId } = await t.withIdentity(asUserIdentity(userId)).mutation(
-			api.items.create,
-			{
+		const { itemId } = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.items.create, {
 				householdId,
 				title: "Undated note",
 				summary: null,
@@ -321,8 +442,7 @@ describe("items date semantics", () => {
 				startAt: null,
 				endAt: null,
 				dueAt: null,
-			},
-		);
+			});
 
 		await t.run(async (ctx) => {
 			const item = await ctx.db.get(itemId);
@@ -330,6 +450,7 @@ describe("items date semantics", () => {
 				householdId,
 				title: "Undated note",
 				origin: "manual",
+				visiblePrimaryDateAt: Number.MAX_SAFE_INTEGER,
 			});
 			expect(item?.primaryDateAt).toBeUndefined();
 			expect(item?.startAt).toBeUndefined();
@@ -354,6 +475,7 @@ describe("items date semantics", () => {
 				title: "Permission slip",
 				dueAt: now + 86_400_000,
 				primaryDateAt: now + 86_400_000,
+				visiblePrimaryDateAt: now + 86_400_000,
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -386,6 +508,7 @@ describe("items date semantics", () => {
 			expect(item?.endAt).toBe(updatedEndAt);
 			expect(item?.dueAt).toBe(updatedDueAt);
 			expect(item?.primaryDateAt).toBe(updatedStartAt);
+			expect(item?.visiblePrimaryDateAt).toBe(updatedStartAt);
 
 			const [event] = await ctx.db
 				.query("itemEvents")
@@ -414,6 +537,7 @@ describe("items date semantics", () => {
 				title: "Visible concert",
 				startAt: visibleStartAt,
 				primaryDateAt: visibleStartAt,
+				visiblePrimaryDateAt: visibleStartAt,
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -428,6 +552,7 @@ describe("items date semantics", () => {
 				title: "Dismiss me",
 				dueAt: dismissedDueAt,
 				primaryDateAt: dismissedDueAt,
+				visiblePrimaryDateAt: dismissedDueAt,
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -437,20 +562,24 @@ describe("items date semantics", () => {
 			itemId: dismissedItemId,
 		});
 
-		const listItems = await t.withIdentity(asUserIdentity(userId)).query(
-			api.items.listByHousehold,
-			{
+		await t.run(async (ctx) => {
+			expect((await ctx.db.get(dismissedItemId))?.visiblePrimaryDateAt).toBe(
+				undefined,
+			);
+		});
+
+		const listItems = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.items.listByHousehold, {
 				householdId,
-			},
-		);
-		const rangeItems = await t.withIdentity(asUserIdentity(userId)).query(
-			api.items.listByHouseholdAndDateRange,
-			{
+			});
+		const rangeItems = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.items.listByHouseholdAndDateRange, {
 				householdId,
 				rangeStart: now,
 				rangeEnd: now + 3 * 86_400_000,
-			},
-		);
+			});
 
 		expect(listItems.map((item) => item.title)).toEqual(["Visible concert"]);
 		expect(rangeItems.map((item) => item.title)).toEqual(["Visible concert"]);

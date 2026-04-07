@@ -35,7 +35,7 @@ export function HouseholdSection() {
 	const pendingInvites = useQuery(
 		api.invites.listPendingInvites,
 		household ? { householdId: household._id } : "skip",
-	) as PendingInviteView[] | undefined;
+	);
 	const updateName = useMutation(api.households.updateName);
 	const removeMember = useMutation(api.household_members.removeMember);
 	const resendPendingInvite = useMutation(api.invites.resendPendingInvite);

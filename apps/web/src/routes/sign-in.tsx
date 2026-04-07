@@ -1,25 +1,60 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AuthField } from "../components/AuthField";
 import { getSignInErrorMessage } from "../lib/authErrors";
 import { trackEvent } from "../lib/analytics";
+import {
+	readAuthRedirectState,
+	writeAuthRedirectState,
+} from "../lib/authRedirectState";
 import { log } from "../lib/logger";
 import { useAuthCompletionRedirect } from "../lib/useAuthCompletionRedirect";
 
 export const Route = createFileRoute("/sign-in")({
+	validateSearch: (search) => ({
+		postAuth:
+			search.postAuth === "onboarding"
+				? ("onboarding" as const)
+				: undefined,
+		token: typeof search.token === "string" ? search.token : undefined,
+	}),
 	component: SignInPage,
 });
 
 function SignInPage() {
+	const search = Route.useSearch();
+	const [storedRedirectState, setStoredRedirectState] = useState(() =>
+		readAuthRedirectState(),
+	);
+	const postAuth = search.postAuth ?? storedRedirectState?.postAuth;
+	const token = search.token ?? storedRedirectState?.token;
 	const { signIn } = useAuthActions();
 	const { isWaitingForRedirect, beginRedirectWait, cancelRedirectWait } =
-		useAuthCompletionRedirect("/dashboard");
+		useAuthCompletionRedirect({
+			defaultTo: "/dashboard",
+			postAuth,
+			token,
+		});
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
+
+	useEffect(() => {
+		if (search.postAuth || search.token) {
+			const nextState = {
+				postAuth: search.postAuth,
+				token: search.token,
+			};
+			setStoredRedirectState(nextState);
+			writeAuthRedirectState(nextState);
+			return;
+		}
+
+		setStoredRedirectState(readAuthRedirectState());
+	}, [search.postAuth, search.token]);
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -86,7 +121,14 @@ function SignInPage() {
 				</form>
 				<p className="mt-4 text-center text-sm text-muted-foreground">
 					No account?{" "}
-					<Link to="/sign-up" className="text-foreground underline">
+					<Link
+						to="/sign-up"
+						search={{
+							postAuth,
+							token,
+						}}
+						className="text-foreground underline"
+					>
 						Sign up
 					</Link>
 				</p>

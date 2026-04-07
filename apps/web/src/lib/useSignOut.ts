@@ -13,7 +13,13 @@ export function useSignOut() {
 			await signOut();
 			trackEvent("user_signed_out");
 			resetUser();
-			await navigate({ to: "/sign-in" });
+			await navigate({
+				to: "/sign-in",
+				search: {
+					postAuth: undefined,
+					token: undefined,
+				},
+			});
 		} catch (err) {
 			log.error("Sign out failed", {
 				error: err instanceof Error ? err.message : String(err),

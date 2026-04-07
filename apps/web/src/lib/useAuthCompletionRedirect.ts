@@ -1,19 +1,43 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useConvexAuth } from "convex/react";
 import { useEffect, useState } from "react";
+import {
+	clearAuthRedirectState,
+	type AuthRedirectState,
+} from "./authRedirectState";
 
 type AuthRedirectTarget = "/dashboard" | "/onboarding";
 
-export const useAuthCompletionRedirect = (to: AuthRedirectTarget) => {
+type UseAuthCompletionRedirectOptions = AuthRedirectState & {
+	defaultTo: AuthRedirectTarget;
+};
+
+export const useAuthCompletionRedirect = ({
+	defaultTo,
+	postAuth,
+	token,
+}: UseAuthCompletionRedirectOptions) => {
 	const navigate = useNavigate();
 	const { isAuthenticated } = useConvexAuth();
 	const [isWaitingForRedirect, setIsWaitingForRedirect] = useState(false);
 
 	useEffect(() => {
 		if (!isAuthenticated) return;
-		if (to === "/dashboard") {
+		clearAuthRedirectState();
+
+		if (postAuth === "onboarding") {
 			void navigate({
-				to,
+				to: "/onboarding",
+				search: {
+					token,
+				},
+				replace: true,
+			});
+			return;
+		}
+		if (defaultTo === "/dashboard") {
+			void navigate({
+				to: defaultTo,
 				search: {
 					gmail: undefined,
 					reason: undefined,
@@ -23,13 +47,13 @@ export const useAuthCompletionRedirect = (to: AuthRedirectTarget) => {
 			return;
 		}
 		void navigate({
-			to,
+			to: defaultTo,
 			search: {
 				token: undefined,
 			},
 			replace: true,
 		});
-	}, [isAuthenticated, navigate, to]);
+	}, [defaultTo, isAuthenticated, navigate, postAuth, token]);
 
 	return {
 		isWaitingForRedirect,

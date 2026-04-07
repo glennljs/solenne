@@ -21,5 +21,14 @@ function IndexRedirect() {
 			/>
 		);
 	}
-	return <Navigate to="/sign-in" replace />;
+	return (
+		<Navigate
+			to="/sign-in"
+			search={{
+				postAuth: undefined,
+				token: undefined,
+			}}
+			replace
+		/>
+	);
 }

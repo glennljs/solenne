@@ -90,7 +90,9 @@ export const debugIngestHardcodedTestEmail: ReturnType<typeof internalAction> =
 						hasAttachments: email.hasAttachments,
 						attachmentCount: email.attachmentCount,
 						sentAt: email.sentAt,
+						sentAtOffsetMinutes: undefined,
 						receivedAt: email.receivedAt,
+						receivedAtOffsetMinutes: undefined,
 						processedAt: undefined,
 					},
 				);
@@ -113,7 +115,9 @@ export const debugIngestHardcodedTestEmail: ReturnType<typeof internalAction> =
 					hasAttachments: email.hasAttachments,
 					attachmentCount: email.attachmentCount,
 					sentAt: email.sentAt,
+					sentAtOffsetMinutes: undefined,
 					receivedAt: email.receivedAt,
+					receivedAtOffsetMinutes: undefined,
 					processedAt: undefined,
 				});
 			}

@@ -16,6 +16,7 @@ import {
 	parseExtractionResponse,
 } from "./lib/email_extraction";
 import { canonicalizeMessageForExtractionNode } from "./lib/email_extraction_node";
+import { resolveExtractedCandidateTiming } from "./lib/email_timing";
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 const DEFAULT_PROVIDER = "openrouter";
@@ -244,16 +245,47 @@ export const processMessageExtraction = internalAction({
 				parsedCandidates,
 				(candidate) => hashString(buildCandidateFingerprint(candidate)),
 			).slice(0, 25);
+			const resolvedCandidates = dedupedCandidates.map((candidate) => {
+				const resolvedTiming = resolveExtractedCandidateTiming({
+					itemType: candidate.itemType,
+					dueText: candidate.dueText,
+					startText: candidate.startText,
+					endText: candidate.endText,
+					allDayHint: candidate.allDayHint,
+					sentAt: message.sentAt,
+					receivedAt: message.receivedAt,
+					timezone: message.sourceTimezone,
+					emailTimezoneOffsetMinutes:
+						message.sentAtOffsetMinutes ?? message.receivedAtOffsetMinutes,
+				});
+				return {
+					actionability: candidate.actionability,
+					itemType: candidate.itemType,
+					title: candidate.title,
+					summary: candidate.summary,
+					location: candidate.location,
+					dueAt: resolvedTiming.dueAt,
+					startAt: resolvedTiming.startAt,
+					endAt: resolvedTiming.endAt,
+					allDay: resolvedTiming.allDay,
+					confidenceScore: candidate.confidenceScore,
+					requiresReview:
+						candidate.requiresReview ||
+						resolvedTiming.requiresReviewOverride === true,
+					evidenceText: candidate.evidenceText,
+					sourceFingerprint: candidate.sourceFingerprint,
+				};
+			});
 			console.log("[email-extraction] provider completed", {
 				messageId: message._id,
 				runId,
-				candidateCount: dedupedCandidates.length,
+				candidateCount: resolvedCandidates.length,
 			});
 
 			await ctx.runMutation(internal.ingestion.completeExtractionRun, {
 				runId,
 				messageId: message._id,
-				candidates: dedupedCandidates,
+				candidates: resolvedCandidates,
 				finishedAt: Date.now(),
 			});
 			console.log("[email-extraction] run completed", {

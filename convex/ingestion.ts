@@ -56,7 +56,28 @@ export const onMessageIngested = internalMutation({
 export const getMessageForExtraction = internalQuery({
 	args: { messageId: v.id("messages") },
 	handler: async (ctx, args) => {
-		return await ctx.db.get(args.messageId);
+		const message = await ctx.db.get(args.messageId);
+		if (!message) return null;
+
+		const source = await ctx.db.get(message.sourceId);
+		let sourceTimezone: string | undefined;
+		if (source?.kind === "gmail") {
+			const account = await ctx.db
+				.query("gmailAccounts")
+				.withIndex("by_sourceId", (q) => q.eq("sourceId", source._id))
+				.unique();
+			if (account) {
+				sourceTimezone =
+					(await ctx.db.get(account.connectedByUserId))?.timezone ?? undefined;
+			}
+		} else if (source?.kind === "forwardingEmail") {
+			sourceTimezone = (await ctx.db.get(source.createdBy))?.timezone ?? undefined;
+		}
+
+		return {
+			...message,
+			sourceTimezone,
+		};
 	},
 });
 

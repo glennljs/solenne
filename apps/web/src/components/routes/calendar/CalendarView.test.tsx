@@ -9,6 +9,8 @@ let items:
 			actionability: "action" | "fyi";
 			type: string;
 			title: string;
+			calendarAt: number;
+			calendarTimeKind: "start" | "due";
 			primaryDateAt?: number;
 			dueAt?: number;
 			startAt?: number;
@@ -39,6 +41,8 @@ describe("CalendarView", () => {
 				actionability: "action",
 				type: "event",
 				title: "School concert",
+				calendarAt: startAt,
+				calendarTimeKind: "start",
 				primaryDateAt: startAt,
 				startAt,
 				status: "new",

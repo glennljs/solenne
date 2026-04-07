@@ -75,7 +75,9 @@ type NormalizedEmail = {
 		contentId?: string;
 	}>;
 	sentAt?: number;
+	sentAtOffsetMinutes?: number;
 	receivedAt: number;
+	receivedAtOffsetMinutes?: number;
 };
 
 function requireEnv(name: string): string {
@@ -128,6 +130,15 @@ function parseDate(value: string | undefined): number | undefined {
 	if (!value) return undefined;
 	const parsed = Date.parse(value);
 	return Number.isNaN(parsed) ? undefined : parsed;
+}
+
+function parseOffsetMinutes(value: string | undefined): number | undefined {
+	if (!value) return undefined;
+	if (value.endsWith("Z")) return 0;
+	const match = value.match(/([+-])(\d{2}):?(\d{2})$/);
+	if (!match) return undefined;
+	const sign = match[1] === "-" ? -1 : 1;
+	return sign * (Number(match[2]) * 60 + Number(match[3]));
 }
 
 function trimToLength(
@@ -201,7 +212,9 @@ function normalizeReceivedEmail(email: ResendReceivedEmail): NormalizedEmail {
 		attachmentCount: attachments.length,
 		attachmentDescriptors,
 		sentAt: parseDate(email.created_at) ?? receivedAt,
+		sentAtOffsetMinutes: parseOffsetMinutes(email.created_at),
 		receivedAt,
+		receivedAtOffsetMinutes: parseOffsetMinutes(email.created_at),
 	};
 }
 
@@ -289,7 +302,9 @@ export const processInboundEmailEvent = internalAction({
 					hasAttachments: normalized.hasAttachments,
 					attachmentCount: normalized.attachmentCount,
 					sentAt: normalized.sentAt,
+					sentAtOffsetMinutes: normalized.sentAtOffsetMinutes,
 					receivedAt: normalized.receivedAt,
+					receivedAtOffsetMinutes: normalized.receivedAtOffsetMinutes,
 					processedAt: undefined,
 				},
 			);

@@ -137,7 +137,7 @@ export function createOpenRouterAdapter(options = {}) {
 			});
 			return {
 				rawText,
-				payload: normalizeModelResponse(JSON.parse(rawText)),
+				payload: normalizeModelResponse(JSON.parse(rawText), testCase.email),
 			};
 		},
 	};

@@ -2,7 +2,6 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useQuery } from "convex/react";
 import { useMemo, useState } from "react";
-import { compareByPrimaryDate, getPrimaryDateAt } from "../../../lib/itemDates";
 import { CalendarGrid } from "./CalendarGrid";
 import type { CalendarViewMode } from "./CalendarHeader";
 import { CalendarHeader } from "./CalendarHeader";
@@ -24,6 +23,8 @@ export interface CalendarItem {
 	summary?: string;
 	location?: string;
 	primaryDateAt?: number;
+	calendarAt: number;
+	calendarTimeKind: "start" | "due";
 	dueAt?: number;
 	startAt?: number;
 	endAt?: number;
@@ -64,9 +65,7 @@ export function CalendarView({ householdId }: CalendarViewProps) {
 		const map = new Map<string, CalendarItem[]>();
 		if (!items) return map;
 		for (const item of items) {
-			const primaryDateAt = getPrimaryDateAt(item);
-			if (primaryDateAt == null) continue;
-			const key = formatDateKey(new Date(primaryDateAt));
+			const key = formatDateKey(new Date(item.calendarAt));
 			const existing = map.get(key);
 			if (existing) {
 				existing.push(item);
@@ -75,7 +74,12 @@ export function CalendarView({ householdId }: CalendarViewProps) {
 			}
 		}
 		for (const dayItems of map.values()) {
-			dayItems.sort(compareByPrimaryDate);
+			dayItems.sort(
+				(a, b) =>
+					a.calendarAt - b.calendarAt ||
+					(a.startAt ?? a.dueAt ?? Number.POSITIVE_INFINITY) -
+						(b.startAt ?? b.dueAt ?? Number.POSITIVE_INFINITY),
+			);
 		}
 		return map;
 	}, [items]);

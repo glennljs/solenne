@@ -9,6 +9,7 @@ import {
 	getExtractionResponseSchema,
 	mergeDependentPrepCandidates,
 	parseExtractionResponse,
+	resolveCandidateTiming,
 } from "../index.js";
 
 test("buildExtractionText keeps forwarded content and strips quoted replies", () => {
@@ -65,8 +66,22 @@ test("parseExtractionResponse normalizes aliases and dedupe keeps first fingerpr
 
 	assert.equal(parsed[0]?.itemType, "payment");
 	assert.equal(parsed[0]?.actionability, "fyi");
+	assert.equal(parsed[0]?.dueText, "2026-04-03T15:59:00Z");
 	assert.equal(deduped.length, 1);
 	assert.ok(deduped[0]?.sourceFingerprint);
+});
+
+test("resolveCandidateTiming anchors grounded text spans deterministically", () => {
+	const resolved = resolveCandidateTiming({
+		itemType: "pickup",
+		startText: "tomorrow after 3:00 PM",
+		sentAt: Date.parse("2026-04-01T08:00:00+08:00"),
+		receivedAt: Date.parse("2026-04-01T08:05:00+08:00"),
+		timezone: "UTC+08:00",
+	});
+
+	assert.equal(resolved.startAt, Date.parse("2026-04-02T15:00:00+08:00"));
+	assert.equal(resolved.requiresReviewOverride, undefined);
 });
 
 test("mergeDependentPrepCandidates folds dependent bring details into one event", () => {
@@ -176,7 +191,7 @@ test("prompt text changes require version review", () => {
 
 	assert.equal(
 		promptHash,
-		"c5945adb54aa4948e5f5d01573a4fe0be97c5820add39a5d0b69d56a522be1dc",
+		"436647d99027edb415f52c9905bce24a9ec82e38028c299883c437aa0fc1a41f",
 		"Prompt text changed. Review the prompt, update EXTRACTION_PROMPT_VERSION if needed, and refresh this hash snapshot intentionally.",
 	);
 });
@@ -184,7 +199,7 @@ test("prompt text changes require version review", () => {
 test("prompt version changes require prompt snapshot review", () => {
 		assert.equal(
 			EXTRACTION_PROMPT_VERSION,
-			"email-extraction-v7",
+			"email-extraction-v8",
 			"Prompt version changed. Update the prompt snapshot test only if the shared prompt text change was intentional.",
 		);
 	});

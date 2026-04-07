@@ -8,6 +8,8 @@
 	},
 	"types": "./index.d.ts",
 	"dependencies": {
-		"email-reply-parser": "^2.3.5"
+		"chrono-node": "^2.9.0",
+		"email-reply-parser": "^2.3.5",
+		"luxon": "^3.7.2"
 	}
 }

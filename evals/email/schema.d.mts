@@ -1,7 +1,7 @@
 import type {
 	Actionability,
 	ItemType,
-	ParsedExtractionCandidate,
+	ResolvedExtractionCandidate,
 } from "@solenne/email-extraction-core";
 
 export type EvalExpectedCandidate = {
@@ -37,6 +37,9 @@ export function normalizeMultiline(value: unknown): string | null;
 export function normalizeTimestamp(value: unknown): string | null;
 export function validateEvalCase(testCase: unknown): void;
 export function normalizeCandidate(candidate: Record<string, unknown>): NormalizedCandidate;
-export function normalizeModelResponse(payload: unknown): {
-	candidates: ParsedExtractionCandidate[];
+export function normalizeModelResponse(
+	payload: unknown,
+	email?: Record<string, unknown> | null,
+): {
+	candidates: ResolvedExtractionCandidate[];
 };

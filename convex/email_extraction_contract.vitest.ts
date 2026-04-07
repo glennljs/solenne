@@ -1,6 +1,8 @@
 import {
 	buildExtractionPrompt,
 	getExtractionResponseSchema,
+	mergeDependentPrepCandidates,
+	resolveParsedExtractionCandidates,
 } from "@solenne/email-extraction-core/shared";
 import { describe, expect, it } from "vitest";
 import {
@@ -45,7 +47,7 @@ describe("email extraction contract parity", () => {
 	};
 
 	it("keeps shared prompt version wired through Convex", () => {
-		expect(EXTRACTION_PROMPT_VERSION).toBe("email-extraction-v7");
+		expect(EXTRACTION_PROMPT_VERSION).toBe("email-extraction-v8");
 	});
 
 	it("builds identical extraction text for prod and eval entrypoints", () => {
@@ -66,21 +68,30 @@ describe("email extraction contract parity", () => {
 		expect(getExtractionResponseSchema()).toEqual(getResponseSchema());
 	});
 
-	it("normalizes parsed candidates identically between prod and eval", () => {
+	it("resolves parsed candidates identically between prod and eval", () => {
 		const payload = {
 			candidates: [
 				{
 					actionability: "fyi",
 					category: "invoice",
 					title: "Pay trip fee",
-					dueAtIso: "2026-04-03T15:59:00Z",
+					dueText: "Friday, April 3",
 					requiresReview: false,
 				},
 			],
 		};
 
-		expect(parseExtractionResponse(payload)).toEqual(
-			normalizeModelResponse(payload).candidates,
+		expect(
+			resolveParsedExtractionCandidates(
+				mergeDependentPrepCandidates(parseExtractionResponse(payload)),
+				{
+					sentAt: prodMessage.sentAt,
+					receivedAt: prodMessage.receivedAt,
+					timezone: "UTC+08:00",
+				},
+			),
+		).toEqual(
+			normalizeModelResponse(payload, evalMessage).candidates,
 		);
 	});
 });

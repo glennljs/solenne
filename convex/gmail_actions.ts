@@ -86,6 +86,7 @@ type ParsedMessage = {
 	hasAttachments: boolean;
 	attachmentCount: number;
 	sentAt?: number;
+	sentAtOffsetMinutes?: number;
 	receivedAt: number;
 };
 
@@ -408,6 +409,15 @@ function parseMailbox(value: string | undefined): {
 	return { address: value.trim().toLowerCase() };
 }
 
+function parseOffsetMinutes(value: string | undefined): number | undefined {
+	if (!value) return undefined;
+	if (/\b(?:UTC|GMT|Z)\b/i.test(value)) return 0;
+	const match = value.match(/([+-])(\d{2}):?(\d{2})\b/);
+	if (!match) return undefined;
+	const sign = match[1] === "-" ? -1 : 1;
+	return sign * (Number(match[2]) * 60 + Number(match[3]));
+}
+
 function parseMessage(message: GmailMessage): ParsedMessage {
 	const bucket = {
 		text: [] as string[],
@@ -446,6 +456,7 @@ function parseMessage(message: GmailMessage): ParsedMessage {
 		hasAttachments: bucket.attachmentCount > 0,
 		attachmentCount: bucket.attachmentCount,
 		sentAt: Number.isFinite(sentAt) ? sentAt : undefined,
+		sentAtOffsetMinutes: parseOffsetMinutes(dateHeader),
 		receivedAt,
 	};
 }
@@ -599,6 +610,7 @@ async function runSync(
 					hasAttachments: parsed.hasAttachments,
 					attachmentCount: parsed.attachmentCount,
 					sentAt: parsed.sentAt,
+					sentAtOffsetMinutes: parsed.sentAtOffsetMinutes,
 					receivedAt: parsed.receivedAt,
 					processedAt: undefined,
 				},

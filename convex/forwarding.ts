@@ -269,7 +269,9 @@ export const upsertForwardedMessage = internalMutation({
 		attachmentCount: v.number(),
 		attachmentDescriptors: v.array(attachmentDescriptor),
 		sentAt: v.optional(v.number()),
+		sentAtOffsetMinutes: v.optional(v.number()),
 		receivedAt: v.number(),
+		receivedAtOffsetMinutes: v.optional(v.number()),
 		processedAt: v.optional(v.number()),
 	},
 	returns: v.id("messages"),
@@ -315,7 +317,9 @@ export const upsertForwardedMessage = internalMutation({
 			hasAttachments: args.hasAttachments,
 			attachmentCount: args.attachmentCount,
 			sentAt: args.sentAt,
+			sentAtOffsetMinutes: args.sentAtOffsetMinutes,
 			receivedAt: args.receivedAt,
+			receivedAtOffsetMinutes: args.receivedAtOffsetMinutes,
 			processedAt: args.processedAt,
 		};
 
@@ -344,7 +348,9 @@ export const upsertForwardedMessage = internalMutation({
 			hasAttachments: args.hasAttachments,
 			attachmentCount: args.attachmentCount,
 			sentAt: args.sentAt,
+			sentAtOffsetMinutes: args.sentAtOffsetMinutes,
 			receivedAt: args.receivedAt,
+			receivedAtOffsetMinutes: args.receivedAtOffsetMinutes,
 			processedAt: args.processedAt,
 		});
 	},

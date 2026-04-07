@@ -287,7 +287,9 @@ export default defineSchema({
 		hasAttachments: v.boolean(),
 		attachmentCount: v.number(),
 		sentAt: v.optional(v.number()),
+		sentAtOffsetMinutes: v.optional(v.number()),
 		receivedAt: v.number(),
+		receivedAtOffsetMinutes: v.optional(v.number()),
 		processedAt: v.optional(v.number()),
 	})
 		.index("by_householdId", ["householdId"])
@@ -368,7 +370,8 @@ export default defineSchema({
 		.index("by_sourceId", ["sourceId"])
 		.index("by_householdId_and_primaryDateAt", ["householdId", "primaryDateAt"])
 		.index("by_ownerUserId_and_dueAt", ["ownerUserId", "dueAt"])
-		.index("by_householdId_and_dueAt", ["householdId", "dueAt"]),
+		.index("by_householdId_and_dueAt", ["householdId", "dueAt"])
+		.index("by_householdId_and_startAt", ["householdId", "startAt"]),
 
 	itemEvents: defineTable({
 		householdId: v.id("households"),

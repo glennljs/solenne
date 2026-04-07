@@ -11,6 +11,11 @@ const serializeItem = (item: Doc<"items">) => ({
 	primaryDateAt: getPrimaryDateAt(item),
 });
 
+const compareByCalendarAt = (
+	a: Doc<"items"> & { calendarAt: number },
+	b: Doc<"items"> & { calendarAt: number },
+) => a.calendarAt - b.calendarAt || a.createdAt - b.createdAt;
+
 const compareByPrimaryDate = (a: Doc<"items">, b: Doc<"items">) =>
 	(getPrimaryDateAt(a) ?? Number.POSITIVE_INFINITY) -
 		(getPrimaryDateAt(b) ?? Number.POSITIVE_INFINITY) ||
@@ -24,38 +29,53 @@ export const listByHouseholdAndDateRange = query({
 	},
 	handler: async (ctx, args) => {
 		await requireHouseholdMember(ctx, args.householdId);
-		const indexedItems = await ctx.db
+		const dueItems = await ctx.db
 			.query("items")
-			.withIndex("by_householdId_and_primaryDateAt", (q) =>
+			.withIndex("by_householdId_and_dueAt", (q) =>
 				q
 					.eq("householdId", args.householdId)
-					.gte("primaryDateAt", args.rangeStart)
-					.lte("primaryDateAt", args.rangeEnd),
+					.gte("dueAt", args.rangeStart)
+					.lte("dueAt", args.rangeEnd),
+			)
+			.take(500);
+		const startItems = await ctx.db
+			.query("items")
+			.withIndex("by_householdId_and_startAt", (q) =>
+				q
+					.eq("householdId", args.householdId)
+					.gte("startAt", args.rangeStart)
+					.lte("startAt", args.rangeEnd),
 			)
 			.take(500);
 
-		// Temporary dual-read fallback for pre-backfill documents.
-		const fallbackItems = await ctx.db
-			.query("items")
-			.withIndex("by_householdId", (q) => q.eq("householdId", args.householdId))
-			.take(500);
-
-		const itemsById = new Map(indexedItems.map((item) => [item._id, item]));
-		for (const item of fallbackItems) {
-			const primaryDateAt = getPrimaryDateAt(item);
-			if (
-				item.primaryDateAt === undefined &&
-				primaryDateAt !== undefined &&
-				primaryDateAt >= args.rangeStart &&
-				primaryDateAt <= args.rangeEnd
-			) {
-				itemsById.set(item._id, item);
-			}
+		const itemsById = new Map<
+			Doc<"items">["_id"],
+			Doc<"items"> & { calendarAt: number; calendarTimeKind: "start" | "due" }
+		>();
+		for (const item of dueItems) {
+			if (item.dueAt === undefined) continue;
+			itemsById.set(item._id, {
+				...item,
+				calendarAt: item.dueAt,
+				calendarTimeKind: "due",
+			});
+		}
+		for (const item of startItems) {
+			if (item.startAt === undefined) continue;
+			itemsById.set(item._id, {
+				...item,
+				calendarAt: item.startAt,
+				calendarTimeKind: "start",
+			});
 		}
 
 		return [...itemsById.values()]
-			.sort(compareByPrimaryDate)
-			.map(serializeItem);
+			.sort(compareByCalendarAt)
+			.map((item) => ({
+				...serializeItem(item),
+				calendarAt: item.calendarAt,
+				calendarTimeKind: item.calendarTimeKind,
+			}));
 	},
 });
 

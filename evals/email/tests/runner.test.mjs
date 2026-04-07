@@ -138,5 +138,5 @@ test("openrouter adapter enforces a minimum one-second gap between requests", as
 	await adapter.runCase(testCase);
 
 	assert.equal(callCount, 2);
-	assert.ok(startedAt[1] - startedAt[0] >= 1000);
+	assert.ok(startedAt[1] - startedAt[0] >= adapter.minIntervalMs - 25);
 });

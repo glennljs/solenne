@@ -239,7 +239,9 @@ export const upsertMessage = internalMutation({
 		hasAttachments: v.boolean(),
 		attachmentCount: v.number(),
 		sentAt: v.optional(v.number()),
+		sentAtOffsetMinutes: v.optional(v.number()),
 		receivedAt: v.number(),
+		receivedAtOffsetMinutes: v.optional(v.number()),
 		processedAt: v.optional(v.number()),
 	},
 	handler: async (ctx, args) => {
@@ -270,7 +272,9 @@ export const upsertMessage = internalMutation({
 			hasAttachments: args.hasAttachments,
 			attachmentCount: args.attachmentCount,
 			sentAt: args.sentAt,
+			sentAtOffsetMinutes: args.sentAtOffsetMinutes,
 			receivedAt: args.receivedAt,
+			receivedAtOffsetMinutes: args.receivedAtOffsetMinutes,
 			processedAt: args.processedAt,
 		};
 		if (existing) {
@@ -296,7 +300,9 @@ export const upsertMessage = internalMutation({
 			hasAttachments: args.hasAttachments,
 			attachmentCount: args.attachmentCount,
 			sentAt: args.sentAt,
+			sentAtOffsetMinutes: args.sentAtOffsetMinutes,
 			receivedAt: args.receivedAt,
+			receivedAtOffsetMinutes: args.receivedAtOffsetMinutes,
 			processedAt: args.processedAt,
 		});
 	},

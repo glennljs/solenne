@@ -32,13 +32,20 @@ export type ParsedExtractionCandidate = {
 	title: string;
 	summary?: string;
 	location?: string;
+	dueText?: string;
+	startText?: string;
+	endText?: string;
+	allDayHint?: boolean;
+	confidenceScore?: number;
+	requiresReview: boolean;
+	evidenceText?: string;
+};
+
+export type ResolvedExtractionCandidate = ParsedExtractionCandidate & {
 	dueAt?: number;
 	startAt?: number;
 	endAt?: number;
 	allDay?: boolean;
-	confidenceScore?: number;
-	requiresReview: boolean;
-	evidenceText?: string;
 };
 
 export type PersistedExtractionCandidate = ParsedExtractionCandidate & {
@@ -58,6 +65,30 @@ export function getExtractionResponseSchema(): {
 export function parseExtractionResponse(
 	payload: unknown,
 ): ParsedExtractionCandidate[];
+export function resolveCandidateTiming(input: {
+	itemType: ItemType;
+	dueText?: string;
+	startText?: string;
+	endText?: string;
+	allDayHint?: boolean;
+	sentAt?: number | null;
+	receivedAt: number;
+	timezone?: string | null;
+}): {
+	dueAt?: number;
+	startAt?: number;
+	endAt?: number;
+	allDay?: boolean;
+	requiresReviewOverride?: boolean;
+};
+export function resolveParsedExtractionCandidates(
+	candidates: ParsedExtractionCandidate[],
+	context: {
+		sentAt?: number | null;
+		receivedAt: number;
+		timezone?: string | null;
+	},
+): ResolvedExtractionCandidate[];
 export function mergeDependentPrepCandidates(
 	candidates: ParsedExtractionCandidate[],
 ): ParsedExtractionCandidate[];

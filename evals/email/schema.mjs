@@ -3,6 +3,7 @@ import {
 	ITEM_TYPES,
 	mergeDependentPrepCandidates,
 	parseExtractionResponse,
+	resolveParsedExtractionCandidates,
 } from "@solenne/email-extraction-core";
 
 const REQUIRED_EMAIL_FIELDS = ["receivedAtIso"];
@@ -191,8 +192,41 @@ export function normalizeCandidate(candidate) {
 	};
 }
 
-export function normalizeModelResponse(payload) {
+function parseEvalTimestamp(value) {
+	if (value === null || value === undefined || value === "") return undefined;
+	if (typeof value === "number" && Number.isFinite(value)) return value;
+	if (typeof value !== "string") return undefined;
+	const parsed = Date.parse(value);
+	return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function getEvalTimezone(email) {
+	if (!isRecord(email)) return undefined;
+	const sourceTimezone = normalizeInline(email.timezone);
+	if (sourceTimezone) return sourceTimezone;
+	const sourceTimestamp = normalizeInline(email.sentAtIso ?? email.receivedAtIso);
+	if (!sourceTimestamp) return undefined;
+	if (sourceTimestamp.endsWith("Z")) return "UTC";
+	const match = sourceTimestamp.match(/([+-]\d{2}:\d{2})$/);
+	return match ? `UTC${match[1]}` : undefined;
+}
+
+export function normalizeModelResponse(payload, email = null) {
+	const parsedCandidates = mergeDependentPrepCandidates(
+		parseExtractionResponse(payload),
+	);
+	if (!isRecord(email)) {
+		return { candidates: parsedCandidates };
+	}
+	const receivedAt = parseEvalTimestamp(email.receivedAtIso ?? email.receivedAt);
+	if (receivedAt === undefined) {
+		return { candidates: parsedCandidates };
+	}
 	return {
-		candidates: mergeDependentPrepCandidates(parseExtractionResponse(payload)),
+		candidates: resolveParsedExtractionCandidates(parsedCandidates, {
+			sentAt: parseEvalTimestamp(email.sentAtIso ?? email.sentAt),
+			receivedAt,
+			timezone: getEvalTimezone(email),
+		}),
 	};
 }

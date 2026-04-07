@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { buildEmail } from "../cases/helpers.mjs";
 import { normalizeCandidate, normalizeModelResponse } from "../schema.mjs";
 
 test("normalizeCandidate defaults missing actionability to action", () => {
@@ -20,9 +21,30 @@ test("normalizeModelResponse preserves explicit fyi actionability", () => {
 				title: "Neighborhood spring fair",
 			},
 		],
-	});
+	}, buildEmail({}));
 
 	assert.equal(response.candidates[0]?.actionability, "fyi");
+});
+
+test("normalizeModelResponse resolves grounded timing text spans", () => {
+	const response = normalizeModelResponse(
+		{
+			candidates: [
+				{
+					itemType: "payment",
+					title: "Pay trip fee",
+					dueText: "Friday",
+					requiresReview: false,
+				},
+			],
+		},
+		buildEmail({}),
+	);
+
+	assert.equal(
+		new Date(response.candidates[0]?.dueAt ?? 0).toISOString(),
+		"2026-04-03T15:59:00.000Z",
+	);
 });
 
 test("normalizeModelResponse merges dependent prep details into the event", () => {

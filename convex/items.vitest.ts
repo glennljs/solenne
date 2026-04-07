@@ -86,9 +86,13 @@ describe("items date semantics", () => {
 			"School concert",
 			"Permission slip",
 		]);
-		expect(items.map((item) => item.primaryDateAt)).toEqual([
+		expect(items.map((item) => item.calendarAt)).toEqual([
 			now + 86_400_000,
 			now + 2 * 86_400_000,
+		]);
+		expect(items.map((item) => item.calendarTimeKind)).toEqual([
+			"start",
+			"due",
 		]);
 	});
 

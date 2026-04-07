@@ -51,11 +51,3 @@ export const TYPE_CONFIG: Record<
 		borderColor: "var(--solenne-text-muted)",
 	},
 };
-
-export function formatDueDate(dueAt: number): string {
-	return new Date(dueAt).toLocaleDateString("en-US", {
-		weekday: "short",
-		month: "short",
-		day: "numeric",
-	});
-}

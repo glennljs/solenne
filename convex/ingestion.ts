@@ -12,6 +12,7 @@ import {
 	normalizeActionability,
 } from "./lib/actionability";
 import { requireHouseholdMember } from "./lib/helpers";
+import { getPrimaryDateAt } from "./lib/itemDates";
 
 const itemType = v.union(
 	v.literal("task"),
@@ -266,6 +267,7 @@ export const approveCandidate = mutation({
 			title: candidate.title,
 			summary: candidate.summary,
 			location: candidate.location,
+			primaryDateAt: getPrimaryDateAt(candidate),
 			dueAt: candidate.dueAt,
 			startAt: candidate.startAt,
 			endAt: candidate.endAt,

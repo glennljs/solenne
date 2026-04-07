@@ -29,6 +29,8 @@ import type * as lib_actionability from "../lib/actionability.js";
 import type * as lib_email_extraction from "../lib/email_extraction.js";
 import type * as lib_email_extraction_node from "../lib/email_extraction_node.js";
 import type * as lib_helpers from "../lib/helpers.js";
+import type * as lib_itemDates from "../lib/itemDates.js";
+import type * as migrations from "../migrations.js";
 import type * as resend_actions from "../resend_actions.js";
 import type * as resend_http from "../resend_http.js";
 import type * as users from "../users.js";
@@ -62,6 +64,8 @@ declare const fullApi: ApiFromModules<{
   "lib/email_extraction": typeof lib_email_extraction;
   "lib/email_extraction_node": typeof lib_email_extraction_node;
   "lib/helpers": typeof lib_helpers;
+  "lib/itemDates": typeof lib_itemDates;
+  migrations: typeof migrations;
   resend_actions: typeof resend_actions;
   resend_http: typeof resend_http;
   users: typeof users;
@@ -95,6 +99,93 @@ export declare const internal: FilterApi<
 >;
 
 export declare const components: {
+  migrations: {
+    lib: {
+      cancel: FunctionReference<
+        "mutation",
+        "internal",
+        { name: string },
+        {
+          batchSize?: number;
+          cursor?: string | null;
+          error?: string;
+          isDone: boolean;
+          latestEnd?: number;
+          latestStart: number;
+          name: string;
+          next?: Array<string>;
+          processed: number;
+          state: "inProgress" | "success" | "failed" | "canceled" | "unknown";
+        }
+      >;
+      cancelAll: FunctionReference<
+        "mutation",
+        "internal",
+        { sinceTs?: number },
+        Array<{
+          batchSize?: number;
+          cursor?: string | null;
+          error?: string;
+          isDone: boolean;
+          latestEnd?: number;
+          latestStart: number;
+          name: string;
+          next?: Array<string>;
+          processed: number;
+          state: "inProgress" | "success" | "failed" | "canceled" | "unknown";
+        }>
+      >;
+      clearAll: FunctionReference<
+        "mutation",
+        "internal",
+        { before?: number },
+        null
+      >;
+      getStatus: FunctionReference<
+        "query",
+        "internal",
+        { limit?: number; names?: Array<string> },
+        Array<{
+          batchSize?: number;
+          cursor?: string | null;
+          error?: string;
+          isDone: boolean;
+          latestEnd?: number;
+          latestStart: number;
+          name: string;
+          next?: Array<string>;
+          processed: number;
+          state: "inProgress" | "success" | "failed" | "canceled" | "unknown";
+        }>
+      >;
+      migrate: FunctionReference<
+        "mutation",
+        "internal",
+        {
+          batchSize?: number;
+          cursor?: string | null;
+          dryRun: boolean;
+          fnHandle: string;
+          name: string;
+          next?: Array<{ fnHandle: string; name: string }>;
+          oneBatchOnly?: boolean;
+          reset?: boolean;
+        },
+        {
+          batchSize?: number;
+          cursor?: string | null;
+          error?: string;
+          isDone: boolean;
+          latestEnd?: number;
+          latestStart: number;
+          name: string;
+          next?: Array<string>;
+          processed: number;
+          state: "inProgress" | "success" | "failed" | "canceled" | "unknown";
+        }
+      >;
+    };
+  };
   resend: {
     lib: {
       cancelEmail: FunctionReference<

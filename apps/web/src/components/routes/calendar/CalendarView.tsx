@@ -1,12 +1,11 @@
-import { useMemo, useState } from "react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useQuery } from "convex/react";
-import { CalendarHeader } from "./CalendarHeader";
-import type { CalendarViewMode } from "./CalendarHeader";
+import { useMemo, useState } from "react";
+import { compareByPrimaryDate, getPrimaryDateAt } from "../../../lib/itemDates";
 import { CalendarGrid } from "./CalendarGrid";
-import { WeekGrid } from "./WeekGrid";
-import { DayDetail } from "./DayDetail";
+import type { CalendarViewMode } from "./CalendarHeader";
+import { CalendarHeader } from "./CalendarHeader";
 import {
 	formatDateKey,
 	getMonthLabel,
@@ -14,6 +13,8 @@ import {
 	getWeekLabel,
 	getWeekVisibleRange,
 } from "./calendarUtils";
+import { DayDetail } from "./DayDetail";
+import { WeekGrid } from "./WeekGrid";
 
 export interface CalendarItem {
 	_id: Id<"items">;
@@ -22,6 +23,7 @@ export interface CalendarItem {
 	title: string;
 	summary?: string;
 	location?: string;
+	primaryDateAt?: number;
 	dueAt?: number;
 	startAt?: number;
 	endAt?: number;
@@ -62,14 +64,18 @@ export function CalendarView({ householdId }: CalendarViewProps) {
 		const map = new Map<string, CalendarItem[]>();
 		if (!items) return map;
 		for (const item of items) {
-			if (item.dueAt == null) continue;
-			const key = formatDateKey(new Date(item.dueAt));
+			const primaryDateAt = getPrimaryDateAt(item);
+			if (primaryDateAt == null) continue;
+			const key = formatDateKey(new Date(primaryDateAt));
 			const existing = map.get(key);
 			if (existing) {
 				existing.push(item);
 			} else {
 				map.set(key, [item]);
 			}
+		}
+		for (const dayItems of map.values()) {
+			dayItems.sort(compareByPrimaryDate);
 		}
 		return map;
 	}, [items]);
@@ -85,11 +91,7 @@ export function CalendarView({ householdId }: CalendarViewProps) {
 		if (viewMode === "week") {
 			setCurrentWeekDate(
 				(prev) =>
-					new Date(
-						prev.getFullYear(),
-						prev.getMonth(),
-						prev.getDate() - 7,
-					),
+					new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() - 7),
 			);
 		} else {
 			setCurrentMonth(
@@ -102,11 +104,7 @@ export function CalendarView({ householdId }: CalendarViewProps) {
 		if (viewMode === "week") {
 			setCurrentWeekDate(
 				(prev) =>
-					new Date(
-						prev.getFullYear(),
-						prev.getMonth(),
-						prev.getDate() + 7,
-					),
+					new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + 7),
 			);
 		} else {
 			setCurrentMonth(

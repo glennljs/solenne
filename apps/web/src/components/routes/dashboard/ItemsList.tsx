@@ -2,7 +2,12 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useQuery } from "convex/react";
 import type { CSSProperties } from "react";
-import { formatDueDate, TYPE_CONFIG } from "../../../lib/itemTypeConfig";
+import {
+	compareByPrimaryDate,
+	formatItemDateLabel,
+	getPrimaryDateAt,
+} from "../../../lib/itemDates";
+import { TYPE_CONFIG } from "../../../lib/itemTypeConfig";
 
 interface ItemsListProps {
 	householdId: Id<"households">;
@@ -14,12 +19,15 @@ interface DashboardItemData {
 	type: string;
 	title: string;
 	summary?: string;
+	primaryDateAt?: number;
 	dueAt?: number;
 	startAt?: number;
+	endAt?: number;
+	allDay?: boolean;
 }
 
 function getItemTimestamp(item: DashboardItemData): number | undefined {
-	return item.startAt ?? item.dueAt;
+	return getPrimaryDateAt(item);
 }
 
 function isItemPast(item: DashboardItemData): boolean {
@@ -41,8 +49,12 @@ function getUrgencyStyle(item: DashboardItemData): CSSProperties {
 function splitItems(items: DashboardItemData[]) {
 	const futureItems = items.filter((item) => !isItemPast(item));
 	return {
-		upcomingItems: futureItems.filter((item) => item.actionability !== "fyi"),
-		fyiItems: futureItems.filter((item) => item.actionability === "fyi"),
+		upcomingItems: futureItems
+			.filter((item) => item.actionability !== "fyi")
+			.sort(compareByPrimaryDate),
+		fyiItems: futureItems
+			.filter((item) => item.actionability === "fyi")
+			.sort(compareByPrimaryDate),
 	};
 }
 
@@ -84,6 +96,7 @@ function renderItemSection(
 					const config = TYPE_CONFIG[item.type] ?? TYPE_CONFIG.other;
 					const isFyi = item.actionability === "fyi";
 					const urgencyStyle = isFyi ? {} : getUrgencyStyle(item);
+					const dateLabel = formatItemDateLabel(item);
 					return (
 						<div
 							key={item._id}
@@ -127,9 +140,9 @@ function renderItemSection(
 									<h3 className="font-body font-medium text-[var(--on-surface)] text-base leading-snug">
 										{item.title}
 									</h3>
-									{item.dueAt !== undefined && (
+									{dateLabel && (
 										<p className="text-xs text-[var(--on-surface-variant)] mt-1">
-											{formatDueDate(item.dueAt)}
+											{dateLabel}
 										</p>
 									)}
 								</div>

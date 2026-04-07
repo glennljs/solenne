@@ -1,4 +1,5 @@
-import { formatDueDate, TYPE_CONFIG } from "../../../lib/itemTypeConfig";
+import { formatItemDateLabel } from "../../../lib/itemDates";
+import { TYPE_CONFIG } from "../../../lib/itemTypeConfig";
 import type { CalendarItem } from "./CalendarView";
 
 interface DayDetailProps {
@@ -76,9 +77,9 @@ export function DayDetail({ date, items }: DayDetailProps) {
 								</div>
 
 								<div className="flex items-center gap-2.5 flex-wrap mt-0.5">
-									{item.dueAt !== undefined && (
+									{formatItemDateLabel(item) && (
 										<span className="font-mono text-[11px] text-[var(--solenne-text-muted)]">
-											{formatDueDate(item.dueAt)}
+											{formatItemDateLabel(item)}
 										</span>
 									)}
 									{item.location && (

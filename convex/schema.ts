@@ -351,6 +351,8 @@ export default defineSchema({
 		title: v.string(),
 		summary: v.optional(v.string()),
 		location: v.optional(v.string()),
+		// Optional during the rollout so existing documents remain schema-valid.
+		primaryDateAt: v.optional(v.number()),
 		dueAt: v.optional(v.number()),
 		startAt: v.optional(v.number()),
 		endAt: v.optional(v.number()),
@@ -364,6 +366,7 @@ export default defineSchema({
 		.index("by_householdId_and_status", ["householdId", "status"])
 		.index("by_messageId", ["messageId"])
 		.index("by_sourceId", ["sourceId"])
+		.index("by_householdId_and_primaryDateAt", ["householdId", "primaryDateAt"])
 		.index("by_ownerUserId_and_dueAt", ["ownerUserId", "dueAt"])
 		.index("by_householdId_and_dueAt", ["householdId", "dueAt"]),
 

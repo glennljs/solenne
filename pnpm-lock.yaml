@@ -14,6 +14,9 @@ importers:
       '@convex-dev/auth':
         specifier: ^0.0.89
         version: 0.0.89(@auth/core@0.37.4)(convex@1.34.0(react@19.2.4))(react@19.2.4)
+      '@convex-dev/migrations':
+        specifier: ^0.3.3
+        version: 0.3.3(convex@1.34.0(react@19.2.4))
       '@convex-dev/resend':
         specifier: ^0.2.3
         version: 0.2.3(convex-helpers@0.1.114(@standard-schema/spec@1.1.0)(convex@1.34.0(react@19.2.4))(react@19.2.4)(typescript@6.0.2)(zod@4.3.6))(convex@1.34.0(react@19.2.4))(react@19.2.4)
@@ -363,6 +366,11 @@ packages:
     peerDependenciesMeta:
       react:
         optional: true
+
+  '@convex-dev/migrations@0.3.3':
+    resolution: {integrity: sha512-eUfqCBMjObr9sPCRL7V98CX58fViLVye7ZtYVCb0/6c6kOERZopbiQ/dWnF8NoxXg3bREr3Jb3VjZR9FjP96+A==}
+    peerDependencies:
+      convex: ^1.24.8
 
   '@convex-dev/rate-limiter@0.3.2':
     resolution: {integrity: sha512-+oBPsBfFbzdxiF/9XaaTQmVnvDlvEfg/c69/v8LxTbw4VLuiflIKlfnPQL8OS0azXQQ11hcPWHmU8ytFmHKDXA==}
@@ -3317,6 +3325,10 @@ snapshots:
       server-only: 0.0.1
     optionalDependencies:
       react: 19.2.4
+
+  '@convex-dev/migrations@0.3.3(convex@1.34.0(react@19.2.4))':
+    dependencies:
+      convex: 1.34.0(react@19.2.4)
 
   '@convex-dev/rate-limiter@0.3.2(convex@1.34.0(react@19.2.4))(react@19.2.4)':
     dependencies:

@@ -16,13 +16,18 @@ import { trackEvent } from "../../../lib/analytics";
 import { log } from "../../../lib/logger";
 import { useSignOut } from "../../../lib/useSignOut";
 
-export function AccountSection() {
+interface AccountSectionProps {
+	onDeletionStateChange?: (isDeleting: boolean) => void;
+}
+
+export function AccountSection({ onDeletionStateChange }: AccountSectionProps) {
 	const signOut = useSignOut();
 	const deleteAccount = useMutation(api.users.deleteAccount);
 	const [deleting, setDeleting] = useState(false);
 
 	const handleDeleteAccount = async () => {
 		setDeleting(true);
+		onDeletionStateChange?.(true);
 		try {
 			await deleteAccount();
 			trackEvent("account_deleted");
@@ -32,6 +37,7 @@ export function AccountSection() {
 				error: err instanceof Error ? err.message : String(err),
 			});
 			setDeleting(false);
+			onDeletionStateChange?.(false);
 		}
 	};
 

@@ -3,26 +3,45 @@ import type { MutationCtx } from "../_generated/server";
 
 const DELETE_BATCH_SIZE = 128;
 
-async function deleteBatched<T>(
+async function deleteSingleBatch<T>(
 	loadBatch: () => Promise<T[]>,
 	deleteDoc: (doc: T) => Promise<void>,
 ) {
-	while (true) {
-		const batch = await loadBatch();
-		if (batch.length === 0) {
-			return;
-		}
-		for (const doc of batch) {
-			await deleteDoc(doc);
-		}
+	const batch = await loadBatch();
+	if (batch.length === 0) {
+		return false;
 	}
+	for (const doc of batch) {
+		await deleteDoc(doc);
+	}
+	return true;
 }
 
-async function deleteUserNotificationPrefs(
+export async function isSoleActiveHouseholdOwner(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+	userId: Id<"users">,
+) {
+	const activeOwners = [];
+	for await (const member of ctx.db
+		.query("householdMembers")
+		.withIndex("by_householdId", (q) => q.eq("householdId", householdId))) {
+		if (member.role === "owner" && member.status === "active") {
+			activeOwners.push(member);
+			if (activeOwners.length > 1) {
+				return false;
+			}
+		}
+	}
+
+	return activeOwners.length === 1 && activeOwners[0].userId === userId;
+}
+
+export async function deleteUserNotificationPrefsBatch(
 	ctx: MutationCtx,
 	userId: Id<"users">,
 ) {
-	await deleteBatched(
+	return await deleteSingleBatch(
 		() =>
 			ctx.db
 				.query("notificationPrefs")
@@ -34,8 +53,11 @@ async function deleteUserNotificationPrefs(
 	);
 }
 
-async function deleteUserOauthStates(ctx: MutationCtx, userId: Id<"users">) {
-	await deleteBatched(
+export async function deleteUserOauthStatesBatch(
+	ctx: MutationCtx,
+	userId: Id<"users">,
+) {
+	return await deleteSingleBatch(
 		() =>
 			ctx.db
 				.query("gmailOAuthStates")
@@ -47,11 +69,11 @@ async function deleteUserOauthStates(ctx: MutationCtx, userId: Id<"users">) {
 	);
 }
 
-async function deleteAuthVerificationCodesForAccount(
+async function deleteAuthVerificationCodesBatchForAccount(
 	ctx: MutationCtx,
 	accountId: Id<"authAccounts">,
 ) {
-	await deleteBatched(
+	return await deleteSingleBatch(
 		() =>
 			ctx.db
 				.query("authVerificationCodes")
@@ -63,11 +85,11 @@ async function deleteAuthVerificationCodesForAccount(
 	);
 }
 
-async function deleteAuthRefreshTokensForSession(
+async function deleteAuthRefreshTokensBatchForSession(
 	ctx: MutationCtx,
 	sessionId: Id<"authSessions">,
 ) {
-	await deleteBatched(
+	return await deleteSingleBatch(
 		() =>
 			ctx.db
 				.query("authRefreshTokens")
@@ -79,53 +101,57 @@ async function deleteAuthRefreshTokensForSession(
 	);
 }
 
-async function deleteAuthSessionsForUser(
+export async function deleteFirstAuthSessionBatch(
 	ctx: MutationCtx,
 	userId: Id<"users">,
 ) {
-	await deleteBatched(
-		() =>
-			ctx.db
-				.query("authSessions")
-				.withIndex("userId", (q) => q.eq("userId", userId))
-				.take(DELETE_BATCH_SIZE),
-		async (session) => {
-			await deleteAuthRefreshTokensForSession(ctx, session._id);
-			await ctx.db.delete(session._id);
-		},
+	const [session] = await ctx.db
+		.query("authSessions")
+		.withIndex("userId", (q) => q.eq("userId", userId))
+		.take(1);
+	if (!session) {
+		return false;
+	}
+
+	const deletedRefreshTokens = await deleteAuthRefreshTokensBatchForSession(
+		ctx,
+		session._id,
 	);
+	if (deletedRefreshTokens) {
+		return true;
+	}
+
+	await ctx.db.delete(session._id);
+	return true;
 }
 
-async function deleteAuthAccountsForUser(
+export async function deleteFirstAuthAccountBatch(
 	ctx: MutationCtx,
 	userId: Id<"users">,
 ) {
-	await deleteBatched(
-		() =>
-			ctx.db
-				.query("authAccounts")
-				.withIndex("userIdAndProvider", (q) => q.eq("userId", userId))
-				.take(DELETE_BATCH_SIZE),
-		async (account) => {
-			await deleteAuthVerificationCodesForAccount(ctx, account._id);
-			await ctx.db.delete(account._id);
-		},
-	);
+	const [account] = await ctx.db
+		.query("authAccounts")
+		.withIndex("userIdAndProvider", (q) => q.eq("userId", userId))
+		.take(1);
+	if (!account) {
+		return false;
+	}
+
+	const deletedVerificationCodes =
+		await deleteAuthVerificationCodesBatchForAccount(ctx, account._id);
+	if (deletedVerificationCodes) {
+		return true;
+	}
+
+	await ctx.db.delete(account._id);
+	return true;
 }
 
-export async function deleteAuthStateForUser(
-	ctx: MutationCtx,
-	userId: Id<"users">,
-) {
-	await deleteAuthAccountsForUser(ctx, userId);
-	await deleteAuthSessionsForUser(ctx, userId);
-}
-
-async function deleteHouseholdOauthStates(
+export async function deleteHouseholdOauthStatesBatch(
 	ctx: MutationCtx,
 	householdId: Id<"households">,
 ) {
-	await deleteBatched(
+	return await deleteSingleBatch(
 		() =>
 			ctx.db
 				.query("gmailOAuthStates")
@@ -137,11 +163,11 @@ async function deleteHouseholdOauthStates(
 	);
 }
 
-async function deleteHouseholdNotificationPrefs(
+export async function deleteHouseholdNotificationPrefsBatch(
 	ctx: MutationCtx,
 	householdId: Id<"households">,
 ) {
-	await deleteBatched(
+	return await deleteSingleBatch(
 		() =>
 			ctx.db
 				.query("notificationPrefs")
@@ -153,11 +179,11 @@ async function deleteHouseholdNotificationPrefs(
 	);
 }
 
-async function deleteHouseholdInvites(
+export async function deleteHouseholdInvitesBatch(
 	ctx: MutationCtx,
 	householdId: Id<"households">,
 ) {
-	await deleteBatched(
+	return await deleteSingleBatch(
 		() =>
 			ctx.db
 				.query("invites")
@@ -169,11 +195,11 @@ async function deleteHouseholdInvites(
 	);
 }
 
-async function deleteHouseholdItemEvents(
+export async function deleteHouseholdItemEventsBatch(
 	ctx: MutationCtx,
 	householdId: Id<"households">,
 ) {
-	await deleteBatched(
+	return await deleteSingleBatch(
 		() =>
 			ctx.db
 				.query("itemEvents")
@@ -185,11 +211,11 @@ async function deleteHouseholdItemEvents(
 	);
 }
 
-async function deleteHouseholdItems(
+export async function deleteHouseholdItemsBatch(
 	ctx: MutationCtx,
 	householdId: Id<"households">,
 ) {
-	await deleteBatched(
+	return await deleteSingleBatch(
 		() =>
 			ctx.db
 				.query("items")
@@ -201,11 +227,11 @@ async function deleteHouseholdItems(
 	);
 }
 
-async function deleteHouseholdExtractionFlags(
+export async function deleteHouseholdExtractionFlagsBatch(
 	ctx: MutationCtx,
 	householdId: Id<"households">,
 ) {
-	await deleteBatched(
+	return await deleteSingleBatch(
 		() =>
 			ctx.db
 				.query("extractionFlags")
@@ -217,31 +243,30 @@ async function deleteHouseholdExtractionFlags(
 	);
 }
 
-async function deleteHouseholdExtractionCandidates(
+export async function deleteHouseholdExtractionCandidatesBatch(
 	ctx: MutationCtx,
 	householdId: Id<"households">,
+	status: "pendingReview" | "promoted" | "dismissed",
 ) {
-	for (const status of ["pendingReview", "promoted", "dismissed"] as const) {
-		await deleteBatched(
-			() =>
-				ctx.db
-					.query("extractionCandidates")
-					.withIndex("by_householdId_and_status", (q) =>
-						q.eq("householdId", householdId).eq("status", status),
-					)
-					.take(DELETE_BATCH_SIZE),
-			async (candidate) => {
-				await ctx.db.delete(candidate._id);
-			},
-		);
-	}
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("extractionCandidates")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", householdId).eq("status", status),
+				)
+				.take(DELETE_BATCH_SIZE),
+		async (candidate) => {
+			await ctx.db.delete(candidate._id);
+		},
+	);
 }
 
-async function deleteHouseholdExtractionRuns(
+export async function deleteHouseholdExtractionRunsBatch(
 	ctx: MutationCtx,
 	householdId: Id<"households">,
 ) {
-	await deleteBatched(
+	return await deleteSingleBatch(
 		() =>
 			ctx.db
 				.query("messageExtractionRuns")
@@ -253,11 +278,11 @@ async function deleteHouseholdExtractionRuns(
 	);
 }
 
-async function deleteHouseholdMessages(
+export async function deleteHouseholdMessagesBatch(
 	ctx: MutationCtx,
 	householdId: Id<"households">,
 ) {
-	await deleteBatched(
+	return await deleteSingleBatch(
 		() =>
 			ctx.db
 				.query("messages")
@@ -269,60 +294,64 @@ async function deleteHouseholdMessages(
 	);
 }
 
-async function deleteSourceState(ctx: MutationCtx, sourceId: Id<"sources">) {
+export async function deleteFirstSourceBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	const [source] = await ctx.db
+		.query("sources")
+		.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
+		.take(1);
+	if (!source) {
+		return false;
+	}
+
 	const gmailAccount = await ctx.db
 		.query("gmailAccounts")
-		.withIndex("by_sourceId", (q) => q.eq("sourceId", sourceId))
+		.withIndex("by_sourceId", (q) => q.eq("sourceId", source._id))
 		.unique();
 	if (gmailAccount) {
 		await ctx.db.delete(gmailAccount._id);
+		return true;
 	}
 
-	await deleteBatched(
+	const deletedReceipts = await deleteSingleBatch(
 		() =>
 			ctx.db
 				.query("gmailNotificationReceipts")
-				.withIndex("by_sourceId", (q) => q.eq("sourceId", sourceId))
+				.withIndex("by_sourceId", (q) => q.eq("sourceId", source._id))
 				.take(DELETE_BATCH_SIZE),
 		async (receipt) => {
 			await ctx.db.delete(receipt._id);
 		},
 	);
+	if (deletedReceipts) {
+		return true;
+	}
 
-	await deleteBatched(
+	const deletedRuns = await deleteSingleBatch(
 		() =>
 			ctx.db
 				.query("gmailSyncRuns")
-				.withIndex("by_sourceId", (q) => q.eq("sourceId", sourceId))
+				.withIndex("by_sourceId", (q) => q.eq("sourceId", source._id))
 				.take(DELETE_BATCH_SIZE),
 		async (run) => {
 			await ctx.db.delete(run._id);
 		},
 	);
+	if (deletedRuns) {
+		return true;
+	}
+
+	await ctx.db.delete(source._id);
+	return true;
 }
 
-async function deleteHouseholdSources(
+export async function deleteHouseholdMembersBatch(
 	ctx: MutationCtx,
 	householdId: Id<"households">,
 ) {
-	await deleteBatched(
-		() =>
-			ctx.db
-				.query("sources")
-				.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
-				.take(DELETE_BATCH_SIZE),
-		async (source) => {
-			await deleteSourceState(ctx, source._id);
-			await ctx.db.delete(source._id);
-		},
-	);
-}
-
-async function deleteHouseholdMembers(
-	ctx: MutationCtx,
-	householdId: Id<"households">,
-) {
-	await deleteBatched(
+	return await deleteSingleBatch(
 		() =>
 			ctx.db
 				.query("householdMembers")
@@ -334,29 +363,25 @@ async function deleteHouseholdMembers(
 	);
 }
 
-export async function deleteAccountStateForUser(
-	ctx: MutationCtx,
-	userId: Id<"users">,
-) {
-	await deleteAuthStateForUser(ctx, userId);
-	await deleteUserNotificationPrefs(ctx, userId);
-	await deleteUserOauthStates(ctx, userId);
+export async function deleteUserRecord(ctx: MutationCtx, userId: Id<"users">) {
+	const user = await ctx.db.get(userId);
+	if (!user) {
+		return false;
+	}
+
+	await ctx.db.delete(userId);
+	return true;
 }
 
-export async function deleteHouseholdCascade(
+export async function deleteHouseholdRecord(
 	ctx: MutationCtx,
 	householdId: Id<"households">,
 ) {
-	await deleteHouseholdOauthStates(ctx, householdId);
-	await deleteHouseholdNotificationPrefs(ctx, householdId);
-	await deleteHouseholdInvites(ctx, householdId);
-	await deleteHouseholdItemEvents(ctx, householdId);
-	await deleteHouseholdItems(ctx, householdId);
-	await deleteHouseholdExtractionFlags(ctx, householdId);
-	await deleteHouseholdExtractionCandidates(ctx, householdId);
-	await deleteHouseholdExtractionRuns(ctx, householdId);
-	await deleteHouseholdMessages(ctx, householdId);
-	await deleteHouseholdSources(ctx, householdId);
-	await deleteHouseholdMembers(ctx, householdId);
+	const household = await ctx.db.get(householdId);
+	if (!household) {
+		return false;
+	}
+
 	await ctx.db.delete(householdId);
+	return true;
 }

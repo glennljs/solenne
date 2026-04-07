@@ -1,5 +1,5 @@
 import { convexTest } from "convex-test";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
@@ -12,6 +12,10 @@ function asUserIdentity(userId: Id<"users">) {
 		tokenIdentifier: `test|${userId}`,
 	};
 }
+
+afterEach(() => {
+	vi.useRealTimers();
+});
 
 describe("users.deleteAccount", () => {
 	test("removes solely owned household source and ingestion state", async () => {
@@ -215,9 +219,13 @@ describe("users.deleteAccount", () => {
 			};
 		});
 
+		vi.useFakeTimers();
 		await t
 			.withIdentity(asUserIdentity(seeded.ownerId))
 			.mutation(api.users.deleteAccount, {});
+		await t.finishAllScheduledFunctions(() => {
+			vi.runAllTimers();
+		});
 
 		await t.run(async (ctx) => {
 			expect(await ctx.db.get(seeded.ownerId)).toBeNull();
@@ -344,9 +352,13 @@ describe("users.deleteAccount", () => {
 			};
 		});
 
+		vi.useFakeTimers();
 		await t
 			.withIdentity(asUserIdentity(seeded.memberId))
 			.mutation(api.users.deleteAccount, {});
+		await t.finishAllScheduledFunctions(() => {
+			vi.runAllTimers();
+		});
 
 		await t.run(async (ctx) => {
 			expect(await ctx.db.get(seeded.memberId)).toBeNull();
@@ -408,9 +420,13 @@ describe("users.deleteAccount", () => {
 			};
 		});
 
+		vi.useFakeTimers();
 		await t
 			.withIdentity(asUserIdentity(seeded.userId))
 			.mutation(api.users.deleteAccount, {});
+		await t.finishAllScheduledFunctions(() => {
+			vi.runAllTimers();
+		});
 
 		await t.run(async (ctx) => {
 			expect(await ctx.db.get(seeded.userId)).toBeNull();
@@ -418,6 +434,130 @@ describe("users.deleteAccount", () => {
 			expect(await ctx.db.get(seeded.sessionId)).toBeNull();
 			expect(await ctx.db.get(seeded.refreshTokenId)).toBeNull();
 			expect(await ctx.db.get(seeded.verificationCodeId)).toBeNull();
+		});
+	});
+
+	test("removes password auth accounts before async cleanup continues", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_733_444_444_444;
+
+		const seeded = await t.run(async (ctx) => {
+			const userId = await ctx.db.insert("users", {
+				name: "Fast Recreate User",
+				email: "recreate@example.com",
+				tokenIdentifier: "test|fast-recreate-user",
+				createdAt: now,
+				updatedAt: now,
+			});
+			const accountId = await ctx.db.insert("authAccounts", {
+				userId,
+				provider: "password",
+				providerAccountId: "recreate@example.com",
+				secret: "hashed-secret",
+			});
+			const verificationCodeId = await ctx.db.insert("authVerificationCodes", {
+				accountId,
+				provider: "password",
+				code: "verify-code",
+				expirationTime: now + 60_000,
+			});
+
+			return {
+				userId,
+				accountId,
+				verificationCodeId,
+			};
+		});
+
+		await t
+			.withIdentity(asUserIdentity(seeded.userId))
+			.mutation(api.users.deleteAccount, {});
+
+		await t.run(async (ctx) => {
+			expect(await ctx.db.get(seeded.accountId)).toBeNull();
+			expect(await ctx.db.get(seeded.verificationCodeId)).toBeNull();
+			expect(await ctx.db.get(seeded.userId)).not.toBeNull();
+		});
+	});
+
+	test("continues large household deletions across scheduled batches", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_744_444_444_444;
+
+		const seeded = await t.run(async (ctx) => {
+			const ownerId = await ctx.db.insert("users", {
+				name: "Large Tenant Owner",
+				tokenIdentifier: "test|large-tenant-owner",
+				createdAt: now,
+				updatedAt: now,
+			});
+			const householdId = await ctx.db.insert("households", {
+				name: "Large Household",
+				createdBy: ownerId,
+				createdAt: now,
+				updatedAt: now,
+			});
+			await ctx.db.insert("householdMembers", {
+				householdId,
+				userId: ownerId,
+				role: "owner",
+				status: "active",
+				createdAt: now,
+				joinedAt: now,
+			});
+			const sourceId = await ctx.db.insert("sources", {
+				householdId,
+				createdBy: ownerId,
+				kind: "gmail",
+				status: "active",
+				label: "archive@gmail.com",
+				connectionEmail: "archive@gmail.com",
+				externalAccountId: "large-household-source",
+				ingestionMode: "inbox",
+				createdAt: now,
+				updatedAt: now,
+			});
+
+			const messageIds = [];
+			for (let index = 0; index < 140; index += 1) {
+				messageIds.push(
+					await ctx.db.insert("messages", {
+						householdId,
+						sourceId,
+						status: "needsReview",
+						subject: `School notice ${index}`,
+						contentTruncated: false,
+						hasAttachments: false,
+						attachmentCount: 0,
+						receivedAt: now + index,
+					}),
+				);
+			}
+
+			return {
+				ownerId,
+				householdId,
+				sourceId,
+				messageIds,
+			};
+		});
+
+		vi.useFakeTimers();
+		await t
+			.withIdentity(asUserIdentity(seeded.ownerId))
+			.mutation(api.users.deleteAccount, {});
+		await t.finishAllScheduledFunctions(() => {
+			vi.runAllTimers();
+		});
+
+		await t.run(async (ctx) => {
+			expect(await ctx.db.get(seeded.ownerId)).toBeNull();
+			expect(await ctx.db.get(seeded.householdId)).toBeNull();
+			expect(await ctx.db.get(seeded.sourceId)).toBeNull();
+
+			for (const messageId of seeded.messageIds) {
+				expect(await ctx.db.get(messageId)).toBeNull();
+			}
 		});
 	});
 });

@@ -54,7 +54,9 @@ export function createOpenRouterAdapter(options = {}) {
 		temperature,
 		minIntervalMs,
 		async runCase(testCase) {
-			const prompt = buildPrompt(testCase.email);
+			const prompt = buildPrompt(testCase.email, {
+				promptTemplateOverride: options.promptTemplateOverride,
+			});
 			const now = Date.now();
 			const waitMs = Math.max(0, nextRequestAt - now);
 			if (waitMs > 0) {

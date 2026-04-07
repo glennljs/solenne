@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createAdapter } from "../adapters/index.mjs";
 import { getEvalCases, selectEvalCases } from "../cases/index.mjs";
@@ -22,6 +22,7 @@ function parseArgs(argv) {
 
 	for (let index = 0; index < argv.length; index += 1) {
 		const token = argv[index];
+		if (token === "--") continue;
 		if (!token.startsWith("--")) continue;
 
 		const [rawKey, inlineValue] = token.slice(2).split("=");
@@ -65,6 +66,9 @@ function parseArgs(argv) {
 				break;
 			case "output-dir":
 				options.outputDir = value;
+				break;
+			case "prompt-file":
+				options.promptFile = value;
 				break;
 			case "min-interval-ms":
 				options.minIntervalMs = Number(value);
@@ -127,6 +131,7 @@ export async function runEvaluation({
 	verbose = process.env.EMAIL_EVAL_VERBOSE === "true",
 	logPrompt = process.env.EMAIL_EVAL_LOG_PROMPT === "true",
 	logRawText = process.env.EMAIL_EVAL_LOG_RAW_TEXT === "true",
+	promptFile = process.env.EMAIL_EVAL_PROMPT_FILE,
 	semanticJudge = process.env.EMAIL_EVAL_SEMANTIC_JUDGE === "true",
 	judgeProvider = process.env.EMAIL_EVAL_JUDGE_PROVIDER ?? "openrouter",
 	judgeModel = process.env.EMAIL_EVAL_JUDGE_MODEL,
@@ -141,6 +146,9 @@ export async function runEvaluation({
 	await mkdir(outputDir, { recursive: true });
 	let semanticJudgeClient = null;
 	try {
+		const promptTemplateOverride = promptFile
+			? await readFile(promptFile, "utf8")
+			: null;
 		const selection = selectEvalCases(cases, {
 			tags,
 			caseIds,
@@ -156,6 +164,7 @@ export async function runEvaluation({
 				model,
 				temperature,
 				minIntervalMs,
+				promptTemplateOverride,
 				logger,
 			});
 		semanticJudgeClient = semanticJudge
@@ -180,6 +189,8 @@ export async function runEvaluation({
 			caseIds,
 			maxCases: maxCases ?? null,
 			outputDir,
+			promptFile: promptFile ?? null,
+			promptOverrideEnabled: Boolean(promptTemplateOverride?.trim()),
 			semanticJudge: semanticJudgeClient
 				? {
 						provider: semanticJudgeClient.provider,
@@ -300,6 +311,13 @@ export async function runEvaluation({
 			verbose,
 			logPrompt,
 			logRawText,
+			promptOverride:
+				promptTemplateOverride && promptFile
+					? {
+							enabled: true,
+							filePath: promptFile,
+					  }
+					: null,
 			semanticJudge: semanticJudgeClient
 				? {
 						provider: semanticJudgeClient.provider,

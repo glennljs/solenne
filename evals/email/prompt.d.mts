@@ -14,7 +14,11 @@ export type EvalEmailMessage = {
 };
 
 export function buildExtractionText(email: EvalEmailMessage): string;
-export function buildPrompt(email: EvalEmailMessage): string;
+export function getPromptTemplate(): string;
+export function buildPrompt(
+	email: EvalEmailMessage,
+	options?: { promptTemplateOverride?: string | null },
+): string;
 export function getResponseSchema(): {
 	name: string;
 	strict: boolean;

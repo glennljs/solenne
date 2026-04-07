@@ -1,6 +1,7 @@
 import {
 	buildExtractionPrompt,
 	buildExtractionText as buildSharedExtractionText,
+	getDefaultExtractionPromptTemplate,
 	getExtractionResponseSchema,
 } from "@solenne/email-extraction-core";
 
@@ -33,8 +34,14 @@ export function buildExtractionText(email) {
 	return buildSharedExtractionText(toSharedMessage(email));
 }
 
-export function buildPrompt(email) {
-	return buildExtractionPrompt(buildExtractionText(email));
+export function getPromptTemplate() {
+	return getDefaultExtractionPromptTemplate();
+}
+
+export function buildPrompt(email, options = {}) {
+	return buildExtractionPrompt(buildExtractionText(email), {
+		promptTemplateOverride: options.promptTemplateOverride,
+	});
 }
 
 export function getResponseSchema() {

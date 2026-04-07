@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildEmail } from "../cases/helpers.mjs";
-import { buildExtractionText, getResponseSchema } from "../prompt.mjs";
+import {
+	buildExtractionText,
+	buildPrompt,
+	getPromptTemplate,
+	getResponseSchema,
+} from "../prompt.mjs";
 
 test("buildExtractionText preserves forwarded body content", () => {
 	const email = buildEmail({
@@ -67,4 +72,27 @@ test("response schema requires actionability on every candidate", () => {
 		"action",
 		"fyi",
 	]);
+});
+
+test("buildPrompt supports run-scoped template overrides", () => {
+	const email = buildEmail({
+		subject: "Trip fee due",
+		snippet: "Fee due Friday",
+		normalizedText: "Please pay the trip fee by Friday.",
+	});
+
+	const prompt = buildPrompt(email, {
+		promptTemplateOverride:
+			"Custom extractor instructions.\n\nEmail block:\n{{EMAIL_INPUT}}",
+	});
+
+	assert.match(prompt, /Custom extractor instructions\./);
+	assert.match(prompt, /Please pay the trip fee by Friday\./);
+});
+
+test("getPromptTemplate exposes the current production prompt template", () => {
+	const template = getPromptTemplate();
+
+	assert.match(template, /You extract household coordination candidates/);
+	assert.match(template, /\{\{EMAIL_INPUT\}\}/);
 });

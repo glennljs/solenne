@@ -13,6 +13,7 @@ export const ITEM_TYPES = Object.freeze([
 	"bring",
 	"other",
 ]);
+export const EXTRACTION_PROMPT_INPUT_PLACEHOLDER = "{{EMAIL_INPUT}}";
 
 const SIGNATURE_MARKERS = [
 	"--",
@@ -218,8 +219,7 @@ export function buildExtractionText(message) {
 		.trim();
 }
 
-export function buildExtractionPrompt(extractionText) {
-	return [
+export const DEFAULT_EXTRACTION_PROMPT_INSTRUCTIONS = [
 		"You extract household coordination candidates from inbound emails.",
 		"Return JSON only.",
 		'Always return an object with a top-level "candidates" array.',
@@ -291,10 +291,30 @@ export function buildExtractionPrompt(extractionText) {
 		'Subject/snippet-only payment -> {"candidates":[{"actionability":"action","itemType":"payment","title":"Invoice due Monday","summary":"Invoice #4821 is due Monday","location":null,"dueAtIso":"2026-04-20T23:59:00.000Z","startAtIso":null,"endAtIso":null,"allDay":false,"confidenceScore":0.73,"requiresReview":true,"evidenceText":"Invoice #4821 is due Monday"}]}',
 		"Example output for a single email with multiple facts:",
 		'{"candidates":[{"actionability":"action","itemType":"event","title":"Year 4 science field trip","summary":"Field trip to Botanic Gardens. Pack a sun hat and water bottle.","location":"Botanic Gardens","dueAtIso":null,"startAtIso":"2026-04-16T09:00:00Z","endAtIso":null,"allDay":false,"confidenceScore":0.84,"requiresReview":true,"evidenceText":"Field trip to Botanic Gardens on Tuesday, April 16"},{"actionability":"action","itemType":"form","title":"Return signed field trip permission slip","summary":"Permission slip required for the Year 4 science field trip","location":null,"dueAtIso":"2026-04-12T23:59:00Z","startAtIso":null,"endAtIso":null,"allDay":false,"confidenceScore":0.78,"requiresReview":true,"evidenceText":"Permission slip due Friday, April 12"}]}',
-		"",
-		"Email:",
-		extractionText,
-	].join("\n");
+].join("\n");
+
+export function getDefaultExtractionPromptTemplate() {
+	return `${DEFAULT_EXTRACTION_PROMPT_INSTRUCTIONS}\n\nEmail:\n${EXTRACTION_PROMPT_INPUT_PLACEHOLDER}`;
+}
+
+export function buildExtractionPrompt(
+	extractionText,
+	{ promptTemplateOverride } = {},
+) {
+	const promptTemplate =
+		typeof promptTemplateOverride === "string" &&
+		promptTemplateOverride.trim().length > 0
+			? promptTemplateOverride
+			: getDefaultExtractionPromptTemplate();
+
+	if (promptTemplate.includes(EXTRACTION_PROMPT_INPUT_PLACEHOLDER)) {
+		return promptTemplate.replaceAll(
+			EXTRACTION_PROMPT_INPUT_PLACEHOLDER,
+			extractionText,
+		);
+	}
+
+	return `${promptTemplate.trim()}\n\nEmail:\n${extractionText}`;
 }
 
 export function getExtractionResponseSchema() {

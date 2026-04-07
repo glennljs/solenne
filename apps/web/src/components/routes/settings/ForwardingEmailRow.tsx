@@ -1,4 +1,5 @@
 import type { Id } from "@convex/_generated/dataModel";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -65,6 +66,7 @@ function getMeta(forwardingInbox: Exclude<ForwardingInbox, undefined | null>) {
 export const ForwardingEmailRow = ({
 	forwardingInbox,
 }: ForwardingEmailRowProps) => {
+	const navigate = useNavigate();
 	const [copied, setCopied] = useState(false);
 	const statusBadge = getStatusBadge(forwardingInbox);
 
@@ -108,6 +110,16 @@ export const ForwardingEmailRow = ({
 		}
 	};
 
+	const handleOpenSetup = async () => {
+		await navigate({
+			to: "/onboarding",
+			search: {
+				step: "forwarding-filter",
+				token: undefined,
+			},
+		});
+	};
+
 	return (
 		<div className="border-b border-[var(--border)] last:border-b-0">
 			<div className="flex flex-col gap-4 px-4 py-4 md:px-[18px]">
@@ -143,6 +155,16 @@ export const ForwardingEmailRow = ({
 					</div>
 
 					<div className="flex flex-wrap items-center gap-2 md:justify-end">
+						<Button
+							type="button"
+							size="sm"
+							variant="outline"
+							onClick={() => void handleOpenSetup()}
+							disabled={!forwardingAddress}
+							className="font-display"
+						>
+							Open setup
+						</Button>
 						<Button
 							type="button"
 							size="sm"

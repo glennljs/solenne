@@ -27,10 +27,10 @@ export const CreateHouseholdForm = () => {
 			});
 			trackEvent("household_created", { householdId });
 			await navigate({
-				to: "/dashboard",
+				to: "/onboarding",
 				search: {
-					gmail: undefined,
-					reason: undefined,
+					step: undefined,
+					token: undefined,
 				},
 			});
 		} catch (err) {

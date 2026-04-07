@@ -29,6 +29,7 @@ export const useAuthCompletionRedirect = ({
 			void navigate({
 				to: "/onboarding",
 				search: {
+					step: undefined,
 					token,
 				},
 				replace: true,
@@ -49,6 +50,7 @@ export const useAuthCompletionRedirect = ({
 		void navigate({
 			to: defaultTo,
 			search: {
+				step: undefined,
 				token: undefined,
 			},
 			replace: true,

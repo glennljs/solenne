@@ -1,0 +1,57 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { CreateHouseholdForm } from "./CreateHouseholdForm";
+
+const navigateMock = vi.fn();
+const createHouseholdMock = vi.fn();
+
+vi.mock("convex/react", () => ({
+	useMutation: () => createHouseholdMock,
+}));
+
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => navigateMock,
+}));
+
+vi.mock("posthog-js", () => ({
+	default: {
+		capture: vi.fn(),
+	},
+}));
+
+describe("CreateHouseholdForm", () => {
+	beforeEach(() => {
+		createHouseholdMock.mockReset();
+		navigateMock.mockReset();
+		createHouseholdMock.mockResolvedValue("household_123");
+	});
+
+	test("sends creators to onboarding after household creation", async () => {
+		render(<CreateHouseholdForm />);
+
+		fireEvent.change(screen.getByLabelText("Your name"), {
+			target: { value: "Jane Smith" },
+		});
+		fireEvent.change(screen.getByLabelText("Household name"), {
+			target: { value: "Smith Family" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Create household" }));
+
+		await waitFor(() => {
+			expect(createHouseholdMock).toHaveBeenCalledWith({
+				name: "Smith Family",
+				displayName: "Jane Smith",
+			});
+		});
+
+		await waitFor(() => {
+			expect(navigateMock).toHaveBeenCalledWith({
+				to: "/onboarding",
+				search: {
+					step: undefined,
+					token: undefined,
+				},
+			});
+		});
+	});
+});

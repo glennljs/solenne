@@ -13,7 +13,13 @@ function CalendarPage() {
 
 	if (household === undefined) return <LoadingScreen />;
 	if (household === null)
-		return <Navigate to="/onboarding" search={{ token: undefined }} replace />;
+		return (
+			<Navigate
+				to="/onboarding"
+				search={{ step: undefined, token: undefined }}
+				replace
+			/>
+		);
 
 	return (
 		<div className="px-5 md:px-8 py-6 md:py-7">

@@ -11,6 +11,7 @@ import {
 	actionabilityValidator,
 	normalizeActionability,
 } from "./lib/actionability";
+import { extractGmailForwardingVerification } from "./lib/gmail_forwarding_verification";
 import { requireHouseholdMember } from "./lib/helpers";
 import { getPrimaryDateAt } from "./lib/itemDates";
 
@@ -60,19 +61,17 @@ function normalizeOptionalString(value: string | null | undefined) {
 	return trimmed.length > 0 ? trimmed : undefined;
 }
 
-function normalizeEditableCandidatePatch(
-	args: {
-		actionability: "action" | "fyi";
-		itemType: Doc<"extractionCandidates">["itemType"];
-		title: string;
-		summary: string | null;
-		location: string | null;
-		dueAt: number | null;
-		startAt: number | null;
-		endAt: number | null;
-		allDay: boolean | null;
-	},
-) {
+function normalizeEditableCandidatePatch(args: {
+	actionability: "action" | "fyi";
+	itemType: Doc<"extractionCandidates">["itemType"];
+	title: string;
+	summary: string | null;
+	location: string | null;
+	dueAt: number | null;
+	startAt: number | null;
+	endAt: number | null;
+	allDay: boolean | null;
+}) {
 	return {
 		actionability: normalizeActionability(args.actionability),
 		itemType: args.itemType,
@@ -90,6 +89,24 @@ export const onMessageIngested = internalMutation({
 	args: { messageId: v.id("messages") },
 	returns: v.null(),
 	handler: async (ctx, args) => {
+		const message = await ctx.db.get(args.messageId);
+		if (!message) {
+			return null;
+		}
+
+		const source = await ctx.db.get(message.sourceId);
+		const verification =
+			source?.kind === "forwardingEmail"
+				? extractGmailForwardingVerification(message)
+				: null;
+		if (verification) {
+			await ctx.db.patch(message._id, {
+				status: "archived",
+				processedAt: Date.now(),
+			});
+			return null;
+		}
+
 		await ctx.scheduler.runAfter(
 			0,
 			internal.ingestion_actions.processMessageExtraction,
@@ -117,7 +134,8 @@ export const getMessageForExtraction = internalQuery({
 					(await ctx.db.get(account.connectedByUserId))?.timezone ?? undefined;
 			}
 		} else if (source?.kind === "forwardingEmail") {
-			sourceTimezone = (await ctx.db.get(source.createdBy))?.timezone ?? undefined;
+			sourceTimezone =
+				(await ctx.db.get(source.createdBy))?.timezone ?? undefined;
 		}
 
 		return {

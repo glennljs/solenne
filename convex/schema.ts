@@ -102,6 +102,10 @@ const inviteStatus = v.union(
 	v.literal("expired"),
 	v.literal("revoked"),
 );
+const forwardingFilterOnboardingStatus = v.union(
+	v.literal("confirmed"),
+	v.literal("skipped"),
+);
 
 export default defineSchema({
 	users: defineTable({
@@ -115,6 +119,10 @@ export default defineSchema({
 		tokenIdentifier: v.optional(v.string()),
 		timezone: v.optional(v.string()),
 		defaultHouseholdId: v.optional(v.id("households")),
+		forwardingFilterOnboardingStatus: v.optional(
+			forwardingFilterOnboardingStatus,
+		),
+		forwardingFilterOnboardingCompletedAt: v.optional(v.number()),
 		onboardingCompletedAt: v.optional(v.number()),
 		lastSeenAt: v.optional(v.number()),
 		createdAt: v.optional(v.number()),
@@ -295,6 +303,7 @@ export default defineSchema({
 		.index("by_householdId", ["householdId"])
 		.index("by_householdId_and_status", ["householdId", "status"])
 		.index("by_sourceId", ["sourceId"])
+		.index("by_sourceId_and_receivedAt", ["sourceId", "receivedAt"])
 		.index("by_sourceId_and_externalThreadId", ["sourceId", "externalThreadId"])
 		.index("by_sourceId_and_externalMessageId", [
 			"sourceId",

@@ -39,7 +39,11 @@ export const GmailConnectionFeedbackBanner = ({
 			<div className="flex items-start gap-3">
 				<span
 					className="material-symbols-outlined flex-shrink-0 mt-0.5"
-					style={{ color: palette.accent, fontSize: "20px", fontVariationSettings: "'FILL' 1, 'wght' 300" }}
+					style={{
+						color: palette.accent,
+						fontSize: "20px",
+						fontVariationSettings: "'FILL' 1, 'wght' 300",
+					}}
 				>
 					{palette.icon}
 				</span>

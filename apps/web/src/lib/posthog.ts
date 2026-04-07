@@ -12,7 +12,7 @@ export function initPostHog(key: string, host: string): void {
 		ui_host: getUiHost(host),
 		person_profiles: "identified_only",
 		capture_pageview: false,
-		defaults: '2026-01-30',
+		defaults: "2026-01-30",
 	});
 }
 

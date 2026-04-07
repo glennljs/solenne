@@ -29,7 +29,7 @@ export function WeekGrid({
 					const isSelected = isSameDay(day, selectedDate);
 					return (
 						<button
-							key={i}
+							key={day.toISOString()}
 							type="button"
 							onClick={() => onSelectDate(day)}
 							className={`py-2 flex flex-col items-center gap-0.5 transition-colors duration-100 hover:bg-[var(--muted)]/50 ${
@@ -55,14 +55,14 @@ export function WeekGrid({
 
 			{/* Item rows for each day */}
 			<div className="grid grid-cols-7 min-h-[12rem]">
-				{days.map((day, i) => {
+				{days.map((day) => {
 					const isSelected = isSameDay(day, selectedDate);
 					const dateKey = formatDateKey(day);
 					const dayItems = itemsByDate.get(dateKey) ?? [];
 
 					return (
 						<button
-							key={i}
+							key={day.toISOString()}
 							type="button"
 							onClick={() => onSelectDate(day)}
 							className={`p-1.5 text-left border-r border-[var(--border)] transition-colors duration-100 hover:bg-[var(--muted)]/50 ${
@@ -71,8 +71,7 @@ export function WeekGrid({
 						>
 							<div className="flex flex-col gap-0.5">
 								{dayItems.map((item) => {
-									const config =
-										TYPE_CONFIG[item.type] ?? TYPE_CONFIG.other;
+									const config = TYPE_CONFIG[item.type] ?? TYPE_CONFIG.other;
 									return (
 										<div
 											key={item._id}

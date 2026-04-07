@@ -7,17 +7,14 @@ export type AuthRedirectState = {
 
 const AUTH_REDIRECT_STATE_KEY = "solenne.authRedirectState";
 
-function normalizeAuthRedirectState(
-	value: unknown,
-): AuthRedirectState | null {
+function normalizeAuthRedirectState(value: unknown): AuthRedirectState | null {
 	if (!value || typeof value !== "object") return null;
 
 	const candidate = value as Record<string, unknown>;
 	const postAuth =
-		candidate.postAuth === "onboarding"
-			? ("onboarding" as const)
-			: undefined;
-	const token = typeof candidate.token === "string" ? candidate.token : undefined;
+		candidate.postAuth === "onboarding" ? ("onboarding" as const) : undefined;
+	const token =
+		typeof candidate.token === "string" ? candidate.token : undefined;
 
 	if (!postAuth && !token) return null;
 
@@ -45,10 +42,7 @@ export function writeAuthRedirectState(state: AuthRedirectState): void {
 		return;
 	}
 
-	window.sessionStorage.setItem(
-		AUTH_REDIRECT_STATE_KEY,
-		JSON.stringify(state),
-	);
+	window.sessionStorage.setItem(AUTH_REDIRECT_STATE_KEY, JSON.stringify(state));
 }
 
 export function clearAuthRedirectState(): void {

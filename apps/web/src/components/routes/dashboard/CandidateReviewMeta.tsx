@@ -60,7 +60,12 @@ export function CandidateReviewMeta({
 			{/* Location row */}
 			{location && (
 				<div className="flex items-center gap-1">
-					<span className="material-symbols-outlined" style={{ fontSize: "13px" }}>location_on</span>
+					<span
+						className="material-symbols-outlined"
+						style={{ fontSize: "13px" }}
+					>
+						location_on
+					</span>
 					{location}
 				</div>
 			)}

@@ -19,7 +19,10 @@ export function CalendarGrid({
 	itemsByDate,
 }: CalendarGridProps) {
 	const today = new Date();
-	const days = getCalendarDays(currentMonth.getFullYear(), currentMonth.getMonth());
+	const days = getCalendarDays(
+		currentMonth.getFullYear(),
+		currentMonth.getMonth(),
+	);
 
 	return (
 		<div className="bg-card border border-[var(--border)] rounded-[var(--radius)] shadow-[var(--solenne-card-shadow)] overflow-hidden">
@@ -38,7 +41,7 @@ export function CalendarGrid({
 
 			{/* Day cells */}
 			<div className="grid grid-cols-7">
-				{days.map((day, i) => {
+				{days.map((day) => {
 					const isCurrentMonth = day.getMonth() === currentMonth.getMonth();
 					const isToday = isSameDay(day, today);
 					const isSelected = isSameDay(day, selectedDate);
@@ -48,7 +51,7 @@ export function CalendarGrid({
 
 					return (
 						<button
-							key={i}
+							key={day.toISOString()}
 							type="button"
 							onClick={() => onSelectDate(day)}
 							className={`relative min-h-[2.75rem] md:min-h-[5.5rem] p-1 md:p-1.5 text-left border-b border-r border-[var(--border)] transition-colors duration-100 hover:bg-[var(--muted)]/50 ${

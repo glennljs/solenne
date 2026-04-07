@@ -3,7 +3,7 @@ import { useQuery } from "convex/react";
 import { ForwardingEmailRow } from "./ForwardingEmailRow";
 
 const GmailIcon = () => (
-	<svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+	<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-label="Gmail">
 		<path d="M2 6l10 7 10-7v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" fill="#EA4335" />
 		<path d="M22 6l-10 7L2 6V4a2 2 0 012-2h16a2 2 0 012 2v2z" fill="#FBBC05" />
 		<path d="M2 6l10 7V2H4a2 2 0 00-2 2v2z" fill="#34A853" />
@@ -12,8 +12,17 @@ const GmailIcon = () => (
 );
 
 const GoogleCalendarIcon = () => (
-	<svg viewBox="0 0 24 24" width="20" height="20" fill="none">
-		<rect x="3" y="4" width="18" height="18" rx="2" fill="#fff" stroke="#4285F4" strokeWidth="1.5" />
+	<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-label="Google Calendar">
+		<rect
+			x="3"
+			y="4"
+			width="18"
+			height="18"
+			rx="2"
+			fill="#fff"
+			stroke="#4285F4"
+			strokeWidth="1.5"
+		/>
 		<rect x="3" y="4" width="18" height="5" rx="2" fill="#4285F4" />
 		<rect x="7" y="12" width="3" height="3" rx="0.5" fill="#EA4335" />
 		<rect x="14" y="12" width="3" height="3" rx="0.5" fill="#34A853" />
@@ -23,18 +32,33 @@ const GoogleCalendarIcon = () => (
 );
 
 const OutlookIcon = () => (
-	<svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+	<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-label="Outlook">
 		<rect x="3" y="4" width="18" height="16" rx="2" fill="#0078D4" />
-		<path d="M3 8l9 5 9-5" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" />
+		<path
+			d="M3 8l9 5 9-5"
+			stroke="#fff"
+			strokeWidth="1.5"
+			strokeLinejoin="round"
+		/>
 		<ellipse cx="12" cy="14" rx="4" ry="3" fill="#fff" fillOpacity="0.2" />
 	</svg>
 );
 
 const ICloudMailIcon = () => (
-	<svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+	<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-label="iCloud Mail">
 		<rect x="3" y="4" width="18" height="16" rx="2" fill="#3478F6" />
-		<path d="M3 7l9 6 9-6" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" />
-		<path d="M3 19l7-5M21 19l-7-5" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
+		<path
+			d="M3 7l9 6 9-6"
+			stroke="#fff"
+			strokeWidth="1.5"
+			strokeLinejoin="round"
+		/>
+		<path
+			d="M3 19l7-5M21 19l-7-5"
+			stroke="#fff"
+			strokeWidth="1.5"
+			strokeLinecap="round"
+		/>
 	</svg>
 );
 
@@ -43,7 +67,8 @@ const comingSoonIntegrations = [
 		icon: <GmailIcon />,
 		name: "Gmail",
 		description: "Automatically sync emails into action items.",
-		iconBg: "bg-[linear-gradient(145deg,rgba(217,95,43,0.08),rgba(212,147,13,0.08))]",
+		iconBg:
+			"bg-[linear-gradient(145deg,rgba(217,95,43,0.08),rgba(212,147,13,0.08))]",
 	},
 	{
 		icon: <GoogleCalendarIcon />,

@@ -41,7 +41,9 @@ function normalizeEmail(email: string) {
 	return email.trim().toLowerCase();
 }
 
-function getPasswordProfile(params: Partial<Record<string, Value | undefined>>) {
+function getPasswordProfile(
+	params: Partial<Record<string, Value | undefined>>,
+) {
 	return {
 		email: normalizeEmail(getStringParam(params, "email")),
 	};
@@ -77,7 +79,7 @@ const passwordProvider = ConvexCredentials({
 	crypto: passwordCrypto,
 	authorize: async (
 		params: Partial<Record<string, Value | undefined>>,
-		ctx: GenericActionCtxWithAuthConfig<any>,
+		ctx: GenericActionCtxWithAuthConfig,
 	) => {
 		const flow = getStringParam(params, "flow");
 		const profile = getPasswordProfile(params);

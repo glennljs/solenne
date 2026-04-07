@@ -1,7 +1,6 @@
 import { internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
 
-const internalApi = internal as any;
 
 export const gmailOAuthCallback = httpAction(async (ctx, request) => {
 	const url = new URL(request.url);
@@ -23,7 +22,7 @@ export const gmailOAuthCallback = httpAction(async (ctx, request) => {
 	}
 	try {
 		const result = await ctx.runAction(
-			internalApi.gmail_actions.completeOAuthCallback,
+			internal.gmail_actions.completeOAuthCallback,
 			{
 				code,
 				state,
@@ -42,7 +41,7 @@ export const gmailOAuthCallback = httpAction(async (ctx, request) => {
 
 export const gmailPubSubWebhook = httpAction(async (ctx, request) => {
 	const body = await request.text();
-	await ctx.runAction(internalApi.gmail_actions.handlePubSubPush, {
+	await ctx.runAction(internal.gmail_actions.handlePubSubPush, {
 		authorizationHeader: request.headers.get("authorization") ?? undefined,
 		body,
 	});

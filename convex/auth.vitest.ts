@@ -40,7 +40,9 @@ describe("auth.signIn", () => {
 			const accounts = await ctx.db
 				.query("authAccounts")
 				.withIndex("providerAndAccountId", (q) =>
-					q.eq("provider", "password").eq("providerAccountId", "user@example.com"),
+					q
+						.eq("provider", "password")
+						.eq("providerAccountId", "user@example.com"),
 				)
 				.take(10);
 			expect(accounts).toHaveLength(1);
@@ -100,7 +102,9 @@ describe("auth.signIn", () => {
 			const accounts = await ctx.db
 				.query("authAccounts")
 				.withIndex("providerAndAccountId", (q) =>
-					q.eq("provider", "password").eq("providerAccountId", "user@example.com"),
+					q
+						.eq("provider", "password")
+						.eq("providerAccountId", "user@example.com"),
 				)
 				.take(10);
 			expect(accounts).toHaveLength(1);

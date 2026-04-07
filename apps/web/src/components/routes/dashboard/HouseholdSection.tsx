@@ -55,7 +55,9 @@ export function HouseholdSection({ members }: HouseholdSectionProps) {
 
 			{/* Member chips */}
 			<div className="flex gap-2 mt-4 overflow-x-auto items-center">
-				<span className="text-xs text-[var(--solenne-text-muted)] font-body mr-1 flex-shrink-0">Members</span>
+				<span className="text-xs text-[var(--solenne-text-muted)] font-body mr-1 flex-shrink-0">
+					Members
+				</span>
 				{members.map(({ member, user }, i) => (
 					<div
 						key={member._id}

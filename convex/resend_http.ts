@@ -1,7 +1,6 @@
 import { internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
 
-const internalApi = internal as any;
 const WEBHOOK_TOLERANCE_SECONDS = 5 * 60;
 
 function parseWebhookSignatureHeaders(headers: Headers): {
@@ -118,7 +117,7 @@ export const resendInboundWebhook = httpAction(async (ctx, request) => {
 	}
 
 	try {
-		await ctx.runAction(internalApi.resend_actions.processInboundEmailEvent, {
+		await ctx.runAction(internal.resend_actions.processInboundEmailEvent, {
 			event,
 		});
 		return new Response(null, { status: 204 });

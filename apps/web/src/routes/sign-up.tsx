@@ -15,9 +15,7 @@ import { useAuthCompletionRedirect } from "../lib/useAuthCompletionRedirect";
 export const Route = createFileRoute("/sign-up")({
 	validateSearch: (search) => ({
 		postAuth:
-			search.postAuth === "onboarding"
-				? ("onboarding" as const)
-				: undefined,
+			search.postAuth === "onboarding" ? ("onboarding" as const) : undefined,
 		token: typeof search.token === "string" ? search.token : undefined,
 	}),
 	component: SignUpPage,

@@ -185,7 +185,7 @@ export const getCurrentHouseholdForwardingInbox = query({
 					.eq("kind", FORWARDING_SOURCE_KIND),
 			)
 			.take(1);
-		if (!source || !source.forwardingAddress) {
+		if (!source?.forwardingAddress) {
 			return null;
 		}
 

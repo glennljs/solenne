@@ -122,7 +122,7 @@ export async function runEvaluation({
 	casesPerCategory = 2,
 	tags = [],
 	caseIds = [],
-	minIntervalMs,
+	minIntervalMs = process.env.EMAIL_EVAL_MIN_INTERVAL_MS ?? 100,
 	outputDir = process.env.EMAIL_EVAL_OUTPUT_DIR ?? getDefaultOutputDir(),
 	verbose = process.env.EMAIL_EVAL_VERBOSE === "true",
 	logPrompt = process.env.EMAIL_EVAL_LOG_PROMPT === "true",

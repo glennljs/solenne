@@ -218,19 +218,11 @@ export const ambiguousCases = [
 				itemType: "event",
 				title: "Saturday tournament at the west pool",
 				titleAliases: ["Tournament day", "West pool tournament"],
-				summary: "Tournament takes place on Saturday at the west pool",
+				summary:
+					"Tournament takes place on Saturday at the west pool. Bring team bag and dry clothes.",
 				requiresReview: true,
 				confidenceScore: 0.73,
 				evidenceText: "Saturday's tournament will be at the west pool.",
-			}),
-			buildCandidate({
-				itemType: "bring",
-				title: "Bring team bag and dry clothes",
-				titleAliases: ["Team bag and dry clothes"],
-				summary: "Items to bring for after the meet",
-				requiresReview: false,
-				confidenceScore: 0.81,
-				evidenceText: "Please bring your team bag and dry clothes",
 			}),
 			buildCandidate({
 				itemType: "pickup",
@@ -325,4 +317,3 @@ export const ambiguousCases = [
 		],
 	}),
 ];
-

@@ -209,6 +209,46 @@ export const edgeCaseCases = [
 		],
 	}),
 	buildCase({
+		id: "edge-forwarded-tennis-practice-prep",
+		description:
+			"A forwarded practice email should keep prep details under the event instead of splitting a second bring candidate.",
+		tags: ["relevant:some", "edge", "forwarded", "event", "bring"],
+		email: buildEmail({
+			subject: "Fwd: Tennis practice",
+			fromName: "Parent Coordinator",
+			fromAddress: "coordinator@club.example",
+			snippet: "Tennis practice on 9th April at 4pm. Bring water and wear sports attire.",
+			normalizedText: lines(
+				"Forwarded message",
+				"",
+				"Hi Parents,",
+				"",
+				"Please note that your son has a tennis practice scheduled on 9th April at 4pm.",
+				"Please be sure to bring sufficient water and to come in sports attire.",
+				"",
+				"Thank you,",
+				"Ray",
+			),
+			sentAtIso: "2026-04-07T10:00:00+08:00",
+			receivedAtIso: "2026-04-07T10:01:00+08:00",
+		}),
+		expectedCandidates: [
+			buildCandidate({
+				itemType: "event",
+				title: "Tennis practice",
+				summary:
+					"Practice on 9 April at 4:00 PM. Bring sufficient water and wear sports attire.",
+				startAtIso: "2026-04-09T16:00:00+08:00",
+				endAtIso: null,
+				allDay: false,
+				confidenceScore: 0.93,
+				requiresReview: false,
+				evidenceText:
+					"Please note that your son has a tennis practice scheduled on 9th April at 4pm.",
+			}),
+		],
+	}),
+	buildCase({
 		id: "edge-subject-snippet-only",
 		description:
 			"The message body is empty, so the model must extract from the subject and snippet alone.",

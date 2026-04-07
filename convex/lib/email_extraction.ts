@@ -1,14 +1,14 @@
 import {
-	buildExtractionText,
 	buildCandidateFingerprint as buildSharedCandidateFingerprint,
 	dedupeCandidates as dedupeSharedCandidates,
 	isItemType,
+	mergeDependentPrepCandidates as mergeSharedDependentPrepCandidates,
 	type ParsedExtractionCandidate,
 	parseExtractionResponse as parseSharedExtractionResponse,
 	EXTRACTION_PROMPT_VERSION as SHARED_EXTRACTION_PROMPT_VERSION,
 	type ExtractionMessageInput as SharedExtractionMessageInput,
 	type PersistedExtractionCandidate as SharedPersistedExtractionCandidate,
-} from "@solenne/email-extraction-core";
+} from "@solenne/email-extraction-core/shared";
 
 export const EXTRACTION_PROMPT_VERSION = SHARED_EXTRACTION_PROMPT_VERSION;
 
@@ -22,14 +22,14 @@ export type PersistedExtractionCandidate = SharedPersistedExtractionCandidate;
 
 type RawCandidate = ParsedExtractionCandidate;
 
-export function canonicalizeMessageForExtraction(
-	message: ExtractionMessageInput,
-): CanonicalizedEmailInput {
-	return { extractionText: buildExtractionText(message) };
-}
-
 export function parseExtractionResponse(payload: unknown): RawCandidate[] {
 	return parseSharedExtractionResponse(payload);
+}
+
+export function mergeDependentPrepCandidates(
+	candidates: RawCandidate[],
+): RawCandidate[] {
+	return mergeSharedDependentPrepCandidates(candidates);
 }
 
 export function buildCandidateFingerprint(candidate: RawCandidate): string {
@@ -40,7 +40,10 @@ export function dedupeCandidates(
 	candidates: RawCandidate[],
 	makeFingerprint: (candidate: RawCandidate) => string,
 ): PersistedExtractionCandidate[] {
-	return dedupeSharedCandidates(candidates, makeFingerprint);
+	return dedupeSharedCandidates(
+		mergeSharedDependentPrepCandidates(candidates),
+		makeFingerprint,
+	);
 }
 
 export { isItemType };

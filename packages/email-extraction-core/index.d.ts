@@ -58,6 +58,9 @@ export function getExtractionResponseSchema(): {
 export function parseExtractionResponse(
 	payload: unknown,
 ): ParsedExtractionCandidate[];
+export function mergeDependentPrepCandidates(
+	candidates: ParsedExtractionCandidate[],
+): ParsedExtractionCandidate[];
 export function buildCandidateFingerprint(
 	candidate: ParsedExtractionCandidate,
 ): string;

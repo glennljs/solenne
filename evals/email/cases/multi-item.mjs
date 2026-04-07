@@ -27,7 +27,8 @@ export const multiItemCases = [
 			buildCandidate({
 				itemType: "event",
 				title: "Year 5 field trip to the city museum",
-				summary: "Field trip on Friday, 19 April",
+				summary:
+					"Field trip on Friday, 19 April. Bring water bottle, hat, and lunch.",
 				location: "city museum",
 				startAtIso: "2026-04-19T00:00:00.000Z",
 				allDay: true,
@@ -54,14 +55,6 @@ export const multiItemCases = [
 				confidenceScore: 0.95,
 				requiresReview: false,
 				evidenceText: "trip fee of $24 is due by Monday, 15 April",
-			}),
-			buildCandidate({
-				itemType: "bring",
-				title: "Bring water bottle, hat, and lunch",
-				summary: "Items needed for the museum trip",
-				confidenceScore: 0.92,
-				requiresReview: false,
-				evidenceText: "bring a water bottle, hat, and lunch",
 			}),
 			buildCandidate({
 				itemType: "pickup",
@@ -100,7 +93,8 @@ export const multiItemCases = [
 			buildCandidate({
 				itemType: "event",
 				title: "Soccer camp",
-				summary: "Camp runs 8 April to 10 April",
+				summary:
+					"Camp runs 8 April to 10 April. Bring shin guards, cleats, and water bottle.",
 				startAtIso: "2026-04-08T00:00:00.000Z",
 				endAtIso: "2026-04-10T00:00:00.000Z",
 				allDay: true,
@@ -117,14 +111,6 @@ export const multiItemCases = [
 				confidenceScore: 0.93,
 				requiresReview: false,
 				evidenceText: "complete the gear form by Friday, 5 April",
-			}),
-			buildCandidate({
-				itemType: "bring",
-				title: "Bring shin guards, cleats, and water bottle",
-				summary: "Items required for soccer camp",
-				confidenceScore: 0.94,
-				requiresReview: false,
-				evidenceText: "bring shin guards, cleats, and a refillable water bottle",
 			}),
 		],
 	}),
@@ -203,7 +189,8 @@ export const multiItemCases = [
 			buildCandidate({
 				itemType: "event",
 				title: "Swimming practice",
-				summary: "Practice today from 4:30 PM to 6:00 PM",
+				summary:
+					"Practice today from 4:30 PM to 6:00 PM. Bring towel, water bottle, and spare mask.",
 				startAtIso: "2026-04-01T16:30:00.000Z",
 				endAtIso: "2026-04-01T18:00:00.000Z",
 				allDay: false,
@@ -221,14 +208,6 @@ export const multiItemCases = [
 				confidenceScore: 0.93,
 				requiresReview: false,
 				evidenceText: "pick up swimmers from the side gate at 6:10 PM",
-			}),
-			buildCandidate({
-				itemType: "bring",
-				title: "Bring towel, water bottle, and spare mask",
-				summary: "Items needed for swimming practice",
-				confidenceScore: 0.95,
-				requiresReview: false,
-				evidenceText: "bring a towel, water bottle, and spare mask",
 			}),
 		],
 	}),
@@ -299,20 +278,13 @@ export const multiItemCases = [
 			buildCandidate({
 				itemType: "event",
 				title: "Piano recital",
-				summary: "Recital on Sunday, 21 April at 2:00 PM",
+				summary:
+					"Recital on Sunday, 21 April at 2:00 PM. Bring sheet music and wear black shoes.",
 				startAtIso: "2026-04-21T14:00:00.000Z",
 				allDay: false,
 				confidenceScore: 0.96,
 				requiresReview: false,
 				evidenceText: "piano recital is on Sunday, 21 April at 2:00 PM",
-			}),
-			buildCandidate({
-				itemType: "bring",
-				title: "Bring sheet music and wear black shoes",
-				summary: "Required items for the recital",
-				confidenceScore: 0.92,
-				requiresReview: false,
-				evidenceText: "bring your sheet music and wear black shoes",
 			}),
 			buildCandidate({
 				itemType: "form",
@@ -402,7 +374,8 @@ export const multiItemCases = [
 			buildCandidate({
 				itemType: "event",
 				title: "Tech showcase rehearsal",
-				summary: "Rehearsal Thursday, 11 April at 4:00 PM",
+				summary:
+					"Rehearsal Thursday, 11 April at 4:00 PM. Bring charger, badge, and laptop stand.",
 				location: "Lab 2",
 				startAtIso: "2026-04-11T16:00:00.000Z",
 				allDay: false,
@@ -419,14 +392,6 @@ export const multiItemCases = [
 				confidenceScore: 0.9,
 				requiresReview: false,
 				evidenceText: "submit your demo notes by Wednesday",
-			}),
-			buildCandidate({
-				itemType: "bring",
-				title: "Bring charger, badge, and laptop stand",
-				summary: "Items needed for the showcase rehearsal",
-				confidenceScore: 0.94,
-				requiresReview: false,
-				evidenceText: "bring your charger, badge, and laptop stand",
 			}),
 			buildCandidate({
 				itemType: "task",
@@ -462,7 +427,8 @@ export const multiItemCases = [
 			buildCandidate({
 				itemType: "event",
 				title: "Dance showcase",
-				summary: "Showcase on Saturday, 27 April at 7:00 PM",
+				summary:
+					"Showcase on Saturday, 27 April at 7:00 PM. Bring water and costume bag.",
 				startAtIso: "2026-04-27T19:00:00.000Z",
 				allDay: false,
 				confidenceScore: 0.96,
@@ -489,14 +455,6 @@ export const multiItemCases = [
 				confidenceScore: 0.92,
 				requiresReview: false,
 				evidenceText: "pickup will be from the backstage door after 8:00 PM",
-			}),
-			buildCandidate({
-				itemType: "bring",
-				title: "Bring water and costume bag",
-				summary: "Items needed for the showcase",
-				confidenceScore: 0.9,
-				requiresReview: false,
-				evidenceText: "bring a bottle of water and their costume bag",
 			}),
 		],
 	}),

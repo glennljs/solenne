@@ -1,4 +1,10 @@
 {
 	"extends": "./tsconfig.base.json",
+	"compilerOptions": {
+		"paths": {
+			"@/*": ["./apps/web/src/*"],
+			"@convex/*": ["./convex/*"]
+		}
+	},
 	"include": ["convex/**/*.ts", "apps/**/*.ts", "apps/**/*.tsx"]
 }

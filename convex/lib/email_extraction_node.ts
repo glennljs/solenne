@@ -1,13 +1,13 @@
 "use node";
 
 import {
-	type CanonicalizedEmailInput,
-	canonicalizeMessageForExtraction,
+	buildExtractionText,
 	type ExtractionMessageInput,
-} from "./email_extraction";
+} from "@solenne/email-extraction-core";
+import type { CanonicalizedEmailInput } from "./email_extraction";
 
 export function canonicalizeMessageForExtractionNode(
 	message: ExtractionMessageInput,
 ): CanonicalizedEmailInput {
-	return canonicalizeMessageForExtraction(message);
+	return { extractionText: buildExtractionText(message) };
 }

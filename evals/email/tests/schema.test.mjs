@@ -24,3 +24,31 @@ test("normalizeModelResponse preserves explicit fyi actionability", () => {
 
 	assert.equal(response.candidates[0]?.actionability, "fyi");
 });
+
+test("normalizeModelResponse merges dependent prep details into the event", () => {
+	const response = normalizeModelResponse({
+		candidates: [
+			{
+				actionability: "action",
+				itemType: "event",
+				title: "Tennis practice",
+				summary: "Practice on 9 April at 4:00 PM",
+				startAtIso: "2026-04-09T08:00:00.000Z",
+				requiresReview: false,
+			},
+			{
+				actionability: "action",
+				itemType: "bring",
+				title: "Bring sufficient water and wear sports attire",
+				requiresReview: false,
+			},
+		],
+	});
+
+	assert.equal(response.candidates.length, 1);
+	assert.equal(response.candidates[0]?.itemType, "event");
+	assert.equal(
+		response.candidates[0]?.summary,
+		"Practice on 9 April at 4:00 PM. Bring sufficient water and wear sports attire.",
+	);
+});

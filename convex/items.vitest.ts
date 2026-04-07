@@ -1,9 +1,7 @@
-/// <reference types="vite/client" />
-
 import { register as registerMigrationsComponent } from "@convex-dev/migrations/test";
 import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 
@@ -220,7 +218,7 @@ describe("items date semantics", () => {
 			return { startOnlyId, dueOnlyId, mixedId, undatedId };
 		});
 
-		await t.mutation(api.migrations.runBackfillItemPrimaryDateAt, {
+		await t.mutation(internal.migrations.runBackfillItemPrimaryDateAt, {
 			batchSize: 10,
 		});
 

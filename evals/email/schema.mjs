@@ -1,6 +1,7 @@
 import {
 	ACTIONABILITY_VALUES,
 	ITEM_TYPES,
+	mergeDependentPrepCandidates,
 	parseExtractionResponse,
 } from "@solenne/email-extraction-core";
 
@@ -192,6 +193,6 @@ export function normalizeCandidate(candidate) {
 
 export function normalizeModelResponse(payload) {
 	return {
-		candidates: parseExtractionResponse(payload),
+		candidates: mergeDependentPrepCandidates(parseExtractionResponse(payload)),
 	};
 }

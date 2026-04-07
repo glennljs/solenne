@@ -5,6 +5,7 @@
 		"dev": "pnpm --filter @solenne/marketing dev",
 		"build": "pnpm --filter @solenne/marketing build",
 		"preview": "pnpm --filter @solenne/marketing preview",
+		"typecheck": "pnpm exec tsc --project convex/tsconfig.json --noEmit && pnpm --filter @solenne/marketing typecheck && pnpm --filter @solenne/web typecheck",
 		"dev:marketing": "pnpm --filter @solenne/marketing dev",
 		"build:marketing": "pnpm --filter @solenne/marketing build",
 		"preview:marketing": "pnpm --filter @solenne/marketing preview",

@@ -3,7 +3,8 @@
 	"private": true,
 	"type": "module",
 	"exports": {
-		".": "./index.js"
+		".": "./index.js",
+		"./shared": "./shared.js"
 	},
 	"types": "./index.d.ts",
 	"dependencies": {

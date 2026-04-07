@@ -1,7 +1,7 @@
 import {
 	buildExtractionPrompt,
 	getExtractionResponseSchema,
-} from "@solenne/email-extraction-core";
+} from "@solenne/email-extraction-core/shared";
 import { describe, expect, it } from "vitest";
 import {
 	buildExtractionText as buildEvalExtractionText,
@@ -10,10 +10,10 @@ import {
 } from "../evals/email/prompt.mjs";
 import { normalizeModelResponse } from "../evals/email/schema.mjs";
 import {
-	canonicalizeMessageForExtraction,
 	EXTRACTION_PROMPT_VERSION,
 	parseExtractionResponse,
 } from "./lib/email_extraction";
+import { canonicalizeMessageForExtractionNode } from "./lib/email_extraction_node";
 
 describe("email extraction contract parity", () => {
 	const sentAtIso = "2026-04-01T08:00:00+08:00";
@@ -45,18 +45,18 @@ describe("email extraction contract parity", () => {
 	};
 
 	it("keeps shared prompt version wired through Convex", () => {
-		expect(EXTRACTION_PROMPT_VERSION).toBe("email-extraction-v6");
+		expect(EXTRACTION_PROMPT_VERSION).toBe("email-extraction-v7");
 	});
 
 	it("builds identical extraction text for prod and eval entrypoints", () => {
-		expect(canonicalizeMessageForExtraction(prodMessage).extractionText).toBe(
-			buildEvalExtractionText(evalMessage),
-		);
+		expect(
+			canonicalizeMessageForExtractionNode(prodMessage).extractionText,
+		).toBe(buildEvalExtractionText(evalMessage));
 	});
 
 	it("builds identical prompt text for prod and eval entrypoints", () => {
 		const extractionText =
-			canonicalizeMessageForExtraction(prodMessage).extractionText;
+			canonicalizeMessageForExtractionNode(prodMessage).extractionText;
 		expect(buildExtractionPrompt(extractionText)).toBe(
 			buildEvalPrompt(evalMessage),
 		);

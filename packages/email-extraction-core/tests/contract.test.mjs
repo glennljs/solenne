@@ -7,6 +7,7 @@ import {
 	buildExtractionText,
 	dedupeCandidates,
 	getExtractionResponseSchema,
+	mergeDependentPrepCandidates,
 	parseExtractionResponse,
 } from "../index.js";
 
@@ -68,6 +69,105 @@ test("parseExtractionResponse normalizes aliases and dedupe keeps first fingerpr
 	assert.ok(deduped[0]?.sourceFingerprint);
 });
 
+test("mergeDependentPrepCandidates folds dependent bring details into one event", () => {
+	const merged = mergeDependentPrepCandidates([
+		{
+			actionability: "action",
+			itemType: "event",
+			title: "Tennis practice",
+			summary: "Practice on 9 April at 4:00 PM",
+			startAt: Date.parse("2026-04-09T16:00:00+08:00"),
+			requiresReview: false,
+			confidenceScore: 0.93,
+			evidenceText: "tennis practice scheduled on 9th April at 4pm",
+		},
+		{
+			actionability: "action",
+			itemType: "bring",
+			title: "Bring sufficient water and wear sports attire",
+			summary: "Needed items for practice",
+			requiresReview: true,
+			confidenceScore: 0.89,
+			evidenceText: "bring sufficient water and to come in sports attire",
+		},
+		{
+			actionability: "action",
+			itemType: "pickup",
+			title: "Pick up from side gate",
+			startAt: Date.parse("2026-04-09T17:30:00+08:00"),
+			location: "side gate",
+			requiresReview: false,
+		},
+	]);
+
+	assert.equal(merged.length, 2);
+	assert.equal(merged[0]?.itemType, "event");
+	assert.equal(
+		merged[0]?.summary,
+		"Practice on 9 April at 4:00 PM. Bring sufficient water and wear sports attire.",
+	);
+	assert.equal(merged[0]?.requiresReview, true);
+	assert.equal(merged[0]?.confidenceScore, 0.93);
+	assert.equal(merged[0]?.evidenceText, "tennis practice scheduled on 9th April at 4pm");
+	assert.equal(merged[1]?.itemType, "pickup");
+});
+
+test("mergeDependentPrepCandidates leaves standalone or ambiguous bring items flat", () => {
+	const standalone = mergeDependentPrepCandidates([
+		{
+			actionability: "action",
+			itemType: "bring",
+			title: "Bring swimwear, towel, and goggles",
+			requiresReview: false,
+		},
+	]);
+	const timed = mergeDependentPrepCandidates([
+		{
+			actionability: "action",
+			itemType: "event",
+			title: "Swim meet",
+			startAt: Date.parse("2026-04-11T09:00:00+08:00"),
+			requiresReview: false,
+		},
+		{
+			actionability: "action",
+			itemType: "bring",
+			title: "Bring team bag to the west pool",
+			location: "west pool",
+			requiresReview: false,
+		},
+	]);
+	const multiEvent = mergeDependentPrepCandidates([
+		{
+			actionability: "action",
+			itemType: "event",
+			title: "Morning rehearsal",
+			startAt: Date.parse("2026-04-11T09:00:00+08:00"),
+			requiresReview: false,
+		},
+		{
+			actionability: "action",
+			itemType: "event",
+			title: "Evening performance",
+			startAt: Date.parse("2026-04-11T18:00:00+08:00"),
+			requiresReview: false,
+		},
+		{
+			actionability: "action",
+			itemType: "bring",
+			title: "Bring costume bag",
+			requiresReview: false,
+		},
+	]);
+
+	assert.equal(standalone.length, 1);
+	assert.equal(standalone[0]?.itemType, "bring");
+	assert.equal(timed.length, 2);
+	assert.equal(timed[1]?.itemType, "bring");
+	assert.equal(multiEvent.length, 3);
+	assert.equal(multiEvent[2]?.itemType, "bring");
+});
+
 test("prompt text changes require version review", () => {
 	const prompt = buildExtractionPrompt(
 		"Subject: Prompt probe\n\nReceived: 2026-04-01T00:05:00.000Z\n\nBody:\nProbe",
@@ -76,18 +176,18 @@ test("prompt text changes require version review", () => {
 
 	assert.equal(
 		promptHash,
-		"6c575d799fd095416e2099afd0d52011e818838a5bec7166a64f6c546d772085",
+		"c5945adb54aa4948e5f5d01573a4fe0be97c5820add39a5d0b69d56a522be1dc",
 		"Prompt text changed. Review the prompt, update EXTRACTION_PROMPT_VERSION if needed, and refresh this hash snapshot intentionally.",
 	);
 });
 
 test("prompt version changes require prompt snapshot review", () => {
-	assert.equal(
-		EXTRACTION_PROMPT_VERSION,
-		"email-extraction-v6",
-		"Prompt version changed. Update the prompt snapshot test only if the shared prompt text change was intentional.",
-	);
-});
+		assert.equal(
+			EXTRACTION_PROMPT_VERSION,
+			"email-extraction-v7",
+			"Prompt version changed. Update the prompt snapshot test only if the shared prompt text change was intentional.",
+		);
+	});
 
 test("response schema remains aligned with actionability and item type requirements", () => {
 	const schema = getExtractionResponseSchema();

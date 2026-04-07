@@ -1,14 +1,17 @@
 import EmailReplyParser from "email-reply-parser";
-import { stripHtmlToText } from "./shared.js";
+import { MAX_EXTRACTION_INPUT_LENGTH, stripHtmlToText } from "./shared.js";
 
 export {
 	ACTIONABILITY_VALUES,
+	DEFAULT_EXTRACTION_PROMPT_INSTRUCTIONS,
+	EXTRACTION_PROMPT_INPUT_PLACEHOLDER,
 	EXTRACTION_PROMPT_VERSION,
 	ITEM_TYPES,
 	MAX_EXTRACTION_INPUT_LENGTH,
 	buildCandidateFingerprint,
 	buildExtractionPrompt,
 	dedupeCandidates,
+	getDefaultExtractionPromptTemplate,
 	getExtractionResponseSchema,
 	isItemType,
 	mergeDependentPrepCandidates,
@@ -172,8 +175,8 @@ export function buildExtractionText(message) {
 		formatTimestamp("Sent", message.sentAt),
 		formatTimestamp("Received", message.receivedAt),
 		snippet ? `Snippet: ${snippet}` : undefined,
-		body ? `Body:\n${body}` : undefined,
+	body ? `Body:\n${body}` : undefined,
 	].filter(Boolean);
 
-	return parts.join("\n\n").slice(0, 12_000).trim();
+	return parts.join("\n\n").slice(0, MAX_EXTRACTION_INPUT_LENGTH).trim();
 }

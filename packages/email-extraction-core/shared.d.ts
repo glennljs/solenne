@@ -11,6 +11,8 @@ export const ITEM_TYPES: readonly [
 	"bring",
 	"other",
 ];
+export const EXTRACTION_PROMPT_INPUT_PLACEHOLDER: string;
+export const DEFAULT_EXTRACTION_PROMPT_INSTRUCTIONS: string;
 
 export type Actionability = (typeof ACTIONABILITY_VALUES)[number];
 export type ItemType = (typeof ITEM_TYPES)[number];
@@ -55,7 +57,11 @@ export type PersistedExtractionCandidate = ParsedExtractionCandidate & {
 export function stripHtmlToText(value: string): string;
 export function normalizeActionability(value: unknown): Actionability;
 export function isItemType(value: unknown): value is ItemType;
-export function buildExtractionPrompt(extractionText: string): string;
+export function getDefaultExtractionPromptTemplate(): string;
+export function buildExtractionPrompt(
+	extractionText: string,
+	options?: { promptTemplateOverride?: string | null },
+): string;
 export function getExtractionResponseSchema(): {
 	name: string;
 	strict: boolean;

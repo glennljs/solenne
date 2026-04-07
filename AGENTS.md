@@ -18,6 +18,7 @@ Convex agent skills for common tasks can be installed by running `npx convex ai-
   `marketing` owns the public site, waitlist, and public trust/legal pages.
   `web` owns the future signed-in browser client.
   `mobile` owns the future Expo/native client.
+  `evals` owns the local internal dashboard for controlling and inspecting offline LLM evaluation runs.
 - `convex/`: shared backend, schema, and Convex function surface used by marketing, web, and mobile.
 - `packages/`: runtime-neutral shared packages that can be consumed by Convex code, tooling, and offline harnesses.
 - `docs/`: canonical active documentation and archived planning material.

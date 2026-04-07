@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+@theme inline {
+	--font-display: "Space Grotesk", sans-serif;
+	--font-body: "Space Grotesk", sans-serif;
+	--font-mono: "IBM Plex Mono", monospace;
+}
+
+:root {
+	--page-bg: #071119;
+	--panel: rgba(10, 21, 31, 0.86);
+	--panel-strong: rgba(10, 18, 28, 0.94);
+	--text-primary: #edf2f7;
+	--text-secondary: #98a7b7;
+	--muted: #6f8296;
+	--accent: #8df0c7;
+	--accent-bright: #abf7d6;
+	--accent-soft: rgba(141, 240, 199, 0.1);
+	--accent-ink: #032317;
+	--accent-2: #8cb9ff;
+	--accent-2-soft: rgba(140, 185, 255, 0.1);
+	--danger: #ff8f8f;
+	--danger-soft: rgba(255, 143, 143, 0.12);
+	--success: #90e7b4;
+	--success-soft: rgba(144, 231, 180, 0.12);
+	--shadow-card:
+		0 8px 32px rgba(0, 0, 0, 0.18),
+		inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+html {
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+
+body {
+	font-family: var(--font-body);
+	background:
+		radial-gradient(circle at top left, rgba(141, 240, 199, 0.08), transparent 32%),
+		radial-gradient(circle at top right, rgba(140, 185, 255, 0.12), transparent 28%),
+		linear-gradient(180deg, #071119 0%, #050c13 100%);
+	color: var(--text-primary);
+}
+
+body::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+	background-image:
+		linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+		linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+	background-size: 40px 40px;
+	mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.18), transparent 72%);
+}
+
+h1,
+h2,
+h3 {
+	font-family: var(--font-display);
+}
+
+code,
+pre,
+.font-mono {
+	font-family: var(--font-mono);
+}
+
+input,
+select,
+button,
+textarea {
+	font: inherit;
+}
+
+code {
+	font-family: var(--font-mono);
+}
+
+.field {
+	display: grid;
+	gap: 0.5rem;
+}
+
+.field > span,
+.metric-label {
+	font-size: 0.65rem;
+	font-weight: 600;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+
+.field > input,
+.field > select,
+.field > textarea {
+	border-radius: 1rem;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	background: rgba(2, 7, 11, 0.45);
+	padding: 0.8rem 0.95rem;
+	color: var(--text-primary);
+	outline: none;
+	transition:
+		border-color 140ms ease,
+		background 140ms ease,
+		transform 140ms ease;
+}
+
+.field > input::placeholder {
+	color: #607487;
+}
+
+.field > input:focus,
+.field > select:focus,
+.field > textarea:focus {
+	border-color: rgba(141, 240, 199, 0.55);
+	background: rgba(2, 7, 11, 0.7);
+}
+
+.toggle-row {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	border-radius: 999px;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	background: rgba(2, 7, 11, 0.35);
+	padding: 0.85rem 1rem;
+	color: var(--text-secondary);
+}
+
+.toggle-row > input {
+	accent-color: var(--accent);
+}
+
+.quick-chip {
+	border-radius: 999px;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	background: rgba(255, 255, 255, 0.03);
+	padding: 0.6rem 0.95rem;
+	font-size: 0.875rem;
+	color: var(--text-primary);
+	transition:
+		background 140ms ease,
+		border-color 140ms ease;
+}
+
+.quick-chip:hover {
+	border-color: rgba(141, 240, 199, 0.3);
+	background: rgba(141, 240, 199, 0.08);
+}
+
+.metric-value {
+	margin-top: 0.35rem;
+	font-size: 1.5rem;
+	font-weight: 700;
+	line-height: 1.1;
+	color: var(--text-primary);
+}

@@ -1,9 +1,12 @@
 type PostAuthTarget = "onboarding";
+type AuthCompletionTarget = "/dashboard" | "/onboarding";
 
 export type AuthRedirectState = {
 	postAuth?: PostAuthTarget;
 	token?: string;
 };
+
+const EMPTY_AUTH_REDIRECT_STATE: AuthRedirectState = {};
 
 const AUTH_REDIRECT_STATE_KEY = "solenne.authRedirectState";
 
@@ -19,6 +22,54 @@ function normalizeAuthRedirectState(value: unknown): AuthRedirectState | null {
 	if (!postAuth && !token) return null;
 
 	return { postAuth, token };
+}
+
+export function hasAuthRedirectState(
+	state: AuthRedirectState | null | undefined,
+): state is AuthRedirectState {
+	return Boolean(state?.postAuth || state?.token);
+}
+
+export function validateAuthRedirectSearch(
+	search: Record<string, unknown>,
+): AuthRedirectState {
+	return normalizeAuthRedirectState(search) ?? EMPTY_AUTH_REDIRECT_STATE;
+}
+
+export function getAuthCompletionRedirect(
+	defaultTo: AuthCompletionTarget,
+	state: AuthRedirectState,
+) {
+	if (state.postAuth === "onboarding") {
+		return {
+			to: "/onboarding" as const,
+			search: {
+				step: undefined,
+				token: state.token,
+			},
+			replace: true,
+		};
+	}
+
+	if (defaultTo === "/dashboard") {
+		return {
+			to: defaultTo,
+			search: {
+				gmail: undefined,
+				reason: undefined,
+			},
+			replace: true,
+		};
+	}
+
+	return {
+		to: defaultTo,
+		search: {
+			step: undefined,
+			token: undefined,
+		},
+		replace: true,
+	};
 }
 
 export function readAuthRedirectState(): AuthRedirectState | null {
@@ -37,7 +88,7 @@ export function readAuthRedirectState(): AuthRedirectState | null {
 
 export function writeAuthRedirectState(state: AuthRedirectState): void {
 	if (typeof window === "undefined") return;
-	if (!state.postAuth && !state.token) {
+	if (!hasAuthRedirectState(state)) {
 		window.sessionStorage.removeItem(AUTH_REDIRECT_STATE_KEY);
 		return;
 	}

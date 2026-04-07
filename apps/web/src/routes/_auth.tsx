@@ -2,7 +2,6 @@ import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useConvexAuth } from "convex/react";
 import { useEffect } from "react";
 import { LoadingScreen } from "../components/LoadingScreen";
-import { writeAuthRedirectState } from "../lib/authRedirectState";
 
 export const Route = createFileRoute("/_auth")({
 	component: AuthLayout,
@@ -18,30 +17,18 @@ function AuthLayout() {
 	const token = isOnboarding
 		? (new URLSearchParams(window.location.search).get("token") ?? undefined)
 		: undefined;
-	const authSearch = new URLSearchParams();
-
-	if (isOnboarding) {
-		authSearch.set("postAuth", "onboarding");
-		if (token) {
-			authSearch.set("token", token);
-		}
-	}
-
-	const authHref =
-		authSearch.size > 0 ? `/sign-up?${authSearch.toString()}` : "/sign-in";
 
 	useEffect(() => {
 		if (isLoading || isAuthenticated) return;
-		writeAuthRedirectState({
-			postAuth: isOnboarding ? "onboarding" : undefined,
-			token,
-		});
-
 		void navigate({
-			href: authHref,
+			to: isOnboarding ? "/sign-up" : "/sign-in",
+			search: {
+				postAuth: isOnboarding ? "onboarding" : undefined,
+				token,
+			},
 			replace: true,
 		});
-	}, [authHref, isAuthenticated, isLoading, isOnboarding, navigate, token]);
+	}, [isAuthenticated, isLoading, isOnboarding, navigate, token]);
 
 	if (isLoading || !isAuthenticated) return <LoadingScreen />;
 	return <Outlet />;

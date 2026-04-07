@@ -53,6 +53,7 @@ beforeEach(() => {
 	authState.isLoading = false;
 	authState.isAuthenticated = false;
 	signInMock.mockReset();
+	window.sessionStorage.clear();
 });
 
 describe("auth invite redirects", () => {
@@ -85,6 +86,27 @@ describe("auth invite redirects", () => {
 		expect(router.state.location.search).toMatchObject({
 			token: "abc",
 		});
+	});
+
+	test("falls back to stored invite redirect state when auth search is empty", async () => {
+		window.sessionStorage.setItem(
+			"solenne.authRedirectState",
+			JSON.stringify({
+				postAuth: "onboarding",
+				token: "abc",
+			}),
+		);
+		authState.isAuthenticated = true;
+		const router = renderRoute("/sign-in");
+
+		await waitFor(() => {
+			expect(router.state.location.pathname).toBe("/onboarding");
+		});
+
+		expect(router.state.location.search).toMatchObject({
+			token: "abc",
+		});
+		expect(window.sessionStorage.getItem("solenne.authRedirectState")).toBeNull();
 	});
 
 	test("redirects signed-up users back to onboarding with their invite token after sign up", async () => {

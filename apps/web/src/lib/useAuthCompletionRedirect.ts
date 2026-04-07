@@ -4,18 +4,19 @@ import { useEffect, useState } from "react";
 import {
 	clearAuthRedirectState,
 	type AuthRedirectState,
+	getAuthCompletionRedirect,
 } from "./authRedirectState";
 
 type AuthRedirectTarget = "/dashboard" | "/onboarding";
 
-type UseAuthCompletionRedirectOptions = AuthRedirectState & {
+type UseAuthCompletionRedirectOptions = {
 	defaultTo: AuthRedirectTarget;
+	redirectState: AuthRedirectState;
 };
 
 export const useAuthCompletionRedirect = ({
 	defaultTo,
-	postAuth,
-	token,
+	redirectState,
 }: UseAuthCompletionRedirectOptions) => {
 	const navigate = useNavigate();
 	const { isAuthenticated } = useConvexAuth();
@@ -24,38 +25,8 @@ export const useAuthCompletionRedirect = ({
 	useEffect(() => {
 		if (!isAuthenticated) return;
 		clearAuthRedirectState();
-
-		if (postAuth === "onboarding") {
-			void navigate({
-				to: "/onboarding",
-				search: {
-					step: undefined,
-					token,
-				},
-				replace: true,
-			});
-			return;
-		}
-		if (defaultTo === "/dashboard") {
-			void navigate({
-				to: defaultTo,
-				search: {
-					gmail: undefined,
-					reason: undefined,
-				},
-				replace: true,
-			});
-			return;
-		}
-		void navigate({
-			to: defaultTo,
-			search: {
-				step: undefined,
-				token: undefined,
-			},
-			replace: true,
-		});
-	}, [defaultTo, isAuthenticated, navigate, postAuth, token]);
+		void navigate(getAuthCompletionRedirect(defaultTo, redirectState));
+	}, [defaultTo, isAuthenticated, navigate, redirectState]);
 
 	return {
 		isWaitingForRedirect,

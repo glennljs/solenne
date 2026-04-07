@@ -1,9 +1,10 @@
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useQuery } from "convex/react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import { PlanningItemDrawer } from "@/components/planning/PlanningItemDrawer";
+import { Button } from "@/components/ui/button";
 import {
 	compareByPrimaryDate,
 	formatItemDateLabel,
@@ -31,6 +32,11 @@ interface DashboardItemData {
 interface DashboardItemListEntry extends DashboardItemData {
 	onClick: () => void;
 }
+
+type DrawerState =
+	| { type: "closed" }
+	| { type: "item"; itemId: Id<"items"> }
+	| { type: "create" };
 
 function getItemTimestamp(item: DashboardItemData): number | undefined {
 	return getPrimaryDateAt(item);
@@ -68,6 +74,7 @@ function renderItemSection(
 	title: string,
 	items: DashboardItemListEntry[],
 	emptyCopy: string | null = null,
+	action?: ReactNode,
 ) {
 	if (items.length === 0) {
 		return emptyCopy ? (
@@ -76,6 +83,7 @@ function renderItemSection(
 					<h2 className="font-headline text-xl text-[var(--on-surface)]">
 						{title}
 					</h2>
+					{action}
 				</div>
 				<div className="bg-[var(--surface-container-low)] rounded-lg p-6 text-center">
 					<p className="text-sm text-[var(--solenne-text-muted)]">
@@ -95,6 +103,7 @@ function renderItemSection(
 						{items.length}
 					</span>
 				</h2>
+				{action}
 			</div>
 
 			<div className="space-y-3">
@@ -185,11 +194,21 @@ function getItemIcon(type: string): string {
 
 export function ItemsList({ householdId }: ItemsListProps) {
 	const items = useQuery(api.items.listByHousehold, { householdId });
-	const [selectedItemId, setSelectedItemId] = useState<Id<"items"> | null>(null);
+	const [drawerState, setDrawerState] = useState<DrawerState>({ type: "closed" });
 
 	if (items === undefined) return null;
 
 	const { upcomingItems, fyiItems } = splitItems(items);
+	const createButton = (
+		<Button
+			type="button"
+			variant="outline"
+			size="sm"
+			onClick={() => setDrawerState({ type: "create" })}
+		>
+			Create item
+		</Button>
+	);
 
 	return (
 		<div className="flex flex-col gap-8">
@@ -197,27 +216,41 @@ export function ItemsList({ householdId }: ItemsListProps) {
 				"Upcoming",
 				upcomingItems.map((item) => ({
 					...item,
-					onClick: () => setSelectedItemId(item._id),
+					onClick: () => setDrawerState({ type: "item", itemId: item._id }),
 				})),
-				items.length === 0
+				upcomingItems.length === 0
+					? items.length === 0
 					? "No items yet. Connect an email source to start extracting tasks and events."
+					: "No action items right now."
 					: null,
+				createButton,
 			)}
 			{renderItemSection(
 				"FYI",
 				fyiItems.map((item) => ({
 					...item,
-					onClick: () => setSelectedItemId(item._id),
+					onClick: () => setDrawerState({ type: "item", itemId: item._id }),
 				})),
 			)}
-			<PlanningItemDrawer
-				candidate={null}
-				itemId={selectedItemId}
-				open={selectedItemId !== null}
-				onOpenChange={(open) => {
-					if (!open) setSelectedItemId(null);
-				}}
-			/>
+			{drawerState.type === "item" ? (
+				<PlanningItemDrawer
+					mode="item"
+					itemId={drawerState.itemId}
+					open
+					onOpenChange={(open) => {
+						if (!open) setDrawerState({ type: "closed" });
+					}}
+				/>
+			) : drawerState.type === "create" ? (
+				<PlanningItemDrawer
+					mode="create"
+					householdId={householdId}
+					open
+					onOpenChange={(open) => {
+						if (!open) setDrawerState({ type: "closed" });
+					}}
+				/>
+			) : null}
 		</div>
 	);
 }

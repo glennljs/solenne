@@ -125,4 +125,19 @@ describe("CalendarView", () => {
 		).toBeInTheDocument();
 		expect(screen.getAllByText("School concert").length).toBeGreaterThan(0);
 	});
+
+	test("opens create mode with the selected day prefilled", () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date("2026-04-07T09:00:00.000Z"));
+		items = [];
+
+		render(<CalendarView householdId={"household1" as Id<"households">} />);
+
+		fireEvent.click(screen.getAllByRole("button", { name: "8" })[0]);
+		fireEvent.click(screen.getByRole("button", { name: "Create item" }));
+
+		expect(screen.getByText("New item")).toBeInTheDocument();
+		expect(screen.getByRole("checkbox")).toBeChecked();
+		expect(screen.getByLabelText("Start")).toHaveValue("2026-04-08");
+	});
 });

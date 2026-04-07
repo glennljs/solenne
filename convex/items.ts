@@ -81,6 +81,22 @@ function normalizeEditableItemPatch(args: {
 	};
 }
 
+function validateItemTiming(patch: {
+	startAt?: number;
+	endAt?: number;
+}) {
+	if (patch.endAt !== undefined && patch.startAt === undefined) {
+		throw new ConvexError("End time requires a start time");
+	}
+	if (
+		patch.startAt !== undefined &&
+		patch.endAt !== undefined &&
+		patch.endAt < patch.startAt
+	) {
+		throw new ConvexError("End time must be after the start time");
+	}
+}
+
 async function listItemsByStatuses(
 	ctx: QueryCtx,
 	householdId: Id<"households">,
@@ -224,6 +240,44 @@ export const getById = query({
 	},
 });
 
+export const create = mutation({
+	args: {
+		householdId: v.id("households"),
+		...editableItemFields,
+	},
+	handler: async (ctx, args) => {
+		await requireHouseholdMember(ctx, args.householdId);
+		const { userId } = await requireUser(ctx);
+
+		const patch = normalizeEditableItemPatch(args);
+		if (!patch.title) throw new ConvexError("Title is required");
+		validateItemTiming(patch);
+
+		const now = Date.now();
+		const itemId = await ctx.db.insert("items", {
+			householdId: args.householdId,
+			status: "new",
+			...patch,
+			origin: "manual",
+			changeState: "none",
+			needsReview: false,
+			createdAt: now,
+			updatedAt: now,
+		});
+
+		await ctx.db.insert("itemEvents", {
+			householdId: args.householdId,
+			itemId,
+			actorUserId: userId,
+			eventType: "created",
+			summary: "Created manual item",
+			createdAt: now,
+		});
+
+		return { itemId };
+	},
+});
+
 export const update = mutation({
 	args: {
 		itemId: v.id("items"),
@@ -238,6 +292,7 @@ export const update = mutation({
 
 		const patch = normalizeEditableItemPatch(args);
 		if (!patch.title) throw new ConvexError("Title is required");
+		validateItemTiming(patch);
 
 		const dateChanged =
 			item.startAt !== patch.startAt ||

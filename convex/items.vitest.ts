@@ -242,6 +242,101 @@ describe("items date semantics", () => {
 		});
 	});
 
+	test("creates a manual item and records a created event", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_250_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+		const startAt = now + 86_400_000;
+		const endAt = startAt + 3_600_000;
+		const dueAt = now + 2 * 86_400_000;
+
+		const { itemId } = await t.withIdentity(asUserIdentity(userId)).mutation(
+			api.items.create,
+			{
+				householdId,
+				title: "  School concert  ",
+				summary: "  Bring snacks  ",
+				location: "  Auditorium  ",
+				type: "event",
+				actionability: "fyi",
+				allDay: null,
+				startAt,
+				endAt,
+				dueAt,
+			},
+		);
+
+		await t.run(async (ctx) => {
+			const item = await ctx.db.get(itemId);
+			expect(item).toMatchObject({
+				householdId,
+				status: "new",
+				actionability: "fyi",
+				type: "event",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "School concert",
+				summary: "Bring snacks",
+				location: "Auditorium",
+				startAt,
+				endAt,
+				dueAt,
+				primaryDateAt: startAt,
+			});
+			expect(item?.sourceId).toBeUndefined();
+			expect(item?.messageId).toBeUndefined();
+			expect(item?.ownerUserId).toBeUndefined();
+			expect(item?.confidenceScore).toBeUndefined();
+
+			const [event] = await ctx.db
+				.query("itemEvents")
+				.withIndex("by_itemId", (q) => q.eq("itemId", itemId))
+				.take(10);
+			expect(event).toMatchObject({
+				householdId,
+				itemId,
+				actorUserId: userId,
+				eventType: "created",
+				summary: "Created manual item",
+			});
+		});
+	});
+
+	test("allows creating an undated manual item", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_275_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const { itemId } = await t.withIdentity(asUserIdentity(userId)).mutation(
+			api.items.create,
+			{
+				householdId,
+				title: "Undated note",
+				summary: null,
+				location: null,
+				type: "other",
+				actionability: "action",
+				allDay: null,
+				startAt: null,
+				endAt: null,
+				dueAt: null,
+			},
+		);
+
+		await t.run(async (ctx) => {
+			const item = await ctx.db.get(itemId);
+			expect(item).toMatchObject({
+				householdId,
+				title: "Undated note",
+				origin: "manual",
+			});
+			expect(item?.primaryDateAt).toBeUndefined();
+			expect(item?.startAt).toBeUndefined();
+			expect(item?.dueAt).toBeUndefined();
+		});
+	});
+
 	test("updates item dates and recomputes primaryDateAt", async () => {
 		const t = convexTest(schema, modules);
 		const now = 1_712_300_000_000;

@@ -37,6 +37,11 @@ interface CalendarViewProps {
 	householdId: Id<"households">;
 }
 
+type DrawerState =
+	| { type: "closed" }
+	| { type: "item"; itemId: Id<"items"> }
+	| { type: "create"; initialValues: { allDay: true; startAt: number } };
+
 export function CalendarView({ householdId }: CalendarViewProps) {
 	const today = new Date();
 	const [viewMode, setViewMode] = useState<CalendarViewMode>("month");
@@ -45,7 +50,7 @@ export function CalendarView({ householdId }: CalendarViewProps) {
 	);
 	const [currentWeekDate, setCurrentWeekDate] = useState(() => today);
 	const [selectedDate, setSelectedDate] = useState(() => today);
-	const [selectedItemId, setSelectedItemId] = useState<Id<"items"> | null>(null);
+	const [drawerState, setDrawerState] = useState<DrawerState>({ type: "closed" });
 
 	const { rangeStart, rangeEnd } = useMemo(() => {
 		if (viewMode === "week") {
@@ -140,7 +145,7 @@ export function CalendarView({ householdId }: CalendarViewProps) {
 
 	function handleOpenItem(itemId: Id<"items">, date: Date) {
 		setSelectedDate(date);
-		setSelectedItemId(itemId);
+		setDrawerState({ type: "item", itemId });
 	}
 
 	return (
@@ -172,15 +177,40 @@ export function CalendarView({ householdId }: CalendarViewProps) {
 				date={selectedDate}
 				items={selectedItems}
 				onOpenItem={(itemId) => handleOpenItem(itemId, selectedDate)}
+				onCreateItem={() =>
+					setDrawerState({
+						type: "create",
+						initialValues: {
+							allDay: true,
+							startAt: new Date(
+								selectedDate.getFullYear(),
+								selectedDate.getMonth(),
+								selectedDate.getDate(),
+							).getTime(),
+						},
+					})
+				}
 			/>
-			<PlanningItemDrawer
-				candidate={null}
-				itemId={selectedItemId}
-				open={selectedItemId !== null}
-				onOpenChange={(open) => {
-					if (!open) setSelectedItemId(null);
-				}}
-			/>
+			{drawerState.type === "item" ? (
+				<PlanningItemDrawer
+					mode="item"
+					itemId={drawerState.itemId}
+					open
+					onOpenChange={(open) => {
+						if (!open) setDrawerState({ type: "closed" });
+					}}
+				/>
+			) : drawerState.type === "create" ? (
+				<PlanningItemDrawer
+					mode="create"
+					householdId={householdId}
+					initialValues={drawerState.initialValues}
+					open
+					onOpenChange={(open) => {
+						if (!open) setDrawerState({ type: "closed" });
+					}}
+				/>
+			) : null}
 		</div>
 	);
 }

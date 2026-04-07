@@ -12,6 +12,7 @@ const mockedApi = vi.hoisted(() => ({
 	},
 	items: {
 		getById: { name: "getById" },
+		create: { name: "createItem" },
 		update: { name: "updateItem" },
 		dismiss: { name: "dismissItem" },
 	},
@@ -47,6 +48,7 @@ const mutationSpies = vi.hoisted(() => ({
 	approveCandidate: vi.fn(async () => undefined),
 	dismissCandidate: vi.fn(async () => undefined),
 	flagCandidate: vi.fn(async () => undefined),
+	createItem: vi.fn(async () => ({ itemId: "item-created" })),
 	updateItem: vi.fn(async () => undefined),
 	dismissItem: vi.fn(async () => undefined),
 }));
@@ -68,6 +70,8 @@ vi.mock("convex/react", () => ({
 				return mutationSpies.flagCandidate;
 			case "updateItem":
 				return mutationSpies.updateItem;
+			case "createItem":
+				return mutationSpies.createItem;
 			case "dismissItem":
 				return mutationSpies.dismissItem;
 			default:
@@ -106,8 +110,8 @@ describe("PlanningItemDrawer", () => {
 
 		render(
 			<PlanningItemDrawer
+				mode="candidate"
 				candidate={candidate}
-				itemId={null}
 				open
 				onOpenChange={() => undefined}
 			/>,
@@ -154,7 +158,7 @@ describe("PlanningItemDrawer", () => {
 
 		render(
 			<PlanningItemDrawer
-				candidate={null}
+				mode="item"
 				itemId={"item1" as Id<"items">}
 				open
 				onOpenChange={onOpenChange}
@@ -169,5 +173,57 @@ describe("PlanningItemDrawer", () => {
 			});
 		});
 		expect(onOpenChange).toHaveBeenCalledWith(false);
+	});
+
+	test("creates a manual item and closes the drawer", async () => {
+		const onOpenChange = vi.fn();
+
+		render(
+			<PlanningItemDrawer
+				mode="create"
+				householdId={"household1" as Id<"households">}
+				open
+				onOpenChange={onOpenChange}
+			/>,
+		);
+
+		fireEvent.change(screen.getByLabelText("Title"), {
+			target: { value: "Pack snacks" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Create item" }));
+
+		await waitFor(() => {
+			expect(mutationSpies.createItem).toHaveBeenCalledWith({
+				householdId: "household1",
+				title: "Pack snacks",
+				summary: null,
+				location: null,
+				type: "task",
+				actionability: "action",
+				allDay: null,
+				startAt: null,
+				endAt: null,
+				dueAt: null,
+			});
+		});
+		expect(onOpenChange).toHaveBeenCalledWith(false);
+	});
+
+	test("prefills the selected day for calendar creation", () => {
+		const selectedDay = new Date(2026, 3, 8).getTime();
+
+		render(
+			<PlanningItemDrawer
+				mode="create"
+				householdId={"household1" as Id<"households">}
+				initialValues={{ allDay: true, startAt: selectedDay }}
+				open
+				onOpenChange={() => undefined}
+			/>,
+		);
+
+		expect(screen.getByText("New item")).toBeInTheDocument();
+		expect(screen.getByRole("checkbox")).toBeChecked();
+		expect(screen.getByLabelText("Start")).toHaveValue("2026-04-08");
 	});
 });

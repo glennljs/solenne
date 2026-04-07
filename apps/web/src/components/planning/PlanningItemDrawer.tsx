@@ -45,8 +45,19 @@ const ACTIONABILITY_OPTIONS = [
 	{ value: "fyi", label: "FYI" },
 ] as const;
 
-type DrawerMode = "candidate" | "item";
+type DrawerMode = "candidate" | "item" | "create";
 type ItemTypeValue = (typeof ITEM_TYPE_OPTIONS)[number]["value"];
+type CreateItemDraft = {
+	title?: string;
+	summary?: string;
+	location?: string;
+	itemType?: ItemTypeValue;
+	actionability?: "action" | "fyi";
+	allDay?: boolean;
+	startAt?: number;
+	endAt?: number;
+	dueAt?: number;
+};
 
 type MessageContext = {
 	subject?: string;
@@ -115,10 +126,13 @@ const EMPTY_FORM: PlanningFormState = {
 };
 
 interface PlanningItemDrawerProps {
-	candidate: CandidateReviewItemData | null;
-	itemId: Id<"items"> | null;
+	mode: "candidate" | "item" | "create";
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	candidate?: CandidateReviewItemData | null;
+	itemId?: Id<"items"> | null;
+	householdId?: Id<"households">;
+	initialValues?: CreateItemDraft;
 }
 
 function formatInputValue(timestamp: number | undefined, allDay: boolean): string {
@@ -189,6 +203,24 @@ function createRecordFromItem(
 	};
 }
 
+function createRecordFromDraft(draft: CreateItemDraft | undefined): DrawerRecord {
+	return {
+		id: "create",
+		mode: "create",
+		updatedAt: 0,
+		actionability: draft?.actionability ?? "action",
+		itemType: draft?.itemType ?? "task",
+		title: draft?.title ?? "",
+		summary: draft?.summary,
+		location: draft?.location,
+		dueAt: draft?.dueAt,
+		startAt: draft?.startAt,
+		endAt: draft?.endAt,
+		allDay: draft?.allDay,
+		message: null,
+	};
+}
+
 function createFormState(record: DrawerRecord): PlanningFormState {
 	const allDay = record.allDay ?? false;
 	return {
@@ -219,12 +251,15 @@ function formStatesMatch(a: PlanningFormState, b: PlanningFormState) {
 }
 
 export const PlanningItemDrawer = ({
-	candidate,
-	itemId,
+	mode,
 	open,
 	onOpenChange,
+	candidate = null,
+	itemId = null,
+	householdId,
+	initialValues,
 }: PlanningItemDrawerProps) => {
-	const item = useQuery(api.items.getById, itemId ? { itemId } : "skip") as
+	const item = useQuery(api.items.getById, mode === "item" && itemId ? { itemId } : "skip") as
 		| ItemDrawerData
 		| null
 		| undefined;
@@ -232,6 +267,7 @@ export const PlanningItemDrawer = ({
 	const approveCandidate = useMutation(api.ingestion.approveCandidate);
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
 	const flagCandidate = useMutation(api.ingestion.flagCandidate);
+	const createItem = useMutation(api.items.create);
 	const updateItem = useMutation(api.items.update);
 	const dismissItem = useMutation(api.items.dismiss);
 
@@ -244,10 +280,16 @@ export const PlanningItemDrawer = ({
 	const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
 	const record = useMemo(() => {
+		if (mode === "create") return createRecordFromDraft(initialValues);
 		if (candidate) return createRecordFromCandidate(candidate);
 		return createRecordFromItem(item);
-	}, [candidate, item]);
-	const recordVersion = record ? `${record.mode}:${record.id}:${record.updatedAt}` : null;
+	}, [candidate, initialValues, item, mode]);
+	const recordVersion =
+		mode === "create"
+			? `create:${JSON.stringify(initialValues ?? null)}`
+			: record
+				? `${record.mode}:${record.id}:${record.updatedAt}`
+				: null;
 	const baseForm = useMemo(() => (record ? createFormState(record) : EMPTY_FORM), [record]);
 	const isDirty = record ? !formStatesMatch(form, baseForm) : false;
 
@@ -263,10 +305,10 @@ export const PlanningItemDrawer = ({
 	}, [open, recordVersion, record]);
 
 	useEffect(() => {
-		if (open && itemId && item === null) {
+		if (mode === "item" && open && itemId && item === null) {
 			onOpenChange(false);
 		}
-	}, [item, itemId, onOpenChange, open]);
+	}, [item, itemId, mode, onOpenChange, open]);
 
 	const handleOpenChange = (next: boolean) => {
 		if (!next) {
@@ -374,6 +416,24 @@ export const PlanningItemDrawer = ({
 		return true;
 	};
 
+	const createManualItem = async () => {
+		if (!householdId) return false;
+		const payload = buildPayload();
+		await createItem({
+			householdId,
+			title: payload.title,
+			summary: payload.summary,
+			location: payload.location,
+			type: payload.type,
+			actionability: payload.actionability,
+			allDay: payload.allDay,
+			startAt: payload.startAt,
+			endAt: payload.endAt,
+			dueAt: payload.dueAt,
+		});
+		return true;
+	};
+
 	const runAction = async (name: string, action: () => Promise<void>) => {
 		setInflightAction(name);
 		setActionError(null);
@@ -389,13 +449,29 @@ export const PlanningItemDrawer = ({
 		}
 	};
 
-	const mode: DrawerMode | null = candidate ? "candidate" : itemId ? "item" : null;
 	const confidencePercent =
 		record?.confidenceScore !== undefined
 			? Math.round(record.confidenceScore * 100)
 			: null;
 
-	if (!mode) return null;
+	if (
+		(mode === "candidate" && candidate === null) ||
+		(mode === "item" && itemId === null) ||
+		(mode === "create" && householdId === undefined)
+	) {
+		return null;
+	}
+
+	const drawerTitle =
+		mode === "create"
+			? "New item"
+			: record?.title ?? "Loading item";
+	const drawerDescription =
+		mode === "candidate"
+			? "Review, refine, and approve this extracted item."
+			: mode === "item"
+				? "Edit or dismiss this planning item."
+				: "Create a planning item for your household.";
 
 	return (
 		<Sheet open={open} onOpenChange={handleOpenChange}>
@@ -404,12 +480,10 @@ export const PlanningItemDrawer = ({
 					<div className="flex items-center justify-between gap-4">
 						<div className="pr-8">
 							<SheetTitle className="font-headline text-[22px] text-[var(--on-surface)] leading-snug">
-								{record?.title ?? "Loading item"}
+								{drawerTitle}
 							</SheetTitle>
 							<p className="mt-2 text-sm text-[var(--on-surface-variant)]">
-								{mode === "candidate"
-									? "Review, refine, and approve this extracted item."
-									: "Edit or dismiss this planning item."}
+								{drawerDescription}
 							</p>
 						</div>
 						<SheetClose className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
@@ -806,7 +880,7 @@ export const PlanningItemDrawer = ({
 								</button>
 							)}
 						</>
-					) : (
+					) : mode === "item" ? (
 						<div className="flex w-full gap-2">
 							<button
 								type="button"
@@ -834,6 +908,22 @@ export const PlanningItemDrawer = ({
 								className="flex-1 rounded-lg border border-[var(--solenne-terracotta)] px-3 py-2 text-sm font-medium text-[var(--solenne-terracotta)] disabled:opacity-50"
 							>
 								{inflightAction === "delete" ? "Deleting..." : "Delete item"}
+							</button>
+						</div>
+					) : (
+						<div className="flex w-full gap-2">
+							<button
+								type="button"
+								disabled={inflightAction !== null || !record}
+								onClick={() =>
+									runAction("create", async () => {
+										await createManualItem();
+										onOpenChange(false);
+									})
+								}
+								className="flex-1 rounded-lg bg-[var(--solenne-sage)] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+							>
+								{inflightAction === "create" ? "Creating..." : "Create item"}
 							</button>
 						</div>
 					)}

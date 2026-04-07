@@ -82,8 +82,8 @@ export function CandidateReviewSection({
 			{renderCandidateGrid("Needs review", actionCandidates, setSelectedCandidateId)}
 			{renderCandidateGrid("FYI", fyiCandidates, setSelectedCandidateId)}
 			<PlanningItemDrawer
+				mode="candidate"
 				candidate={selectedCandidate}
-				itemId={null}
 				open={selectedCandidateId !== null}
 				onOpenChange={(open) => {
 					if (!open) setSelectedCandidateId(null);

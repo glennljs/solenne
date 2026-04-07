@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { formatItemDateLabel } from "../../../lib/itemDates";
 import { TYPE_CONFIG } from "../../../lib/itemTypeConfig";
 import type { CalendarItem } from "./CalendarView";
@@ -6,6 +7,7 @@ interface DayDetailProps {
 	date: Date;
 	items: CalendarItem[];
 	onOpenItem: (itemId: CalendarItem["_id"]) => void;
+	onCreateItem: () => void;
 }
 
 function formatDetailDate(date: Date): string {
@@ -17,16 +19,26 @@ function formatDetailDate(date: Date): string {
 	});
 }
 
-export function DayDetail({ date, items, onOpenItem }: DayDetailProps) {
+export function DayDetail({
+	date,
+	items,
+	onOpenItem,
+	onCreateItem,
+}: DayDetailProps) {
 	return (
 		<section className="mt-5">
 			<div className="flex justify-between items-center mb-3">
 				<h2 className="font-display font-bold text-base tracking-[-0.01em]">
 					{formatDetailDate(date)}
 				</h2>
-				<span className="font-mono text-[11px] text-[var(--solenne-text-muted)] bg-[var(--muted)] px-2.5 py-0.5 rounded-[10px]">
-					{items.length}
-				</span>
+				<div className="flex items-center gap-2">
+					<span className="font-mono text-[11px] text-[var(--solenne-text-muted)] bg-[var(--muted)] px-2.5 py-0.5 rounded-[10px]">
+						{items.length}
+					</span>
+					<Button type="button" variant="outline" size="sm" onClick={onCreateItem}>
+						Create item
+					</Button>
+				</div>
 			</div>
 
 			{items.length === 0 ? (

@@ -153,4 +153,17 @@ describe("ItemsList", () => {
 		expect(screen.getByText("Edit or dismiss this planning item.")).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "Save changes" })).toBeInTheDocument();
 	});
+
+	test("opens the shared drawer in create mode from the upcoming section", () => {
+		items = [];
+
+		render(<ItemsList householdId={"household1" as Id<"households">} />);
+
+		fireEvent.click(screen.getByRole("button", { name: "Create item" }));
+
+		expect(screen.getByText("New item")).toBeInTheDocument();
+		expect(
+			screen.getByText("Create a planning item for your household."),
+		).toBeInTheDocument();
+	});
 });

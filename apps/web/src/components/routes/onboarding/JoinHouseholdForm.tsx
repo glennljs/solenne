@@ -1,12 +1,17 @@
 import { api } from "@convex/_generated/api";
 import { useNavigate } from "@tanstack/react-router";
-import { useMutation } from "convex/react";
-import { type FormEvent, useState } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trackEvent } from "../../../lib/analytics";
+import {
+	getInviteLookupMessage,
+	type InviteLookupInfo,
+} from "../../../lib/invites";
 import { log } from "../../../lib/logger";
+import { InvitePreviewCard } from "./InvitePreviewCard";
 
 interface JoinHouseholdFormProps {
 	initialToken?: string;
@@ -21,14 +26,36 @@ export const JoinHouseholdForm = ({
 	const [token, setToken] = useState(initialToken);
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
+	const normalizedToken = token.trim();
+	const inviteInfo = useQuery(
+		api.invites.getInviteInfo,
+		normalizedToken ? { token: normalizedToken } : "skip",
+	) as InviteLookupInfo | undefined;
+	const isCheckingInvite =
+		normalizedToken.length > 0 && inviteInfo === undefined;
+	const canSubmit =
+		normalizedToken.length > 0 &&
+		inviteInfo?.status === "pending" &&
+		!loading &&
+		!isCheckingInvite;
+
+	useEffect(() => {
+		setToken(initialToken);
+	}, [initialToken]);
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
+		if (isCheckingInvite) return;
+		if (inviteInfo?.status !== "pending") {
+			setError(getInviteLookupMessage(inviteInfo?.status ?? "missing"));
+			return;
+		}
+
 		setError(null);
 		setLoading(true);
 		try {
 			const householdId = await acceptInvite({
-				token: token.trim(),
+				token: normalizedToken,
 				displayName: displayName.trim() || undefined,
 			});
 			trackEvent("invite_accepted", { householdId });
@@ -48,6 +75,12 @@ export const JoinHouseholdForm = ({
 			setLoading(false);
 		}
 	};
+
+	const inviteCard = getInviteCard(
+		inviteInfo,
+		normalizedToken,
+		isCheckingInvite,
+	);
 
 	return (
 		<form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -73,10 +106,55 @@ export const JoinHouseholdForm = ({
 					required
 				/>
 			</div>
+			{inviteCard}
 			{error && <p className="text-destructive text-sm">{error}</p>}
-			<Button type="submit" disabled={loading} className="w-full">
-				{loading ? "Joining…" : "Join household"}
+			<Button type="submit" disabled={!canSubmit} className="w-full">
+				{loading
+					? "Joining…"
+					: isCheckingInvite
+						? "Checking invite…"
+						: "Join household"}
 			</Button>
 		</form>
 	);
 };
+
+function getInviteCard(
+	inviteInfo: InviteLookupInfo | undefined,
+	token: string,
+	isCheckingInvite: boolean,
+) {
+	if (!token) return null;
+	if (isCheckingInvite) {
+		return (
+			<InvitePreviewCard
+				title="Checking invite"
+				description="Looking up the household and inviter so you can confirm the invite before you join."
+			/>
+		);
+	}
+	if (!inviteInfo) return null;
+	if (inviteInfo.status !== "pending") {
+		return (
+			<InvitePreviewCard
+				title="This invite needs attention"
+				description={getInviteLookupMessage(inviteInfo.status)}
+				role={inviteInfo.role}
+				householdName={inviteInfo.householdName}
+				inviterName={inviteInfo.inviterName}
+				tone="destructive"
+			/>
+		);
+	}
+
+	return (
+		<InvitePreviewCard
+			title={`Join ${inviteInfo.householdName ?? "this household"}`}
+			description={`You'll join as a ${inviteInfo.role ?? "member"} before you land in the shared dashboard.`}
+			role={inviteInfo.role}
+			householdName={inviteInfo.householdName}
+			inviterName={inviteInfo.inviterName}
+			expiresAt={inviteInfo.expiresAt}
+		/>
+	);
+}

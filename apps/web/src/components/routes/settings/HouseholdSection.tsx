@@ -5,7 +5,12 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { trackEvent } from "../../../lib/analytics";
+import {
+	getInviteActionMessage,
+	type PendingInviteView,
+} from "../../../lib/invites";
 import { log } from "../../../lib/logger";
+import { PendingInviteList } from "../dashboard/PendingInviteList";
 
 const MEMBER_COLORS = ["#5b8c6d", "#4a7fb5", "#8b6ba8", "#d4930d", "#d95f2b"];
 
@@ -27,12 +32,26 @@ export function HouseholdSection() {
 		api.household_members.getMembersWithUsers,
 		household ? { householdId: household._id } : "skip",
 	);
+	const pendingInvites = useQuery(
+		api.invites.listPendingInvites,
+		household ? { householdId: household._id } : "skip",
+	) as PendingInviteView[] | undefined;
 	const updateName = useMutation(api.households.updateName);
 	const removeMember = useMutation(api.household_members.removeMember);
+	const resendPendingInvite = useMutation(api.invites.resendPendingInvite);
+	const revokePendingInvite = useMutation(api.invites.revokePendingInvite);
 
 	const [editingName, setEditingName] = useState(false);
 	const [nameValue, setNameValue] = useState("");
 	const [savingName, setSavingName] = useState(false);
+	const [inviteFeedback, setInviteFeedback] = useState<{
+		tone: "error" | "success";
+		message: string;
+	} | null>(null);
+	const [busyInviteId, setBusyInviteId] = useState<Id<"invites"> | null>(null);
+	const [copiedInviteId, setCopiedInviteId] = useState<Id<"invites"> | null>(
+		null,
+	);
 
 	if (!household || !members || !currentUser) return null;
 
@@ -72,6 +91,62 @@ export function HouseholdSection() {
 			});
 		}
 	};
+
+	const handleCopyLink = (invite: PendingInviteView) => {
+		const inviteLink = `${window.location.origin}/onboarding?token=${encodeURIComponent(invite.token)}`;
+		navigator.clipboard.writeText(inviteLink);
+		setCopiedInviteId(invite.inviteId);
+		setTimeout(() => setCopiedInviteId(null), 2000);
+	};
+
+	const handleResendInvite = async (inviteId: Id<"invites">) => {
+		setInviteFeedback(null);
+		setBusyInviteId(inviteId);
+		try {
+			await resendPendingInvite({ householdId: household._id, inviteId });
+			setInviteFeedback({
+				tone: "success",
+				message:
+					"Invite resent. The existing link stays valid, and the expiry was extended.",
+			});
+		} catch (err) {
+			const rawMessage =
+				err instanceof Error ? err.message : "Failed to resend invite.";
+			setInviteFeedback({
+				tone: "error",
+				message: getInviteActionMessage(rawMessage),
+			});
+			log.error("Resend invite failed", { message: rawMessage });
+		} finally {
+			setBusyInviteId(null);
+		}
+	};
+
+	const handleRevokeInvite = async (inviteId: Id<"invites">) => {
+		setInviteFeedback(null);
+		setBusyInviteId(inviteId);
+		try {
+			await revokePendingInvite({ householdId: household._id, inviteId });
+			setInviteFeedback({
+				tone: "success",
+				message:
+					"Invite revoked. You can send a new invite whenever you're ready.",
+			});
+		} catch (err) {
+			const rawMessage =
+				err instanceof Error ? err.message : "Failed to revoke invite.";
+			setInviteFeedback({
+				tone: "error",
+				message: getInviteActionMessage(rawMessage),
+			});
+			log.error("Revoke invite failed", { message: rawMessage });
+		} finally {
+			setBusyInviteId(null);
+		}
+	};
+
+	const showPendingInvites =
+		isOwner && pendingInvites && pendingInvites.length > 0;
 
 	return (
 		<section>
@@ -128,12 +203,13 @@ export function HouseholdSection() {
 						)}
 					</div>
 					{!editingName && isOwner && (
-						<span
+						<button
+							type="button"
 							className="text-[var(--solenne-text-faint)] text-lg cursor-pointer"
 							onClick={handleEditName}
 						>
 							›
-						</span>
+						</button>
 					)}
 				</div>
 
@@ -170,6 +246,30 @@ export function HouseholdSection() {
 						)}
 					</div>
 				))}
+				{showPendingInvites && (
+					<div className="px-4 md:px-[18px] py-4 border-t border-[var(--border)]">
+						{inviteFeedback && (
+							<p
+								className={
+									inviteFeedback.tone === "error"
+										? "text-destructive text-sm mb-3"
+										: "text-sm text-[var(--solenne-text-muted)] mb-3"
+								}
+							>
+								{inviteFeedback.message}
+							</p>
+						)}
+						<PendingInviteList
+							invites={pendingInvites}
+							duplicateEmail={null}
+							busyInviteId={busyInviteId}
+							copiedInviteId={copiedInviteId}
+							onCopyLink={handleCopyLink}
+							onResend={handleResendInvite}
+							onRevoke={handleRevokeInvite}
+						/>
+					</div>
+				)}
 			</div>
 		</section>
 	);

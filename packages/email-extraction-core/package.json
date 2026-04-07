@@ -1,0 +1,12 @@
+{
+	"name": "@solenne/email-extraction-core",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./index.js"
+	},
+	"types": "./index.d.ts",
+	"dependencies": {
+		"email-reply-parser": "^2.3.5"
+	}
+}

@@ -15,10 +15,12 @@
 		"eval:email:smoke": "node evals/email/runner/cli.mjs --preset smoke --cases-per-category 2",
 		"lint": "pnpm exec biome check .",
 		"format": "pnpm exec biome format --write .",
+		"test:email-contract": "node --test packages/email-extraction-core/tests/*.test.mjs",
 		"test:convex": "pnpm exec vitest run",
 		"test:eval:email": "node --test evals/email/tests/*.test.mjs"
 	},
 	"dependencies": {
+		"@solenne/email-extraction-core": "workspace:*",
 		"@ch4nn0n/email-forward-parser": "^1.4.2",
 		"@convex-dev/auth": "^0.0.89",
 		"@convex-dev/migrations": "^0.3.3",

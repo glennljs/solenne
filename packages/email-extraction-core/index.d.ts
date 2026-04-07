@@ -1,0 +1,67 @@
+export const EXTRACTION_PROMPT_VERSION: string;
+export const MAX_EXTRACTION_INPUT_LENGTH: number;
+export const ACTIONABILITY_VALUES: readonly ["action", "fyi"];
+export const ITEM_TYPES: readonly [
+	"task",
+	"event",
+	"deadline",
+	"payment",
+	"form",
+	"pickup",
+	"bring",
+	"other",
+];
+
+export type Actionability = (typeof ACTIONABILITY_VALUES)[number];
+export type ItemType = (typeof ITEM_TYPES)[number];
+
+export type ExtractionMessageInput = {
+	subject?: string | null;
+	fromName?: string | null;
+	fromAddress?: string | null;
+	snippet?: string | null;
+	normalizedText?: string | null;
+	normalizedHtml?: string | null;
+	sentAt?: number | null;
+	receivedAt: number;
+};
+
+export type ParsedExtractionCandidate = {
+	actionability: Actionability;
+	itemType: ItemType;
+	title: string;
+	summary?: string;
+	location?: string;
+	dueAt?: number;
+	startAt?: number;
+	endAt?: number;
+	allDay?: boolean;
+	confidenceScore?: number;
+	requiresReview: boolean;
+	evidenceText?: string;
+};
+
+export type PersistedExtractionCandidate = ParsedExtractionCandidate & {
+	sourceFingerprint: string;
+};
+
+export function stripHtmlToText(value: string): string;
+export function normalizeActionability(value: unknown): Actionability;
+export function isItemType(value: unknown): value is ItemType;
+export function buildExtractionText(message: ExtractionMessageInput): string;
+export function buildExtractionPrompt(extractionText: string): string;
+export function getExtractionResponseSchema(): {
+	name: string;
+	strict: boolean;
+	schema: Record<string, unknown>;
+};
+export function parseExtractionResponse(
+	payload: unknown,
+): ParsedExtractionCandidate[];
+export function buildCandidateFingerprint(
+	candidate: ParsedExtractionCandidate,
+): string;
+export function dedupeCandidates(
+	candidates: ParsedExtractionCandidate[],
+	makeFingerprint?: (candidate: ParsedExtractionCandidate) => string,
+): PersistedExtractionCandidate[];

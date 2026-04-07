@@ -1,14 +1,8 @@
-export const ITEM_TYPES = Object.freeze([
-	"task",
-	"event",
-	"deadline",
-	"payment",
-	"form",
-	"pickup",
-	"bring",
-	"other",
-]);
-export const ACTIONABILITY_VALUES = Object.freeze(["action", "fyi"]);
+import {
+	ACTIONABILITY_VALUES,
+	ITEM_TYPES,
+	parseExtractionResponse,
+} from "@solenne/email-extraction-core";
 
 const REQUIRED_EMAIL_FIELDS = ["receivedAtIso"];
 
@@ -35,6 +29,9 @@ export function normalizeMultiline(value) {
 
 export function normalizeTimestamp(value) {
 	if (value === null || value === undefined || value === "") return null;
+	if (typeof value === "number" && Number.isFinite(value)) {
+		return new Date(value).toISOString();
+	}
 	if (typeof value !== "string") return null;
 	const parsed = Date.parse(value);
 	if (!Number.isFinite(parsed)) return null;
@@ -175,9 +172,9 @@ export function normalizeCandidate(candidate) {
 			: [],
 		summary: normalizeInline(candidate.summary),
 		location: normalizeInline(candidate.location),
-		dueAtIso: normalizeTimestamp(candidate.dueAtIso),
-		startAtIso: normalizeTimestamp(candidate.startAtIso),
-		endAtIso: normalizeTimestamp(candidate.endAtIso),
+		dueAtIso: normalizeTimestamp(candidate.dueAtIso ?? candidate.dueAt),
+		startAtIso: normalizeTimestamp(candidate.startAtIso ?? candidate.startAt),
+		endAtIso: normalizeTimestamp(candidate.endAtIso ?? candidate.endAt),
 		allDay:
 			typeof candidate.allDay === "boolean" ? candidate.allDay : candidate.allDay ?? null,
 		confidenceScore:
@@ -194,15 +191,7 @@ export function normalizeCandidate(candidate) {
 }
 
 export function normalizeModelResponse(payload) {
-	if (!isRecord(payload)) {
-		throw new Error("Model response must be an object");
-	}
-
-	if (!Array.isArray(payload.candidates)) {
-		throw new Error('Model response must include a "candidates" array');
-	}
-
 	return {
-		candidates: payload.candidates.map((candidate) => normalizeCandidate(candidate)),
+		candidates: parseExtractionResponse(payload),
 	};
 }

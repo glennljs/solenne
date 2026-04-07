@@ -19,6 +19,7 @@ Convex agent skills for common tasks can be installed by running `npx convex ai-
   `web` owns the future signed-in browser client.
   `mobile` owns the future Expo/native client.
 - `convex/`: shared backend, schema, and Convex function surface used by marketing, web, and mobile.
+- `packages/`: runtime-neutral shared packages that can be consumed by Convex code, tooling, and offline harnesses.
 - `docs/`: canonical active documentation and archived planning material.
 - `evals/`: standalone offline evaluation harnesses, synthetic corpora, and model-selection tooling. These do not define production runtime behavior.
 - `prototype/`: static HTML prototypes and reference artifacts. These are not the live app.
@@ -27,6 +28,7 @@ Convex agent skills for common tasks can be installed by running `npx convex ai-
 ## What Belongs Here
 
 - Workspace-wide tooling and config such as `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `biome.json`, `tsconfig.base.json`, `.env.example`, `netlify.toml`, and repo-level docs like `README.md`.
+- Runtime-neutral shared packages under `packages/` that are intentionally consumed by multiple top-level directories.
 - Cross-cutting structural guidance that affects multiple top-level directories.
 
 ## What Does Not Belong Here

@@ -39,6 +39,52 @@ const persistedCandidateValidator = v.object({
 	evidenceText: v.optional(v.string()),
 	sourceFingerprint: v.string(),
 });
+const editableOptionalString = v.union(v.string(), v.null());
+const editableOptionalNumber = v.union(v.number(), v.null());
+const editableOptionalBoolean = v.union(v.boolean(), v.null());
+const editableCandidateFields = {
+	actionability: actionabilityValidator,
+	itemType,
+	title: v.string(),
+	summary: editableOptionalString,
+	location: editableOptionalString,
+	dueAt: editableOptionalNumber,
+	startAt: editableOptionalNumber,
+	endAt: editableOptionalNumber,
+	allDay: editableOptionalBoolean,
+} as const;
+
+function normalizeOptionalString(value: string | null | undefined) {
+	if (value === null || value === undefined) return undefined;
+	const trimmed = value.trim();
+	return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function normalizeEditableCandidatePatch(
+	args: {
+		actionability: "action" | "fyi";
+		itemType: Doc<"extractionCandidates">["itemType"];
+		title: string;
+		summary: string | null;
+		location: string | null;
+		dueAt: number | null;
+		startAt: number | null;
+		endAt: number | null;
+		allDay: boolean | null;
+	},
+) {
+	return {
+		actionability: normalizeActionability(args.actionability),
+		itemType: args.itemType,
+		title: args.title.trim(),
+		summary: normalizeOptionalString(args.summary),
+		location: normalizeOptionalString(args.location),
+		dueAt: args.dueAt ?? undefined,
+		startAt: args.startAt ?? undefined,
+		endAt: args.endAt ?? undefined,
+		allDay: args.allDay ?? undefined,
+	};
+}
 
 export const onMessageIngested = internalMutation({
 	args: { messageId: v.id("messages") },
@@ -313,6 +359,32 @@ export const approveCandidate = mutation({
 		});
 
 		return { itemId, candidateId: args.candidateId };
+	},
+});
+
+export const updateCandidate = mutation({
+	args: {
+		candidateId: v.id("extractionCandidates"),
+		...editableCandidateFields,
+	},
+	handler: async (ctx, args) => {
+		const candidate = await ctx.db.get(args.candidateId);
+		if (!candidate) throw new ConvexError("Candidate not found");
+		if (candidate.status !== "pendingReview") {
+			throw new ConvexError("Candidate is not pending review");
+		}
+
+		await requireHouseholdMember(ctx, candidate.householdId);
+
+		const patch = normalizeEditableCandidatePatch(args);
+		if (!patch.title) throw new ConvexError("Title is required");
+
+		await ctx.db.patch(args.candidateId, {
+			...patch,
+			updatedAt: Date.now(),
+		});
+
+		return { candidateId: args.candidateId };
 	},
 });
 

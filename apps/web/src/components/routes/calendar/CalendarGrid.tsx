@@ -76,7 +76,7 @@ export function CalendarGrid({
 									return (
 										<div
 											key={item._id}
-											className="flex items-center gap-1 pl-1 rounded-[3px] overflow-hidden"
+											className="flex items-center gap-1 pl-1 rounded-[3px] overflow-hidden text-left"
 											style={{
 												borderLeft: `2.5px solid ${config.borderColor}`,
 											}}

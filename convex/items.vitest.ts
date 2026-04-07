@@ -241,4 +241,123 @@ describe("items date semantics", () => {
 			);
 		});
 	});
+
+	test("updates item dates and recomputes primaryDateAt", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_300_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const itemId = await t.run(async (ctx) => {
+			return await ctx.db.insert("items", {
+				householdId,
+				status: "new",
+				actionability: "action",
+				type: "task",
+				origin: "ai",
+				changeState: "none",
+				needsReview: false,
+				title: "Permission slip",
+				dueAt: now + 86_400_000,
+				primaryDateAt: now + 86_400_000,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		const updatedStartAt = now + 2 * 86_400_000;
+		const updatedEndAt = now + 2 * 86_400_000 + 3_600_000;
+		const updatedDueAt = now + 3 * 86_400_000;
+
+		await t.withIdentity(asUserIdentity(userId)).mutation(api.items.update, {
+			itemId,
+			title: "Updated permission slip",
+			summary: "Return to homeroom",
+			location: "Front office",
+			type: "event",
+			actionability: "action",
+			allDay: null,
+			startAt: updatedStartAt,
+			endAt: updatedEndAt,
+			dueAt: updatedDueAt,
+		});
+
+		await t.run(async (ctx) => {
+			const item = await ctx.db.get(itemId);
+			expect(item?.title).toBe("Updated permission slip");
+			expect(item?.summary).toBe("Return to homeroom");
+			expect(item?.location).toBe("Front office");
+			expect(item?.type).toBe("event");
+			expect(item?.startAt).toBe(updatedStartAt);
+			expect(item?.endAt).toBe(updatedEndAt);
+			expect(item?.dueAt).toBe(updatedDueAt);
+			expect(item?.primaryDateAt).toBe(updatedStartAt);
+
+			const [event] = await ctx.db
+				.query("itemEvents")
+				.withIndex("by_itemId", (q) => q.eq("itemId", itemId))
+				.take(10);
+			expect(event?.eventType).toBe("dueDateChanged");
+		});
+	});
+
+	test("dismissed items are hidden from list and calendar queries", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_400_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+		const visibleStartAt = now + 86_400_000;
+		const dismissedDueAt = now + 2 * 86_400_000;
+
+		const dismissedItemId = await t.run(async (ctx) => {
+			await ctx.db.insert("items", {
+				householdId,
+				status: "new",
+				actionability: "action",
+				type: "event",
+				origin: "ai",
+				changeState: "none",
+				needsReview: false,
+				title: "Visible concert",
+				startAt: visibleStartAt,
+				primaryDateAt: visibleStartAt,
+				createdAt: now,
+				updatedAt: now,
+			});
+			return await ctx.db.insert("items", {
+				householdId,
+				status: "new",
+				actionability: "action",
+				type: "form",
+				origin: "ai",
+				changeState: "none",
+				needsReview: false,
+				title: "Dismiss me",
+				dueAt: dismissedDueAt,
+				primaryDateAt: dismissedDueAt,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		await t.withIdentity(asUserIdentity(userId)).mutation(api.items.dismiss, {
+			itemId: dismissedItemId,
+		});
+
+		const listItems = await t.withIdentity(asUserIdentity(userId)).query(
+			api.items.listByHousehold,
+			{
+				householdId,
+			},
+		);
+		const rangeItems = await t.withIdentity(asUserIdentity(userId)).query(
+			api.items.listByHouseholdAndDateRange,
+			{
+				householdId,
+				rangeStart: now,
+				rangeEnd: now + 3 * 86_400_000,
+			},
+		);
+
+		expect(listItems.map((item) => item.title)).toEqual(["Visible concert"]);
+		expect(rangeItems.map((item) => item.title)).toEqual(["Visible concert"]);
+	});
 });

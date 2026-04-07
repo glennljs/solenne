@@ -58,6 +58,7 @@ const TYPE_CONFIG: Record<
 
 export interface CandidateReviewItemData {
 	_id: Id<"extractionCandidates">;
+	updatedAt: number;
 	actionability: "action" | "fyi";
 	itemType: string;
 	title: string;

@@ -371,7 +371,17 @@ export default defineSchema({
 		.index("by_householdId_and_primaryDateAt", ["householdId", "primaryDateAt"])
 		.index("by_ownerUserId_and_dueAt", ["ownerUserId", "dueAt"])
 		.index("by_householdId_and_dueAt", ["householdId", "dueAt"])
-		.index("by_householdId_and_startAt", ["householdId", "startAt"]),
+		.index("by_householdId_and_startAt", ["householdId", "startAt"])
+		.index("by_householdId_and_status_and_dueAt", [
+			"householdId",
+			"status",
+			"dueAt",
+		])
+		.index("by_householdId_and_status_and_startAt", [
+			"householdId",
+			"status",
+			"startAt",
+		]),
 
 	itemEvents: defineTable({
 		householdId: v.id("households"),

@@ -2,6 +2,8 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useQuery } from "convex/react";
 import type { CSSProperties } from "react";
+import { useState } from "react";
+import { PlanningItemDrawer } from "@/components/planning/PlanningItemDrawer";
 import {
 	compareByPrimaryDate,
 	formatItemDateLabel,
@@ -24,6 +26,10 @@ interface DashboardItemData {
 	startAt?: number;
 	endAt?: number;
 	allDay?: boolean;
+}
+
+interface DashboardItemListEntry extends DashboardItemData {
+	onClick: () => void;
 }
 
 function getItemTimestamp(item: DashboardItemData): number | undefined {
@@ -60,7 +66,7 @@ function splitItems(items: DashboardItemData[]) {
 
 function renderItemSection(
 	title: string,
-	items: DashboardItemData[],
+	items: DashboardItemListEntry[],
 	emptyCopy: string | null = null,
 ) {
 	if (items.length === 0) {
@@ -98,9 +104,11 @@ function renderItemSection(
 					const urgencyStyle = isFyi ? {} : getUrgencyStyle(item);
 					const dateLabel = formatItemDateLabel(item);
 					return (
-						<div
+						<button
 							key={item._id}
-							className="group bg-[var(--surface-container-lowest)] rounded-lg p-5 flex flex-col gap-3 transition-all duration-200 hover:shadow-[var(--solenne-card-shadow-hover)] border border-[var(--outline-variant)]/10 cursor-pointer overflow-hidden"
+							type="button"
+							onClick={item.onClick}
+							className="group w-full bg-[var(--surface-container-lowest)] rounded-lg p-5 flex flex-col gap-3 text-left transition-all duration-200 hover:shadow-[var(--solenne-card-shadow-hover)] border border-[var(--outline-variant)]/10 cursor-pointer overflow-hidden"
 							style={{
 								background: isFyi
 									? "var(--surface-container-low)"
@@ -153,7 +161,7 @@ function renderItemSection(
 									{item.summary}
 								</p>
 							)}
-						</div>
+						</button>
 					);
 				})}
 			</div>
@@ -177,6 +185,7 @@ function getItemIcon(type: string): string {
 
 export function ItemsList({ householdId }: ItemsListProps) {
 	const items = useQuery(api.items.listByHousehold, { householdId });
+	const [selectedItemId, setSelectedItemId] = useState<Id<"items"> | null>(null);
 
 	if (items === undefined) return null;
 
@@ -186,12 +195,29 @@ export function ItemsList({ householdId }: ItemsListProps) {
 		<div className="flex flex-col gap-8">
 			{renderItemSection(
 				"Upcoming",
-				upcomingItems,
+				upcomingItems.map((item) => ({
+					...item,
+					onClick: () => setSelectedItemId(item._id),
+				})),
 				items.length === 0
 					? "No items yet. Connect an email source to start extracting tasks and events."
 					: null,
 			)}
-			{renderItemSection("FYI", fyiItems)}
+			{renderItemSection(
+				"FYI",
+				fyiItems.map((item) => ({
+					...item,
+					onClick: () => setSelectedItemId(item._id),
+				})),
+			)}
+			<PlanningItemDrawer
+				candidate={null}
+				itemId={selectedItemId}
+				open={selectedItemId !== null}
+				onOpenChange={(open) => {
+					if (!open) setSelectedItemId(null);
+				}}
+			/>
 		</div>
 	);
 }

@@ -2,6 +2,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useQuery } from "convex/react";
 import { useMemo, useState } from "react";
+import { PlanningItemDrawer } from "@/components/planning/PlanningItemDrawer";
 import { CalendarGrid } from "./CalendarGrid";
 import type { CalendarViewMode } from "./CalendarHeader";
 import { CalendarHeader } from "./CalendarHeader";
@@ -44,6 +45,7 @@ export function CalendarView({ householdId }: CalendarViewProps) {
 	);
 	const [currentWeekDate, setCurrentWeekDate] = useState(() => today);
 	const [selectedDate, setSelectedDate] = useState(() => today);
+	const [selectedItemId, setSelectedItemId] = useState<Id<"items"> | null>(null);
 
 	const { rangeStart, rangeEnd } = useMemo(() => {
 		if (viewMode === "week") {
@@ -136,6 +138,11 @@ export function CalendarView({ householdId }: CalendarViewProps) {
 		}
 	}
 
+	function handleOpenItem(itemId: Id<"items">, date: Date) {
+		setSelectedDate(date);
+		setSelectedItemId(itemId);
+	}
+
 	return (
 		<div>
 			<CalendarHeader
@@ -161,7 +168,19 @@ export function CalendarView({ householdId }: CalendarViewProps) {
 					itemsByDate={itemsByDate}
 				/>
 			)}
-			<DayDetail date={selectedDate} items={selectedItems} />
+			<DayDetail
+				date={selectedDate}
+				items={selectedItems}
+				onOpenItem={(itemId) => handleOpenItem(itemId, selectedDate)}
+			/>
+			<PlanningItemDrawer
+				candidate={null}
+				itemId={selectedItemId}
+				open={selectedItemId !== null}
+				onOpenChange={(open) => {
+					if (!open) setSelectedItemId(null);
+				}}
+			/>
 		</div>
 	);
 }

@@ -1,0 +1,128 @@
+import { convexTest } from "convex-test";
+import { describe, expect, test } from "vitest";
+import { api } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import schema from "./schema";
+
+const modules = import.meta.glob("./**/*.ts");
+
+const asUserIdentity = (userId: Id<"users">) => ({
+	subject: `${userId}|test-session`,
+	tokenIdentifier: `test|${userId}`,
+});
+
+const seedCandidate = async (t: ReturnType<typeof convexTest>, now: number) =>
+	t.run(async (ctx) => {
+		const userId = await ctx.db.insert("users", {
+			name: "Reviewer",
+			tokenIdentifier: `test|reviewer-${now}`,
+			createdAt: now,
+			updatedAt: now,
+		});
+		const householdId = await ctx.db.insert("households", {
+			name: "Home",
+			createdBy: userId,
+			createdAt: now,
+			updatedAt: now,
+		});
+		await ctx.db.insert("householdMembers", {
+			householdId,
+			userId,
+			role: "owner",
+			status: "active",
+			createdAt: now,
+			joinedAt: now,
+		});
+		const sourceId = await ctx.db.insert("sources", {
+			householdId,
+			createdBy: userId,
+			kind: "manual",
+			status: "active",
+			createdAt: now,
+			updatedAt: now,
+		});
+		const messageId = await ctx.db.insert("messages", {
+			householdId,
+			sourceId,
+			status: "needsReview",
+			contentTruncated: false,
+			hasAttachments: false,
+			attachmentCount: 0,
+			receivedAt: now,
+		});
+		const runId = await ctx.db.insert("messageExtractionRuns", {
+			messageId,
+			householdId,
+			sourceId,
+			provider: "test",
+			model: "test-model",
+			promptVersion: "v1",
+			inputHash: "hash",
+			status: "completed",
+			startedAt: now,
+			finishedAt: now,
+			candidateCount: 1,
+		});
+		const candidateId = await ctx.db.insert("extractionCandidates", {
+			householdId,
+			sourceId,
+			messageId,
+			runId,
+			status: "pendingReview",
+			actionability: "action",
+			itemType: "event",
+			title: "School concert",
+			summary: "Original summary",
+			requiresReview: true,
+			sourceFingerprint: "fingerprint",
+			createdAt: now,
+			updatedAt: now,
+		});
+		return { userId, householdId, sourceId, messageId, candidateId };
+	});
+
+describe("ingestion candidate editing", () => {
+	test("promotes the edited candidate fields into the canonical item", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_300_000_000;
+		const { userId, messageId, candidateId } = await seedCandidate(t, now);
+		const editedStartAt = now + 86_400_000;
+		const editedDueAt = now + 2 * 86_400_000;
+
+		await t.withIdentity(asUserIdentity(userId)).mutation(api.ingestion.updateCandidate, {
+			candidateId,
+			title: "Updated concert title",
+			summary: "Bring snacks",
+			location: "Auditorium",
+			itemType: "event",
+			actionability: "fyi",
+			startAt: editedStartAt,
+			endAt: null,
+			dueAt: editedDueAt,
+			allDay: null,
+		});
+
+		await t.withIdentity(asUserIdentity(userId)).mutation(api.ingestion.approveCandidate, {
+			candidateId,
+		});
+
+		await t.run(async (ctx) => {
+			const candidate = await ctx.db.get(candidateId);
+			expect(candidate?.status).toBe("promoted");
+
+			const item = await ctx.db
+				.query("items")
+				.withIndex("by_messageId", (q) => q.eq("messageId", messageId))
+				.unique();
+
+			expect(item?.title).toBe("Updated concert title");
+			expect(item?.summary).toBe("Bring snacks");
+			expect(item?.location).toBe("Auditorium");
+			expect(item?.actionability).toBe("fyi");
+			expect(item?.type).toBe("event");
+			expect(item?.startAt).toBe(editedStartAt);
+			expect(item?.dueAt).toBe(editedDueAt);
+			expect(item?.primaryDateAt).toBe(editedStartAt);
+		});
+	});
+});

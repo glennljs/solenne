@@ -1,10 +1,10 @@
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useQuery } from "convex/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { PlanningItemDrawer } from "@/components/planning/PlanningItemDrawer";
 import type { CandidateReviewItemData } from "./CandidateReviewCard";
 import { CandidateReviewCard } from "./CandidateReviewCard";
-import { CandidateReviewDrawer } from "./CandidateReviewDrawer";
 
 interface CandidateReviewSectionProps {
 	householdId: Id<"households">;
@@ -24,7 +24,7 @@ function splitCandidates(candidates: CandidateReviewItemData[]) {
 function renderCandidateGrid(
 	title: string,
 	candidates: CandidateReviewItemData[],
-	onSelect: (candidate: CandidateReviewItemData) => void,
+	onSelect: (candidateId: Id<"extractionCandidates">) => void,
 ) {
 	if (candidates.length === 0) return null;
 
@@ -44,7 +44,7 @@ function renderCandidateGrid(
 					<CandidateReviewCard
 						key={candidate._id}
 						candidate={candidate}
-						onClick={() => onSelect(candidate)}
+						onClick={() => onSelect(candidate._id)}
 					/>
 				))}
 			</div>
@@ -58,9 +58,16 @@ export function CandidateReviewSection({
 	const candidates = useQuery(api.ingestion.listCandidatesByHousehold, {
 		householdId,
 	});
-	const [selected, setSelected] = useState<CandidateReviewItemData | null>(
-		null,
-	);
+	const [selectedCandidateId, setSelectedCandidateId] =
+		useState<Id<"extractionCandidates"> | null>(null);
+	const selectedCandidate =
+		candidates?.find((candidate) => candidate._id === selectedCandidateId) ?? null;
+
+	useEffect(() => {
+		if (selectedCandidateId !== null && selectedCandidate === null) {
+			setSelectedCandidateId(null);
+		}
+	}, [selectedCandidate, selectedCandidateId]);
 
 	// Loading: render nothing to avoid flashing empty state
 	if (candidates === undefined) return null;
@@ -72,13 +79,14 @@ export function CandidateReviewSection({
 
 	return (
 		<div className="flex flex-col gap-6">
-			{renderCandidateGrid("Needs review", actionCandidates, setSelected)}
-			{renderCandidateGrid("FYI", fyiCandidates, setSelected)}
-			<CandidateReviewDrawer
-				candidate={selected}
-				open={selected !== null}
+			{renderCandidateGrid("Needs review", actionCandidates, setSelectedCandidateId)}
+			{renderCandidateGrid("FYI", fyiCandidates, setSelectedCandidateId)}
+			<PlanningItemDrawer
+				candidate={selectedCandidate}
+				itemId={null}
+				open={selectedCandidateId !== null}
 				onOpenChange={(open) => {
-					if (!open) setSelected(null);
+					if (!open) setSelectedCandidateId(null);
 				}}
 			/>
 		</div>

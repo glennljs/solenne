@@ -5,6 +5,7 @@ import type { CalendarItem } from "./CalendarView";
 interface DayDetailProps {
 	date: Date;
 	items: CalendarItem[];
+	onOpenItem: (itemId: CalendarItem["_id"]) => void;
 }
 
 function formatDetailDate(date: Date): string {
@@ -16,7 +17,7 @@ function formatDetailDate(date: Date): string {
 	});
 }
 
-export function DayDetail({ date, items }: DayDetailProps) {
+export function DayDetail({ date, items, onOpenItem }: DayDetailProps) {
 	return (
 		<section className="mt-5">
 			<div className="flex justify-between items-center mb-3">
@@ -40,8 +41,10 @@ export function DayDetail({ date, items }: DayDetailProps) {
 						const config = TYPE_CONFIG[item.type] ?? TYPE_CONFIG.other;
 						const isFyi = item.actionability === "fyi";
 						return (
-							<div
+							<button
 								key={item._id}
+								type="button"
+								onClick={() => onOpenItem(item._id)}
 								className="bg-card border border-[var(--border)] rounded-[var(--radius)] p-4 md:px-[18px] shadow-[var(--solenne-card-shadow)] relative overflow-hidden transition-all duration-150 hover:shadow-[var(--solenne-card-shadow-hover)] hover:border-[var(--solenne-text-faint)] hover:-translate-y-px"
 								style={{
 									background: isFyi
@@ -94,7 +97,7 @@ export function DayDetail({ date, items }: DayDetailProps) {
 										{item.summary}
 									</div>
 								)}
-							</div>
+							</button>
 						);
 					})}
 				</div>

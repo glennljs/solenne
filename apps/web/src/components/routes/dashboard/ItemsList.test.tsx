@@ -1,5 +1,5 @@
 import type { Id } from "@convex/_generated/dataModel";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { formatItemDateLabel } from "../../../lib/itemDates";
 import { ItemsList } from "./ItemsList";
@@ -18,14 +18,45 @@ let items:
 			allDay?: boolean;
 	  }>
 	| undefined;
+let selectedItem:
+	| {
+			_id: Id<"items">;
+			updatedAt: number;
+			actionability: "action" | "fyi";
+			type:
+				| "task"
+				| "event"
+				| "deadline"
+				| "payment"
+				| "form"
+				| "pickup"
+				| "bring"
+				| "other";
+			title: string;
+			summary?: string;
+			dueAt?: number;
+			startAt?: number;
+			endAt?: number;
+			allDay?: boolean;
+			message: null;
+	  }
+	| null
+	| undefined;
 
 vi.mock("convex/react", () => ({
-	useQuery: () => items,
+	useMutation: () => async () => undefined,
+	useQuery: (_fn: unknown, args: unknown) => {
+		if (args && typeof args === "object" && "itemId" in args) {
+			return selectedItem;
+		}
+		return items;
+	},
 }));
 
 describe("ItemsList", () => {
 	beforeEach(() => {
 		items = undefined;
+		selectedItem = undefined;
 		vi.useRealTimers();
 	});
 
@@ -87,5 +118,39 @@ describe("ItemsList", () => {
 			permissionSlip.compareDocumentPosition(undatedNote) &
 				Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy();
+	});
+
+	test("opens the shared drawer when an approved item is clicked", () => {
+		const startAt = new Date("2026-04-07T19:00:00.000Z").getTime();
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date("2026-04-07T09:00:00.000Z"));
+		items = [
+			{
+				_id: "item1" as Id<"items">,
+				actionability: "action",
+				type: "event",
+				title: "School concert",
+				summary: "Bring snacks",
+				primaryDateAt: startAt,
+				startAt,
+			},
+		];
+		selectedItem = {
+			_id: "item1" as Id<"items">,
+			updatedAt: startAt,
+			actionability: "action",
+			type: "event",
+			title: "School concert",
+			summary: "Bring snacks",
+			startAt,
+			message: null,
+		};
+
+		render(<ItemsList householdId={"household1" as Id<"households">} />);
+
+		fireEvent.click(screen.getByRole("button", { name: /school concert/i }));
+
+		expect(screen.getByText("Edit or dismiss this planning item.")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Save changes" })).toBeInTheDocument();
 	});
 });

@@ -1,0 +1,173 @@
+import type { Id } from "@convex/_generated/dataModel";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { PlanningItemDrawer } from "./PlanningItemDrawer";
+
+const mockedApi = vi.hoisted(() => ({
+	ingestion: {
+		updateCandidate: { name: "updateCandidate" },
+		approveCandidate: { name: "approveCandidate" },
+		dismissCandidate: { name: "dismissCandidate" },
+		flagCandidate: { name: "flagCandidate" },
+	},
+	items: {
+		getById: { name: "getById" },
+		update: { name: "updateItem" },
+		dismiss: { name: "dismissItem" },
+	},
+}));
+
+let selectedItem:
+	| {
+			_id: Id<"items">;
+			updatedAt: number;
+			actionability: "action" | "fyi";
+			type:
+				| "task"
+				| "event"
+				| "deadline"
+				| "payment"
+				| "form"
+				| "pickup"
+				| "bring"
+				| "other";
+			title: string;
+			summary?: string;
+			dueAt?: number;
+			startAt?: number;
+			endAt?: number;
+			allDay?: boolean;
+			message: null;
+	  }
+	| null
+	| undefined;
+
+const mutationSpies = vi.hoisted(() => ({
+	updateCandidate: vi.fn(async () => undefined),
+	approveCandidate: vi.fn(async () => undefined),
+	dismissCandidate: vi.fn(async () => undefined),
+	flagCandidate: vi.fn(async () => undefined),
+	updateItem: vi.fn(async () => undefined),
+	dismissItem: vi.fn(async () => undefined),
+}));
+
+vi.mock("@convex/_generated/api", () => ({
+	api: mockedApi,
+}));
+
+vi.mock("convex/react", () => ({
+	useMutation: (fn: { name: string }) => {
+		switch (fn.name) {
+			case "updateCandidate":
+				return mutationSpies.updateCandidate;
+			case "approveCandidate":
+				return mutationSpies.approveCandidate;
+			case "dismissCandidate":
+				return mutationSpies.dismissCandidate;
+			case "flagCandidate":
+				return mutationSpies.flagCandidate;
+			case "updateItem":
+				return mutationSpies.updateItem;
+			case "dismissItem":
+				return mutationSpies.dismissItem;
+			default:
+				return async () => undefined;
+		}
+	},
+	useQuery: (fn: { name: string }, args: unknown) => {
+		if (fn.name === "getById" && args && typeof args === "object" && "itemId" in args) {
+			return selectedItem;
+		}
+		return null;
+	},
+}));
+
+describe("PlanningItemDrawer", () => {
+	beforeEach(() => {
+		selectedItem = undefined;
+		for (const spy of Object.values(mutationSpies)) {
+			spy.mockClear();
+		}
+	});
+
+	test("saves candidate edits before approving", async () => {
+		const candidate = {
+			_id: "candidate1" as Id<"extractionCandidates">,
+			updatedAt: 1,
+			actionability: "action" as const,
+			itemType: "event",
+			title: "School concert",
+			summary: "Original summary",
+			requiresReview: true,
+			message: {
+				receivedAt: 1,
+			},
+		};
+
+		render(
+			<PlanningItemDrawer
+				candidate={candidate}
+				itemId={null}
+				open
+				onOpenChange={() => undefined}
+			/>,
+		);
+
+		fireEvent.change(screen.getByLabelText("Title"), {
+			target: { value: "Updated concert title" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+
+		await waitFor(() => {
+			expect(mutationSpies.updateCandidate).toHaveBeenCalledWith({
+				candidateId: "candidate1",
+				title: "Updated concert title",
+				summary: "Original summary",
+				location: null,
+				itemType: "event",
+				actionability: "action",
+				allDay: null,
+				startAt: null,
+				endAt: null,
+				dueAt: null,
+			});
+			expect(mutationSpies.approveCandidate).toHaveBeenCalledWith({
+				candidateId: "candidate1",
+			});
+		});
+		expect(
+			mutationSpies.updateCandidate.mock.invocationCallOrder[0],
+		).toBeLessThan(mutationSpies.approveCandidate.mock.invocationCallOrder[0]);
+	});
+
+	test("dismisses approved items and closes the drawer", async () => {
+		const onOpenChange = vi.fn();
+		selectedItem = {
+			_id: "item1" as Id<"items">,
+			updatedAt: 1,
+			actionability: "action",
+			type: "event",
+			title: "School concert",
+			startAt: 1,
+			message: null,
+		};
+
+		render(
+			<PlanningItemDrawer
+				candidate={null}
+				itemId={"item1" as Id<"items">}
+				open
+				onOpenChange={onOpenChange}
+			/>,
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: "Delete item" }));
+
+		await waitFor(() => {
+			expect(mutationSpies.dismissItem).toHaveBeenCalledWith({
+				itemId: "item1",
+			});
+		});
+		expect(onOpenChange).toHaveBeenCalledWith(false);
+	});
+});

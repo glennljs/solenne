@@ -28,7 +28,11 @@ export function getSignInErrorMessage(error: unknown) {
 export function getSignUpErrorMessage(error: unknown) {
 	const rawMessage = getErrorMessage(error);
 
-	if (rawMessage.includes("Account already exists")) {
+	if (
+		rawMessage.includes("Account already exists") ||
+		(rawMessage.startsWith("Account ") &&
+			rawMessage.endsWith(" already exists"))
+	) {
 		return "An account with this email already exists. Sign in instead.";
 	}
 

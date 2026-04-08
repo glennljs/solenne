@@ -30,6 +30,7 @@ export const CreateHouseholdForm = () => {
 				to: "/onboarding",
 				search: {
 					step: undefined,
+					tab: undefined,
 					invite: undefined,
 					inviteStatus: undefined,
 				},

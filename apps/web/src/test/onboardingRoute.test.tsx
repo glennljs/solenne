@@ -1,5 +1,5 @@
 import { createRouter, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -7,6 +7,7 @@ const queryRefs = {
 	onboardingStep: { name: "onboardingStep" },
 	currentHousehold: { name: "currentHousehold" },
 	householdMembers: { name: "householdMembers" },
+	inviteInfo: { name: "inviteInfo" },
 };
 
 const mutationMock = vi.fn();
@@ -41,6 +42,10 @@ vi.mock("@convex/_generated/api", () => ({
 		household_members: {
 			getMembersWithUsers: queryRefs.householdMembers,
 		},
+		invites: {
+			getInviteInfoFromHandoff: queryRefs.inviteInfo,
+			acceptInvite: { name: "acceptInvite" },
+		},
 	},
 }));
 
@@ -56,6 +61,9 @@ vi.mock("convex/react", () => ({
 		}
 		if (reference === queryRefs.householdMembers) {
 			return [];
+		}
+		if (reference === queryRefs.inviteInfo) {
+			return undefined;
 		}
 		return [];
 	},
@@ -135,6 +143,45 @@ describe("onboarding route", () => {
 		expect(
 			await screen.findByText("Set up your household"),
 		).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Create household" }),
+		).toBeInTheDocument();
+	});
+
+	test("keeps the active onboarding tab in route search state", async () => {
+		stepState = {
+			applicability: "noHousehold",
+		};
+
+		const router = renderRoute("/onboarding");
+
+		expect(
+			await screen.findByRole("button", { name: "Create household" }),
+		).toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole("radio", { name: "Join with invite" }));
+
+		await waitFor(() => {
+			expect(router.state.location.search.tab).toBe("join");
+		});
+		expect(
+			screen.getByText("Join from your invite email"),
+		).toBeInTheDocument();
+
+		await router.navigate({
+			to: "/onboarding",
+			search: {
+				step: undefined,
+				tab: undefined,
+				invite: undefined,
+				inviteStatus: undefined,
+			},
+			replace: true,
+		});
+
+		await waitFor(() => {
+			expect(router.state.location.search.tab).toBeUndefined();
+		});
 		expect(
 			screen.getByRole("button", { name: "Create household" }),
 		).toBeInTheDocument();

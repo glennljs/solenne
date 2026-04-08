@@ -54,6 +54,7 @@ export function getAuthCompletionRedirect(
 			to: "/onboarding" as const,
 			search: {
 				step: undefined,
+				tab: undefined,
 				invite: state.invite,
 				inviteStatus: state.inviteStatus,
 			},
@@ -76,6 +77,7 @@ export function getAuthCompletionRedirect(
 		to: defaultTo,
 		search: {
 			step: undefined,
+			tab: undefined,
 			invite: undefined,
 			inviteStatus: undefined,
 		},

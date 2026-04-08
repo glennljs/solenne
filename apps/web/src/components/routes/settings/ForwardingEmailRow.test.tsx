@@ -31,6 +31,7 @@ describe("ForwardingEmailRow", () => {
 				to: "/onboarding",
 				search: {
 					step: "forwarding-filter",
+					tab: undefined,
 					invite: undefined,
 					inviteStatus: undefined,
 				},

@@ -17,8 +17,9 @@ export class ErrorBoundary extends Component<Props, State> {
 
 	componentDidCatch(error: Error, info: ErrorInfo): void {
 		log.error("Uncaught React error", {
-			error: error.message,
-			stack: info.componentStack ?? undefined,
+			errorName: error.name,
+			errorMessage: error.message,
+			componentStack: info.componentStack ?? undefined,
 		});
 	}
 

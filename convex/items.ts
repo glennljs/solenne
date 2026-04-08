@@ -3,6 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { normalizeActionability } from "./lib/actionability";
+import { normalizeEditablePlanningRecordFields } from "./lib/editable_planning_record";
 import { requireHouseholdMember, requireUser } from "./lib/helpers";
 import { getPrimaryDateAt } from "./lib/itemDates";
 import {
@@ -46,12 +47,6 @@ const compareByCalendarAt = (
 	b: Doc<"items"> & { calendarAt: number },
 ) => a.calendarAt - b.calendarAt || a.createdAt - b.createdAt;
 
-function normalizeOptionalString(value: string | null | undefined) {
-	if (value === null || value === undefined) return undefined;
-	const trimmed = value.trim();
-	return trimmed.length > 0 ? trimmed : undefined;
-}
-
 function normalizeEditableItemPatch(args: {
 	actionability: "action" | "fyi";
 	type: Doc<"items">["type"];
@@ -63,19 +58,12 @@ function normalizeEditableItemPatch(args: {
 	endAt: number | null;
 	allDay: boolean | null;
 }) {
-	const startAt = args.startAt ?? undefined;
-	const dueAt = args.dueAt ?? undefined;
+	const normalized = normalizeEditablePlanningRecordFields(args);
 	return {
 		actionability: normalizeActionability(args.actionability),
 		type: args.type,
-		title: args.title.trim(),
-		summary: normalizeOptionalString(args.summary),
-		location: normalizeOptionalString(args.location),
-		dueAt,
-		startAt,
-		endAt: args.endAt ?? undefined,
-		allDay: args.allDay ?? undefined,
-		primaryDateAt: startAt ?? dueAt,
+		...normalized,
+		primaryDateAt: normalized.startAt ?? normalized.dueAt,
 	};
 }
 

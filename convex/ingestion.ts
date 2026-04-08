@@ -11,6 +11,7 @@ import {
 	actionabilityValidator,
 	normalizeActionability,
 } from "./lib/actionability";
+import { normalizeEditablePlanningRecordFields } from "./lib/editable_planning_record";
 import { extractGmailForwardingVerification } from "./lib/gmail_forwarding_verification";
 import { requireHouseholdMember } from "./lib/helpers";
 import { getPrimaryDateAt } from "./lib/itemDates";
@@ -56,12 +57,6 @@ const editableCandidateFields = {
 	allDay: editableOptionalBoolean,
 } as const;
 
-function normalizeOptionalString(value: string | null | undefined) {
-	if (value === null || value === undefined) return undefined;
-	const trimmed = value.trim();
-	return trimmed.length > 0 ? trimmed : undefined;
-}
-
 function normalizeEditableCandidatePatch(args: {
 	actionability: "action" | "fyi";
 	itemType: Doc<"extractionCandidates">["itemType"];
@@ -73,16 +68,11 @@ function normalizeEditableCandidatePatch(args: {
 	endAt: number | null;
 	allDay: boolean | null;
 }) {
+	const normalized = normalizeEditablePlanningRecordFields(args);
 	return {
 		actionability: normalizeActionability(args.actionability),
 		itemType: args.itemType,
-		title: args.title.trim(),
-		summary: normalizeOptionalString(args.summary),
-		location: normalizeOptionalString(args.location),
-		dueAt: args.dueAt ?? undefined,
-		startAt: args.startAt ?? undefined,
-		endAt: args.endAt ?? undefined,
-		allDay: args.allDay ?? undefined,
+		...normalized,
 	};
 }
 

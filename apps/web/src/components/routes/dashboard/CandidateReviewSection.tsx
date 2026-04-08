@@ -1,7 +1,7 @@
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useQuery } from "convex/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { PlanningItemDrawer } from "@/components/planning/PlanningItemDrawer";
 import type { CandidateReviewItemData } from "./CandidateReviewCard";
 import { CandidateReviewCard } from "./CandidateReviewCard";
@@ -64,12 +64,6 @@ export function CandidateReviewSection({
 		candidates?.find((candidate) => candidate._id === selectedCandidateId) ??
 		null;
 
-	useEffect(() => {
-		if (selectedCandidateId !== null && selectedCandidate === null) {
-			setSelectedCandidateId(null);
-		}
-	}, [selectedCandidate, selectedCandidateId]);
-
 	// Loading: render nothing to avoid flashing empty state
 	if (candidates === undefined) return null;
 
@@ -89,7 +83,7 @@ export function CandidateReviewSection({
 			<PlanningItemDrawer
 				mode="candidate"
 				candidate={selectedCandidate}
-				open={selectedCandidateId !== null}
+				open={selectedCandidate !== null}
 				onOpenChange={(open) => {
 					if (!open) setSelectedCandidateId(null);
 				}}

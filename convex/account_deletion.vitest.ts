@@ -82,50 +82,13 @@ describe("users.deleteAccount", () => {
 			const sourceId = await ctx.db.insert("sources", {
 				householdId,
 				createdBy: ownerId,
-				kind: "gmail",
+				kind: "forwardingEmail",
 				status: "active",
-				label: "owner@gmail.com",
-				connectionEmail: "owner@gmail.com",
-				externalAccountId: "ext-account-1",
-				ingestionMode: "inbox",
+				label: "Forwarding Email",
+				connectionEmail: "home@inbox.solenne.test",
+				forwardingAddress: "home@inbox.solenne.test",
 				createdAt: now,
 				updatedAt: now,
-			});
-			const gmailAccountId = await ctx.db.insert("gmailAccounts", {
-				sourceId,
-				householdId,
-				connectedByUserId: ownerId,
-				googleEmail: "owner@gmail.com",
-				encryptedRefreshToken: "token",
-				refreshTokenIv: "iv",
-				ingestionMode: "inbox",
-				status: "active",
-				createdAt: now,
-				updatedAt: now,
-			});
-			const oauthStateId = await ctx.db.insert("gmailOAuthStates", {
-				stateHash: "oauth-state",
-				householdId,
-				userId: ownerId,
-				expiresAt: now + 60_000,
-				createdAt: now,
-			});
-			const notificationReceiptId = await ctx.db.insert(
-				"gmailNotificationReceipts",
-				{
-					deliveryId: "delivery-1",
-					sourceId,
-					historyId: "history-1",
-					receivedAt: now,
-				},
-			);
-			const syncRunId = await ctx.db.insert("gmailSyncRuns", {
-				sourceId,
-				runType: "historySync",
-				trigger: "test",
-				status: "completed",
-				startedAt: now,
-				finishedAt: now,
 			});
 			const messageId = await ctx.db.insert("messages", {
 				householdId,
@@ -205,10 +168,6 @@ describe("users.deleteAccount", () => {
 				memberId,
 				householdId,
 				sourceId,
-				gmailAccountId,
-				oauthStateId,
-				notificationReceiptId,
-				syncRunId,
 				messageId,
 				extractionRunId,
 				candidateId,
@@ -232,10 +191,6 @@ describe("users.deleteAccount", () => {
 			expect(await ctx.db.get(seeded.memberId)).not.toBeNull();
 			expect(await ctx.db.get(seeded.householdId)).toBeNull();
 			expect(await ctx.db.get(seeded.sourceId)).toBeNull();
-			expect(await ctx.db.get(seeded.gmailAccountId)).toBeNull();
-			expect(await ctx.db.get(seeded.oauthStateId)).toBeNull();
-			expect(await ctx.db.get(seeded.notificationReceiptId)).toBeNull();
-			expect(await ctx.db.get(seeded.syncRunId)).toBeNull();
 			expect(await ctx.db.get(seeded.messageId)).toBeNull();
 			expect(await ctx.db.get(seeded.extractionRunId)).toBeNull();
 			expect(await ctx.db.get(seeded.candidateId)).toBeNull();
@@ -259,14 +214,6 @@ describe("users.deleteAccount", () => {
 				)
 				.take(10);
 			expect(preferences).toHaveLength(0);
-
-			const reconnectBlocker = await ctx.db
-				.query("sources")
-				.withIndex("by_kind_and_externalAccountId", (q) =>
-					q.eq("kind", "gmail").eq("externalAccountId", "ext-account-1"),
-				)
-				.unique();
-			expect(reconnectBlocker).toBeNull();
 		});
 	});
 
@@ -320,22 +267,14 @@ describe("users.deleteAccount", () => {
 				createdAt: now,
 				updatedAt: now,
 			});
-			const oauthStateId = await ctx.db.insert("gmailOAuthStates", {
-				stateHash: "member-oauth-state",
-				householdId,
-				userId: memberId,
-				expiresAt: now + 60_000,
-				createdAt: now,
-			});
 			const sourceId = await ctx.db.insert("sources", {
 				householdId,
 				createdBy: ownerId,
-				kind: "gmail",
+				kind: "forwardingEmail",
 				status: "active",
-				label: "family@gmail.com",
-				connectionEmail: "family@gmail.com",
-				externalAccountId: "shared-ext-account",
-				ingestionMode: "inbox",
+				label: "Forwarding Email",
+				connectionEmail: "shared@inbox.solenne.test",
+				forwardingAddress: "shared@inbox.solenne.test",
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -347,7 +286,6 @@ describe("users.deleteAccount", () => {
 				ownerMembershipId,
 				memberMembershipId,
 				preferenceId,
-				oauthStateId,
 				sourceId,
 			};
 		});
@@ -367,7 +305,6 @@ describe("users.deleteAccount", () => {
 			expect(await ctx.db.get(seeded.ownerMembershipId)).not.toBeNull();
 			expect(await ctx.db.get(seeded.memberMembershipId)).toBeNull();
 			expect(await ctx.db.get(seeded.preferenceId)).toBeNull();
-			expect(await ctx.db.get(seeded.oauthStateId)).toBeNull();
 			expect(await ctx.db.get(seeded.sourceId)).not.toBeNull();
 
 			const remainingPreferences = await ctx.db
@@ -508,12 +445,11 @@ describe("users.deleteAccount", () => {
 			const sourceId = await ctx.db.insert("sources", {
 				householdId,
 				createdBy: ownerId,
-				kind: "gmail",
+				kind: "forwardingEmail",
 				status: "active",
-				label: "archive@gmail.com",
-				connectionEmail: "archive@gmail.com",
-				externalAccountId: "large-household-source",
-				ingestionMode: "inbox",
+				label: "Forwarding Email",
+				connectionEmail: "archive@inbox.solenne.test",
+				forwardingAddress: "archive@inbox.solenne.test",
 				createdAt: now,
 				updatedAt: now,
 			});

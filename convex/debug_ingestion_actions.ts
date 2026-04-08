@@ -55,11 +55,14 @@ export const debugIngestHardcodedTestEmail: ReturnType<typeof internalAction> =
 			externalMessageId: v.string(),
 		}),
 		handler: async (ctx, args) => {
-			const source = await ctx.runQuery(internal.gmail.getSourceById, {
+			const source = await ctx.runQuery(internal.forwarding.getSourceById, {
 				sourceId: args.sourceId,
 			});
 			if (!source) {
 				throw new Error("Source not found");
+			}
+			if (source.kind !== "forwardingEmail") {
+				throw new Error("Debug ingestion only supports forwarding inboxes");
 			}
 
 			const now = Date.now();
@@ -67,37 +70,9 @@ export const debugIngestHardcodedTestEmail: ReturnType<typeof internalAction> =
 			const externalThreadId = `debug-thread-${now}`;
 			const email = getHardcodedTestEmail(now);
 
-			let messageId: Id<"messages">;
-			if (source.kind === "forwardingEmail") {
-				messageId = await ctx.runMutation(
-					internal.forwarding.upsertForwardedMessage,
-					{
-						householdId: source.householdId,
-						sourceId: source._id,
-						subject: email.subject,
-						fromName: email.fromName,
-						fromAddress: email.fromAddress,
-						replyToAddress: email.replyToAddress,
-						toAddresses: email.toAddresses,
-						ccAddresses: email.ccAddresses,
-						externalMessageId,
-						externalThreadId,
-						snippet: email.snippet,
-						normalizedText: email.normalizedText,
-						normalizedHtml: email.normalizedHtml,
-						contentTruncated: email.contentTruncated,
-						attachmentDescriptors: email.attachmentDescriptors,
-						hasAttachments: email.hasAttachments,
-						attachmentCount: email.attachmentCount,
-						sentAt: email.sentAt,
-						sentAtOffsetMinutes: undefined,
-						receivedAt: email.receivedAt,
-						receivedAtOffsetMinutes: undefined,
-						processedAt: undefined,
-					},
-				);
-			} else {
-				messageId = await ctx.runMutation(internal.gmail.upsertMessage, {
+			const messageId: Id<"messages"> = await ctx.runMutation(
+				internal.forwarding.upsertForwardedMessage,
+				{
 					householdId: source.householdId,
 					sourceId: source._id,
 					subject: email.subject,
@@ -112,6 +87,7 @@ export const debugIngestHardcodedTestEmail: ReturnType<typeof internalAction> =
 					normalizedText: email.normalizedText,
 					normalizedHtml: email.normalizedHtml,
 					contentTruncated: email.contentTruncated,
+					attachmentDescriptors: email.attachmentDescriptors,
 					hasAttachments: email.hasAttachments,
 					attachmentCount: email.attachmentCount,
 					sentAt: email.sentAt,
@@ -119,8 +95,8 @@ export const debugIngestHardcodedTestEmail: ReturnType<typeof internalAction> =
 					receivedAt: email.receivedAt,
 					receivedAtOffsetMinutes: undefined,
 					processedAt: undefined,
-				});
-			}
+				},
+			);
 
 			await ctx.runMutation(internal.ingestion.onMessageIngested, {
 				messageId,

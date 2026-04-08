@@ -10,16 +10,7 @@ function IndexRedirect() {
 	const { isLoading, isAuthenticated } = useConvexAuth();
 	if (isLoading) return <LoadingScreen />;
 	if (isAuthenticated) {
-		return (
-			<Navigate
-				to="/dashboard"
-				search={{
-					gmail: undefined,
-					reason: undefined,
-				}}
-				replace
-			/>
-		);
+		return <Navigate to="/dashboard" replace />;
 	}
 	return (
 		<Navigate

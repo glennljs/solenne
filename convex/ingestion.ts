@@ -124,20 +124,9 @@ export const getMessageForExtraction = internalQuery({
 		if (!message) return null;
 
 		const source = await ctx.db.get(message.sourceId);
-		let sourceTimezone: string | undefined;
-		if (source?.kind === "gmail") {
-			const account = await ctx.db
-				.query("gmailAccounts")
-				.withIndex("by_sourceId", (q) => q.eq("sourceId", source._id))
-				.unique();
-			if (account) {
-				sourceTimezone =
-					(await ctx.db.get(account.connectedByUserId))?.timezone ?? undefined;
-			}
-		} else if (source?.kind === "forwardingEmail") {
-			sourceTimezone =
-				(await ctx.db.get(source.createdBy))?.timezone ?? undefined;
-		}
+		const sourceTimezone = source
+			? ((await ctx.db.get(source.createdBy))?.timezone ?? undefined)
+			: undefined;
 
 		return {
 			...message,

@@ -17,10 +17,8 @@ import {
 	deleteHouseholdMembersBatch,
 	deleteHouseholdMessagesBatch,
 	deleteHouseholdNotificationPrefsBatch,
-	deleteHouseholdOauthStatesBatch,
 	deleteHouseholdRecord,
 	deleteUserNotificationPrefsBatch,
-	deleteUserOauthStatesBatch,
 	deleteUserRecord,
 	isSoleActiveHouseholdOwner,
 } from "./lib/account_deletion";
@@ -32,7 +30,6 @@ const deleteAccountStepValidator = v.union(
 	v.literal("authAccounts"),
 	v.literal("authSessions"),
 	v.literal("userNotificationPrefs"),
-	v.literal("userOauthStates"),
 	v.literal("deleteUser"),
 );
 type DeleteAccountStep =
@@ -40,11 +37,9 @@ type DeleteAccountStep =
 	| "authAccounts"
 	| "authSessions"
 	| "userNotificationPrefs"
-	| "userOauthStates"
 	| "deleteUser";
 
 const deleteHouseholdStepValidator = v.union(
-	v.literal("householdOauthStates"),
 	v.literal("householdNotificationPrefs"),
 	v.literal("householdInvites"),
 	v.literal("householdItemEvents"),
@@ -60,7 +55,6 @@ const deleteHouseholdStepValidator = v.union(
 	v.literal("householdRecord"),
 );
 type DeleteHouseholdStep =
-	| "householdOauthStates"
 	| "householdNotificationPrefs"
 	| "householdInvites"
 	| "householdItemEvents"
@@ -174,7 +168,7 @@ export const continueDeleteAccount = internalMutation({
 							ctx,
 							args.userId,
 							membership.householdId,
-							"householdOauthStates",
+							"householdNotificationPrefs",
 						);
 						return null;
 					}
@@ -223,19 +217,6 @@ export const continueDeleteAccount = internalMutation({
 						return null;
 					}
 
-					step = "userOauthStates";
-					continue;
-				}
-				case "userOauthStates": {
-					const deletedBatch = await deleteUserOauthStatesBatch(
-						ctx,
-						args.userId,
-					);
-					if (deletedBatch) {
-						await scheduleDeleteAccount(ctx, args.userId, "userOauthStates");
-						return null;
-					}
-
 					step = "deleteUser";
 					continue;
 				}
@@ -259,24 +240,6 @@ export const continueDeleteHousehold = internalMutation({
 		let step = args.step;
 		while (true) {
 			switch (step) {
-				case "householdOauthStates": {
-					const deletedBatch = await deleteHouseholdOauthStatesBatch(
-						ctx,
-						args.householdId,
-					);
-					if (deletedBatch) {
-						await scheduleDeleteHousehold(
-							ctx,
-							args.userId,
-							args.householdId,
-							"householdOauthStates",
-						);
-						return null;
-					}
-
-					step = "householdNotificationPrefs";
-					continue;
-				}
 				case "householdNotificationPrefs": {
 					const deletedBatch = await deleteHouseholdNotificationPrefsBatch(
 						ctx,

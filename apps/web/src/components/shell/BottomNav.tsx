@@ -34,10 +34,6 @@ export function BottomNav() {
 					<Link
 						key={tab.to}
 						to={tab.to}
-						search={{
-							gmail: undefined,
-							reason: undefined,
-						}}
 						className={`flex flex-col items-center justify-center gap-1 px-5 py-2 rounded-2xl transition-all duration-150 [-webkit-tap-highlight-color:transparent] active:scale-90 ${
 							isActive
 								? "bg-[var(--solenne-sage-soft)] text-[var(--solenne-sage)]"

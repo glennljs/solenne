@@ -11,7 +11,6 @@ const sourceStatus = v.union(
 );
 const sourceKind = v.union(
 	v.literal("forwardingEmail"),
-	v.literal("gmail"),
 	v.literal("outlook"),
 	v.literal("manual"),
 );
@@ -214,6 +213,15 @@ export const getSourceByForwardingAddress = internalQuery({
 					.eq("forwardingAddress", args.forwardingAddress),
 			)
 			.take(1);
+		return source ?? null;
+	},
+});
+
+export const getSourceById = internalQuery({
+	args: { sourceId: v.id("sources") },
+	returns: v.union(forwardingSourceValidator, v.null()),
+	handler: async (ctx, args) => {
+		const source = await ctx.db.get(args.sourceId);
 		return source ?? null;
 	},
 });

@@ -90,10 +90,6 @@ vi.mock("posthog-js/react", () => ({
 	PostHogProvider: ({ children }: PropsWithChildren) => <>{children}</>,
 }));
 
-vi.mock("../components/GmailConnectionFeedbackBanner", () => ({
-	GmailConnectionFeedbackBanner: () => null,
-}));
-
 vi.mock("../components/routes/dashboard/HouseholdSection", () => ({
 	HouseholdSection: () => <div>Household section</div>,
 }));

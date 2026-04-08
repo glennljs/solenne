@@ -53,22 +53,6 @@ export async function deleteUserNotificationPrefsBatch(
 	);
 }
 
-export async function deleteUserOauthStatesBatch(
-	ctx: MutationCtx,
-	userId: Id<"users">,
-) {
-	return await deleteSingleBatch(
-		() =>
-			ctx.db
-				.query("gmailOAuthStates")
-				.withIndex("by_userId", (q) => q.eq("userId", userId))
-				.take(DELETE_BATCH_SIZE),
-		async (oauthState) => {
-			await ctx.db.delete(oauthState._id);
-		},
-	);
-}
-
 async function deleteAuthVerificationCodesBatchForAccount(
 	ctx: MutationCtx,
 	accountId: Id<"authAccounts">,
@@ -145,22 +129,6 @@ export async function deleteFirstAuthAccountBatch(
 
 	await ctx.db.delete(account._id);
 	return true;
-}
-
-export async function deleteHouseholdOauthStatesBatch(
-	ctx: MutationCtx,
-	householdId: Id<"households">,
-) {
-	return await deleteSingleBatch(
-		() =>
-			ctx.db
-				.query("gmailOAuthStates")
-				.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
-				.take(DELETE_BATCH_SIZE),
-		async (oauthState) => {
-			await ctx.db.delete(oauthState._id);
-		},
-	);
 }
 
 export async function deleteHouseholdNotificationPrefsBatch(
@@ -304,43 +272,6 @@ export async function deleteFirstSourceBatch(
 		.take(1);
 	if (!source) {
 		return false;
-	}
-
-	const gmailAccount = await ctx.db
-		.query("gmailAccounts")
-		.withIndex("by_sourceId", (q) => q.eq("sourceId", source._id))
-		.unique();
-	if (gmailAccount) {
-		await ctx.db.delete(gmailAccount._id);
-		return true;
-	}
-
-	const deletedReceipts = await deleteSingleBatch(
-		() =>
-			ctx.db
-				.query("gmailNotificationReceipts")
-				.withIndex("by_sourceId", (q) => q.eq("sourceId", source._id))
-				.take(DELETE_BATCH_SIZE),
-		async (receipt) => {
-			await ctx.db.delete(receipt._id);
-		},
-	);
-	if (deletedReceipts) {
-		return true;
-	}
-
-	const deletedRuns = await deleteSingleBatch(
-		() =>
-			ctx.db
-				.query("gmailSyncRuns")
-				.withIndex("by_sourceId", (q) => q.eq("sourceId", source._id))
-				.take(DELETE_BATCH_SIZE),
-		async (run) => {
-			await ctx.db.delete(run._id);
-		},
-	);
-	if (deletedRuns) {
-		return true;
 	}
 
 	await ctx.db.delete(source._id);

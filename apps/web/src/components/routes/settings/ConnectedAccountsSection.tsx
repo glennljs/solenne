@@ -2,15 +2,6 @@ import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
 import { ForwardingEmailRow } from "./ForwardingEmailRow";
 
-const GmailIcon = () => (
-	<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-label="Gmail">
-		<path d="M2 6l10 7 10-7v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" fill="#EA4335" />
-		<path d="M22 6l-10 7L2 6V4a2 2 0 012-2h16a2 2 0 012 2v2z" fill="#FBBC05" />
-		<path d="M2 6l10 7V2H4a2 2 0 00-2 2v2z" fill="#34A853" />
-		<path d="M22 6l-10 7V2h8a2 2 0 012 2v2z" fill="#4285F4" />
-	</svg>
-);
-
 const GoogleCalendarIcon = () => (
 	<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-label="Google Calendar">
 		<rect
@@ -63,13 +54,6 @@ const ICloudMailIcon = () => (
 );
 
 const comingSoonIntegrations = [
-	{
-		icon: <GmailIcon />,
-		name: "Gmail",
-		description: "Automatically sync emails into action items.",
-		iconBg:
-			"bg-[linear-gradient(145deg,rgba(217,95,43,0.08),rgba(212,147,13,0.08))]",
-	},
 	{
 		icon: <GoogleCalendarIcon />,
 		name: "Google Calendar",

@@ -76,16 +76,7 @@ function OnboardingPage() {
 		);
 	}
 	if (stepState.applicability !== "noHousehold") {
-		return (
-			<Navigate
-				to="/dashboard"
-				search={{
-					gmail: undefined,
-					reason: undefined,
-				}}
-				replace
-			/>
-		);
+		return <Navigate to="/dashboard" replace />;
 	}
 
 	return (

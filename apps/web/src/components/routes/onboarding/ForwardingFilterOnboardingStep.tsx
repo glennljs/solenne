@@ -107,13 +107,7 @@ export const ForwardingFilterOnboardingStep = ({
 					? "forwarding_filter_onboarding_confirmed"
 					: "forwarding_filter_onboarding_skipped",
 			);
-			await navigate({
-				to: "/dashboard",
-				search: {
-					gmail: undefined,
-					reason: undefined,
-				},
-			});
+			await navigate({ to: "/dashboard" });
 		} catch (err) {
 			const message =
 				err instanceof Error

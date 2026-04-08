@@ -66,13 +66,7 @@ export const JoinHouseholdForm = ({
 				displayName: displayName.trim() || undefined,
 			});
 			trackEvent("invite_accepted", { householdId });
-			await navigate({
-				to: "/dashboard",
-				search: {
-					gmail: undefined,
-					reason: undefined,
-				},
-			});
+			await navigate({ to: "/dashboard" });
 		} catch (err) {
 			const message =
 				err instanceof Error ? err.message : "Failed to accept invite.";

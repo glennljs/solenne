@@ -65,10 +65,6 @@ export function getAuthCompletionRedirect(
 	if (defaultTo === "/dashboard") {
 		return {
 			to: defaultTo,
-			search: {
-				gmail: undefined,
-				reason: undefined,
-			},
 			replace: true,
 		};
 	}

@@ -162,6 +162,12 @@ describe("users.deleteAccount", () => {
 				createdAt: now,
 				expiresAt: now + 86_400_000,
 			});
+			const inviteHandoffId = await ctx.db.insert("inviteHandoffs", {
+				inviteId,
+				handoffId: "handoff-token",
+				createdAt: now,
+				expiresAt: now + 86_400_000,
+			});
 
 			return {
 				ownerId,
@@ -175,6 +181,7 @@ describe("users.deleteAccount", () => {
 				itemId,
 				itemEventId,
 				inviteId,
+				inviteHandoffId,
 			};
 		});
 
@@ -198,6 +205,7 @@ describe("users.deleteAccount", () => {
 			expect(await ctx.db.get(seeded.itemId)).toBeNull();
 			expect(await ctx.db.get(seeded.itemEventId)).toBeNull();
 			expect(await ctx.db.get(seeded.inviteId)).toBeNull();
+			expect(await ctx.db.get(seeded.inviteHandoffId)).toBeNull();
 
 			const membershipCount = await ctx.db
 				.query("householdMembers")

@@ -3,6 +3,110 @@ import type { MutationCtx } from "../_generated/server";
 
 const DELETE_BATCH_SIZE = 128;
 
+export const deleteAccountSteps = [
+	"memberships",
+	"authAccounts",
+	"authSessions",
+	"userNotificationPrefs",
+	"deleteUser",
+] as const;
+export type DeleteAccountStep = (typeof deleteAccountSteps)[number];
+
+export const deleteHouseholdSteps = [
+	"householdNotificationPrefs",
+	"householdInvites",
+	"householdItemEvents",
+	"householdItems",
+	"householdExtractionFlags",
+	"householdPendingReviewCandidates",
+	"householdPromotedCandidates",
+	"householdDismissedCandidates",
+	"householdExtractionRuns",
+	"householdMessages",
+	"householdSources",
+	"householdMembers",
+	"householdRecord",
+] as const;
+export type DeleteHouseholdStep = (typeof deleteHouseholdSteps)[number];
+
+type DeletionStepOutcome = "repeat" | "advance";
+
+type DeletionPlanStep<TStep extends string, TScope> = {
+	step: TStep;
+	nextStep?: TStep;
+	run: (ctx: MutationCtx, scope: TScope) => Promise<DeletionStepOutcome>;
+};
+
+type ContinueDeletion<TStep extends string> =
+	| {
+			kind: "continue";
+			step: TStep;
+	  }
+	| {
+			kind: "complete";
+	  };
+
+export type AccountDeletionAction =
+	| {
+			kind: "continueAccount";
+			step: DeleteAccountStep;
+	  }
+	| {
+			kind: "continueHousehold";
+			householdId: Id<"households">;
+			step: DeleteHouseholdStep;
+	  }
+	| {
+			kind: "complete";
+	  };
+
+export type HouseholdDeletionAction =
+	| {
+			kind: "continueAccount";
+			step: DeleteAccountStep;
+	  }
+	| {
+			kind: "continueHousehold";
+			householdId: Id<"households">;
+			step: DeleteHouseholdStep;
+	  };
+
+function findDeletionPlanStep<TStep extends string, TScope>(
+	plan: readonly DeletionPlanStep<TStep, TScope>[],
+	step: TStep,
+) {
+	const planStep = plan.find((candidate) => candidate.step === step);
+	if (!planStep) {
+		throw new Error(`Unknown deletion step: ${step}`);
+	}
+	return planStep;
+}
+
+async function executeDeletionPlanStep<TStep extends string, TScope>(
+	ctx: MutationCtx,
+	plan: readonly DeletionPlanStep<TStep, TScope>[],
+	step: TStep,
+	scope: TScope,
+): Promise<ContinueDeletion<TStep>> {
+	const planStep = findDeletionPlanStep(plan, step);
+	const outcome = await planStep.run(ctx, scope);
+	if (outcome === "repeat") {
+		return {
+			kind: "continue",
+			step,
+		};
+	}
+	if (planStep.nextStep) {
+		return {
+			kind: "continue",
+			step: planStep.nextStep,
+		};
+	}
+	return {
+		kind: "complete",
+	};
+}
+
 async function deleteSingleBatch<T>(
 	loadBatch: () => Promise<T[]>,
 	deleteDoc: (doc: T) => Promise<void>,
@@ -65,6 +169,22 @@ async function deleteAuthVerificationCodesBatchForAccount(
 				.take(DELETE_BATCH_SIZE),
 		async (verificationCode) => {
 			await ctx.db.delete(verificationCode._id);
+		},
+	);
+}
+
+async function deleteInviteHandoffsBatchForInvite(
+	ctx: MutationCtx,
+	inviteId: Id<"invites">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("inviteHandoffs")
+				.withIndex("by_inviteId", (q) => q.eq("inviteId", inviteId))
+				.take(DELETE_BATCH_SIZE),
+		async (handoff) => {
+			await ctx.db.delete(handoff._id);
 		},
 	);
 }
@@ -151,16 +271,24 @@ export async function deleteHouseholdInvitesBatch(
 	ctx: MutationCtx,
 	householdId: Id<"households">,
 ) {
-	return await deleteSingleBatch(
-		() =>
-			ctx.db
-				.query("invites")
-				.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
-				.take(DELETE_BATCH_SIZE),
-		async (invite) => {
-			await ctx.db.delete(invite._id);
-		},
+	const [invite] = await ctx.db
+		.query("invites")
+		.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
+		.take(1);
+	if (!invite) {
+		return false;
+	}
+
+	const deletedHandoffs = await deleteInviteHandoffsBatchForInvite(
+		ctx,
+		invite._id,
 	);
+	if (deletedHandoffs) {
+		return true;
+	}
+
+	await ctx.db.delete(invite._id);
+	return true;
 }
 
 export async function deleteHouseholdItemEventsBatch(
@@ -315,4 +443,250 @@ export async function deleteHouseholdRecord(
 
 	await ctx.db.delete(householdId);
 	return true;
+}
+
+const accountCleanupPlan = [
+	{
+		step: "authAccounts",
+		nextStep: "authSessions",
+		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
+			(await deleteFirstAuthAccountBatch(ctx, userId)) ? "repeat" : "advance",
+	},
+	{
+		step: "authSessions",
+		nextStep: "userNotificationPrefs",
+		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
+			(await deleteFirstAuthSessionBatch(ctx, userId)) ? "repeat" : "advance",
+	},
+	{
+		step: "userNotificationPrefs",
+		nextStep: "deleteUser",
+		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
+			(await deleteUserNotificationPrefsBatch(ctx, userId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "deleteUser",
+		run: async (ctx, { userId }: { userId: Id<"users"> }) => {
+			await deleteUserRecord(ctx, userId);
+			return "advance";
+		},
+	},
+] as const satisfies readonly DeletionPlanStep<
+	Exclude<DeleteAccountStep, "memberships">,
+	{ userId: Id<"users"> }
+>[];
+
+const householdCleanupPlan = [
+	{
+		step: "householdNotificationPrefs",
+		nextStep: "householdInvites",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdNotificationPrefsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdInvites",
+		nextStep: "householdItemEvents",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdInvitesBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdItemEvents",
+		nextStep: "householdItems",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdItemEventsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdItems",
+		nextStep: "householdExtractionFlags",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdItemsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdExtractionFlags",
+		nextStep: "householdPendingReviewCandidates",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdExtractionFlagsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdPendingReviewCandidates",
+		nextStep: "householdPromotedCandidates",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdExtractionCandidatesBatch(
+				ctx,
+				householdId,
+				"pendingReview",
+			))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdPromotedCandidates",
+		nextStep: "householdDismissedCandidates",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdExtractionCandidatesBatch(
+				ctx,
+				householdId,
+				"promoted",
+			))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdDismissedCandidates",
+		nextStep: "householdExtractionRuns",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdExtractionCandidatesBatch(
+				ctx,
+				householdId,
+				"dismissed",
+			))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdExtractionRuns",
+		nextStep: "householdMessages",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdExtractionRunsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdMessages",
+		nextStep: "householdSources",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdMessagesBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdSources",
+		nextStep: "householdMembers",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteFirstSourceBatch(ctx, householdId)) ? "repeat" : "advance",
+	},
+	{
+		step: "householdMembers",
+		nextStep: "householdRecord",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdMembersBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdRecord",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) => {
+			await deleteHouseholdRecord(ctx, householdId);
+			return "advance";
+		},
+	},
+] as const satisfies readonly DeletionPlanStep<
+	DeleteHouseholdStep,
+	{ householdId: Id<"households"> }
+>[];
+
+export async function advanceAccountDeletion(
+	ctx: MutationCtx,
+	{
+		userId,
+		step,
+	}: {
+		userId: Id<"users">;
+		step: DeleteAccountStep;
+	},
+): Promise<AccountDeletionAction> {
+	const user = await ctx.db.get(userId);
+	if (!user) {
+		return {
+			kind: "complete",
+		};
+	}
+
+	if (step === "memberships") {
+		const [membership] = await ctx.db
+			.query("householdMembers")
+			.withIndex("by_userId", (q) => q.eq("userId", userId))
+			.take(1);
+		if (!membership) {
+			return {
+				kind: "continueAccount",
+				step: "authAccounts",
+			};
+		}
+
+		const isSoleOwner = await isSoleActiveHouseholdOwner(
+			ctx,
+			membership.householdId,
+			userId,
+		);
+		if (isSoleOwner) {
+			return {
+				kind: "continueHousehold",
+				householdId: membership.householdId,
+				step: "householdNotificationPrefs",
+			};
+		}
+
+		await ctx.db.delete(membership._id);
+		return {
+			kind: "continueAccount",
+			step: "memberships",
+		};
+	}
+
+	const result = await executeDeletionPlanStep(ctx, accountCleanupPlan, step, {
+		userId,
+	});
+	if (result.kind === "complete") {
+		return {
+			kind: "complete",
+		};
+	}
+	return {
+		kind: "continueAccount",
+		step: result.step,
+	};
+}
+
+export async function advanceHouseholdDeletion(
+	ctx: MutationCtx,
+	{
+		step,
+		householdId,
+	}: {
+		householdId: Id<"households">;
+		step: DeleteHouseholdStep;
+	},
+): Promise<HouseholdDeletionAction> {
+	const result = await executeDeletionPlanStep(
+		ctx,
+		householdCleanupPlan,
+		step,
+		{
+			householdId,
+		},
+	);
+	if (result.kind === "complete") {
+		return {
+			kind: "continueAccount" as const,
+			step: "memberships" as const,
+		};
+	}
+	return {
+		kind: "continueHousehold" as const,
+		householdId,
+		step: result.step,
+	};
 }

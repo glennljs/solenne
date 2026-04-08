@@ -4,6 +4,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { internalAction } from "./_generated/server";
+import { normalizeEmailAddress } from "./lib/email_addresses";
 
 const RESEND_API_BASE_URL = "https://api.resend.com";
 const MAX_NORMALIZED_BODY_LENGTH = 100_000;
@@ -94,10 +95,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function asString(value: unknown): string | undefined {
 	return typeof value === "string" ? value : undefined;
-}
-
-function normalizeEmailAddress(address: string): string {
-	return address.trim().toLowerCase();
 }
 
 function normalizeEmailList(values: unknown): string[] | undefined {

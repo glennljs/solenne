@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { resend } from "./email";
+import { normalizeEmailAddress } from "./lib/email_addresses";
 import { waitlistAggregate } from "./lib/waitlistAggregate";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -17,7 +18,7 @@ export const joinWaitlist = mutation({
 		hookVariant: v.optional(v.string()),
 	},
 	handler: async (ctx, args) => {
-		const email = args.email.trim().toLowerCase();
+		const email = normalizeEmailAddress(args.email);
 
 		if (!emailPattern.test(email)) {
 			throw new Error("Enter a valid email address.");

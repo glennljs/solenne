@@ -22,6 +22,7 @@ import type * as invites from "../invites.js";
 import type * as items from "../items.js";
 import type * as lib_account_deletion from "../lib/account_deletion.js";
 import type * as lib_actionability from "../lib/actionability.js";
+import type * as lib_email_addresses from "../lib/email_addresses.js";
 import type * as lib_email_extraction from "../lib/email_extraction.js";
 import type * as lib_email_extraction_node from "../lib/email_extraction_node.js";
 import type * as lib_email_timing from "../lib/email_timing.js";
@@ -59,6 +60,7 @@ declare const fullApi: ApiFromModules<{
   items: typeof items;
   "lib/account_deletion": typeof lib_account_deletion;
   "lib/actionability": typeof lib_actionability;
+  "lib/email_addresses": typeof lib_email_addresses;
   "lib/email_extraction": typeof lib_email_extraction;
   "lib/email_extraction_node": typeof lib_email_extraction_node;
   "lib/email_timing": typeof lib_email_timing;

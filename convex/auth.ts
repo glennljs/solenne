@@ -1,5 +1,6 @@
 import { Password } from "@convex-dev/auth/providers/Password";
 import { convexAuth } from "@convex-dev/auth/server";
+import { normalizeEmailAddress } from "./lib/email_addresses";
 import { syncHouseholdMemberProfilesForUser } from "./lib/householdMemberProfiles";
 
 function validatePasswordRequirements(password: string) {
@@ -8,14 +9,10 @@ function validatePasswordRequirements(password: string) {
 	}
 }
 
-function normalizeEmail(email: string) {
-	return email.trim().toLowerCase();
-}
-
 function getPasswordProfile(params: Record<string, unknown>) {
 	const email = typeof params.email === "string" ? params.email : "";
 	return {
-		email: normalizeEmail(email),
+		email: normalizeEmailAddress(email),
 	};
 }
 

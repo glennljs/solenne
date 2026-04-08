@@ -7,15 +7,12 @@ import {
 	type QueryCtx,
 	query,
 } from "./_generated/server";
+import { normalizeEmailAddress } from "./lib/email_addresses";
 import { requireHouseholdOwner, requireUser } from "./lib/helpers";
 import { syncHouseholdMemberProfilesForUser } from "./lib/householdMemberProfiles";
 
 const INVITE_EXPIRATION_MS = 48 * 3_600_000;
 const MAX_PENDING_INVITES = 50;
-
-function normalizeEmail(email: string): string {
-	return email.trim().toLowerCase();
-}
 
 async function getInviteContext(
 	ctx: QueryCtx | MutationCtx,
@@ -167,12 +164,13 @@ export const sendInvite = mutation({
 	},
 	handler: async (ctx, args) => {
 		const membership = await requireHouseholdOwner(ctx, args.householdId);
-		const email = normalizeEmail(args.email);
+		const email = normalizeEmailAddress(args.email);
 
 		const pendingInvites = await getActivePendingInvites(ctx, args.householdId);
 		if (
 			pendingInvites.some(
-				(invite) => invite.email && normalizeEmail(invite.email) === email,
+				(invite) =>
+					invite.email && normalizeEmailAddress(invite.email) === email,
 			)
 		) {
 			throw new ConvexError("An active invite already exists for this email");

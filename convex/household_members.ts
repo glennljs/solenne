@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { requireHouseholdMember, requireHouseholdOwner } from "./lib/helpers";
+import { getHouseholdMemberProfileSnapshot } from "./lib/householdMemberProfiles";
 
 export const getMembers = query({
 	args: { householdId: v.id("households") },
@@ -21,12 +22,14 @@ export const getMembersWithUsers = query({
 			.query("householdMembers")
 			.withIndex("by_householdId", (q) => q.eq("householdId", args.householdId))
 			.take(100);
-		return await Promise.all(
-			members.map(async (member) => ({
-				member,
-				user: await ctx.db.get(member.userId),
-			})),
-		);
+		return members.map((member) => ({
+			member,
+			user: {
+				_id: member.userId,
+				email: member.userEmail,
+				name: member.userName,
+			},
+		}));
 	},
 });
 
@@ -55,6 +58,8 @@ export const addMember = internalMutation({
 	args: {
 		householdId: v.id("households"),
 		userId: v.id("users"),
+		userEmail: v.optional(v.string()),
+		userName: v.optional(v.string()),
 		role: v.union(v.literal("owner"), v.literal("member")),
 	},
 	handler: async (ctx, args) => {
@@ -65,10 +70,19 @@ export const addMember = internalMutation({
 			)
 			.unique();
 		if (existing) return;
+		const user =
+			args.userName !== undefined || args.userEmail !== undefined
+				? {
+						name: args.userName,
+						email: args.userEmail,
+					}
+				: await ctx.db.get(args.userId);
+		const snapshot = getHouseholdMemberProfileSnapshot(user);
 		const now = Date.now();
 		await ctx.db.insert("householdMembers", {
 			householdId: args.householdId,
 			userId: args.userId,
+			...snapshot,
 			role: args.role,
 			status: "active",
 			createdAt: now,

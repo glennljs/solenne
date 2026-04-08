@@ -8,6 +8,7 @@ import {
 	query,
 } from "./_generated/server";
 import { requireHouseholdOwner, requireUser } from "./lib/helpers";
+import { syncHouseholdMemberProfilesForUser } from "./lib/householdMemberProfiles";
 
 const INVITE_EXPIRATION_MS = 48 * 3_600_000;
 const MAX_PENDING_INVITES = 50;
@@ -289,8 +290,20 @@ export const acceptInvite = mutation({
 	args: { inviteHandoffId: v.string(), displayName: v.optional(v.string()) },
 	handler: async (ctx, args) => {
 		const { userId } = await requireUser(ctx);
+		const displayName = args.displayName?.trim();
+		let user = await ctx.db.get(userId);
 		if (args.displayName) {
-			await ctx.db.patch(userId, { name: args.displayName.trim() });
+			await ctx.db.patch(userId, { name: displayName });
+			if (user) {
+				user = {
+					...user,
+					name: displayName,
+				};
+				await syncHouseholdMemberProfilesForUser(ctx, userId, user);
+			} else {
+				await syncHouseholdMemberProfilesForUser(ctx, userId);
+				user = await ctx.db.get(userId);
+			}
 		}
 		const handoff = await ctx.db
 			.query("inviteHandoffs")
@@ -332,6 +345,8 @@ export const acceptInvite = mutation({
 		await ctx.runMutation(internal.household_members.addMember, {
 			householdId: invite.householdId,
 			userId,
+			userEmail: user?.email,
+			userName: displayName ?? user?.name,
 			role: invite.role,
 		});
 		await ctx.db.patch(invite._id, {

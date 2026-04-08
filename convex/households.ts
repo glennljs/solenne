@@ -1,5 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
 import { ensureForwardingSourceForHousehold } from "./forwarding";
 import {
@@ -7,13 +8,26 @@ import {
 	requireHouseholdOwner,
 	requireUser,
 } from "./lib/helpers";
+import { syncHouseholdMemberProfilesForUser } from "./lib/householdMemberProfiles";
 
 export const createHousehold = mutation({
 	args: { name: v.string(), displayName: v.optional(v.string()) },
 	handler: async (ctx, args) => {
 		const { userId } = await requireUser(ctx);
+		const displayName = args.displayName?.trim();
+		let user = await ctx.db.get(userId);
 		if (args.displayName) {
-			await ctx.db.patch(userId, { name: args.displayName.trim() });
+			await ctx.db.patch(userId, { name: displayName });
+			if (user) {
+				user = {
+					...user,
+					name: displayName,
+				};
+				await syncHouseholdMemberProfilesForUser(ctx, userId, user);
+			} else {
+				await syncHouseholdMemberProfilesForUser(ctx, userId);
+				user = await ctx.db.get(userId);
+			}
 		}
 		const now = Date.now();
 		const householdId = await ctx.db.insert("households", {
@@ -22,13 +36,12 @@ export const createHousehold = mutation({
 			createdAt: now,
 			updatedAt: now,
 		});
-		await ctx.db.insert("householdMembers", {
+		await ctx.runMutation(internal.household_members.addMember, {
 			householdId,
 			userId,
+			userEmail: user?.email,
+			userName: displayName ?? user?.name,
 			role: "owner",
-			status: "active",
-			createdAt: now,
-			joinedAt: now,
 		});
 
 		await ensureForwardingSourceForHousehold(ctx, {

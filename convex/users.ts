@@ -25,6 +25,7 @@ import {
 	isSoleActiveHouseholdOwner,
 } from "./lib/account_deletion";
 import { requireUser } from "./lib/helpers";
+import { syncHouseholdMemberProfilesForUser } from "./lib/householdMemberProfiles";
 
 const deleteAccountStepValidator = v.union(
 	v.literal("memberships"),
@@ -119,6 +120,7 @@ export const updateProfile = mutation({
 		if (args.timezone !== undefined) patch.timezone = args.timezone;
 		if (Object.keys(patch).length > 0) {
 			await ctx.db.patch(userId, patch);
+			await syncHouseholdMemberProfilesForUser(ctx, userId);
 		}
 	},
 });

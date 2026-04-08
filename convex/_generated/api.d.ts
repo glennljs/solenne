@@ -41,6 +41,7 @@ import type * as lib_gmail_sync from "../lib/gmail/sync.js";
 import type * as lib_gmail_types from "../lib/gmail/types.js";
 import type * as lib_gmail_forwarding_verification from "../lib/gmail_forwarding_verification.js";
 import type * as lib_helpers from "../lib/helpers.js";
+import type * as lib_householdMemberProfiles from "../lib/householdMemberProfiles.js";
 import type * as lib_itemDates from "../lib/itemDates.js";
 import type * as lib_itemVisibility from "../lib/itemVisibility.js";
 import type * as migrations from "../migrations.js";
@@ -90,6 +91,7 @@ declare const fullApi: ApiFromModules<{
   "lib/gmail/types": typeof lib_gmail_types;
   "lib/gmail_forwarding_verification": typeof lib_gmail_forwarding_verification;
   "lib/helpers": typeof lib_helpers;
+  "lib/householdMemberProfiles": typeof lib_householdMemberProfiles;
   "lib/itemDates": typeof lib_itemDates;
   "lib/itemVisibility": typeof lib_itemVisibility;
   migrations: typeof migrations;

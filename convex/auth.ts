@@ -1,5 +1,6 @@
 import { Password } from "@convex-dev/auth/providers/Password";
 import { convexAuth } from "@convex-dev/auth/server";
+import { syncHouseholdMemberProfilesForUser } from "./lib/householdMemberProfiles";
 
 function validatePasswordRequirements(password: string) {
 	if (!password || password.length < 8) {
@@ -35,6 +36,7 @@ export const { auth, signIn, signOut, store } = convexAuth({
 				patch.createdAt = now;
 			}
 			await ctx.db.patch(args.userId, patch);
+			await syncHouseholdMemberProfilesForUser(ctx, args.userId);
 		},
 	},
 });

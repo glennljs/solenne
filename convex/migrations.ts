@@ -3,6 +3,7 @@ import { components, internal } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { getPrimaryDateAt } from "./lib/itemDates";
 import { getVisiblePrimaryDateAt } from "./lib/itemVisibility";
+import { getHouseholdMemberProfileSnapshot } from "./lib/householdMemberProfiles";
 
 export const migrations = new Migrations<DataModel>(components.migrations);
 
@@ -26,8 +27,32 @@ export const backfillItemPrimaryDateAt = migrations.define({
 	},
 });
 
+export const backfillHouseholdMemberProfiles = migrations.define({
+	table: "householdMembers",
+	migrateOne: async (ctx, member) => {
+		const user = await ctx.db.get(member.userId);
+		if (!user) {
+			return;
+		}
+
+		const snapshot = getHouseholdMemberProfileSnapshot(user);
+		if (
+			member.userName === snapshot.userName &&
+			member.userEmail === snapshot.userEmail
+		) {
+			return;
+		}
+
+		return snapshot;
+	},
+});
+
 export const run = migrations.runner();
 
 export const runBackfillItemPrimaryDateAt = migrations.runner(
 	internal.migrations.backfillItemPrimaryDateAt,
+);
+
+export const runBackfillHouseholdMemberProfiles = migrations.runner(
+	internal.migrations.backfillHouseholdMemberProfiles,
 );

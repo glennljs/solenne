@@ -1,8 +1,12 @@
-import type { Doc } from "@convex/_generated/dataModel";
+import type { Doc, Id } from "@convex/_generated/dataModel";
 
 type MemberWithUser = {
 	member: Doc<"householdMembers">;
-	user: Doc<"users"> | null;
+	user: {
+		_id: Id<"users">;
+		email?: string;
+		name?: string;
+	};
 };
 
 interface HouseholdSectionProps {

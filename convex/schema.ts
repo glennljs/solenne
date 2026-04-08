@@ -150,6 +150,8 @@ export default defineSchema({
 	householdMembers: defineTable({
 		householdId: v.id("households"),
 		userId: v.id("users"),
+		userName: v.optional(v.string()),
+		userEmail: v.optional(v.string()),
 		role: householdMemberRole,
 		status: householdMemberStatus,
 		createdAt: v.number(),

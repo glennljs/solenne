@@ -89,22 +89,26 @@ describe("ingestion candidate editing", () => {
 		const editedStartAt = now + 86_400_000;
 		const editedDueAt = now + 2 * 86_400_000;
 
-		await t.withIdentity(asUserIdentity(userId)).mutation(api.ingestion.updateCandidate, {
-			candidateId,
-			title: "Updated concert title",
-			summary: "Bring snacks",
-			location: "Auditorium",
-			itemType: "event",
-			actionability: "fyi",
-			startAt: editedStartAt,
-			endAt: null,
-			dueAt: editedDueAt,
-			allDay: null,
-		});
+		await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.ingestion.updateCandidate, {
+				candidateId,
+				title: "Updated concert title",
+				summary: "Bring snacks",
+				location: "Auditorium",
+				itemType: "event",
+				actionability: "fyi",
+				startAt: editedStartAt,
+				endAt: null,
+				dueAt: editedDueAt,
+				allDay: null,
+			});
 
-		await t.withIdentity(asUserIdentity(userId)).mutation(api.ingestion.approveCandidate, {
-			candidateId,
-		});
+		await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.ingestion.approveCandidate, {
+				candidateId,
+			});
 
 		await t.run(async (ctx) => {
 			const candidate = await ctx.db.get(candidateId);

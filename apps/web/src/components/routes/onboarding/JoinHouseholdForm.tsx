@@ -35,11 +35,15 @@ export const JoinHouseholdForm = ({
 	) as InviteLookupInfo | undefined;
 	const inviteInfo =
 		resolvedInviteInfo ??
-		(initialInviteStatus ? ({ status: initialInviteStatus } as InviteLookupInfo) : undefined);
+		(initialInviteStatus
+			? ({ status: initialInviteStatus } as InviteLookupInfo)
+			: undefined);
 	const isCheckingInvite = Boolean(
 		initialInviteHandoffId && resolvedInviteInfo === undefined,
 	);
-	const hasInviteContext = Boolean(initialInviteHandoffId || initialInviteStatus);
+	const hasInviteContext = Boolean(
+		initialInviteHandoffId || initialInviteStatus,
+	);
 	const canSubmit =
 		Boolean(initialInviteHandoffId) &&
 		inviteInfo?.status === "pending" &&

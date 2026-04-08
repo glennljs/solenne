@@ -131,7 +131,10 @@ export const PlanningItemDrawerBody = ({
 
 				<div className="grid gap-4 sm:grid-cols-2">
 					<div className="grid gap-1.5">
-						<label className="text-[11px] font-medium uppercase tracking-widest text-[var(--solenne-text-muted)]">
+						<label
+							htmlFor="planning-item-type"
+							className="text-[11px] font-medium uppercase tracking-widest text-[var(--solenne-text-muted)]"
+						>
 							Type
 						</label>
 						<Select
@@ -140,7 +143,7 @@ export const PlanningItemDrawerBody = ({
 								onFieldChange("itemType", value as ItemTypeValue)
 							}
 						>
-							<SelectTrigger className="w-full">
+							<SelectTrigger id="planning-item-type" className="w-full">
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
@@ -154,7 +157,10 @@ export const PlanningItemDrawerBody = ({
 					</div>
 
 					<div className="grid gap-1.5">
-						<label className="text-[11px] font-medium uppercase tracking-widest text-[var(--solenne-text-muted)]">
+						<label
+							htmlFor="planning-item-actionability"
+							className="text-[11px] font-medium uppercase tracking-widest text-[var(--solenne-text-muted)]"
+						>
 							Category
 						</label>
 						<Select
@@ -163,7 +169,10 @@ export const PlanningItemDrawerBody = ({
 								onFieldChange("actionability", value as "action" | "fyi")
 							}
 						>
-							<SelectTrigger className="w-full">
+							<SelectTrigger
+								id="planning-item-actionability"
+								className="w-full"
+							>
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
@@ -347,7 +356,9 @@ export const PlanningItemDrawerBody = ({
 			)}
 
 			{actionError && (
-				<p className="text-sm text-[var(--solenne-terracotta)]">{actionError}</p>
+				<p className="text-sm text-[var(--solenne-terracotta)]">
+					{actionError}
+				</p>
 			)}
 			{saveMessage && (
 				<p className="text-sm text-[var(--solenne-green)]">{saveMessage}</p>

@@ -61,7 +61,8 @@ export function CandidateReviewSection({
 	const [selectedCandidateId, setSelectedCandidateId] =
 		useState<Id<"extractionCandidates"> | null>(null);
 	const selectedCandidate =
-		candidates?.find((candidate) => candidate._id === selectedCandidateId) ?? null;
+		candidates?.find((candidate) => candidate._id === selectedCandidateId) ??
+		null;
 
 	useEffect(() => {
 		if (selectedCandidateId !== null && selectedCandidate === null) {
@@ -79,7 +80,11 @@ export function CandidateReviewSection({
 
 	return (
 		<div className="flex flex-col gap-6">
-			{renderCandidateGrid("Needs review", actionCandidates, setSelectedCandidateId)}
+			{renderCandidateGrid(
+				"Needs review",
+				actionCandidates,
+				setSelectedCandidateId,
+			)}
 			{renderCandidateGrid("FYI", fyiCandidates, setSelectedCandidateId)}
 			<PlanningItemDrawer
 				mode="candidate"

@@ -1,43 +1,41 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-	EMPTY_FORM,
 	createFormState,
-	formStatesMatch,
-	formatInputValue,
-	parseInputValue,
 	type DrawerRecord,
+	EMPTY_FORM,
+	formatInputValue,
+	formStatesMatch,
 	type PlanningFormState,
+	parseInputValue,
 } from "./planningItemDrawerShared";
 
 interface UsePlanningItemDrawerDraftOptions {
-	open: boolean;
 	record: DrawerRecord | null;
 	recordIdentity: string | null;
 }
 
 export const usePlanningItemDrawerDraft = ({
-	open,
 	record,
 	recordIdentity,
 }: UsePlanningItemDrawerDraftOptions) => {
-	const [form, setForm] = useState<PlanningFormState>(EMPTY_FORM);
-	const [baselineForm, setBaselineForm] = useState<PlanningFormState>(EMPTY_FORM);
+	const [form, setForm] = useState<PlanningFormState>(() =>
+		record ? createFormState(record) : EMPTY_FORM,
+	);
+	const [baselineForm, setBaselineForm] = useState<PlanningFormState>(() =>
+		record ? createFormState(record) : EMPTY_FORM,
+	);
 	const [initializedRecordIdentity, setInitializedRecordIdentity] = useState<
 		string | null
-	>(null);
+	>(() => (record && recordIdentity ? recordIdentity : null));
 
 	useEffect(() => {
-		if (!open) {
-			setInitializedRecordIdentity(null);
-			return;
-		}
 		if (!record || !recordIdentity) return;
 		if (initializedRecordIdentity === recordIdentity) return;
 		const nextForm = createFormState(record);
 		setForm(nextForm);
 		setBaselineForm(nextForm);
 		setInitializedRecordIdentity(recordIdentity);
-	}, [initializedRecordIdentity, open, record, recordIdentity]);
+	}, [initializedRecordIdentity, record, recordIdentity]);
 
 	const isDirty = useMemo(
 		() => !formStatesMatch(form, baselineForm),

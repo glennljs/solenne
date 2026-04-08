@@ -79,7 +79,12 @@ vi.mock("convex/react", () => ({
 		}
 	},
 	useQuery: (fn: { name: string }, args: unknown) => {
-		if (fn.name === "getById" && args && typeof args === "object" && "itemId" in args) {
+		if (
+			fn.name === "getById" &&
+			args &&
+			typeof args === "object" &&
+			"itemId" in args
+		) {
 			return selectedItem;
 		}
 		return null;
@@ -264,5 +269,61 @@ describe("PlanningItemDrawer", () => {
 		);
 
 		expect(screen.getByLabelText("Title")).toHaveValue("Draft title");
+	});
+
+	test("resets transient flag state when reopening the same candidate", () => {
+		const candidate = {
+			_id: "candidate1" as Id<"extractionCandidates">,
+			updatedAt: 1,
+			actionability: "action" as const,
+			itemType: "event",
+			title: "School concert",
+			summary: "Original summary",
+			requiresReview: true,
+			message: {
+				receivedAt: 1,
+			},
+		};
+
+		const { rerender } = render(
+			<PlanningItemDrawer
+				mode="candidate"
+				candidate={candidate}
+				open
+				onOpenChange={() => undefined}
+			/>,
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: "Flag as incorrect" }));
+		fireEvent.click(screen.getByRole("button", { name: "Wrong date/time" }));
+		fireEvent.change(screen.getByPlaceholderText("Add context for the team"), {
+			target: { value: "Parsed the wrong date" },
+		});
+
+		rerender(
+			<PlanningItemDrawer
+				mode="candidate"
+				candidate={candidate}
+				open={false}
+				onOpenChange={() => undefined}
+			/>,
+		);
+
+		rerender(
+			<PlanningItemDrawer
+				mode="candidate"
+				candidate={candidate}
+				open
+				onOpenChange={() => undefined}
+			/>,
+		);
+
+		expect(
+			screen.queryByPlaceholderText("Add context for the team"),
+		).not.toBeInTheDocument();
+		fireEvent.click(screen.getByRole("button", { name: "Flag as incorrect" }));
+		expect(screen.getByPlaceholderText("Add context for the team")).toHaveValue(
+			"",
+		);
 	});
 });

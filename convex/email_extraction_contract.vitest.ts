@@ -90,8 +90,6 @@ describe("email extraction contract parity", () => {
 					timezone: "UTC+08:00",
 				},
 			),
-		).toEqual(
-			normalizeModelResponse(payload, evalMessage).candidates,
-		);
+		).toEqual(normalizeModelResponse(payload, evalMessage).candidates);
 	});
 });

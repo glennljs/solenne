@@ -35,7 +35,12 @@ export function DayDetail({
 					<span className="font-mono text-[11px] text-[var(--solenne-text-muted)] bg-[var(--muted)] px-2.5 py-0.5 rounded-[10px]">
 						{items.length}
 					</span>
-					<Button type="button" variant="outline" size="sm" onClick={onCreateItem}>
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						onClick={onCreateItem}
+					>
 						Create item
 					</Button>
 				</div>

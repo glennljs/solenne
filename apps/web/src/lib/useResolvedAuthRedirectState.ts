@@ -28,5 +28,7 @@ export const useResolvedAuthRedirectState = (
 		writeAuthRedirectState(currentState);
 	}, [currentState]);
 
-	return hasAuthRedirectState(currentState) ? currentState : (storedState ?? {});
+	return hasAuthRedirectState(currentState)
+		? currentState
+		: (storedState ?? {});
 };

@@ -46,7 +46,12 @@ export const Route = createFileRoute("/_auth/onboarding")({
 
 function OnboardingPage() {
 	const navigate = useNavigate({ from: Route.fullPath });
-	const { step, tab, invite, inviteStatus: rawInviteStatus } = Route.useSearch();
+	const {
+		step,
+		tab,
+		invite,
+		inviteStatus: rawInviteStatus,
+	} = Route.useSearch();
 	const inviteStatus = getInviteRedirectStatus(rawInviteStatus);
 	const stepState = useQuery(api.onboarding.getForwardingFilterStepState);
 	const activeTab = tab ?? (invite || inviteStatus ? "join" : "create");

@@ -50,7 +50,9 @@ export function CalendarView({ householdId }: CalendarViewProps) {
 	);
 	const [currentWeekDate, setCurrentWeekDate] = useState(() => today);
 	const [selectedDate, setSelectedDate] = useState(() => today);
-	const [drawerState, setDrawerState] = useState<DrawerState>({ type: "closed" });
+	const [drawerState, setDrawerState] = useState<DrawerState>({
+		type: "closed",
+	});
 
 	const { rangeStart, rangeEnd } = useMemo(() => {
 		if (viewMode === "week") {

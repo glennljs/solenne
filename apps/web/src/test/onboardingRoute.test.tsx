@@ -160,9 +160,7 @@ describe("onboarding route", () => {
 		await waitFor(() => {
 			expect(router.state.location.search.tab).toBe("join");
 		});
-		expect(
-			screen.getByText("Join from your invite email"),
-		).toBeInTheDocument();
+		expect(screen.getByText("Join from your invite email")).toBeInTheDocument();
 
 		await router.navigate({
 			to: "/onboarding",

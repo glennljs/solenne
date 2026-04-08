@@ -5,9 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { trackEvent } from "../../../lib/analytics";
-import {
-	getInviteActionMessage,
-} from "../../../lib/invites";
+import { getInviteActionMessage } from "../../../lib/invites";
 import { log } from "../../../lib/logger";
 import { PendingInviteList } from "../dashboard/PendingInviteList";
 
@@ -248,13 +246,13 @@ export function HouseholdSection() {
 								{inviteFeedback.message}
 							</p>
 						)}
-							<PendingInviteList
-								invites={pendingInvites}
-								duplicateEmail={null}
-								busyInviteId={busyInviteId}
-								onResend={handleResendInvite}
-								onRevoke={handleRevokeInvite}
-							/>
+						<PendingInviteList
+							invites={pendingInvites}
+							duplicateEmail={null}
+							busyInviteId={busyInviteId}
+							onResend={handleResendInvite}
+							onRevoke={handleRevokeInvite}
+						/>
 					</div>
 				)}
 			</div>

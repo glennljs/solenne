@@ -25,12 +25,15 @@ type FormValues = z.infer<typeof schema>;
 
 const TIMEZONES = Intl.supportedValuesOf("timeZone");
 
-export type ProfileSectionUser = {
-	_id?: string;
-	email?: string;
-	name?: string;
-	timezone?: string;
-} | null | undefined;
+export type ProfileSectionUser =
+	| {
+			_id?: string;
+			email?: string;
+			name?: string;
+			timezone?: string;
+	  }
+	| null
+	| undefined;
 
 const getProfileFormValues = (user: ProfileSectionUser): FormValues => ({
 	name: user?.name ?? "",

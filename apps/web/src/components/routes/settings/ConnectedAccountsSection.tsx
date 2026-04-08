@@ -3,7 +3,13 @@ import { useQuery } from "convex/react";
 import { ForwardingEmailRow } from "./ForwardingEmailRow";
 
 const GoogleCalendarIcon = () => (
-	<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-label="Google Calendar">
+	<svg
+		viewBox="0 0 24 24"
+		width="20"
+		height="20"
+		fill="none"
+		aria-label="Google Calendar"
+	>
 		<rect
 			x="3"
 			y="4"
@@ -23,7 +29,13 @@ const GoogleCalendarIcon = () => (
 );
 
 const OutlookIcon = () => (
-	<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-label="Outlook">
+	<svg
+		viewBox="0 0 24 24"
+		width="20"
+		height="20"
+		fill="none"
+		aria-label="Outlook"
+	>
 		<rect x="3" y="4" width="18" height="16" rx="2" fill="#0078D4" />
 		<path
 			d="M3 8l9 5 9-5"
@@ -36,7 +48,13 @@ const OutlookIcon = () => (
 );
 
 const ICloudMailIcon = () => (
-	<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-label="iCloud Mail">
+	<svg
+		viewBox="0 0 24 24"
+		width="20"
+		height="20"
+		fill="none"
+		aria-label="iCloud Mail"
+	>
 		<rect x="3" y="4" width="18" height="16" rx="2" fill="#3478F6" />
 		<path
 			d="M3 7l9 6 9-6"

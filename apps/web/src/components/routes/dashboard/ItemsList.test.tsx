@@ -150,8 +150,12 @@ describe("ItemsList", () => {
 
 		fireEvent.click(screen.getByRole("button", { name: /school concert/i }));
 
-		expect(screen.getByText("Edit or dismiss this planning item.")).toBeInTheDocument();
-		expect(screen.getByRole("button", { name: "Save changes" })).toBeInTheDocument();
+		expect(
+			screen.getByText("Edit or dismiss this planning item."),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Save changes" }),
+		).toBeInTheDocument();
 	});
 
 	test("opens the shared drawer in create mode from the upcoming section", () => {

@@ -194,7 +194,9 @@ function getItemIcon(type: string): string {
 
 export function ItemsList({ householdId }: ItemsListProps) {
 	const items = useQuery(api.items.listByHousehold, { householdId });
-	const [drawerState, setDrawerState] = useState<DrawerState>({ type: "closed" });
+	const [drawerState, setDrawerState] = useState<DrawerState>({
+		type: "closed",
+	});
 
 	if (items === undefined) return null;
 
@@ -220,8 +222,8 @@ export function ItemsList({ householdId }: ItemsListProps) {
 				})),
 				upcomingItems.length === 0
 					? items.length === 0
-					? "No items yet. Connect an email source to start extracting tasks and events."
-					: "No action items right now."
+						? "No items yet. Connect an email source to start extracting tasks and events."
+						: "No action items right now."
 					: null,
 				createButton,
 			)}

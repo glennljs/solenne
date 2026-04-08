@@ -26,5 +26,10 @@ const signUpFormConfig = {
 } satisfies PasswordAuthFormConfig;
 
 function SignUpPage() {
-	return <PasswordAuthForm config={signUpFormConfig} searchState={Route.useSearch()} />;
+	return (
+		<PasswordAuthForm
+			config={signUpFormConfig}
+			searchState={Route.useSearch()}
+		/>
+	);
 }

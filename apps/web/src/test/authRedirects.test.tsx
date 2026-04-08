@@ -85,7 +85,9 @@ describe("auth invite redirects", () => {
 
 	test("redirects signed-in users back to onboarding with their invite handoff after sign in", async () => {
 		authState.isAuthenticated = true;
-		const router = renderRoute("/sign-in?postAuth=onboarding&invite=handoff_123");
+		const router = renderRoute(
+			"/sign-in?postAuth=onboarding&invite=handoff_123",
+		);
 
 		await waitFor(() => {
 			expect(router.state.location.pathname).toBe("/onboarding");
@@ -114,12 +116,16 @@ describe("auth invite redirects", () => {
 		expect(router.state.location.search).toMatchObject({
 			invite: "handoff_123",
 		});
-		expect(window.sessionStorage.getItem("solenne.authRedirectState")).toBeNull();
+		expect(
+			window.sessionStorage.getItem("solenne.authRedirectState"),
+		).toBeNull();
 	});
 
 	test("redirects signed-up users back to onboarding with their invite handoff after sign up", async () => {
 		authState.isAuthenticated = true;
-		const router = renderRoute("/sign-up?postAuth=onboarding&invite=handoff_123");
+		const router = renderRoute(
+			"/sign-up?postAuth=onboarding&invite=handoff_123",
+		);
 
 		await waitFor(() => {
 			expect(router.state.location.pathname).toBe("/onboarding");
@@ -162,9 +168,9 @@ describe("auth invite redirects", () => {
 				window.sessionStorage.getItem("solenne.authRedirectState"),
 			).toContain("handoff_123");
 		});
-		expect(window.sessionStorage.getItem("solenne.authRedirectState")).not.toContain(
-			"token",
-		);
+		expect(
+			window.sessionStorage.getItem("solenne.authRedirectState"),
+		).not.toContain("token");
 	});
 
 	test("keeps the default sign-in redirect to dashboard when no invite state exists", async () => {

@@ -3,7 +3,9 @@ import {
 	type ItemType,
 } from "@solenne/email-extraction-core/shared";
 
-function offsetMinutesToTimezone(offsetMinutes: number | undefined): string | undefined {
+function offsetMinutesToTimezone(
+	offsetMinutes: number | undefined,
+): string | undefined {
 	if (offsetMinutes === undefined || !Number.isFinite(offsetMinutes)) {
 		return undefined;
 	}

@@ -3,14 +3,13 @@ import { useConvexAuth } from "convex/react";
 import { useEffect, useState } from "react";
 import {
 	clearAuthRedirectState,
+	type AuthCompletionTarget,
 	type AuthRedirectState,
 	getAuthCompletionRedirect,
 } from "./authRedirectState";
 
-type AuthRedirectTarget = "/dashboard" | "/onboarding";
-
 type UseAuthCompletionRedirectOptions = {
-	defaultTo: AuthRedirectTarget;
+	defaultTo: AuthCompletionTarget;
 	redirectState: AuthRedirectState;
 };
 

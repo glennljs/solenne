@@ -1,5 +1,5 @@
 type PostAuthTarget = "onboarding";
-type AuthCompletionTarget = "/dashboard" | "/onboarding";
+export type AuthCompletionTarget = "/dashboard" | "/onboarding";
 type InviteRedirectStatus = "accepted" | "expired" | "missing" | "revoked";
 
 export type AuthRedirectState = {

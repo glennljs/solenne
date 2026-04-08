@@ -11,6 +11,10 @@ import {
 	decryptRefreshToken,
 	encryptRefreshToken,
 } from "./crypto";
+import {
+	normalizeOauthRedirectPath,
+	resolveOauthRedirectUrl,
+} from "./oauth_redirect";
 
 type BeginConnectArgs = {
 	householdId: Id<"households">;
@@ -32,6 +36,12 @@ export async function beginConnectHandler(
 	ctx: ActionCtx,
 	args: BeginConnectArgs,
 ): Promise<{ authUrl: string }> {
+	const siteUrl = requireEnv("SITE_URL");
+	const redirectPath = normalizeOauthRedirectPath(args.redirectTo, siteUrl);
+	if (args.redirectTo && !redirectPath) {
+		throw new ConvexError("Invalid Gmail OAuth redirect target");
+	}
+
 	const membership = await ctx.runQuery(internal.gmail.getAuthorizedHousehold, {
 		householdId: args.householdId,
 	});
@@ -41,7 +51,7 @@ export async function beginConnectHandler(
 		stateHash: sha256Hex(state),
 		householdId: args.householdId,
 		userId: membership.userId,
-		redirectTo: args.redirectTo,
+		redirectTo: redirectPath,
 		expiresAt: now + 15 * 60 * 1000,
 		createdAt: now,
 	});
@@ -162,8 +172,9 @@ export async function completeOAuthCallbackHandler(
 	});
 
 	return {
-		redirectUrl:
-			oauthState.redirectTo ??
-			`${requireEnv("SITE_URL")}/dashboard?gmail=connected`,
+		redirectUrl: resolveOauthRedirectUrl(
+			oauthState.redirectTo,
+			requireEnv("SITE_URL"),
+		),
 	};
 }

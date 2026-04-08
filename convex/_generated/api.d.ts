@@ -34,6 +34,7 @@ import type * as lib_gmail_config from "../lib/gmail/config.js";
 import type * as lib_gmail_crypto from "../lib/gmail/crypto.js";
 import type * as lib_gmail_message_parsing from "../lib/gmail/message_parsing.js";
 import type * as lib_gmail_oauth from "../lib/gmail/oauth.js";
+import type * as lib_gmail_oauth_redirect from "../lib/gmail/oauth_redirect.js";
 import type * as lib_gmail_push from "../lib/gmail/push.js";
 import type * as lib_gmail_source_controls from "../lib/gmail/source_controls.js";
 import type * as lib_gmail_sync from "../lib/gmail/sync.js";
@@ -82,6 +83,7 @@ declare const fullApi: ApiFromModules<{
   "lib/gmail/crypto": typeof lib_gmail_crypto;
   "lib/gmail/message_parsing": typeof lib_gmail_message_parsing;
   "lib/gmail/oauth": typeof lib_gmail_oauth;
+  "lib/gmail/oauth_redirect": typeof lib_gmail_oauth_redirect;
   "lib/gmail/push": typeof lib_gmail_push;
   "lib/gmail/source_controls": typeof lib_gmail_source_controls;
   "lib/gmail/sync": typeof lib_gmail_sync;

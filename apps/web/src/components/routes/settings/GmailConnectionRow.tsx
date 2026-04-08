@@ -145,11 +145,9 @@ export const GmailConnectionRow = ({
 		setPendingAction("connect");
 
 		try {
-			const redirectUrl = new URL("/settings", window.location.origin);
-			redirectUrl.searchParams.set("gmail", "connected");
 			const { authUrl } = await beginConnect({
 				householdId,
-				redirectTo: redirectUrl.toString(),
+				redirectTo: "/settings?gmail=connected",
 			});
 			window.location.assign(authUrl);
 		} catch (caught) {

@@ -24,11 +24,12 @@
 		"test:eval:email": "node --test evals/email/tests/*.test.mjs"
 	},
 	"dependencies": {
-		"@solenne/email-extraction-core": "workspace:*",
 		"@ch4nn0n/email-forward-parser": "^1.4.2",
+		"@convex-dev/aggregate": "^0.2.1",
 		"@convex-dev/auth": "^0.0.89",
 		"@convex-dev/migrations": "^0.3.3",
 		"@convex-dev/resend": "^0.2.3",
+		"@solenne/email-extraction-core": "workspace:*",
 		"convex": "^1.34.0",
 		"email-forward-parser": "^1.7.2",
 		"email-reply-parser": "^2.3.5",

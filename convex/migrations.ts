@@ -4,6 +4,7 @@ import type { DataModel } from "./_generated/dataModel";
 import { getPrimaryDateAt } from "./lib/itemDates";
 import { getVisiblePrimaryDateAt } from "./lib/itemVisibility";
 import { getHouseholdMemberProfileSnapshot } from "./lib/householdMemberProfiles";
+import { waitlistAggregate } from "./lib/waitlistAggregate";
 
 export const migrations = new Migrations<DataModel>(components.migrations);
 
@@ -47,6 +48,13 @@ export const backfillHouseholdMemberProfiles = migrations.define({
 	},
 });
 
+export const backfillWaitlistAggregate = migrations.define({
+	table: "waitlist",
+	migrateOne: async (ctx, entry) => {
+		await waitlistAggregate.insertIfDoesNotExist(ctx, entry);
+	},
+});
+
 export const run = migrations.runner();
 
 export const runBackfillItemPrimaryDateAt = migrations.runner(
@@ -55,4 +63,8 @@ export const runBackfillItemPrimaryDateAt = migrations.runner(
 
 export const runBackfillHouseholdMemberProfiles = migrations.runner(
 	internal.migrations.backfillHouseholdMemberProfiles,
+);
+
+export const runBackfillWaitlistAggregate = migrations.runner(
+	internal.migrations.backfillWaitlistAggregate,
 );

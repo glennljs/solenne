@@ -1,16 +1,14 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { resend } from "./email";
+import { waitlistAggregate } from "./lib/waitlistAggregate";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WAITLIST_FOLLOW_UP_TEMPLATE_ID = "waitlist-follow-up";
 
 export const getWaitlistCount = query({
 	args: {},
-	handler: async (ctx) => {
-		const entries = await ctx.db.query("waitlist").take(500);
-		return entries.length;
-	},
+	handler: async (ctx) => await waitlistAggregate.count(ctx),
 });
 
 export const joinWaitlist = mutation({
@@ -37,11 +35,18 @@ export const joinWaitlist = mutation({
 			};
 		}
 
-		await ctx.db.insert("waitlist", {
+		const entryId = await ctx.db.insert("waitlist", {
 			email,
 			submittedAt: Date.now(),
 			hookVariant: args.hookVariant,
 		});
+
+		const entry = await ctx.db.get(entryId);
+		if (!entry) {
+			throw new Error("Failed to create waitlist entry.");
+		}
+
+		await waitlistAggregate.insertIfDoesNotExist(ctx, entry);
 
 		await resend.sendEmail(ctx, {
 			from: process.env.EMAIL_FROM ?? "Glenn <glenn@solenne.life>",

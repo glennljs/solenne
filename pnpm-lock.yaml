@@ -11,6 +11,9 @@ importers:
       '@ch4nn0n/email-forward-parser':
         specifier: ^1.4.2
         version: 1.4.2
+      '@convex-dev/aggregate':
+        specifier: ^0.2.1
+        version: 0.2.1(convex@1.34.0(react@19.2.4))
       '@convex-dev/auth':
         specifier: ^0.0.89
         version: 0.0.89(@auth/core@0.37.4)(convex@1.34.0(react@19.2.4))(react@19.2.4)
@@ -422,6 +425,11 @@ packages:
 
   '@ch4nn0n/email-forward-parser@1.4.2':
     resolution: {integrity: sha512-30t52ua4W7lnwPOB+Ngd8jSDBoLyZhCo5tLqyinc6kPcuToYTGtL6EH0shHWjIzLlBIWRyW65zw+HaJ9XWsBYg==}
+
+  '@convex-dev/aggregate@0.2.1':
+    resolution: {integrity: sha512-z8GeUC+cIZEgtMXecX6WTBQHNW4E2ioRsc5IkO8BWnCjgDOru/Mw8zXe9JPe35JkqDjlSVKuwxiQHKs/jaYAyA==}
+    peerDependencies:
+      convex: ^1.24.8
 
   '@convex-dev/auth@0.0.89':
     resolution: {integrity: sha512-s6E4Q295cxvh2pWvkKQ8PhUKq8OXzK8eENJ/ZOuNRY1K0AEl7RSnldsDEl0PTbCbo3jNVtiV/ol0YeRfoCNrKg==}
@@ -3386,6 +3394,10 @@ snapshots:
     optional: true
 
   '@ch4nn0n/email-forward-parser@1.4.2': {}
+
+  '@convex-dev/aggregate@0.2.1(convex@1.34.0(react@19.2.4))':
+    dependencies:
+      convex: 1.34.0(react@19.2.4)
 
   '@convex-dev/auth@0.0.89(@auth/core@0.37.4)(convex@1.34.0(react@19.2.4))(react@19.2.4)':
     dependencies:

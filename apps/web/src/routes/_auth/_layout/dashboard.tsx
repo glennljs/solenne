@@ -39,7 +39,7 @@ function DashboardPage() {
 		return (
 			<Navigate
 				to="/onboarding"
-				search={{ step: undefined, token: undefined }}
+				search={{ step: undefined, invite: undefined, inviteStatus: undefined }}
 				replace
 			/>
 		);

@@ -14,8 +14,20 @@ function AuthLayout() {
 	const currentPath =
 		typeof window !== "undefined" ? window.location.pathname : "";
 	const isOnboarding = currentPath === "/onboarding";
-	const token = isOnboarding
-		? (new URLSearchParams(window.location.search).get("token") ?? undefined)
+	const searchParams =
+		typeof window !== "undefined"
+			? new URLSearchParams(window.location.search)
+			: null;
+	const invite = isOnboarding
+		? (searchParams?.get("invite") ?? undefined)
+		: undefined;
+	const inviteStatus = isOnboarding
+		? ((searchParams?.get("inviteStatus") ?? undefined) as
+				| "accepted"
+				| "expired"
+				| "missing"
+				| "revoked"
+				| undefined)
 		: undefined;
 
 	useEffect(() => {
@@ -24,11 +36,19 @@ function AuthLayout() {
 			to: isOnboarding ? "/sign-up" : "/sign-in",
 			search: {
 				postAuth: isOnboarding ? "onboarding" : undefined,
-				token,
+				invite,
+				inviteStatus,
 			},
 			replace: true,
 		});
-	}, [isAuthenticated, isLoading, isOnboarding, navigate, token]);
+	}, [
+		invite,
+		inviteStatus,
+		isAuthenticated,
+		isLoading,
+		isOnboarding,
+		navigate,
+	]);
 
 	if (isLoading || !isAuthenticated) return <LoadingScreen />;
 	return <Outlet />;

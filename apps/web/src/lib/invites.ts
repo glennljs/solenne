@@ -18,7 +18,6 @@ export interface InviteLookupInfo {
 
 export interface PendingInviteView {
 	inviteId: Id<"invites">;
-	token: string;
 	email?: string;
 	role: InviteRole;
 	householdName: string;
@@ -55,7 +54,7 @@ export function getInviteLookupMessage(status: InviteLookupStatus): string {
 		case "expired":
 			return "This invite has expired. Ask the household owner to send a new one.";
 		case "missing":
-			return "We couldn't find that invite. Check the token or ask for a new one.";
+			return "We couldn't find that invite. Reopen the latest invite email or ask for a new one.";
 		case "revoked":
 			return "This invite was revoked. Ask the household owner to send a new one.";
 		case "pending":
@@ -70,7 +69,7 @@ export function getInviteActionMessage(message: string): string {
 		case "Invite not found":
 			return "That invite is no longer available. Refresh the page and try again.";
 		case "This invite cannot be resent by email":
-			return "This invite only has a token. Copy the link or create a fresh email invite instead.";
+			return "This invite can only be delivered by email. Send a fresh invite instead.";
 		case "This invite is no longer pending":
 			return "That invite is no longer pending. Refresh the page for the latest state.";
 		case "This invite has expired. Send a new invite instead.":

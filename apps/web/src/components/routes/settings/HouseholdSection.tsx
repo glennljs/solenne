@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { trackEvent } from "../../../lib/analytics";
 import {
 	getInviteActionMessage,
-	type PendingInviteView,
 } from "../../../lib/invites";
 import { log } from "../../../lib/logger";
 import { PendingInviteList } from "../dashboard/PendingInviteList";
@@ -49,9 +48,6 @@ export function HouseholdSection() {
 		message: string;
 	} | null>(null);
 	const [busyInviteId, setBusyInviteId] = useState<Id<"invites"> | null>(null);
-	const [copiedInviteId, setCopiedInviteId] = useState<Id<"invites"> | null>(
-		null,
-	);
 
 	if (!household || !members || !currentUser) return null;
 
@@ -90,13 +86,6 @@ export function HouseholdSection() {
 				error: err instanceof Error ? err.message : String(err),
 			});
 		}
-	};
-
-	const handleCopyLink = (invite: PendingInviteView) => {
-		const inviteLink = `${window.location.origin}/onboarding?token=${encodeURIComponent(invite.token)}`;
-		navigator.clipboard.writeText(inviteLink);
-		setCopiedInviteId(invite.inviteId);
-		setTimeout(() => setCopiedInviteId(null), 2000);
 	};
 
 	const handleResendInvite = async (inviteId: Id<"invites">) => {
@@ -259,15 +248,13 @@ export function HouseholdSection() {
 								{inviteFeedback.message}
 							</p>
 						)}
-						<PendingInviteList
-							invites={pendingInvites}
-							duplicateEmail={null}
-							busyInviteId={busyInviteId}
-							copiedInviteId={copiedInviteId}
-							onCopyLink={handleCopyLink}
-							onResend={handleResendInvite}
-							onRevoke={handleRevokeInvite}
-						/>
+							<PendingInviteList
+								invites={pendingInvites}
+								duplicateEmail={null}
+								busyInviteId={busyInviteId}
+								onResend={handleResendInvite}
+								onRevoke={handleRevokeInvite}
+							/>
 					</div>
 				)}
 			</div>

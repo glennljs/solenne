@@ -17,7 +17,8 @@ export function useSignOut() {
 				to: "/sign-in",
 				search: {
 					postAuth: undefined,
-					token: undefined,
+					invite: undefined,
+					inviteStatus: undefined,
 				},
 			});
 		} catch (err) {

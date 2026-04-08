@@ -1,9 +1,11 @@
 type PostAuthTarget = "onboarding";
 type AuthCompletionTarget = "/dashboard" | "/onboarding";
+type InviteRedirectStatus = "accepted" | "expired" | "missing" | "revoked";
 
 export type AuthRedirectState = {
 	postAuth?: PostAuthTarget;
-	token?: string;
+	invite?: string;
+	inviteStatus?: InviteRedirectStatus;
 };
 
 const EMPTY_AUTH_REDIRECT_STATE: AuthRedirectState = {};
@@ -16,18 +18,25 @@ function normalizeAuthRedirectState(value: unknown): AuthRedirectState | null {
 	const candidate = value as Record<string, unknown>;
 	const postAuth =
 		candidate.postAuth === "onboarding" ? ("onboarding" as const) : undefined;
-	const token =
-		typeof candidate.token === "string" ? candidate.token : undefined;
+	const invite =
+		typeof candidate.invite === "string" ? candidate.invite : undefined;
+	const inviteStatus =
+		candidate.inviteStatus === "accepted" ||
+		candidate.inviteStatus === "expired" ||
+		candidate.inviteStatus === "missing" ||
+		candidate.inviteStatus === "revoked"
+			? candidate.inviteStatus
+			: undefined;
 
-	if (!postAuth && !token) return null;
+	if (!postAuth && !invite && !inviteStatus) return null;
 
-	return { postAuth, token };
+	return { postAuth, invite, inviteStatus };
 }
 
 export function hasAuthRedirectState(
 	state: AuthRedirectState | null | undefined,
 ): state is AuthRedirectState {
-	return Boolean(state?.postAuth || state?.token);
+	return Boolean(state?.postAuth || state?.invite || state?.inviteStatus);
 }
 
 export function validateAuthRedirectSearch(
@@ -45,7 +54,8 @@ export function getAuthCompletionRedirect(
 			to: "/onboarding" as const,
 			search: {
 				step: undefined,
-				token: state.token,
+				invite: state.invite,
+				inviteStatus: state.inviteStatus,
 			},
 			replace: true,
 		};
@@ -66,7 +76,8 @@ export function getAuthCompletionRedirect(
 		to: defaultTo,
 		search: {
 			step: undefined,
-			token: undefined,
+			invite: undefined,
+			inviteStatus: undefined,
 		},
 		replace: true,
 	};

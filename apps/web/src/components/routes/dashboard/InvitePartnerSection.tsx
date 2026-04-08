@@ -35,9 +35,6 @@ export const InvitePartnerSection = ({
 	} | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [busyInviteId, setBusyInviteId] = useState<Id<"invites"> | null>(null);
-	const [copiedInviteId, setCopiedInviteId] = useState<Id<"invites"> | null>(
-		null,
-	);
 	const [duplicateEmail, setDuplicateEmail] = useState<string | null>(null);
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -71,13 +68,6 @@ export const InvitePartnerSection = ({
 		} finally {
 			setLoading(false);
 		}
-	};
-
-	const handleCopyLink = (invite: PendingInviteView) => {
-		const inviteLink = `${window.location.origin}/onboarding?token=${encodeURIComponent(invite.token)}`;
-		navigator.clipboard.writeText(inviteLink);
-		setCopiedInviteId(invite.inviteId);
-		setTimeout(() => setCopiedInviteId(null), 2000);
 	};
 
 	const handleResend = async (inviteId: Id<"invites">) => {
@@ -161,8 +151,6 @@ export const InvitePartnerSection = ({
 					invites={pendingInvites}
 					duplicateEmail={duplicateEmail}
 					busyInviteId={busyInviteId}
-					copiedInviteId={copiedInviteId}
-					onCopyLink={handleCopyLink}
 					onResend={handleResend}
 					onRevoke={handleRevoke}
 				/>

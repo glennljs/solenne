@@ -19,8 +19,6 @@ interface PendingInviteListProps {
 	invites: PendingInviteView[];
 	duplicateEmail: string | null;
 	busyInviteId: Id<"invites"> | null;
-	copiedInviteId: Id<"invites"> | null;
-	onCopyLink: (invite: PendingInviteView) => void;
 	onResend: (inviteId: Id<"invites">) => void;
 	onRevoke: (inviteId: Id<"invites">) => void;
 }
@@ -29,8 +27,6 @@ export const PendingInviteList = ({
 	invites,
 	duplicateEmail,
 	busyInviteId,
-	copiedInviteId,
-	onCopyLink,
 	onResend,
 	onRevoke,
 }: PendingInviteListProps) => {
@@ -41,8 +37,7 @@ export const PendingInviteList = ({
 			<div className="space-y-1">
 				<h3 className="text-sm font-medium text-foreground">Pending invites</h3>
 				<p className="text-sm text-muted-foreground">
-					Resend, revoke, or copy the invite link instead of creating
-					duplicates.
+					Resend or revoke the emailed invite instead of creating duplicates.
 				</p>
 			</div>
 			<div className="grid gap-3">
@@ -73,7 +68,7 @@ export const PendingInviteList = ({
 								</div>
 								<div className="space-y-1">
 									<CardTitle className="text-base">
-										{invite.email ?? "Manual invite token"}
+										{invite.email ?? "Invite"}
 									</CardTitle>
 									<CardDescription>
 										Sent {formatInviteTimestamp(invite.createdAt)}. Expires{" "}
@@ -82,16 +77,6 @@ export const PendingInviteList = ({
 								</div>
 							</CardHeader>
 							<CardContent className="flex flex-wrap gap-2">
-								<Button
-									type="button"
-									size="sm"
-									variant="outline"
-									onClick={() => onCopyLink(invite)}
-								>
-									{copiedInviteId === invite.inviteId
-										? "Copied link"
-										: "Copy link"}
-								</Button>
 								{invite.email && (
 									<Button
 										type="button"

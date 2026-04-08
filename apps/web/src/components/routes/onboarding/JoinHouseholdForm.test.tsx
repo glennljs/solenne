@@ -46,7 +46,7 @@ describe("JoinHouseholdForm", () => {
 			expiresAt: 1_711_197_511_111,
 		};
 
-		render(<JoinHouseholdForm initialToken="invite-token" />);
+		render(<JoinHouseholdForm initialInviteHandoffId="handoff_123" />);
 
 		expect(screen.getByText("Join Oak House")).toBeInTheDocument();
 		expect(screen.getByText("Alex Owner")).toBeInTheDocument();
@@ -63,7 +63,7 @@ describe("JoinHouseholdForm", () => {
 			role: "member",
 		};
 
-		render(<JoinHouseholdForm initialToken="invite-token" />);
+		render(<JoinHouseholdForm initialInviteHandoffId="handoff_123" />);
 
 		expect(
 			screen.getByText(
@@ -73,5 +73,16 @@ describe("JoinHouseholdForm", () => {
 		expect(
 			screen.getByRole("button", { name: "Join household" }),
 		).toBeDisabled();
+	});
+
+	test("guides users back to email invites when no invite context is present", () => {
+		render(<JoinHouseholdForm />);
+
+		expect(screen.getByText("Join from your invite email")).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				"Ask a household owner to send you a fresh invite email. Manual token entry is no longer supported.",
+			),
+		).toBeInTheDocument();
 	});
 });

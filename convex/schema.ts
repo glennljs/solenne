@@ -428,6 +428,15 @@ export default defineSchema({
 		.index("by_householdId", ["householdId"])
 		.index("by_householdId_and_status", ["householdId", "status"]),
 
+	inviteHandoffs: defineTable({
+		inviteId: v.id("invites"),
+		handoffId: v.string(),
+		createdAt: v.number(),
+		expiresAt: v.number(),
+	})
+		.index("by_handoffId", ["handoffId"])
+		.index("by_inviteId", ["inviteId"]),
+
 	notificationPrefs: defineTable({
 		householdId: v.id("households"),
 		userId: v.id("users"),

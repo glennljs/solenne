@@ -9,13 +9,14 @@ import {
 export const useResolvedAuthRedirectState = (
 	searchState: AuthRedirectState,
 ) => {
-	const { postAuth, token } = searchState;
+	const { postAuth, invite, inviteStatus } = searchState;
 	const currentState = useMemo(
 		() => ({
 			postAuth,
-			token,
+			invite,
+			inviteStatus,
 		}),
-		[postAuth, token],
+		[postAuth, invite, inviteStatus],
 	);
 	const storedState = useMemo(
 		() => (hasAuthRedirectState(currentState) ? null : readAuthRedirectState()),

@@ -115,7 +115,8 @@ export const ForwardingEmailRow = ({
 			to: "/onboarding",
 			search: {
 				step: "forwarding-filter",
-				token: undefined,
+				invite: undefined,
+				inviteStatus: undefined,
 			},
 		});
 	};

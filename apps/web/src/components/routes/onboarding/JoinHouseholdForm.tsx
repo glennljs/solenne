@@ -1,7 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,38 +14,45 @@ import { log } from "../../../lib/logger";
 import { InvitePreviewCard } from "./InvitePreviewCard";
 
 interface JoinHouseholdFormProps {
-	initialToken?: string;
+	initialInviteHandoffId?: string;
+	initialInviteStatus?: "accepted" | "expired" | "missing" | "revoked";
 }
 
 export const JoinHouseholdForm = ({
-	initialToken = "",
+	initialInviteHandoffId,
+	initialInviteStatus,
 }: JoinHouseholdFormProps) => {
 	const acceptInvite = useMutation(api.invites.acceptInvite);
 	const navigate = useNavigate();
 	const [displayName, setDisplayName] = useState("");
-	const [token, setToken] = useState(initialToken);
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
-	const normalizedToken = token.trim();
-	const inviteInfo = useQuery(
-		api.invites.getInviteInfo,
-		normalizedToken ? { token: normalizedToken } : "skip",
+	const resolvedInviteInfo = useQuery(
+		api.invites.getInviteInfoFromHandoff,
+		initialInviteHandoffId
+			? { inviteHandoffId: initialInviteHandoffId }
+			: "skip",
 	) as InviteLookupInfo | undefined;
-	const isCheckingInvite =
-		normalizedToken.length > 0 && inviteInfo === undefined;
+	const inviteInfo =
+		resolvedInviteInfo ??
+		(initialInviteStatus ? ({ status: initialInviteStatus } as InviteLookupInfo) : undefined);
+	const isCheckingInvite = Boolean(
+		initialInviteHandoffId && resolvedInviteInfo === undefined,
+	);
+	const hasInviteContext = Boolean(initialInviteHandoffId || initialInviteStatus);
 	const canSubmit =
-		normalizedToken.length > 0 &&
+		Boolean(initialInviteHandoffId) &&
 		inviteInfo?.status === "pending" &&
 		!loading &&
 		!isCheckingInvite;
 
-	useEffect(() => {
-		setToken(initialToken);
-	}, [initialToken]);
-
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		if (isCheckingInvite) return;
+		if (!initialInviteHandoffId) {
+			setError("Ask a household owner to send you a fresh email invite.");
+			return;
+		}
 		if (inviteInfo?.status !== "pending") {
 			setError(getInviteLookupMessage(inviteInfo?.status ?? "missing"));
 			return;
@@ -55,7 +62,7 @@ export const JoinHouseholdForm = ({
 		setLoading(true);
 		try {
 			const householdId = await acceptInvite({
-				token: normalizedToken,
+				inviteHandoffId: initialInviteHandoffId,
 				displayName: displayName.trim() || undefined,
 			});
 			trackEvent("invite_accepted", { householdId });
@@ -76,11 +83,16 @@ export const JoinHouseholdForm = ({
 		}
 	};
 
-	const inviteCard = getInviteCard(
-		inviteInfo,
-		normalizedToken,
-		isCheckingInvite,
-	);
+	if (!hasInviteContext) {
+		return (
+			<InvitePreviewCard
+				title="Join from your invite email"
+				description="Ask a household owner to send you a fresh invite email. Manual token entry is no longer supported."
+			/>
+		);
+	}
+
+	const inviteCard = getInviteCard(inviteInfo, isCheckingInvite);
 
 	return (
 		<form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -92,17 +104,6 @@ export const JoinHouseholdForm = ({
 					value={displayName}
 					onChange={(event) => setDisplayName(event.target.value)}
 					placeholder="Jane Smith"
-					required
-				/>
-			</div>
-			<div className="flex flex-col gap-1">
-				<Label htmlFor="invite-token">Invite token</Label>
-				<Input
-					id="invite-token"
-					type="text"
-					value={token}
-					onChange={(event) => setToken(event.target.value)}
-					placeholder="Paste your invite token"
 					required
 				/>
 			</div>
@@ -121,10 +122,8 @@ export const JoinHouseholdForm = ({
 
 function getInviteCard(
 	inviteInfo: InviteLookupInfo | undefined,
-	token: string,
 	isCheckingInvite: boolean,
 ) {
-	if (!token) return null;
 	if (isCheckingInvite) {
 		return (
 			<InvitePreviewCard
@@ -133,7 +132,15 @@ function getInviteCard(
 			/>
 		);
 	}
-	if (!inviteInfo) return null;
+	if (!inviteInfo) {
+		return (
+			<InvitePreviewCard
+				title="This invite needs attention"
+				description="This invite link is no longer active. Reopen the latest invite email and try again."
+				tone="destructive"
+			/>
+		);
+	}
 	if (inviteInfo.status !== "pending") {
 		return (
 			<InvitePreviewCard

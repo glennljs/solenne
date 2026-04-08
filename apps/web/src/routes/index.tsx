@@ -26,7 +26,8 @@ function IndexRedirect() {
 			to="/sign-in"
 			search={{
 				postAuth: undefined,
-				token: undefined,
+				invite: undefined,
+				inviteStatus: undefined,
 			}}
 			replace
 		/>

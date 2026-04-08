@@ -10,10 +10,12 @@ const authState = {
 };
 
 const signInMock = vi.fn();
+const prepareInviteRedirectMock = vi.fn();
 
 vi.mock("convex/react", () => ({
 	useConvexAuth: () => authState,
 	useQuery: () => undefined,
+	useMutation: () => prepareInviteRedirectMock,
 }));
 
 vi.mock("@convex-dev/auth/react", () => ({
@@ -53,12 +55,17 @@ beforeEach(() => {
 	authState.isLoading = false;
 	authState.isAuthenticated = false;
 	signInMock.mockReset();
+	prepareInviteRedirectMock.mockReset();
 	window.sessionStorage.clear();
 });
 
 describe("auth invite redirects", () => {
-	test("preserves onboarding intent and token when a signed-out invitee opens the invite link", async () => {
-		const router = renderRoute("/onboarding?token=abc");
+	test("exchanges invite links into handoffs for signed-out invitees", async () => {
+		prepareInviteRedirectMock.mockResolvedValue({
+			status: "pending",
+			inviteHandoffId: "handoff_123",
+		});
+		const router = renderRoute("/accept-invite?token=abc");
 
 		await waitFor(() => {
 			expect(router.state.location.pathname).toBe("/sign-up");
@@ -71,20 +78,21 @@ describe("auth invite redirects", () => {
 		await waitFor(() => {
 			const signInHref = signInLink.getAttribute("href");
 			expect(signInHref).toContain("postAuth=onboarding");
-			expect(signInHref).toContain("token=abc");
+			expect(signInHref).toContain("invite=handoff_123");
+			expect(signInHref).not.toContain("token=");
 		});
 	});
 
-	test("redirects signed-in users back to onboarding with their invite token after sign in", async () => {
+	test("redirects signed-in users back to onboarding with their invite handoff after sign in", async () => {
 		authState.isAuthenticated = true;
-		const router = renderRoute("/sign-in?postAuth=onboarding&token=abc");
+		const router = renderRoute("/sign-in?postAuth=onboarding&invite=handoff_123");
 
 		await waitFor(() => {
 			expect(router.state.location.pathname).toBe("/onboarding");
 		});
 
 		expect(router.state.location.search).toMatchObject({
-			token: "abc",
+			invite: "handoff_123",
 		});
 	});
 
@@ -93,7 +101,7 @@ describe("auth invite redirects", () => {
 			"solenne.authRedirectState",
 			JSON.stringify({
 				postAuth: "onboarding",
-				token: "abc",
+				invite: "handoff_123",
 			}),
 		);
 		authState.isAuthenticated = true;
@@ -104,44 +112,59 @@ describe("auth invite redirects", () => {
 		});
 
 		expect(router.state.location.search).toMatchObject({
-			token: "abc",
+			invite: "handoff_123",
 		});
 		expect(window.sessionStorage.getItem("solenne.authRedirectState")).toBeNull();
 	});
 
-	test("redirects signed-up users back to onboarding with their invite token after sign up", async () => {
+	test("redirects signed-up users back to onboarding with their invite handoff after sign up", async () => {
 		authState.isAuthenticated = true;
-		const router = renderRoute("/sign-up?postAuth=onboarding&token=abc");
+		const router = renderRoute("/sign-up?postAuth=onboarding&invite=handoff_123");
 
 		await waitFor(() => {
 			expect(router.state.location.pathname).toBe("/onboarding");
 		});
 
 		expect(router.state.location.search).toMatchObject({
-			token: "abc",
+			invite: "handoff_123",
 		});
 	});
 
 	test("preserves invite state in the sign-in link to sign-up", async () => {
-		renderRoute("/sign-in?postAuth=onboarding&token=abc");
+		renderRoute("/sign-in?postAuth=onboarding&invite=handoff_123");
 
 		const signUpLink = await screen.findByRole("link", { name: "Sign up" });
 		const signUpHref = signUpLink.getAttribute("href");
 
 		expect(signUpHref).toContain("/sign-up");
 		expect(signUpHref).toContain("postAuth=onboarding");
-		expect(signUpHref).toContain("token=abc");
+		expect(signUpHref).toContain("invite=handoff_123");
+		expect(signUpHref).not.toContain("token=");
 	});
 
 	test("preserves invite state in the sign-up link to sign-in", async () => {
-		renderRoute("/sign-up?postAuth=onboarding&token=abc");
+		renderRoute("/sign-up?postAuth=onboarding&invite=handoff_123");
 
 		const signInLink = await screen.findByRole("link", { name: "Sign in" });
 		const signInHref = signInLink.getAttribute("href");
 
 		expect(signInHref).toContain("/sign-in");
 		expect(signInHref).toContain("postAuth=onboarding");
-		expect(signInHref).toContain("token=abc");
+		expect(signInHref).toContain("invite=handoff_123");
+		expect(signInHref).not.toContain("token=");
+	});
+
+	test("persists only invite handoff ids in auth redirect state", async () => {
+		renderRoute("/sign-in?postAuth=onboarding&invite=handoff_123");
+
+		await waitFor(() => {
+			expect(
+				window.sessionStorage.getItem("solenne.authRedirectState"),
+			).toContain("handoff_123");
+		});
+		expect(window.sessionStorage.getItem("solenne.authRedirectState")).not.toContain(
+			"token",
+		);
 	});
 
 	test("keeps the default sign-in redirect to dashboard when no invite state exists", async () => {

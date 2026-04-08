@@ -61,33 +61,39 @@ async function getActivePendingInvites(
 	return activeInvites;
 }
 
-export const createInviteToken = mutation({
-	args: {
-		householdId: v.id("households"),
-		role: v.union(v.literal("owner"), v.literal("member")),
-		expiresInHours: v.optional(v.number()),
-	},
-	handler: async (ctx, args) => {
-		const membership = await requireHouseholdOwner(ctx, args.householdId);
-		const token = crypto.randomUUID();
-		const now = Date.now();
-		const expiresAt = now + (args.expiresInHours ?? 48) * 3_600_000;
-		await ctx.db.insert("invites", {
-			householdId: args.householdId,
-			token,
-			role: args.role,
-			status: "pending",
-			createdBy: membership.userId,
-			createdAt: now,
-			expiresAt,
-		});
-		return token;
-	},
-});
+function getInviteStatus(invite: Doc<"invites">, now: number) {
+	if (invite.status === "pending" && invite.expiresAt < now) {
+		return "expired" as const;
+	}
 
-export const getInviteInfo = query({
+	return invite.status;
+}
+
+async function getInviteFromHandoff(
+	ctx: QueryCtx | MutationCtx,
+	inviteHandoffId: string,
+) {
+	const handoff = await ctx.db
+		.query("inviteHandoffs")
+		.withIndex("by_handoffId", (q) => q.eq("handoffId", inviteHandoffId))
+		.unique();
+
+	if (!handoff || handoff.expiresAt < Date.now()) {
+		return null;
+	}
+
+	const invite = await ctx.db.get(handoff.inviteId);
+	if (!invite) {
+		return null;
+	}
+
+	return invite;
+}
+
+export const prepareInviteRedirect = mutation({
 	args: { token: v.string() },
 	handler: async (ctx, args) => {
+		const now = Date.now();
 		const tokenDoc = await ctx.db
 			.query("invites")
 			.withIndex("by_token", (q) => q.eq("token", args.token))
@@ -98,20 +104,28 @@ export const getInviteInfo = query({
 			};
 		}
 
-		const context = await getInviteContext(ctx, tokenDoc);
-		if (tokenDoc.status === "pending" && tokenDoc.expiresAt >= Date.now()) {
+		const status = getInviteStatus(tokenDoc, now);
+		if (status === "expired" && tokenDoc.status === "pending") {
+			await ctx.db.patch(tokenDoc._id, { status: "expired" });
+		}
+
+		if (status !== "pending") {
 			return {
-				status: "pending" as const,
-				...context,
+				status,
 			};
 		}
 
+		const inviteHandoffId = crypto.randomUUID();
+		await ctx.db.insert("inviteHandoffs", {
+			inviteId: tokenDoc._id,
+			handoffId: inviteHandoffId,
+			createdAt: now,
+			expiresAt: tokenDoc.expiresAt,
+		});
+
 		return {
-			status:
-				tokenDoc.status === "pending" && tokenDoc.expiresAt < Date.now()
-					? ("expired" as const)
-					: tokenDoc.status,
-			...context,
+			status: "pending" as const,
+			inviteHandoffId,
 		};
 	},
 });
@@ -138,7 +152,6 @@ export const listPendingInvites = query({
 		return await Promise.all(
 			activeInvites.map(async (invite) => ({
 				inviteId: invite._id,
-				token: invite.token,
 				...(await getInviteContext(ctx, invite)),
 			})),
 		);
@@ -166,7 +179,7 @@ export const sendInvite = mutation({
 
 		const token = crypto.randomUUID();
 		const now = Date.now();
-		await ctx.db.insert("invites", {
+		const inviteId = await ctx.db.insert("invites", {
 			householdId: args.householdId,
 			email,
 			token,
@@ -187,7 +200,7 @@ export const sendInvite = mutation({
 			token,
 		});
 
-		return token;
+		return { inviteId };
 	},
 });
 
@@ -252,48 +265,81 @@ export const revokePendingInvite = mutation({
 	},
 });
 
+export const getInviteInfoFromHandoff = query({
+	args: { inviteHandoffId: v.string() },
+	handler: async (ctx, args) => {
+		const invite = await getInviteFromHandoff(ctx, args.inviteHandoffId);
+		if (!invite) {
+			return {
+				status: "missing" as const,
+			};
+		}
+
+		const context = await getInviteContext(ctx, invite);
+		const status = getInviteStatus(invite, Date.now());
+
+		return {
+			status,
+			...context,
+		};
+	},
+});
+
 export const acceptInvite = mutation({
-	args: { token: v.string(), displayName: v.optional(v.string()) },
+	args: { inviteHandoffId: v.string(), displayName: v.optional(v.string()) },
 	handler: async (ctx, args) => {
 		const { userId } = await requireUser(ctx);
 		if (args.displayName) {
 			await ctx.db.patch(userId, { name: args.displayName.trim() });
 		}
-		const tokenDoc = await ctx.db
-			.query("invites")
-			.withIndex("by_token", (q) => q.eq("token", args.token))
+		const handoff = await ctx.db
+			.query("inviteHandoffs")
+			.withIndex("by_handoffId", (q) => q.eq("handoffId", args.inviteHandoffId))
 			.unique();
-		if (!tokenDoc) {
+		if (!handoff || handoff.expiresAt < Date.now()) {
 			throw new ConvexError(
-				"We couldn't find that invite. Check the link or ask for a new one.",
+				"This invite link is no longer active. Reopen the invite email and try again.",
 			);
 		}
-		if (tokenDoc.status === "pending" && tokenDoc.expiresAt < Date.now()) {
+		const invite = await ctx.db.get(handoff.inviteId);
+		if (!invite) {
+			throw new ConvexError(
+				"This invite link is no longer active. Reopen the invite email and try again.",
+			);
+		}
+		const inviteStatus = getInviteStatus(invite, Date.now());
+		if (inviteStatus === "expired" && invite.status === "pending") {
+			await ctx.db.patch(invite._id, {
+				status: "expired",
+			});
+		}
+		if (inviteStatus === "expired") {
 			throw new ConvexError(
 				"This invite has expired. Ask the household owner to send a new one.",
 			);
 		}
-		if (tokenDoc.status === "accepted") {
+		if (inviteStatus === "accepted") {
 			throw new ConvexError("This invite has already been used.");
 		}
-		if (tokenDoc.status === "revoked" || tokenDoc.status === "expired") {
+		if (inviteStatus === "revoked") {
 			throw new ConvexError(
 				"This invite is no longer active. Ask the household owner to send a new one.",
 			);
 		}
-		if (tokenDoc.status !== "pending") {
+		if (inviteStatus !== "pending") {
 			throw new ConvexError("This invite is no longer active.");
 		}
 		await ctx.runMutation(internal.household_members.addMember, {
-			householdId: tokenDoc.householdId,
+			householdId: invite.householdId,
 			userId,
-			role: tokenDoc.role,
+			role: invite.role,
 		});
-		await ctx.db.patch(tokenDoc._id, {
+		await ctx.db.patch(invite._id, {
 			status: "accepted",
 			acceptedAt: Date.now(),
 			acceptedByUserId: userId,
 		});
-		return tokenDoc.householdId;
+		await ctx.db.delete(handoff._id);
+		return invite.householdId;
 	},
 });

@@ -9,22 +9,37 @@ import { JoinHouseholdForm } from "../../components/routes/onboarding/JoinHouseh
 import { OnboardingHeader } from "../../components/routes/onboarding/OnboardingHeader";
 import { OnboardingTabSwitcher } from "../../components/routes/onboarding/OnboardingTabSwitcher";
 
+function getInviteRedirectStatus(value: unknown) {
+	if (
+		value === "accepted" ||
+		value === "expired" ||
+		value === "missing" ||
+		value === "revoked"
+	) {
+		return value;
+	}
+
+	return undefined;
+}
+
 export const Route = createFileRoute("/_auth/onboarding")({
 	validateSearch: (search) => ({
 		step:
 			search.step === "forwarding-filter"
 				? ("forwarding-filter" as const)
 				: undefined,
-		token: typeof search.token === "string" ? search.token : undefined,
+		invite: typeof search.invite === "string" ? search.invite : undefined,
+		inviteStatus: getInviteRedirectStatus(search.inviteStatus),
 	}),
 	component: OnboardingPage,
 });
 
 function OnboardingPage() {
-	const { step, token } = Route.useSearch();
+	const { step, invite, inviteStatus: rawInviteStatus } = Route.useSearch();
+	const inviteStatus = getInviteRedirectStatus(rawInviteStatus);
 	const stepState = useQuery(api.onboarding.getForwardingFilterStepState);
 	const [activeTab, setActiveTab] = useState<"create" | "join">(
-		token ? "join" : "create",
+		invite || inviteStatus ? "join" : "create",
 	);
 	const shouldForceForwardingStep = step === "forwarding-filter";
 
@@ -60,7 +75,12 @@ function OnboardingPage() {
 				<OnboardingHeader />
 				<OnboardingTabSwitcher activeTab={activeTab} onSwitch={setActiveTab} />
 				{activeTab === "create" && <CreateHouseholdForm />}
-				{activeTab === "join" && <JoinHouseholdForm initialToken={token} />}
+				{activeTab === "join" && (
+					<JoinHouseholdForm
+						initialInviteHandoffId={invite}
+						initialInviteStatus={inviteStatus}
+					/>
+				)}
 			</div>
 		</div>
 	);

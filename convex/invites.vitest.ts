@@ -66,8 +66,14 @@ describe("invites", () => {
 	test("getInviteInfo returns preview context for active invites", async () => {
 		const { t } = await seedHouseholdInvite();
 
-		const inviteInfo = await t.query(api.invites.getInviteInfo, {
+		const prepared = await t.mutation(api.invites.prepareInviteRedirect, {
 			token: "invite-token",
+		});
+		expect(prepared).toMatchObject({
+			status: "pending",
+		});
+		const inviteInfo = await t.query(api.invites.getInviteInfoFromHandoff, {
+			inviteHandoffId: prepared.inviteHandoffId!,
 		});
 
 		expect(inviteInfo).toMatchObject({
@@ -76,6 +82,28 @@ describe("invites", () => {
 			inviterName: "Alex Owner",
 			role: "member",
 			email: "partner@example.com",
+		});
+	});
+
+	test("prepareInviteRedirect keeps the handoff alive until the invite expires", async () => {
+		const { t, seeded } = await seedHouseholdInvite();
+
+		const prepared = await t.mutation(api.invites.prepareInviteRedirect, {
+			token: "invite-token",
+		});
+
+		await t.run(async (ctx) => {
+			const handoff = await ctx.db
+				.query("inviteHandoffs")
+				.withIndex("by_handoffId", (q) =>
+					q.eq("handoffId", prepared.inviteHandoffId!),
+				)
+				.unique();
+
+			expect(handoff).toMatchObject({
+				inviteId: seeded.inviteId,
+				expiresAt: seeded.now + 86_400_000,
+			});
 		});
 	});
 
@@ -105,17 +133,19 @@ describe("invites", () => {
 		expect(invites[0]).toMatchObject({
 			inviteId: seeded.inviteId,
 			email: "partner@example.com",
-			token: "invite-token",
 		});
 	});
 
 	test("acceptInvite adds the member, updates the profile, and marks the invite accepted", async () => {
 		const { t, seeded } = await seedHouseholdInvite();
+		const prepared = await t.mutation(api.invites.prepareInviteRedirect, {
+			token: "invite-token",
+		});
 
 		const householdId = await t
 			.withIdentity(asUserIdentity(seeded.inviteeId))
 			.mutation(api.invites.acceptInvite, {
-				token: "invite-token",
+				inviteHandoffId: prepared.inviteHandoffId!,
 				displayName: "Taylor Partner",
 			});
 
@@ -153,15 +183,11 @@ describe("invites", () => {
 				expiresAt: seeded.now - 1_000,
 			});
 		});
-
-		await expect(
-			t
-				.withIdentity(asUserIdentity(seeded.inviteeId))
-				.mutation(api.invites.acceptInvite, {
-					token: "invite-token",
-				}),
-		).rejects.toThrow(
-			"This invite has expired. Ask the household owner to send a new one.",
-		);
+		const prepared = await t.mutation(api.invites.prepareInviteRedirect, {
+			token: "invite-token",
+		});
+		expect(prepared).toEqual({
+			status: "expired",
+		});
 	});
 });

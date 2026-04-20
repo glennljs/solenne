@@ -8,6 +8,8 @@
 
 - Reusable landing-page sections such as hero, FAQ, CTA, footer, and waitlist components.
 - Small supporting UI pieces used by those sections.
+- `marketing/`: public landing-page sections and visuals.
+- `shared/`: shared marketing layout primitives like the logo and page chrome.
 
 ## What Does Not Belong Here
 

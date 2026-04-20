@@ -8,6 +8,7 @@
 
 - `main.tsx`: app bootstrap and provider wiring.
 - `App.tsx`: route-level composition for the marketing surface.
+- `pages/`: route-level marketing pages that compose the public site.
 - `components/`: reusable marketing UI sections and smaller view components.
 - `styles.css`: global styling for the marketing app.
 - `assets/`: imported source assets used by the app bundle.

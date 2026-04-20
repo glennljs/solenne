@@ -17,7 +17,7 @@ if (!convexUrl) {
 
 	root.render(
 		<StrictMode>
-			<App waitlistEnabled={false} />
+			<App />
 		</StrictMode>,
 	);
 } else {
@@ -26,7 +26,7 @@ if (!convexUrl) {
 	root.render(
 		<StrictMode>
 			<ConvexProvider client={convex}>
-				<App waitlistEnabled />
+				<App />
 			</ConvexProvider>
 		</StrictMode>,
 	);

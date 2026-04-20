@@ -9,6 +9,11 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
 	envDir: resolve(__dirname, "../.."),
 	plugins: [react(), tailwindcss()],
+	resolve: {
+		alias: {
+			"@": resolve(__dirname, "./src"),
+		},
+	},
 	server: {
 		allowedHosts: ["precostal-kernelly-josphine.ngrok-free.dev"],
 	},

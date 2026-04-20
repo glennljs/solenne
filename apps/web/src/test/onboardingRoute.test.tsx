@@ -90,22 +90,6 @@ vi.mock("posthog-js/react", () => ({
 	PostHogProvider: ({ children }: PropsWithChildren) => <>{children}</>,
 }));
 
-vi.mock("../components/routes/dashboard/HouseholdSection", () => ({
-	HouseholdSection: () => <div>Household section</div>,
-}));
-
-vi.mock("../components/routes/dashboard/InvitePartnerSection", () => ({
-	InvitePartnerSection: () => <div>Invite partner section</div>,
-}));
-
-vi.mock("../components/routes/dashboard/CandidateReviewSection", () => ({
-	CandidateReviewSection: () => <div>Candidate review section</div>,
-}));
-
-vi.mock("../components/routes/dashboard/ItemsList", () => ({
-	ItemsList: () => <div>Items list</div>,
-}));
-
 const { routeTree } = await import("../routeTree.gen");
 
 function renderRoute(initialPath: string) {
@@ -196,17 +180,19 @@ describe("onboarding route", () => {
 		renderRoute("/onboarding");
 
 		expect(
-			await screen.findByText(
-				"Route school email into Solenne before you open the dashboard.",
-			),
+			await screen.findByText("Choose how email reaches Solenne"),
 		).toBeInTheDocument();
+		expect(screen.getByText("Email setup")).toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole("button", { name: /Set up automation/i }));
+
 		expect(
-			screen.getByText("oak-house@inbox.solenne.life"),
-		).toBeInTheDocument();
+			screen.getAllByText("oak-house@inbox.solenne.life").length,
+		).toBeGreaterThan(0);
 		expect(screen.getByText("123456")).toBeInTheDocument();
 	});
 
-	test("redirects non-creators straight to the dashboard", async () => {
+	test("redirects non-creators straight to the inbox", async () => {
 		stepState = {
 			applicability: "notCreator",
 		};
@@ -214,7 +200,7 @@ describe("onboarding route", () => {
 		const router = renderRoute("/onboarding");
 
 		await waitFor(() => {
-			expect(router.state.location.pathname).toBe("/dashboard");
+			expect(router.state.location.pathname).toBe("/inbox");
 		});
 	});
 
@@ -229,10 +215,13 @@ describe("onboarding route", () => {
 		renderRoute("/onboarding?step=forwarding-filter");
 
 		expect(
-			await screen.findByText(
-				"Route school email into Solenne before you open the dashboard.",
-			),
+			await screen.findByText("Choose how email reaches Solenne"),
 		).toBeInTheDocument();
+
+		fireEvent.click(
+			screen.getByRole("button", { name: /Use simple forwarding/i }),
+		);
+
 		expect(
 			screen.getByText("oak-house@inbox.solenne.life"),
 		).toBeInTheDocument();

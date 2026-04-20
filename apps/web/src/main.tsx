@@ -2,8 +2,10 @@ import { RouterProvider } from "@tanstack/react-router";
 import { ConvexReactClient } from "convex/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { router } from "./router";
 import { initPostHog } from "./lib/posthog";
+import { router } from "./router";
+import "@solenne/ui/tokens.css";
+import "@solenne/ui/styles.css";
 import "./styles.css";
 
 const convexUrl = import.meta.env.VITE_CONVEX_URL;

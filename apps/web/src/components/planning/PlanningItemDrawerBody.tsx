@@ -1,74 +1,46 @@
-import { Input } from "@/components/ui/input";
 import {
+	DatePicker,
+	Input,
+	Label,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import type {
-	DrawerMode,
-	DrawerRecord,
-	ItemDrawerData,
-	ItemTypeValue,
-	PlanningFormState,
-} from "./planningItemDrawerShared";
+	Textarea,
+} from "@solenne/ui";
 import {
 	ACTIONABILITY_OPTIONS,
-	FLAG_CATEGORIES,
+	type DrawerRecord,
+	formatInputValue,
 	ITEM_TYPE_OPTIONS,
+	type ItemTypeValue,
+	type PlanningFormState,
+	parseInputValue,
 } from "./planningItemDrawerShared";
 
 interface PlanningItemDrawerBodyProps {
-	mode: DrawerMode;
-	item: ItemDrawerData | null | undefined;
 	record: DrawerRecord | null;
 	form: PlanningFormState;
 	confidencePercent: number | null;
 	actionError: string | null;
 	saveMessage: string | null;
-	showFlagForm: boolean;
-	flagCategory: string | null;
-	flagComment: string;
-	inflightAction: string | null;
 	onFieldChange: <K extends keyof PlanningFormState>(
 		key: K,
 		value: PlanningFormState[K],
 	) => void;
 	onAllDayChange: (checked: boolean) => void;
-	onFlagCategoryChange: (value: string) => void;
-	onFlagCommentChange: (value: string) => void;
-	onShowFlagFormChange: (open: boolean) => void;
-	onFlagSubmit: () => void;
 }
 
 export const PlanningItemDrawerBody = ({
-	mode,
-	item,
 	record,
 	form,
 	confidencePercent,
 	actionError,
 	saveMessage,
-	showFlagForm,
-	flagCategory,
-	flagComment,
-	inflightAction,
 	onFieldChange,
 	onAllDayChange,
-	onFlagCategoryChange,
-	onFlagCommentChange,
-	onShowFlagFormChange,
-	onFlagSubmit,
 }: PlanningItemDrawerBodyProps) => {
-	if (mode === "item" && item === undefined) {
-		return (
-			<div className="py-12 text-sm text-[var(--solenne-text-muted)]">
-				Loading item details...
-			</div>
-		);
-	}
-
 	if (!record) return null;
 
 	return (
@@ -100,12 +72,7 @@ export const PlanningItemDrawerBody = ({
 
 			<div className="grid gap-4">
 				<div className="grid gap-1.5">
-					<label
-						htmlFor="planning-item-title"
-						className="text-[11px] font-medium uppercase tracking-widest text-[var(--solenne-text-muted)]"
-					>
-						Title
-					</label>
+					<Label htmlFor="planning-item-title">Title</Label>
 					<Input
 						id="planning-item-title"
 						value={form.title}
@@ -114,29 +81,18 @@ export const PlanningItemDrawerBody = ({
 				</div>
 
 				<div className="grid gap-1.5">
-					<label
-						htmlFor="planning-item-summary"
-						className="text-[11px] font-medium uppercase tracking-widest text-[var(--solenne-text-muted)]"
-					>
-						Description
-					</label>
-					<textarea
+					<Label htmlFor="planning-item-summary">Description</Label>
+					<Textarea
 						id="planning-item-summary"
 						value={form.summary}
 						onChange={(event) => onFieldChange("summary", event.target.value)}
 						rows={4}
-						className="min-h-24 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
 					/>
 				</div>
 
 				<div className="grid gap-4 sm:grid-cols-2">
 					<div className="grid gap-1.5">
-						<label
-							htmlFor="planning-item-type"
-							className="text-[11px] font-medium uppercase tracking-widest text-[var(--solenne-text-muted)]"
-						>
-							Type
-						</label>
+						<Label htmlFor="planning-item-type">Type</Label>
 						<Select
 							value={form.itemType}
 							onValueChange={(value) =>
@@ -157,12 +113,7 @@ export const PlanningItemDrawerBody = ({
 					</div>
 
 					<div className="grid gap-1.5">
-						<label
-							htmlFor="planning-item-actionability"
-							className="text-[11px] font-medium uppercase tracking-widest text-[var(--solenne-text-muted)]"
-						>
-							Category
-						</label>
+						<Label htmlFor="planning-item-actionability">Category</Label>
 						<Select
 							value={form.actionability}
 							onValueChange={(value) =>
@@ -187,12 +138,7 @@ export const PlanningItemDrawerBody = ({
 				</div>
 
 				<div className="grid gap-1.5">
-					<label
-						htmlFor="planning-item-location"
-						className="text-[11px] font-medium uppercase tracking-widest text-[var(--solenne-text-muted)]"
-					>
-						Location
-					</label>
+					<Label htmlFor="planning-item-location">Location</Label>
 					<Input
 						id="planning-item-location"
 						value={form.location}
@@ -211,48 +157,52 @@ export const PlanningItemDrawerBody = ({
 
 				<div className="grid gap-4 sm:grid-cols-2">
 					<div className="grid gap-1.5">
-						<label
-							htmlFor="planning-item-start"
-							className="text-[11px] font-medium uppercase tracking-widest text-[var(--solenne-text-muted)]"
-						>
-							Start
-						</label>
-						<Input
+						<Label htmlFor="planning-item-start">Start</Label>
+						<DatePicker
 							id="planning-item-start"
-							type={form.allDay ? "date" : "datetime-local"}
-							value={form.startAt}
-							onChange={(event) => onFieldChange("startAt", event.target.value)}
+							mode={form.allDay ? "date" : "datetime"}
+							value={parseInputValue(form.startAt, form.allDay) ?? undefined}
+							onChange={(value) =>
+								onFieldChange(
+									"startAt",
+									value === undefined
+										? ""
+										: formatInputValue(value, form.allDay),
+								)
+							}
 						/>
 					</div>
 
 					<div className="grid gap-1.5">
-						<label
-							htmlFor="planning-item-end"
-							className="text-[11px] font-medium uppercase tracking-widest text-[var(--solenne-text-muted)]"
-						>
-							End
-						</label>
-						<Input
+						<Label htmlFor="planning-item-end">End</Label>
+						<DatePicker
 							id="planning-item-end"
-							type={form.allDay ? "date" : "datetime-local"}
-							value={form.endAt}
-							onChange={(event) => onFieldChange("endAt", event.target.value)}
+							mode={form.allDay ? "date" : "datetime"}
+							value={parseInputValue(form.endAt, form.allDay) ?? undefined}
+							onChange={(value) =>
+								onFieldChange(
+									"endAt",
+									value === undefined
+										? ""
+										: formatInputValue(value, form.allDay),
+								)
+							}
 						/>
 					</div>
 				</div>
 
 				<div className="grid gap-1.5">
-					<label
-						htmlFor="planning-item-due"
-						className="text-[11px] font-medium uppercase tracking-widest text-[var(--solenne-text-muted)]"
-					>
-						Due
-					</label>
-					<Input
+					<Label htmlFor="planning-item-due">Due</Label>
+					<DatePicker
 						id="planning-item-due"
-						type={form.allDay ? "date" : "datetime-local"}
-						value={form.dueAt}
-						onChange={(event) => onFieldChange("dueAt", event.target.value)}
+						mode={form.allDay ? "date" : "datetime"}
+						value={parseInputValue(form.dueAt, form.allDay) ?? undefined}
+						onChange={(value) =>
+							onFieldChange(
+								"dueAt",
+								value === undefined ? "" : formatInputValue(value, form.allDay),
+							)
+						}
 					/>
 				</div>
 			</div>
@@ -303,55 +253,6 @@ export const PlanningItemDrawerBody = ({
 					<blockquote className="rounded-lg border-l-4 border-[var(--primary)] bg-[var(--surface-container-highest)]/40 p-4 text-sm italic leading-relaxed text-[var(--on-surface-variant)]">
 						"{record.evidenceText}"
 					</blockquote>
-				</div>
-			)}
-
-			{mode === "candidate" && showFlagForm && (
-				<div className="rounded-xl border border-[var(--outline-variant)]/30 bg-[var(--surface-container-low)] p-4">
-					<p className="text-sm font-medium text-[var(--on-surface)]">
-						Flag as incorrect
-					</p>
-					<div className="mt-3 flex flex-wrap gap-2">
-						{FLAG_CATEGORIES.map((category) => (
-							<button
-								key={category.value}
-								type="button"
-								onClick={() => onFlagCategoryChange(category.value)}
-								className={`rounded-full px-3 py-1.5 text-xs transition-colors ${
-									flagCategory === category.value
-										? "bg-[var(--solenne-terracotta)] text-white"
-										: "bg-[var(--background)] text-[var(--on-surface-variant)]"
-								}`}
-							>
-								{category.label}
-							</button>
-						))}
-					</div>
-					<textarea
-						value={flagComment}
-						onChange={(event) => onFlagCommentChange(event.target.value)}
-						rows={3}
-						placeholder="Add context for the team"
-						className="mt-3 min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-					/>
-					<div className="mt-3 flex gap-2">
-						<button
-							type="button"
-							disabled={inflightAction !== null}
-							onClick={onFlagSubmit}
-							className="flex-1 rounded-lg bg-[var(--solenne-terracotta)] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
-						>
-							{inflightAction === "flag" ? "Submitting..." : "Submit Flag"}
-						</button>
-						<button
-							type="button"
-							disabled={inflightAction !== null}
-							onClick={() => onShowFlagFormChange(false)}
-							className="rounded-lg px-3 py-2 text-sm text-[var(--on-surface-variant)]"
-						>
-							Cancel
-						</button>
-					</div>
 				</div>
 			)}
 

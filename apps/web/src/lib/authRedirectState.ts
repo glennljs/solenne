@@ -1,5 +1,5 @@
 type PostAuthTarget = "onboarding";
-export type AuthCompletionTarget = "/dashboard" | "/onboarding";
+export type AuthCompletionTarget = "/inbox" | "/onboarding";
 type InviteRedirectStatus = "accepted" | "expired" | "missing" | "revoked";
 
 export type AuthRedirectState = {
@@ -62,7 +62,7 @@ export function getAuthCompletionRedirect(
 		};
 	}
 
-	if (defaultTo === "/dashboard") {
+	if (defaultTo === "/inbox") {
 		return {
 			to: defaultTo,
 			replace: true,

@@ -1,0 +1,26 @@
+{
+	"name": "@solenne/ui",
+	"private": true,
+	"type": "module",
+	"types": "./src/index.ts",
+	"exports": {
+		".": "./src/index.ts",
+		"./tokens.css": "./src/tokens.css",
+		"./styles.css": "./src/styles.css"
+	},
+	"dependencies": {
+		"lucide-react": "^1.7.0",
+		"radix-ui": "^1.4.3",
+		"react-day-picker": "^9.14.0"
+	},
+	"devDependencies": {
+		"@types/react": "^19.2.14",
+		"@types/react-dom": "^19.2.3",
+		"react": "^19.2.4",
+		"react-dom": "^19.2.4"
+	},
+	"peerDependencies": {
+		"react": "^19.2.4",
+		"react-dom": "^19.2.4"
+	}
+}

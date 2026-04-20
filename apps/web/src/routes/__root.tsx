@@ -1,6 +1,5 @@
-import { createRootRouteWithContext } from "@tanstack/react-router";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
-import { Outlet } from "@tanstack/react-router";
+import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 import { PostHogProvider } from "posthog-js/react";
 import { Suspense } from "react";
 import { ErrorBoundary } from "../components/ErrorBoundary";

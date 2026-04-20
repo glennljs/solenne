@@ -1,5 +1,28 @@
 import type { Id } from "@convex/_generated/dataModel";
-import type { CandidateReviewItemData } from "../routes/dashboard/CandidateReviewCard";
+
+export interface CandidateReviewItemData {
+	_id: Id<"extractionCandidates">;
+	updatedAt: number;
+	actionability: "action" | "fyi";
+	itemType: string;
+	title: string;
+	summary?: string;
+	location?: string;
+	dueAt?: number;
+	startAt?: number;
+	endAt?: number;
+	allDay?: boolean;
+	confidenceScore?: number;
+	requiresReview: boolean;
+	evidenceText?: string;
+	message: {
+		subject?: string;
+		fromName?: string;
+		fromAddress?: string;
+		receivedAt: number;
+		snippet?: string;
+	} | null;
+}
 
 export const FLAG_CATEGORIES = [
 	{ value: "wrong_date", label: "Wrong date/time" },
@@ -34,6 +57,7 @@ export type CreateItemDraft = {
 	location?: string;
 	itemType?: ItemTypeValue;
 	actionability?: "action" | "fyi";
+	ownerUserId?: Id<"users">;
 	allDay?: boolean;
 	startAt?: number;
 	endAt?: number;
@@ -57,6 +81,7 @@ export type DrawerRecord = {
 	title: string;
 	summary?: string;
 	location?: string;
+	ownerUserId?: Id<"users">;
 	dueAt?: number;
 	startAt?: number;
 	endAt?: number;
@@ -69,12 +94,14 @@ export type DrawerRecord = {
 
 export type ItemDrawerData = {
 	_id: Id<"items">;
+	householdId: Id<"households">;
 	updatedAt: number;
 	actionability: "action" | "fyi";
 	type: ItemTypeValue;
 	title: string;
 	summary?: string;
 	location?: string;
+	ownerUserId?: Id<"users">;
 	dueAt?: number;
 	startAt?: number;
 	endAt?: number;
@@ -88,6 +115,7 @@ export type PlanningFormState = {
 	location: string;
 	itemType: ItemTypeValue;
 	actionability: "action" | "fyi";
+	ownerUserId: Id<"users"> | "";
 	allDay: boolean;
 	startAt: string;
 	endAt: string;
@@ -100,6 +128,7 @@ export const EMPTY_FORM: PlanningFormState = {
 	location: "",
 	itemType: "task",
 	actionability: "action",
+	ownerUserId: "",
 	allDay: false,
 	startAt: "",
 	endAt: "",
@@ -180,6 +209,7 @@ export const createRecordFromItem = (
 		title: item.title,
 		summary: item.summary,
 		location: item.location,
+		ownerUserId: item.ownerUserId,
 		dueAt: item.dueAt,
 		startAt: item.startAt,
 		endAt: item.endAt,
@@ -199,6 +229,7 @@ export const createRecordFromDraft = (
 	title: draft?.title ?? "",
 	summary: draft?.summary,
 	location: draft?.location,
+	ownerUserId: draft?.ownerUserId,
 	dueAt: draft?.dueAt,
 	startAt: draft?.startAt,
 	endAt: draft?.endAt,
@@ -214,6 +245,7 @@ export const createFormState = (record: DrawerRecord): PlanningFormState => {
 		location: record.location ?? "",
 		itemType: record.itemType,
 		actionability: record.actionability,
+		ownerUserId: record.ownerUserId ?? "",
 		allDay,
 		startAt: formatInputValue(record.startAt, allDay),
 		endAt: formatInputValue(record.endAt, allDay),
@@ -230,6 +262,7 @@ export const formStatesMatch = (
 	a.location === b.location &&
 	a.itemType === b.itemType &&
 	a.actionability === b.actionability &&
+	a.ownerUserId === b.ownerUserId &&
 	a.allDay === b.allDay &&
 	a.startAt === b.startAt &&
 	a.endAt === b.endAt &&

@@ -7,11 +7,11 @@ import { internalMutation, mutation, query } from "./_generated/server";
 import {
 	advanceAccountDeletion,
 	advanceHouseholdDeletion,
+	type DeleteAccountStep,
+	type DeleteHouseholdStep,
 	deleteAccountSteps,
 	deleteFirstAuthAccountBatch,
 	deleteHouseholdSteps,
-	type DeleteAccountStep,
-	type DeleteHouseholdStep,
 } from "./lib/account_deletion";
 import { requireUser } from "./lib/helpers";
 import { syncHouseholdMemberProfilesForUser } from "./lib/householdMemberProfiles";

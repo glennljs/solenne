@@ -1,0 +1,48 @@
+import { api } from "@convex/_generated/api";
+import { useQuery } from "convex/react";
+import { useState } from "react";
+import { HouseholdMembersSection } from "./HouseholdMembersSection";
+import { HouseholdNameSection } from "./HouseholdNameSection";
+import { PendingInvitationsSection } from "./PendingInvitationsSection";
+
+export const HouseholdSettingsSection = () => {
+	const [inviteComposerOpen, setInviteComposerOpen] = useState(false);
+	const household = useQuery(api.households.getCurrentHousehold);
+	const currentUser = useQuery(api.users.getCurrentUser);
+	const members = useQuery(
+		api.household_members.getMembersWithUsers,
+		household ? { householdId: household._id } : "skip",
+	);
+	const currentMembership =
+		currentUser && members
+			? members.find(
+					(membership) => membership.member.userId === currentUser._id,
+				)
+			: undefined;
+	const isOwner = currentMembership?.member.role === "owner";
+
+	if (!household || !members || !currentUser) return null;
+
+	return (
+		<div className="space-y-6">
+			<HouseholdMembersSection
+				householdId={household._id}
+				members={members}
+				isOwner={isOwner}
+				onInviteToggle={() => setInviteComposerOpen((current) => !current)}
+			/>
+			{isOwner ? (
+				<PendingInvitationsSection
+					householdId={household._id}
+					open={inviteComposerOpen}
+					onOpenChange={setInviteComposerOpen}
+				/>
+			) : null}
+			<HouseholdNameSection
+				householdId={household._id}
+				householdName={household.name}
+				isOwner={isOwner}
+			/>
+		</div>
+	);
+};

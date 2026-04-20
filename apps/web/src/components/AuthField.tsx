@@ -1,5 +1,4 @@
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Input, Label } from "@solenne/ui";
 
 type Props = {
 	id: string;
@@ -10,7 +9,7 @@ type Props = {
 };
 
 export const AuthField = ({ id, label, type, value, onChange }: Props) => (
-	<div className="flex flex-col gap-1">
+	<div className="flex flex-col gap-2">
 		<Label htmlFor={id}>{label}</Label>
 		<Input
 			id={id}

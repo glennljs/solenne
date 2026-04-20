@@ -1,7 +1,7 @@
 import { api } from "@convex/_generated/api";
+import { Sheet } from "@solenne/ui";
 import { useQuery } from "convex/react";
 import { useEffect, useMemo } from "react";
-import { Sheet } from "@/components/ui/sheet";
 import { PlanningItemDrawerSession } from "./PlanningItemDrawerSession";
 import {
 	createRecordFromCandidate,
@@ -56,7 +56,7 @@ export const PlanningItemDrawer = ({
 
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange}>
-			{open && recordIdentity ? (
+			{recordIdentity ? (
 				<PlanningItemDrawerSession
 					key={recordIdentity}
 					mode={mode}
@@ -66,6 +66,7 @@ export const PlanningItemDrawer = ({
 					householdId={householdId}
 					record={record}
 					recordIdentity={recordIdentity}
+					open={open}
 					onOpenChange={onOpenChange}
 				/>
 			) : null}

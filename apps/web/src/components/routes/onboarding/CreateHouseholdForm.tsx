@@ -1,10 +1,8 @@
 import { api } from "@convex/_generated/api";
+import { Button, Input, Label } from "@solenne/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
 import { type FormEvent, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { trackEvent } from "../../../lib/analytics";
 import { log } from "../../../lib/logger";
 
@@ -69,7 +67,11 @@ export const CreateHouseholdForm = () => {
 					required
 				/>
 			</div>
-			{error && <p className="text-destructive text-sm">{error}</p>}
+			{error ? (
+				<p className="rounded-[1rem] border border-[color-mix(in_srgb,var(--ui-color-type-deadline)_20%,white)] bg-[color-mix(in_srgb,var(--ui-color-type-deadline)_8%,white)] px-4 py-3 text-sm text-[var(--ui-color-type-deadline)]">
+					{error}
+				</p>
+			) : null}
 			<Button type="submit" disabled={loading} className="w-full">
 				{loading ? "Creating…" : "Create household"}
 			</Button>

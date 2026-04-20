@@ -1,10 +1,8 @@
 import { api } from "@convex/_generated/api";
+import { Button, Input, Label } from "@solenne/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
 import { type FormEvent, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { trackEvent } from "../../../lib/analytics";
 import {
 	getInviteLookupMessage,
@@ -70,7 +68,7 @@ export const JoinHouseholdForm = ({
 				displayName: displayName.trim() || undefined,
 			});
 			trackEvent("invite_accepted", { householdId });
-			await navigate({ to: "/dashboard" });
+			await navigate({ to: "/inbox" });
 		} catch (err) {
 			const message =
 				err instanceof Error ? err.message : "Failed to accept invite.";
@@ -106,7 +104,11 @@ export const JoinHouseholdForm = ({
 				/>
 			</div>
 			{inviteCard}
-			{error && <p className="text-destructive text-sm">{error}</p>}
+			{error ? (
+				<p className="rounded-[1rem] border border-[color-mix(in_srgb,var(--ui-color-type-deadline)_20%,white)] bg-[color-mix(in_srgb,var(--ui-color-type-deadline)_8%,white)] px-4 py-3 text-sm text-[var(--ui-color-type-deadline)]">
+					{error}
+				</p>
+			) : null}
 			<Button type="submit" disabled={!canSubmit} className="w-full">
 				{loading
 					? "Joining…"
@@ -155,7 +157,7 @@ function getInviteCard(
 	return (
 		<InvitePreviewCard
 			title={`Join ${inviteInfo.householdName ?? "this household"}`}
-			description={`You'll join as a ${inviteInfo.role ?? "member"} before you land in the shared dashboard.`}
+			description={`You'll join as a ${inviteInfo.role ?? "member"} before you land in the shared inbox.`}
 			role={inviteInfo.role}
 			householdName={inviteInfo.householdName}
 			inviterName={inviteInfo.inviterName}

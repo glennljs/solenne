@@ -1,6 +1,6 @@
 import {
-	resolveCandidateTiming,
 	type ItemType,
+	resolveCandidateTiming,
 } from "@solenne/email-extraction-core/shared";
 
 function offsetMinutesToTimezone(

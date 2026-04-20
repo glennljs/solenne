@@ -10,8 +10,7 @@
 			"apps/web/src/**",
 			"convex/**",
 			"!convex/_generated",
-			"!apps/web/src/routeTree.gen.ts",
-			"!apps/web/src/components/ui"
+			"!apps/web/src/routeTree.gen.ts"
 		],
 		"ignoreUnknown": false
 	},

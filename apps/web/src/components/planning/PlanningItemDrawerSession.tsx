@@ -1,14 +1,18 @@
 import { api } from "@convex/_generated/api";
-import { useMutation } from "convex/react";
-import { useState } from "react";
 import {
-	SheetBody,
 	SheetClose,
 	SheetContent,
-	SheetFooter,
+	SheetDescription,
 	SheetHeader,
 	SheetTitle,
-} from "@/components/ui/sheet";
+} from "@solenne/ui";
+import { useMutation, useQuery } from "convex/react";
+import { useEffect, useState } from "react";
+import {
+	mapHouseholdMembersToDetailOptions,
+	type PlanningItemDetailDraft,
+	PlanningItemDetailPanel,
+} from "./PlanningItemDetailPanel";
 import { PlanningItemDrawerBody } from "./PlanningItemDrawerBody";
 import { PlanningItemDrawerFooter } from "./PlanningItemDrawerFooter";
 import {
@@ -27,6 +31,7 @@ interface PlanningItemDrawerSessionProps {
 	householdId: PlanningItemDrawerProps["householdId"];
 	record: DrawerRecord | null;
 	recordIdentity: string;
+	open: boolean;
 	onOpenChange: PlanningItemDrawerProps["onOpenChange"];
 }
 
@@ -38,6 +43,7 @@ export const PlanningItemDrawerSession = ({
 	householdId,
 	record,
 	recordIdentity,
+	open,
 	onOpenChange,
 }: PlanningItemDrawerSessionProps) => {
 	const updateCandidate = useMutation(api.ingestion.updateCandidate);
@@ -47,6 +53,10 @@ export const PlanningItemDrawerSession = ({
 	const createItem = useMutation(api.items.create);
 	const updateItem = useMutation(api.items.update);
 	const dismissItem = useMutation(api.items.dismiss);
+	const householdMembers = useQuery(
+		api.household_members.getMembersWithUsers,
+		mode === "item" && item ? { householdId: item.householdId } : "skip",
+	);
 
 	const [actionError, setActionError] = useState<string | null>(null);
 	const [flagCategory, setFlagCategory] = useState<string | null>(null);
@@ -55,11 +65,10 @@ export const PlanningItemDrawerSession = ({
 	const [inflightAction, setInflightAction] = useState<string | null>(null);
 	const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
-	const { form, isDirty, updateField, handleAllDayChange, markSaved } =
-		usePlanningItemDrawerDraft({
-			record,
-			recordIdentity,
-		});
+	const { form, updateField, handleAllDayChange } = usePlanningItemDrawerDraft({
+		record,
+		recordIdentity,
+	});
 
 	const buildPayload = () => {
 		const title = form.title.trim();
@@ -93,39 +102,65 @@ export const PlanningItemDrawerSession = ({
 		};
 	};
 
-	const saveCandidateChanges = async () => {
-		if (!candidate) return false;
-		const payload = buildPayload();
-		await updateCandidate({
-			candidateId: candidate._id,
-			title: payload.title,
-			summary: payload.summary,
-			location: payload.location,
-			itemType: payload.itemType,
-			actionability: payload.actionability,
-			allDay: payload.allDay,
-			startAt: payload.startAt,
-			endAt: payload.endAt,
-			dueAt: payload.dueAt,
+	const saveItemDetailChanges = async (draft: PlanningItemDetailDraft) => {
+		if (!itemId || !item) return false;
+		const timestamp = draft.primaryAt;
+		const allDay = draft.primaryAt !== null && draft.allDay ? true : null;
+		const originalStartAt = item.startAt ?? null;
+		const originalDueAt = item.dueAt ?? null;
+		const duration =
+			originalStartAt !== null && item.endAt !== undefined
+				? item.endAt - originalStartAt
+				: null;
+
+		await updateItem({
+			itemId,
+			title: draft.title.trim(),
+			summary: draft.summary.trim() || null,
+			location: item.location ?? null,
+			type: draft.type,
+			actionability: item.actionability,
+			ownerUserId: draft.ownerUserId || null,
+			allDay,
+			startAt: originalStartAt !== null ? timestamp : originalStartAt,
+			endAt:
+				originalStartAt !== null && timestamp !== null && duration !== null
+					? timestamp + duration
+					: originalStartAt !== null
+						? null
+						: (item.endAt ?? null),
+			dueAt: originalStartAt === null ? timestamp : originalDueAt,
 		});
-		markSaved();
 		return true;
 	};
 
-	const saveItemChanges = async () => {
-		if (!itemId) return false;
-		const payload = buildPayload();
-		await updateItem({
-			itemId,
-			title: payload.title,
-			summary: payload.summary,
-			location: payload.location,
-			type: payload.type,
-			actionability: payload.actionability,
-			allDay: payload.allDay,
-			startAt: payload.startAt,
-			endAt: payload.endAt,
-			dueAt: payload.dueAt,
+	const saveCandidateDetailChanges = async (draft: PlanningItemDetailDraft) => {
+		if (!candidate) return false;
+		const timestamp = draft.primaryAt;
+		const allDay = draft.primaryAt !== null && draft.allDay ? true : null;
+		const originalStartAt = candidate.startAt ?? null;
+		const originalDueAt = candidate.dueAt ?? null;
+		const duration =
+			originalStartAt !== null && candidate.endAt !== undefined
+				? candidate.endAt - originalStartAt
+				: null;
+
+		await updateCandidate({
+			candidateId: candidate._id,
+			title: draft.title.trim(),
+			summary: draft.summary.trim() || null,
+			location: candidate.location ?? null,
+			itemType: draft.type,
+			actionability: candidate.actionability,
+			allDay,
+			startAt: originalStartAt !== null ? timestamp : originalStartAt,
+			endAt:
+				originalStartAt !== null && timestamp !== null && duration !== null
+					? timestamp + duration
+					: originalStartAt !== null
+						? null
+						: (candidate.endAt ?? null),
+			dueAt: originalStartAt === null ? timestamp : originalDueAt,
 		});
 		return true;
 	};
@@ -167,145 +202,174 @@ export const PlanningItemDrawerSession = ({
 		record?.confidenceScore !== undefined
 			? Math.round(record.confidenceScore * 100)
 			: null;
-
-	const drawerTitle =
-		mode === "create" ? "New item" : (record?.title ?? "Loading item");
-	const drawerDescription =
+	const detailMembers = mapHouseholdMembersToDetailOptions(householdMembers);
+	const detailTitle =
+		record?.title?.trim() ||
+		(mode === "candidate" ? "Candidate item details" : "Item details");
+	const detailDescription =
 		mode === "candidate"
-			? "Review, refine, and approve this extracted item."
-			: mode === "item"
-				? "Edit or dismiss this planning item."
-				: "Create a planning item for your household.";
+			? "Review and edit the candidate planning item details."
+			: "Review and edit the planning item details.";
+
+	useEffect(() => {
+		if (open) return;
+		setFlagCategory(null);
+		setFlagComment("");
+		setShowFlagForm(false);
+		setActionError(null);
+		setSaveMessage(null);
+	}, [open]);
 
 	return (
-		<SheetContent>
-			<SheetHeader>
-				<div className="flex items-center justify-between gap-4">
-					<div className="pr-8">
-						<SheetTitle className="font-headline text-[22px] leading-snug text-[var(--on-surface)]">
-							{drawerTitle}
-						</SheetTitle>
-						<p className="mt-2 text-sm text-[var(--on-surface-variant)]">
-							{drawerDescription}
-						</p>
-					</div>
-					<SheetClose className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							width="18"
-							height="18"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="2"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						>
-							<title>Close</title>
-							<path d="M18 6 6 18" />
-							<path d="m6 6 12 12" />
-						</svg>
-						<span className="sr-only">Close</span>
-					</SheetClose>
-				</div>
-			</SheetHeader>
-
-			<SheetBody>
-				<PlanningItemDrawerBody
-					mode={mode}
-					item={item}
-					record={record}
-					form={form}
-					confidencePercent={confidencePercent}
-					actionError={actionError}
-					saveMessage={saveMessage}
-					showFlagForm={showFlagForm}
-					flagCategory={flagCategory}
-					flagComment={flagComment}
-					inflightAction={inflightAction}
-					onFieldChange={(key, value) => {
-						updateField(key, value);
-						setActionError(null);
-						setSaveMessage(null);
-					}}
-					onAllDayChange={(checked) => {
-						handleAllDayChange(checked);
-						setActionError(null);
-						setSaveMessage(null);
-					}}
-					onFlagCategoryChange={(value) => {
-						setFlagCategory((current) => (current === value ? null : value));
-					}}
-					onFlagCommentChange={setFlagComment}
-					onShowFlagFormChange={setShowFlagForm}
-					onFlagSubmit={() =>
-						void runAction("flag", async () => {
-							if (!candidate) return;
-							await flagCandidate({
-								candidateId: candidate._id,
-								category: flagCategory ?? undefined,
-								comment: flagComment.trim() || undefined,
-							});
-							onOpenChange(false);
-						})
-					}
-				/>
-			</SheetBody>
-
-			<SheetFooter className="flex-col">
-				<PlanningItemDrawerFooter
-					mode={mode}
-					recordReady={Boolean(record)}
-					hasItemId={Boolean(itemId)}
-					hasCandidate={Boolean(candidate)}
-					inflightAction={inflightAction}
-					showFlagForm={showFlagForm}
-					onShowFlagFormChange={setShowFlagForm}
-					onSave={() => {
-						if (mode === "candidate") {
-							void runAction("save", async () => {
-								await saveCandidateChanges();
-								setSaveMessage("Changes saved.");
-							});
-							return;
+		<SheetContent
+			className={
+				mode !== "create"
+					? "max-w-md gap-0 border-l border-oat bg-surface p-0 shadow-lg"
+					: undefined
+			}
+			style={
+				mode !== "create"
+					? {
+							width: "100%",
+							maxWidth: "28rem",
+							padding: 0,
+							gap: 0,
+							background: "var(--color-surface)",
 						}
-						void runAction("save", async () => {
-							await saveItemChanges();
-							onOpenChange(false);
-						});
-					}}
-					onApprove={() =>
-						void runAction("approve", async () => {
-							if (!candidate) return;
-							if (isDirty) {
-								await saveCandidateChanges();
+					: undefined
+			}
+		>
+			{mode === "item" || mode === "candidate" ? (
+				<>
+					<SheetTitle className="sr-only">{detailTitle}</SheetTitle>
+					<SheetDescription className="sr-only">
+						{detailDescription}
+					</SheetDescription>
+					<PlanningItemDetailPanel
+						mode={mode}
+						record={record}
+						loading={mode === "item" && item === undefined}
+						householdMembers={detailMembers}
+						inflightAction={inflightAction}
+						actionError={actionError}
+						saveMessage={saveMessage}
+						confidencePercent={mode === "candidate" ? confidencePercent : null}
+						showFlagForm={showFlagForm}
+						flagCategory={flagCategory}
+						flagComment={flagComment}
+						onClose={() => onOpenChange(false)}
+						onSave={async (draft) => {
+							let saved = false;
+							await runAction("save", async () => {
+								if (mode === "candidate") {
+									await saveCandidateDetailChanges(draft);
+									setSaveMessage("Changes saved.");
+								} else {
+									await saveItemDetailChanges(draft);
+								}
+								saved = true;
+							});
+							return saved;
+						}}
+						onApprove={(draft, hasChanges) =>
+							void runAction("approve", async () => {
+								if (!candidate) return;
+								if (hasChanges) {
+									await saveCandidateDetailChanges(draft);
+								}
+								await approveCandidate({ candidateId: candidate._id });
+								onOpenChange(false);
+							})
+						}
+						onDismissCandidate={() =>
+							void runAction("dismiss", async () => {
+								if (!candidate) return;
+								await dismissCandidate({ candidateId: candidate._id });
+								onOpenChange(false);
+							})
+						}
+						onDeleteItem={() =>
+							void runAction("delete", async () => {
+								if (!itemId) return;
+								await dismissItem({ itemId });
+								onOpenChange(false);
+							})
+						}
+						onFlagCategoryChange={(value) => {
+							setFlagCategory((current) => (current === value ? null : value));
+						}}
+						onFlagCommentChange={setFlagComment}
+						onShowFlagFormChange={setShowFlagForm}
+						onFlagSubmit={() =>
+							void runAction("flag", async () => {
+								if (!candidate) return;
+								await flagCandidate({
+									candidateId: candidate._id,
+									category: flagCategory ?? undefined,
+									comment: flagComment.trim() || undefined,
+								});
+								onOpenChange(false);
+							})
+						}
+					/>
+				</>
+			) : (
+				<>
+					<SheetHeader>
+						<div className="flex items-center justify-between gap-4">
+							<div>
+								<SheetTitle>New item</SheetTitle>
+								<SheetDescription className="mt-2">
+									Create a planning item for your household.
+								</SheetDescription>
+							</div>
+							<SheetClose withIcon />
+						</div>
+					</SheetHeader>
+
+					<div className="su-sheet-body">
+						<PlanningItemDrawerBody
+							record={record}
+							form={form}
+							confidencePercent={confidencePercent}
+							actionError={actionError}
+							saveMessage={saveMessage}
+							onFieldChange={(key, value) => {
+								updateField(key, value);
+								setActionError(null);
+								setSaveMessage(null);
+							}}
+							onAllDayChange={(checked) => {
+								handleAllDayChange(checked);
+								setActionError(null);
+								setSaveMessage(null);
+							}}
+						/>
+					</div>
+
+					<div className="su-sheet-footer flex-col">
+						<PlanningItemDrawerFooter
+							mode={mode}
+							recordReady={Boolean(record)}
+							hasItemId={Boolean(itemId)}
+							hasCandidate={Boolean(candidate)}
+							inflightAction={inflightAction}
+							showFlagForm={showFlagForm}
+							onShowFlagFormChange={setShowFlagForm}
+							onSave={() => undefined}
+							onApprove={() => undefined}
+							onDismissCandidate={() => undefined}
+							onDeleteItem={() => undefined}
+							onCreateItem={() =>
+								void runAction("create", async () => {
+									await createManualItem();
+									onOpenChange(false);
+								})
 							}
-							await approveCandidate({ candidateId: candidate._id });
-							onOpenChange(false);
-						})
-					}
-					onDismissCandidate={() =>
-						void runAction("dismiss", async () => {
-							if (!candidate) return;
-							await dismissCandidate({ candidateId: candidate._id });
-							onOpenChange(false);
-						})
-					}
-					onDeleteItem={() =>
-						void runAction("delete", async () => {
-							if (!itemId) return;
-							await dismissItem({ itemId });
-							onOpenChange(false);
-						})
-					}
-					onCreateItem={() =>
-						void runAction("create", async () => {
-							await createManualItem();
-							onOpenChange(false);
-						})
-					}
-				/>
-			</SheetFooter>
+						/>
+					</div>
+				</>
+			)}
 		</SheetContent>
 	);
 };

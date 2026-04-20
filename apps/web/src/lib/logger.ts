@@ -23,10 +23,7 @@ function toErrorCode(message: string): string {
 	return normalized.length > 0 ? normalized : "UNSPECIFIED_ERROR";
 }
 
-function sanitizeContextValue(
-	value: unknown,
-	seen: WeakSet<object>,
-): unknown {
+function sanitizeContextValue(value: unknown, seen: WeakSet<object>): unknown {
 	if (
 		value === null ||
 		typeof value === "string" ||

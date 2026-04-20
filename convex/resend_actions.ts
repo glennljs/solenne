@@ -1,8 +1,8 @@
 "use node";
 
 import { ConvexError, v } from "convex/values";
-import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction } from "./_generated/server";
 import { normalizeEmailAddress } from "./lib/email_addresses";
 

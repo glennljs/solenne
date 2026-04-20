@@ -14,6 +14,7 @@ import {
 const editableOptionalString = v.union(v.string(), v.null());
 const editableOptionalNumber = v.union(v.number(), v.null());
 const editableOptionalBoolean = v.union(v.boolean(), v.null());
+const editableOptionalUserId = v.union(v.id("users"), v.null());
 const itemType = v.union(
 	v.literal("task"),
 	v.literal("event"),
@@ -30,6 +31,7 @@ const editableItemFields = {
 	title: v.string(),
 	summary: editableOptionalString,
 	location: editableOptionalString,
+	ownerUserId: v.optional(editableOptionalUserId),
 	dueAt: editableOptionalNumber,
 	startAt: editableOptionalNumber,
 	endAt: editableOptionalNumber,
@@ -53,6 +55,7 @@ function normalizeEditableItemPatch(args: {
 	title: string;
 	summary: string | null;
 	location: string | null;
+	ownerUserId?: Id<"users"> | null;
 	dueAt: number | null;
 	startAt: number | null;
 	endAt: number | null;
@@ -62,6 +65,10 @@ function normalizeEditableItemPatch(args: {
 	return {
 		actionability: normalizeActionability(args.actionability),
 		type: args.type,
+		ownerUserId:
+			args.ownerUserId === undefined
+				? undefined
+				: (args.ownerUserId ?? undefined),
 		...normalized,
 		primaryDateAt: normalized.startAt ?? normalized.dueAt,
 	};

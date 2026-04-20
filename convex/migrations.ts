@@ -1,9 +1,9 @@
 import { Migrations } from "@convex-dev/migrations";
 import { components, internal } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
+import { getHouseholdMemberProfileSnapshot } from "./lib/householdMemberProfiles";
 import { getPrimaryDateAt } from "./lib/itemDates";
 import { getVisiblePrimaryDateAt } from "./lib/itemVisibility";
-import { getHouseholdMemberProfileSnapshot } from "./lib/householdMemberProfiles";
 import { waitlistAggregate } from "./lib/waitlistAggregate";
 
 export const migrations = new Migrations<DataModel>(components.migrations);

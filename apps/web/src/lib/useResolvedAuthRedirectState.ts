@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from "react";
 import {
+	type AuthRedirectState,
 	hasAuthRedirectState,
 	readAuthRedirectState,
-	type AuthRedirectState,
 	writeAuthRedirectState,
 } from "./authRedirectState";
 

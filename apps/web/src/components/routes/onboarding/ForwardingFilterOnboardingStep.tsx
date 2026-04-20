@@ -1,17 +1,9 @@
 import { api } from "@convex/_generated/api";
+import { Badge, Button, Card } from "@solenne/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
 import { ArrowUpRight, Copy, MailCheck, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
 import { trackEvent } from "../../../lib/analytics";
 import { log } from "../../../lib/logger";
 
@@ -107,7 +99,7 @@ export const ForwardingFilterOnboardingStep = ({
 					? "forwarding_filter_onboarding_confirmed"
 					: "forwarding_filter_onboarding_skipped",
 			);
-			await navigate({ to: "/dashboard" });
+			await navigate({ to: "/inbox" });
 		} catch (err) {
 			const message =
 				err instanceof Error
@@ -123,34 +115,37 @@ export const ForwardingFilterOnboardingStep = ({
 		<div className="min-h-screen bg-[radial-gradient(circle_at_top,rgba(212,180,112,0.18),transparent_34%),linear-gradient(180deg,rgba(255,252,246,0.96),rgba(255,255,255,1))]">
 			<div className="mx-auto flex min-h-screen w-full max-w-6xl items-center px-4 py-8 sm:px-6 lg:px-8">
 				<div className="grid w-full gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.92fr)]">
-					<Card className="overflow-hidden border-[rgba(142,106,56,0.18)] bg-white/95 shadow-[0_24px_80px_rgba(120,89,44,0.12)]">
-						<CardHeader className="gap-4 border-b border-[rgba(142,106,56,0.12)] bg-[linear-gradient(135deg,rgba(250,243,228,0.95),rgba(255,255,255,0.9))]">
+					<Card
+						padding="sm"
+						className="overflow-hidden border-[rgba(142,106,56,0.18)] bg-white/95 shadow-[0_24px_80px_rgba(120,89,44,0.12)]"
+					>
+						<div className="border-b border-[rgba(142,106,56,0.12)] bg-[linear-gradient(135deg,rgba(250,243,228,0.95),rgba(255,255,255,0.9))] px-6 py-6">
 							<div className="flex flex-wrap items-center gap-2">
 								<Badge
-									variant="outline"
+									tone="neutral"
 									className="border-[rgba(142,106,56,0.2)] bg-[rgba(255,255,255,0.8)] text-[rgba(104,76,35,1)]"
 								>
 									Creator setup
 								</Badge>
 								<Badge
-									variant="secondary"
+									tone="success"
 									className="bg-[rgba(219,241,227,0.75)] text-[rgba(40,107,64,1)]"
 								>
 									Gmail first
 								</Badge>
 							</div>
 							<div className="space-y-2">
-								<CardTitle className="font-display text-3xl leading-tight text-[rgba(38,31,22,1)] sm:text-4xl">
-									Route school email into Solenne before you open the dashboard.
-								</CardTitle>
-								<CardDescription className="max-w-2xl text-sm leading-6 text-[rgba(93,78,58,0.9)] sm:text-[15px]">
+								<h1 className="font-[var(--ui-font-display)] text-3xl leading-tight text-[rgba(38,31,22,1)] sm:text-4xl">
+									Route school email into Solenne before you open the inbox.
+								</h1>
+								<p className="max-w-2xl text-sm leading-6 text-[rgba(93,78,58,0.9)] sm:text-[15px]">
 									{householdName
 										? `${householdName} already has a forwarding inbox. Add it in Gmail, confirm the address from the message that arrives here, then forward school mail into Solenne.`
 										: "Your household forwarding inbox is ready. Add it in Gmail, confirm the address from the message that arrives here, then forward school mail into Solenne."}
-								</CardDescription>
+								</p>
 							</div>
-						</CardHeader>
-						<CardContent className="grid gap-6 py-6">
+						</div>
+						<div className="grid gap-6 px-6 py-6">
 							<section className="rounded-2xl border border-[rgba(142,106,56,0.16)] bg-[linear-gradient(180deg,rgba(255,250,242,1),rgba(255,255,255,1))] p-5">
 								<div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
 									<div className="space-y-2">
@@ -202,7 +197,7 @@ export const ForwardingFilterOnboardingStep = ({
 									<p className="text-sm font-semibold text-[rgba(43,35,24,1)]">
 										Example Gmail filter rules
 									</p>
-									<p className="text-sm leading-6 text-muted-foreground">
+									<p className="text-sm leading-6 text-[var(--ui-color-espresso-50)]">
 										Use these as starting points. Solenne does not save sender
 										rules in this step.
 									</p>
@@ -225,13 +220,13 @@ export const ForwardingFilterOnboardingStep = ({
 							</section>
 
 							{error && (
-								<div className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+								<div className="rounded-2xl border border-[color-mix(in_srgb,var(--ui-color-type-deadline)_20%,white)] bg-[color-mix(in_srgb,var(--ui-color-type-deadline)_8%,white)] px-4 py-3 text-sm text-[var(--ui-color-type-deadline)]">
 									{error}
 								</div>
 							)}
 
 							<div className="flex flex-col gap-3 border-t border-[rgba(142,106,56,0.12)] pt-6 sm:flex-row sm:items-center sm:justify-between">
-								<p className="text-sm leading-6 text-muted-foreground">
+								<p className="text-sm leading-6 text-[var(--ui-color-espresso-50)]">
 									This step is skippable. You can finish inbox setup later from
 									Settings.
 								</p>
@@ -256,24 +251,27 @@ export const ForwardingFilterOnboardingStep = ({
 									</Button>
 								</div>
 							</div>
-						</CardContent>
+						</div>
 					</Card>
 
 					<div className="grid gap-5">
-						<Card className="border-[rgba(72,132,96,0.16)] bg-[linear-gradient(180deg,rgba(248,254,250,1),rgba(255,255,255,1))] shadow-[0_18px_48px_rgba(46,106,76,0.08)]">
-							<CardHeader className="gap-3">
+						<Card
+							padding="lg"
+							className="border-[rgba(72,132,96,0.16)] bg-[linear-gradient(180deg,rgba(248,254,250,1),rgba(255,255,255,1))] shadow-[0_18px_48px_rgba(46,106,76,0.08)]"
+						>
+							<div className="grid gap-3">
 								<div className="flex items-center gap-2 text-[rgba(43,109,67,1)]">
 									<MailCheck className="size-5" />
-									<CardTitle className="text-lg text-[rgba(34,83,52,1)]">
+									<h2 className="text-lg font-semibold text-[rgba(34,83,52,1)]">
 										Gmail verification
-									</CardTitle>
+									</h2>
 								</div>
-								<CardDescription className="leading-6">
+								<p className="leading-6 text-[var(--ui-color-espresso-50)]">
 									Solenne watches the forwarding inbox for Gmail’s confirmation
 									email so you do not need to leave setup half-finished.
-								</CardDescription>
-							</CardHeader>
-							<CardContent className="grid gap-4">
+								</p>
+							</div>
+							<div className="mt-4 grid gap-4">
 								{gmailVerification ? (
 									<>
 										<div className="rounded-2xl border border-[rgba(72,132,96,0.14)] bg-white p-4">
@@ -284,14 +282,14 @@ export const ForwardingFilterOnboardingStep = ({
 												{gmailVerification.subject ??
 													"Gmail forwarding confirmation"}
 											</p>
-											<p className="mt-1 text-xs text-muted-foreground">
+											<p className="mt-1 text-xs text-[var(--ui-color-espresso-50)]">
 												Received{" "}
 												{new Date(
 													gmailVerification.receivedAt,
 												).toLocaleString()}
 											</p>
 											{gmailVerification.fromAddress && (
-												<p className="mt-1 text-xs text-muted-foreground">
+												<p className="mt-1 text-xs text-[var(--ui-color-espresso-50)]">
 													From {gmailVerification.fromAddress}
 												</p>
 											)}
@@ -325,38 +323,45 @@ export const ForwardingFilterOnboardingStep = ({
 										)}
 
 										{gmailVerification.confirmationUrl && (
-											<Button asChild className="w-full">
-												<a
-													href={gmailVerification.confirmationUrl}
-													target="_blank"
-													rel="noreferrer"
-												>
-													Open Gmail confirmation link
-													<ArrowUpRight className="size-4" />
-												</a>
+											<Button
+												type="button"
+												className="w-full"
+												onClick={() =>
+													window.open(
+														gmailVerification.confirmationUrl,
+														"_blank",
+														"noopener,noreferrer",
+													)
+												}
+											>
+												Open Gmail confirmation link
+												<ArrowUpRight className="size-4" />
 											</Button>
 										)}
 									</>
 								) : (
-									<div className="rounded-2xl border border-dashed border-[rgba(72,132,96,0.2)] bg-white/70 p-5 text-sm leading-6 text-muted-foreground">
+									<div className="rounded-2xl border border-dashed border-[rgba(72,132,96,0.2)] bg-white/70 p-5 text-sm leading-6 text-[var(--ui-color-espresso-50)]">
 										Once Gmail sends the forwarding confirmation email, the code
 										or link will appear here instead of landing in your normal
 										inbox review flow.
 									</div>
 								)}
-							</CardContent>
+							</div>
 						</Card>
 
-						<Card className="border-[rgba(53,95,159,0.15)] bg-[linear-gradient(180deg,rgba(247,250,255,1),rgba(255,255,255,1))]">
-							<CardHeader className="gap-3">
+						<Card
+							padding="lg"
+							className="border-[rgba(53,95,159,0.15)] bg-[linear-gradient(180deg,rgba(247,250,255,1),rgba(255,255,255,1))]"
+						>
+							<div className="grid gap-3">
 								<div className="flex items-center gap-2 text-[rgba(53,95,159,1)]">
 									<ShieldCheck className="size-5" />
-									<CardTitle className="text-lg text-[rgba(35,63,106,1)]">
+									<h2 className="text-lg font-semibold text-[rgba(35,63,106,1)]">
 										What Solenne does here
-									</CardTitle>
+									</h2>
 								</div>
-							</CardHeader>
-							<CardContent className="grid gap-3 text-sm leading-6 text-[rgba(52,67,91,0.92)]">
+							</div>
+							<div className="mt-4 grid gap-3 text-sm leading-6 text-[rgba(52,67,91,0.92)]">
 								<p>
 									Gmail forwarding verification emails are surfaced here and
 									kept out of your action-review pipeline.
@@ -365,7 +370,7 @@ export const ForwardingFilterOnboardingStep = ({
 									Only school mail you choose to forward later should flow into
 									the shared household inbox.
 								</p>
-							</CardContent>
+							</div>
 						</Card>
 					</div>
 				</div>

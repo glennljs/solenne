@@ -2,9 +2,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { useConvexAuth } from "convex/react";
 import { useEffect, useState } from "react";
 import {
-	clearAuthRedirectState,
 	type AuthCompletionTarget,
 	type AuthRedirectState,
+	clearAuthRedirectState,
 	getAuthCompletionRedirect,
 } from "./authRedirectState";
 

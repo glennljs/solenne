@@ -7,5 +7,8 @@ const HTML_ESCAPE_REPLACEMENTS: Record<string, string> = {
 };
 
 export function escapeHtml(value: string): string {
-	return value.replace(/[&<>"']/g, (character) => HTML_ESCAPE_REPLACEMENTS[character]);
+	return value.replace(
+		/[&<>"']/g,
+		(character) => HTML_ESCAPE_REPLACEMENTS[character],
+	);
 }

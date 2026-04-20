@@ -1,4 +1,4 @@
-import { Navigate, createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useConvexAuth } from "convex/react";
 import { LoadingScreen } from "../components/LoadingScreen";
 
@@ -10,7 +10,7 @@ function IndexRedirect() {
 	const { isLoading, isAuthenticated } = useConvexAuth();
 	if (isLoading) return <LoadingScreen />;
 	if (isAuthenticated) {
-		return <Navigate to="/dashboard" replace />;
+		return <Navigate to="/inbox" replace />;
 	}
 	return (
 		<Navigate

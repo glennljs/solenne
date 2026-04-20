@@ -11,13 +11,14 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as DesignRouteImport } from './routes/design'
 import { Route as AcceptInviteRouteImport } from './routes/accept-invite'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthOnboardingRouteImport } from './routes/_auth/onboarding'
 import { Route as AuthLayoutRouteImport } from './routes/_auth/_layout'
 import { Route as AuthLayoutSettingsRouteImport } from './routes/_auth/_layout/settings'
-import { Route as AuthLayoutDashboardRouteImport } from './routes/_auth/_layout/dashboard'
+import { Route as AuthLayoutInboxRouteImport } from './routes/_auth/_layout/inbox'
 import { Route as AuthLayoutCalendarRouteImport } from './routes/_auth/_layout/calendar'
 
 const SignUpRoute = SignUpRouteImport.update({
@@ -28,6 +29,11 @@ const SignUpRoute = SignUpRouteImport.update({
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignRoute = DesignRouteImport.update({
+  id: '/design',
+  path: '/design',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AcceptInviteRoute = AcceptInviteRouteImport.update({
@@ -58,9 +64,9 @@ const AuthLayoutSettingsRoute = AuthLayoutSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthLayoutRoute,
 } as any)
-const AuthLayoutDashboardRoute = AuthLayoutDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
+const AuthLayoutInboxRoute = AuthLayoutInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
   getParentRoute: () => AuthLayoutRoute,
 } as any)
 const AuthLayoutCalendarRoute = AuthLayoutCalendarRouteImport.update({
@@ -72,21 +78,23 @@ const AuthLayoutCalendarRoute = AuthLayoutCalendarRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/accept-invite': typeof AcceptInviteRoute
+  '/design': typeof DesignRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/onboarding': typeof AuthOnboardingRoute
   '/calendar': typeof AuthLayoutCalendarRoute
-  '/dashboard': typeof AuthLayoutDashboardRoute
+  '/inbox': typeof AuthLayoutInboxRoute
   '/settings': typeof AuthLayoutSettingsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/accept-invite': typeof AcceptInviteRoute
+  '/design': typeof DesignRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/onboarding': typeof AuthOnboardingRoute
   '/calendar': typeof AuthLayoutCalendarRoute
-  '/dashboard': typeof AuthLayoutDashboardRoute
+  '/inbox': typeof AuthLayoutInboxRoute
   '/settings': typeof AuthLayoutSettingsRoute
 }
 export interface FileRoutesById {
@@ -94,12 +102,13 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_auth': typeof AuthRouteWithChildren
   '/accept-invite': typeof AcceptInviteRoute
+  '/design': typeof DesignRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/_auth/_layout': typeof AuthLayoutRouteWithChildren
   '/_auth/onboarding': typeof AuthOnboardingRoute
   '/_auth/_layout/calendar': typeof AuthLayoutCalendarRoute
-  '/_auth/_layout/dashboard': typeof AuthLayoutDashboardRoute
+  '/_auth/_layout/inbox': typeof AuthLayoutInboxRoute
   '/_auth/_layout/settings': typeof AuthLayoutSettingsRoute
 }
 export interface FileRouteTypes {
@@ -107,33 +116,36 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/accept-invite'
+    | '/design'
     | '/sign-in'
     | '/sign-up'
     | '/onboarding'
     | '/calendar'
-    | '/dashboard'
+    | '/inbox'
     | '/settings'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/accept-invite'
+    | '/design'
     | '/sign-in'
     | '/sign-up'
     | '/onboarding'
     | '/calendar'
-    | '/dashboard'
+    | '/inbox'
     | '/settings'
   id:
     | '__root__'
     | '/'
     | '/_auth'
     | '/accept-invite'
+    | '/design'
     | '/sign-in'
     | '/sign-up'
     | '/_auth/_layout'
     | '/_auth/onboarding'
     | '/_auth/_layout/calendar'
-    | '/_auth/_layout/dashboard'
+    | '/_auth/_layout/inbox'
     | '/_auth/_layout/settings'
   fileRoutesById: FileRoutesById
 }
@@ -141,6 +153,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRouteWithChildren
   AcceptInviteRoute: typeof AcceptInviteRoute
+  DesignRoute: typeof DesignRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
 }
@@ -159,6 +172,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design': {
+      id: '/design'
+      path: '/design'
+      fullPath: '/design'
+      preLoaderRoute: typeof DesignRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/accept-invite': {
@@ -203,11 +223,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLayoutSettingsRouteImport
       parentRoute: typeof AuthLayoutRoute
     }
-    '/_auth/_layout/dashboard': {
-      id: '/_auth/_layout/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AuthLayoutDashboardRouteImport
+    '/_auth/_layout/inbox': {
+      id: '/_auth/_layout/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof AuthLayoutInboxRouteImport
       parentRoute: typeof AuthLayoutRoute
     }
     '/_auth/_layout/calendar': {
@@ -222,13 +242,13 @@ declare module '@tanstack/react-router' {
 
 interface AuthLayoutRouteChildren {
   AuthLayoutCalendarRoute: typeof AuthLayoutCalendarRoute
-  AuthLayoutDashboardRoute: typeof AuthLayoutDashboardRoute
+  AuthLayoutInboxRoute: typeof AuthLayoutInboxRoute
   AuthLayoutSettingsRoute: typeof AuthLayoutSettingsRoute
 }
 
 const AuthLayoutRouteChildren: AuthLayoutRouteChildren = {
   AuthLayoutCalendarRoute: AuthLayoutCalendarRoute,
-  AuthLayoutDashboardRoute: AuthLayoutDashboardRoute,
+  AuthLayoutInboxRoute: AuthLayoutInboxRoute,
   AuthLayoutSettingsRoute: AuthLayoutSettingsRoute,
 }
 
@@ -252,6 +272,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRouteWithChildren,
   AcceptInviteRoute: AcceptInviteRoute,
+  DesignRoute: DesignRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
 }

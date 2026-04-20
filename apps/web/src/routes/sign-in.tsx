@@ -19,7 +19,7 @@ const signInFormConfig = {
 	alternateActionLabel: "Sign up",
 	alternateActionTo: "/sign-up",
 	flow: "signIn",
-	defaultTo: "/dashboard",
+	defaultTo: "/inbox",
 	successEvent: "user_signed_in",
 	getErrorMessage: getSignInErrorMessage,
 	failureLogMessage: "Sign in failed",

@@ -1,11 +1,12 @@
 {
 	"extends": "../../tsconfig.base.json",
 	"compilerOptions": {
-		"types": ["vite/client", "node"],
+		"types": ["vite/client", "node", "react", "react-dom"],
 		"paths": {
 			"@/*": ["./src/*"],
-			"@convex/*": ["../../convex/*"]
+			"@convex/*": ["../../convex/*"],
+			"@solenne/ui": ["../../packages/ui/src/index.ts"]
 		}
 	},
-	"include": ["src"]
+	"include": ["src", "../../packages/ui/src"]
 }

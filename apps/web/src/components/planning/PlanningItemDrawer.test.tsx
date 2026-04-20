@@ -16,11 +16,15 @@ const mockedApi = vi.hoisted(() => ({
 		update: { name: "updateItem" },
 		dismiss: { name: "dismissItem" },
 	},
+	household_members: {
+		getMembersWithUsers: { name: "getMembersWithUsers" },
+	},
 }));
 
 let selectedItem:
 	| {
 			_id: Id<"items">;
+			householdId: Id<"households">;
 			updatedAt: number;
 			actionability: "action" | "fyi";
 			type:
@@ -34,6 +38,7 @@ let selectedItem:
 				| "other";
 			title: string;
 			summary?: string;
+			ownerUserId?: Id<"users">;
 			dueAt?: number;
 			startAt?: number;
 			endAt?: number;
@@ -86,6 +91,9 @@ vi.mock("convex/react", () => ({
 			"itemId" in args
 		) {
 			return selectedItem;
+		}
+		if (fn.name === "getMembersWithUsers") {
+			return [];
 		}
 		return null;
 	},
@@ -153,6 +161,7 @@ describe("PlanningItemDrawer", () => {
 		const onOpenChange = vi.fn();
 		selectedItem = {
 			_id: "item1" as Id<"items">,
+			householdId: "household1" as Id<"households">,
 			updatedAt: 1,
 			actionability: "action",
 			type: "event",
@@ -229,7 +238,9 @@ describe("PlanningItemDrawer", () => {
 
 		expect(screen.getByText("New item")).toBeInTheDocument();
 		expect(screen.getByRole("checkbox")).toBeChecked();
-		expect(screen.getByLabelText("Start")).toHaveValue("2026-04-08");
+		expect(screen.getByLabelText("Start")).toHaveTextContent(
+			/8 Apr 2026|Apr 8, 2026/,
+		);
 	});
 
 	test("preserves in-progress edits across reactive updates for the same record", () => {

@@ -1,3 +1,4 @@
+import { Button } from "@solenne/ui";
 import type { DrawerMode } from "./planningItemDrawerShared";
 
 interface PlanningItemDrawerFooterProps {
@@ -33,40 +34,40 @@ export const PlanningItemDrawerFooter = ({
 		return (
 			<>
 				<div className="flex w-full gap-2">
-					<button
-						type="button"
+					<Button
 						disabled={inflightAction !== null || !recordReady}
 						onClick={onSave}
-						className="flex-1 rounded-lg border border-[var(--outline-variant)] px-3 py-2 text-sm font-medium text-[var(--on-surface)] disabled:opacity-50"
+						variant="outline"
+						className="flex-1"
 					>
 						{inflightAction === "save" ? "Saving..." : "Save changes"}
-					</button>
-					<button
-						type="button"
+					</Button>
+					<Button
 						disabled={inflightAction !== null || !recordReady}
 						onClick={onApprove}
-						className="flex-1 rounded-lg bg-[var(--solenne-sage)] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+						className="flex-1"
 					>
 						{inflightAction === "approve" ? "Approving..." : "Approve"}
-					</button>
-					<button
-						type="button"
+					</Button>
+					<Button
 						disabled={inflightAction !== null || !hasCandidate}
 						onClick={onDismissCandidate}
-						className="flex-1 rounded-lg px-3 py-2 text-sm font-medium text-[var(--on-surface-variant)] disabled:opacity-50"
+						variant="ghost"
+						className="flex-1"
 					>
 						{inflightAction === "dismiss" ? "Dismissing..." : "Dismiss"}
-					</button>
+					</Button>
 				</div>
 				{!showFlagForm && (
-					<button
-						type="button"
+					<Button
 						disabled={inflightAction !== null}
 						onClick={() => onShowFlagFormChange(true)}
-						className="self-center text-xs text-[var(--solenne-text-muted)] disabled:opacity-50"
+						size="sm"
+						variant="ghost"
+						className="self-center"
 					>
 						Flag as incorrect
-					</button>
+					</Button>
 				)}
 			</>
 		);
@@ -74,37 +75,35 @@ export const PlanningItemDrawerFooter = ({
 
 	if (mode === "item") {
 		return (
-			<div className="flex w-full gap-2">
-				<button
-					type="button"
+			<div className="flex w-full items-center gap-2">
+				<Button
 					disabled={inflightAction !== null || !recordReady}
 					onClick={onSave}
-					className="flex-1 rounded-lg bg-[var(--solenne-sage)] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+					className="flex-1"
 				>
 					{inflightAction === "save" ? "Saving..." : "Save changes"}
-				</button>
-				<button
-					type="button"
+				</Button>
+				<Button
 					disabled={inflightAction !== null || !hasItemId}
 					onClick={onDeleteItem}
-					className="flex-1 rounded-lg border border-[var(--solenne-terracotta)] px-3 py-2 text-sm font-medium text-[var(--solenne-terracotta)] disabled:opacity-50"
+					variant="danger"
+					className="shrink-0 px-4"
 				>
 					{inflightAction === "delete" ? "Deleting..." : "Delete item"}
-				</button>
+				</Button>
 			</div>
 		);
 	}
 
 	return (
 		<div className="flex w-full gap-2">
-			<button
-				type="button"
+			<Button
 				disabled={inflightAction !== null || !recordReady}
 				onClick={onCreateItem}
-				className="flex-1 rounded-lg bg-[var(--solenne-sage)] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+				className="flex-1"
 			>
 				{inflightAction === "create" ? "Creating..." : "Create item"}
-			</button>
+			</Button>
 		</div>
 	);
 };

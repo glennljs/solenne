@@ -1,4 +1,4 @@
-import { RouterProvider, createRouter } from "@tanstack/react-router";
+import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { render, screen, waitFor } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -173,12 +173,12 @@ describe("auth invite redirects", () => {
 		).not.toContain("token");
 	});
 
-	test("keeps the default sign-in redirect to dashboard when no invite state exists", async () => {
+	test("keeps the default sign-in redirect to inbox when no invite state exists", async () => {
 		authState.isAuthenticated = true;
 		const router = renderRoute("/sign-in");
 
 		await waitFor(() => {
-			expect(router.state.location.pathname).toBe("/dashboard");
+			expect(router.state.location.pathname).toBe("/inbox");
 		});
 	});
 

@@ -1,5 +1,5 @@
+import { Button, Card } from "@solenne/ui";
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
 import { log } from "../lib/logger";
 
 // React requires a class component for error boundaries. The class is kept as a
@@ -26,14 +26,24 @@ export class ErrorBoundary extends Component<Props, State> {
 	render(): ReactNode {
 		if (this.state.hasError) {
 			return (
-				<div className="flex flex-col items-center justify-center h-screen gap-4 p-8 text-center">
-					<h1 className="text-xl font-semibold">Something went wrong.</h1>
-					<Button
-						variant="outline"
-						onClick={() => this.setState({ hasError: false })}
-					>
-						Try again
-					</Button>
+				<div className="flex h-screen items-center justify-center px-6">
+					<Card className="max-w-xl text-center" padding="lg">
+						<div className="flex flex-col items-center gap-4">
+							<h1 className="font-[var(--ui-font-display)] text-3xl text-[var(--ui-color-espresso)]">
+								Something went wrong.
+							</h1>
+							<p className="text-sm leading-6 text-[var(--ui-color-espresso-50)]">
+								The page hit an unexpected error. Reset the boundary to try the
+								current route again.
+							</p>
+							<Button
+								variant="outline"
+								onClick={() => this.setState({ hasError: false })}
+							>
+								Try again
+							</Button>
+						</div>
+					</Card>
 				</div>
 			);
 		}

@@ -1,0 +1,63 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=DM+Sans:opsz,wght@9..40,300..800&family=IBM+Plex+Mono:wght@400;500&display=swap");
+
+:root {
+	--ui-font-display: "Fraunces", Georgia, serif;
+	--ui-font-body: "DM Sans", system-ui, sans-serif;
+	--ui-font-mono: "IBM Plex Mono", monospace;
+
+	--ui-color-cream: hsl(39 30% 97%);
+	--ui-color-oat: hsl(36 20% 87%);
+	--ui-color-oat-light: hsl(38 18% 92%);
+	--ui-color-stone: hsl(33 12% 72%);
+	--ui-color-espresso: hsl(40 16% 10%);
+	--ui-color-espresso-75: hsl(40 16% 25%);
+	--ui-color-espresso-50: hsl(40 12% 45%);
+	--ui-color-sage: hsl(128 15% 42%);
+	--ui-color-sage-light: hsl(128 14% 88%);
+	--ui-color-sage-dark: hsl(128 18% 30%);
+	--ui-color-surface: hsl(0 0% 100%);
+	--ui-color-surface-hover: hsl(38 18% 96%);
+
+	--ui-color-type-task: hsl(30 40% 55%);
+	--ui-color-type-event: hsl(128 20% 35%);
+	--ui-color-type-deadline: hsl(0 40% 45%);
+	--ui-color-type-payment: hsl(45 50% 40%);
+	--ui-color-type-form: hsl(210 30% 45%);
+	--ui-color-type-pickup: hsl(280 15% 55%);
+	--ui-color-type-bring: hsl(170 20% 45%);
+	--ui-color-type-fyi: hsl(36 20% 60%);
+
+	--ui-shadow-sm: 0 1px 2px rgba(30, 27, 22, 0.04);
+	--ui-shadow-md: 0 4px 12px rgba(30, 27, 22, 0.06);
+	--ui-shadow-lg: 0 8px 30px rgba(30, 27, 22, 0.08);
+	--ui-shadow-card:
+		0 1px 3px rgba(30, 27, 22, 0.04), 0 0 0 1px hsl(36 20% 87%);
+
+	--ui-radius-sm: 0.375rem;
+	--ui-radius-md: 0.5rem;
+	--ui-radius-lg: 0.75rem;
+	--ui-radius-xl: 1rem;
+
+	--ui-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+	--ui-space-1: 0.25rem;
+	--ui-space-2: 0.5rem;
+	--ui-space-3: 0.75rem;
+	--ui-space-4: 1rem;
+	--ui-space-5: 1.25rem;
+	--ui-space-6: 1.5rem;
+	--ui-space-8: 2rem;
+	--ui-space-10: 2.5rem;
+}
+
+:root[data-theme="dark"] {
+	--ui-color-cream: hsl(30 10% 10%);
+	--ui-color-oat: hsl(30 8% 18%);
+	--ui-color-oat-light: hsl(30 8% 15%);
+	--ui-color-stone: hsl(30 8% 56%);
+	--ui-color-espresso: hsl(39 30% 97%);
+	--ui-color-espresso-75: hsl(40 18% 84%);
+	--ui-color-espresso-50: hsl(40 12% 70%);
+	--ui-color-surface: hsl(30 10% 13%);
+	--ui-color-surface-hover: hsl(30 10% 17%);
+}

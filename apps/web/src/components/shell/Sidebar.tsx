@@ -1,109 +1,116 @@
 import { api } from "@convex/_generated/api";
+import { IconButton } from "@solenne/ui";
 import { Link, useMatches } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
-import { useSignOut } from "../../lib/useSignOut";
+import { ChevronDown, X } from "lucide-react";
+import { Logo } from "./Logo";
+import { getInitials, SHELL_NAV_ITEMS } from "./navigation";
 
-const NAV_ITEMS = [
-	{ to: "/dashboard", label: "Inbox", icon: "all_inbox" },
-	{ to: "/calendar", label: "Calendar", icon: "calendar_today" },
-	{ to: "/settings", label: "Settings", icon: "settings" },
-] as const;
+type SidebarProps = {
+	mobileOpen: boolean;
+	onMobileClose: () => void;
+};
 
-type NavItem = (typeof NAV_ITEMS)[number];
+type ShellNavProps = {
+	currentPath: string;
+	onSelect?: () => void;
+};
 
-function getInitials(name: string | undefined | null): string {
-	if (!name) return "?";
-	return name
-		.trim()
-		.split(/\s+/)
-		.map((part) => part[0])
-		.slice(0, 2)
-		.join("")
-		.toUpperCase();
-}
+const ShellNav = ({ currentPath, onSelect }: ShellNavProps) => (
+	<nav className="flex-1 px-3 py-4">
+		<ul className="m-0 list-none space-y-1 p-0">
+			{SHELL_NAV_ITEMS.map((item) => {
+				const isActive =
+					currentPath === item.to || currentPath.startsWith(`${item.to}/`);
+				const Icon = item.icon;
 
-function Icon({ name }: { name: string }) {
-	return (
-		<span className="material-symbols-outlined" style={{ fontSize: "20px" }}>
-			{name}
-		</span>
-	);
-}
-
-export function Sidebar() {
-	const user = useQuery(api.users.getCurrentUser);
-	const household = useQuery(api.households.getCurrentHousehold);
-	const signOut = useSignOut();
-	const matches = useMatches();
-	const currentPath = matches[matches.length - 1]?.pathname ?? "";
-
-	return (
-		<aside className="hidden md:flex w-[var(--sidebar-width)] flex-col flex-shrink-0 bg-[var(--sidebar)] border-r border-[var(--sidebar-border)] overflow-y-auto">
-			{/* Brand */}
-			<div className="px-6 pt-7 pb-6">
-				<div className="flex items-center gap-3 mb-1.5">
-					<div className="w-9 h-9 rounded-lg bg-[var(--primary-fixed)] flex items-center justify-center text-[var(--solenne-sage)]">
-						<Icon name="home" />
-					</div>
-					<div>
-						<h2 className="font-headline italic text-[var(--solenne-sage)] text-[17px] leading-tight">
-							{household?.name ?? "Solenne"}
-						</h2>
-						<p className="text-[11px] text-[var(--solenne-text-muted)]">
-							Your household
-						</p>
-					</div>
-				</div>
-			</div>
-
-			{/* Navigation */}
-			<nav className="flex-1 px-3">
-				{NAV_ITEMS.map((item) => {
-					const navItem = item as NavItem;
-					const isActive = currentPath.startsWith(navItem.to);
-					return (
+				return (
+					<li key={item.id}>
 						<Link
-							key={navItem.to}
-							to={navItem.to}
-							className={`flex items-center gap-3 px-3 py-2.5 rounded-lg mb-0.5 transition-all duration-150 text-sm ${
+							to={item.to}
+							onClick={onSelect}
+							className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium no-underline transition-colors ${
 								isActive
-									? "bg-[var(--sidebar-accent)] text-[var(--sidebar-accent-foreground)] font-semibold"
-									: "text-[var(--sidebar-foreground)] hover:bg-[var(--surface-container-high)] hover:text-[var(--on-surface)]"
+									? "bg-sage-light text-sage-dark"
+									: "text-espresso-50 hover:bg-oat-light hover:text-espresso"
 							}`}
 						>
-							<span
-								className={`flex-shrink-0 transition-colors ${isActive ? "text-[var(--solenne-sage)]" : "text-[var(--outline)]"}`}
-							>
-								<Icon name={navItem.icon} />
-							</span>
-							<span className="font-body font-medium text-sm">
-								{navItem.label}
-							</span>
+							<Icon className="h-5 w-5 shrink-0" />
+							{item.label}
 						</Link>
-					);
-				})}
-			</nav>
+					</li>
+				);
+			})}
+		</ul>
+	</nav>
+);
 
-			{/* User footer */}
-			<div className="p-4 border-t border-[var(--sidebar-border)]">
-				<button
-					type="button"
-					onClick={() => void signOut()}
-					className="flex items-center gap-2.5 w-full p-2 rounded-lg hover:bg-[var(--surface-container-high)] transition-colors duration-150 text-left"
-				>
-					<div className="w-[34px] h-[34px] rounded-full bg-[var(--primary-fixed)] text-[var(--solenne-sage)] font-body font-bold text-sm flex items-center justify-center flex-shrink-0">
-						{getInitials(user?.name)}
-					</div>
-					<div className="min-w-0">
-						<div className="font-body font-semibold text-[13px] text-[var(--on-surface)] truncate">
-							{user?.name ?? "User"}
-						</div>
-						<div className="text-[11px] text-[var(--solenne-text-muted)]">
-							Sign out
-						</div>
-					</div>
-				</button>
-			</div>
-		</aside>
+export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
+	const matches = useMatches();
+	const currentPath = matches[matches.length - 1]?.pathname ?? "";
+	const household = useQuery(api.households.getCurrentHousehold);
+	const members = useQuery(
+		api.household_members.getMembersWithUsers,
+		household ? { householdId: household._id } : "skip",
 	);
-}
+	const householdLabel = household?.name ?? "Solenne";
+	const memberCountLabel =
+		members === undefined
+			? "Loading members"
+			: household === null
+				? "Household"
+				: `${members.length} member${members.length === 1 ? "" : "s"}`;
+	const householdInitial = getInitials(householdLabel).slice(0, 1) || "S";
+
+	return (
+		<>
+			<aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-oat bg-surface lg:flex">
+				<div className="flex h-16 items-center border-b border-oat px-5">
+					<Logo size="sm" />
+				</div>
+
+				<ShellNav currentPath={currentPath} />
+
+				<div className="border-t border-oat p-4">
+					<div className="flex items-center gap-3">
+						<div className="flex h-8 w-8 items-center justify-center rounded-full bg-sage-light text-xs font-semibold text-sage-dark">
+							{householdInitial}
+						</div>
+						<div className="min-w-0 flex-1">
+							<p className="m-0 truncate text-sm font-medium text-espresso">
+								{householdLabel}
+							</p>
+							<p className="m-0 text-xs text-espresso-50">{memberCountLabel}</p>
+						</div>
+						<ChevronDown className="h-4 w-4 text-stone" />
+					</div>
+				</div>
+			</aside>
+
+			{mobileOpen ? (
+				<div className="fixed inset-0 z-40 lg:hidden">
+					<button
+						type="button"
+						aria-label="Close navigation"
+						onClick={onMobileClose}
+						className="absolute inset-0 bg-espresso/20 backdrop-blur-sm"
+					/>
+					<aside className="absolute inset-y-0 left-0 w-64 animate-slide-in-right bg-surface shadow-lg">
+						<div className="flex h-16 items-center justify-between border-b border-oat px-5">
+							<Logo size="sm" />
+							<IconButton
+								aria-label="Close navigation"
+								onClick={onMobileClose}
+								className="rounded-full bg-oat-light text-espresso-50 hover:bg-oat hover:text-espresso"
+								size="lg"
+							>
+								<X />
+							</IconButton>
+						</div>
+						<ShellNav currentPath={currentPath} onSelect={onMobileClose} />
+					</aside>
+				</div>
+			) : null}
+		</>
+	);
+};

@@ -1,11 +1,4 @@
-import { Badge } from "@/components/ui/badge";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
+import { Badge, Card } from "@solenne/ui";
 import {
 	formatInviteRole,
 	formatInviteTimestamp,
@@ -31,51 +24,66 @@ export const InvitePreviewCard = ({
 	expiresAt,
 	tone = "default",
 }: InvitePreviewCardProps) => {
-	const badgeVariant = tone === "destructive" ? "destructive" : "secondary";
+	const badgeTone = tone === "destructive" ? "danger" : "success";
 
 	return (
 		<Card
+			padding="lg"
 			className={
 				tone === "destructive"
-					? "gap-4 border-destructive/40 bg-destructive/5"
-					: "gap-4 border-border/70 bg-muted/20"
+					? "border-[color-mix(in_srgb,var(--ui-color-type-deadline)_22%,white)] bg-[color-mix(in_srgb,var(--ui-color-type-deadline)_6%,white)]"
+					: "bg-[var(--ui-color-oat-light)]"
 			}
 		>
-			<CardHeader className="gap-3">
+			<div className="grid gap-3">
 				<div className="flex items-center gap-2">
-					<Badge variant={badgeVariant}>
+					<Badge tone={badgeTone}>
 						{tone === "destructive" ? "Invite issue" : "Invite preview"}
 					</Badge>
-					{role && <Badge variant="outline">{formatInviteRole(role)}</Badge>}
+					{role ? <Badge>{formatInviteRole(role)}</Badge> : null}
 				</div>
 				<div className="space-y-1">
-					<CardTitle className="text-base">{title}</CardTitle>
-					<CardDescription>{description}</CardDescription>
+					<h3 className="font-[var(--ui-font-display)] text-2xl leading-tight text-[var(--ui-color-espresso)]">
+						{title}
+					</h3>
+					<p className="text-sm leading-6 text-[var(--ui-color-espresso-50)]">
+						{description}
+					</p>
 				</div>
-			</CardHeader>
+			</div>
 			{(householdName || inviterName || expiresAt) && (
-				<CardContent className="grid gap-2 text-sm">
+				<div className="mt-5 grid gap-2 text-sm">
 					{householdName && (
 						<div className="flex items-center justify-between gap-3">
-							<span className="text-muted-foreground">Household</span>
-							<span className="font-medium">{householdName}</span>
+							<span className="text-[var(--ui-color-espresso-50)]">
+								Household
+							</span>
+							<span className="font-medium text-[var(--ui-color-espresso)]">
+								{householdName}
+							</span>
 						</div>
 					)}
 					{inviterName && (
 						<div className="flex items-center justify-between gap-3">
-							<span className="text-muted-foreground">Invited by</span>
-							<span className="font-medium">{inviterName}</span>
+							<span className="text-[var(--ui-color-espresso-50)]">
+								Invited by
+							</span>
+							<span className="font-medium text-[var(--ui-color-espresso)]">
+								{inviterName}
+							</span>
 						</div>
 					)}
 					{expiresAt && tone !== "destructive" && (
 						<div className="flex items-center justify-between gap-3">
-							<span className="text-muted-foreground">Expires</span>
-							<span className="font-medium">
+							<span className="text-[var(--ui-color-espresso-50)]">
+								Expires
+							</span>
+							<span className="font-medium text-[var(--ui-color-espresso)]">
 								{formatInviteTimestamp(expiresAt)}
 							</span>
 						</div>
 					)}
-				</CardContent>
+				</div>
 			)}
 		</Card>
 	);

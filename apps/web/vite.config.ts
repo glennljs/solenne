@@ -1,6 +1,6 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { TanStackRouterVite } from "@tanstack/router-plugin/vite";
+import tanstackRouter from "@tanstack/router-plugin/vite";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
@@ -13,12 +13,22 @@ export default defineConfig({
 		alias: {
 			"@": resolve(__dirname, "./src"),
 			"@convex": resolve(__dirname, "../../convex"),
+			"@solenne/ui/tokens.css": resolve(
+				__dirname,
+				"../../packages/ui/src/tokens.css",
+			),
+			"@solenne/ui/styles.css": resolve(
+				__dirname,
+				"../../packages/ui/src/styles.css",
+			),
+			"@solenne/ui": resolve(__dirname, "../../packages/ui/src/index.ts"),
 		},
 	},
 	plugins: [
-		TanStackRouterVite({
+		tanstackRouter({
 			routesDirectory: "./src/routes",
 			generatedRouteTree: "./src/routeTree.gen.ts",
+			autoCodeSplitting: true
 		}),
 		react(),
 		tailwindcss(),

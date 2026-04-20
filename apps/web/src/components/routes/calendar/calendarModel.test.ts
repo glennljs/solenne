@@ -2,6 +2,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { describe, expect, test } from "vitest";
 import {
 	formatDateKey,
+	getOffsetVisibleRange,
 	getVisibleRange,
 	groupCalendarItemsByDate,
 } from "./calendarModel";
@@ -54,5 +55,29 @@ describe("calendarModel", () => {
 		expect(formatDateKey(new Date(monthRange.rangeEnd))).toBe("2026-04-30");
 		expect(formatDateKey(new Date(weekRange.rangeStart))).toBe("2026-04-13");
 		expect(formatDateKey(new Date(weekRange.rangeEnd))).toBe("2026-04-19");
+	});
+
+	test("returns adjacent month and week ranges for prefetching", () => {
+		const monthDate = new Date(2026, 3, 1);
+		const weekDate = new Date(2026, 3, 15);
+
+		const nextMonthRange = getOffsetVisibleRange("month", monthDate, weekDate, 1);
+		const previousWeekRange = getOffsetVisibleRange(
+			"week",
+			monthDate,
+			weekDate,
+			-1,
+		);
+
+		expect(formatDateKey(new Date(nextMonthRange.rangeStart))).toBe(
+			"2026-05-01",
+		);
+		expect(formatDateKey(new Date(nextMonthRange.rangeEnd))).toBe("2026-05-31");
+		expect(formatDateKey(new Date(previousWeekRange.rangeStart))).toBe(
+			"2026-04-06",
+		);
+		expect(formatDateKey(new Date(previousWeekRange.rangeEnd))).toBe(
+			"2026-04-12",
+		);
 	});
 });

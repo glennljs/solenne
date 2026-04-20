@@ -7,6 +7,8 @@ type CalendarRangeControlsProps = {
 	isRefreshing: boolean;
 	onPrevious: () => void;
 	onNext: () => void;
+	onPrefetchPrevious: () => void;
+	onPrefetchNext: () => void;
 };
 
 export const CalendarRangeControls = ({
@@ -14,11 +16,16 @@ export const CalendarRangeControls = ({
 	isRefreshing,
 	onPrevious,
 	onNext,
+	onPrefetchPrevious,
+	onPrefetchNext,
 }: CalendarRangeControlsProps) => (
 	<div className="flex min-w-0 items-center gap-3">
 		<IconButton
 			aria-label="Previous calendar range"
 			onClick={onPrevious}
+			onMouseEnter={onPrefetchPrevious}
+			onFocus={onPrefetchPrevious}
+			onTouchStart={onPrefetchPrevious}
 			className="shrink-0 !border-oat !bg-surface !text-espresso-50 hover:!bg-oat-light"
 			size="sm"
 			variant="outline"
@@ -36,6 +43,9 @@ export const CalendarRangeControls = ({
 		<IconButton
 			aria-label="Next calendar range"
 			onClick={onNext}
+			onMouseEnter={onPrefetchNext}
+			onFocus={onPrefetchNext}
+			onTouchStart={onPrefetchNext}
 			className="shrink-0 !border-oat !bg-surface !text-espresso-50 hover:!bg-oat-light"
 			size="sm"
 			variant="outline"

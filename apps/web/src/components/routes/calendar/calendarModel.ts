@@ -151,6 +151,31 @@ export const getVisibleRange = (
 	};
 };
 
+export const getOffsetVisibleRange = (
+	view: ViewMode,
+	monthDate: Date,
+	weekDate: Date,
+	offset: number,
+) => {
+	if (view === "month") {
+		return getVisibleRange(
+			view,
+			new Date(monthDate.getFullYear(), monthDate.getMonth() + offset, 1),
+			weekDate,
+		);
+	}
+
+	return getVisibleRange(
+		view,
+		monthDate,
+		new Date(
+			weekDate.getFullYear(),
+			weekDate.getMonth(),
+			weekDate.getDate() + offset * 7,
+		),
+	);
+};
+
 export const isSameDay = (left: Date, right: Date) =>
 	left.getFullYear() === right.getFullYear() &&
 	left.getMonth() === right.getMonth() &&

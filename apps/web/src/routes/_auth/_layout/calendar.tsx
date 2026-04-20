@@ -1,4 +1,5 @@
 import { api } from "@convex/_generated/api";
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarLegend } from "@/components/routes/calendar/CalendarLegend";
@@ -6,10 +7,11 @@ import { CalendarPlanningDrawer } from "@/components/routes/calendar/CalendarPla
 import { CalendarToolbar } from "@/components/routes/calendar/CalendarToolbar";
 import {
 	getCalendarRangeLabel,
+	getOffsetVisibleRange,
 	getVisibleRange,
 	groupCalendarItemsByDate,
 } from "@/components/routes/calendar/calendarModel";
-import { useConvexQuery as useQuery } from "@/lib/convexQuery";
+import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
 import type {
 	CalendarItem,
 	DrawerState,
@@ -24,6 +26,7 @@ export const Route = createFileRoute("/_auth/_layout/calendar")({
 });
 
 function CalendarPage() {
+	const queryClient = useQueryClient();
 	const household = useQuery(api.households.getCurrentHousehold);
 	const today = useMemo(() => new Date(), []);
 	const [view, setView] = useState<ViewMode>("month");
@@ -83,6 +86,22 @@ function CalendarPage() {
 	}
 
 	const label = getCalendarRangeLabel(view, currentMonth, currentWeekDate);
+	const prefetchRange = (offset: number) => {
+		if (!household) return;
+		const adjacentRange = getOffsetVisibleRange(
+			view,
+			currentMonth,
+			currentWeekDate,
+			offset,
+		);
+		void queryClient.prefetchQuery(
+			convexQuery(api.items.listByHouseholdAndDateRange, {
+				householdId: household._id,
+				rangeStart: adjacentRange.rangeStart,
+				rangeEnd: adjacentRange.rangeEnd,
+			}),
+		);
+	};
 
 	const handlePreviousRange = () => {
 		if (view === "month") {
@@ -140,6 +159,8 @@ function CalendarPage() {
 					isRefreshing={isRefreshingItems}
 					onPrevious={handlePreviousRange}
 					onNext={handleNextRange}
+					onPrefetchPrevious={() => prefetchRange(-1)}
+					onPrefetchNext={() => prefetchRange(1)}
 					onViewChange={handleViewChange}
 				/>
 			</div>

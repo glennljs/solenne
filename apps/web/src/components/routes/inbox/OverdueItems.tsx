@@ -8,12 +8,14 @@ import type { AssigneeLabelGetter, InboxItem } from "./inboxTypes";
 type OverdueItemsProps = {
 	items: InboxItem[];
 	onOpenItem: (itemId: Id<"items">) => void;
+	onPrefetchItem?: (itemId: Id<"items">) => void;
 	getAssigneeLabel: AssigneeLabelGetter;
 };
 
 export const OverdueItems = ({
 	items,
 	onOpenItem,
+	onPrefetchItem,
 	getAssigneeLabel,
 }: OverdueItemsProps) => {
 	if (items.length === 0) return null;
@@ -42,6 +44,7 @@ export const OverdueItems = ({
 						item={item}
 						assigneeLabel={getAssigneeLabel(item)}
 						onOpenItem={onOpenItem}
+						onPrefetchItem={onPrefetchItem}
 					>
 						<div className="mt-0.5 flex items-center gap-2">
 							<span className="flex items-center gap-1 text-xs text-type-deadline">

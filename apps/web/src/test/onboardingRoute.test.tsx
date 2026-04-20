@@ -52,7 +52,10 @@ vi.mock("@convex/_generated/api", () => ({
 vi.mock("convex/react", () => ({
 	useConvexAuth: () => authState,
 	useMutation: () => mutationMock,
-	useQuery: (reference: { name: string }) => {
+}));
+
+vi.mock("@/lib/convexQuery", () => ({
+	useConvexQuery: (reference: { name: string }) => {
 		if (reference === queryRefs.onboardingStep) {
 			return stepState;
 		}

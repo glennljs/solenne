@@ -6,8 +6,9 @@ import {
 	SheetHeader,
 	SheetTitle,
 } from "@solenne/ui";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { useEffect, useState } from "react";
+import { useConvexQuery as useQuery } from "@/lib/convexQuery";
 import {
 	mapHouseholdMembersToDetailOptions,
 	type PlanningItemDetailDraft,

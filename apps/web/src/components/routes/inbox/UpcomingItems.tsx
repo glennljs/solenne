@@ -7,12 +7,14 @@ import type { AssigneeLabelGetter, InboxItem } from "./inboxTypes";
 type UpcomingItemsProps = {
 	items: InboxItem[];
 	onOpenItem: (itemId: Id<"items">) => void;
+	onPrefetchItem?: (itemId: Id<"items">) => void;
 	getAssigneeLabel: AssigneeLabelGetter;
 };
 
 export const UpcomingItems = ({
 	items,
 	onOpenItem,
+	onPrefetchItem,
 	getAssigneeLabel,
 }: UpcomingItemsProps) => (
 	<div className="overflow-hidden rounded-xl border border-oat bg-surface">
@@ -35,6 +37,7 @@ export const UpcomingItems = ({
 						item={item}
 						assigneeLabel={getAssigneeLabel(item)}
 						onOpenItem={onOpenItem}
+						onPrefetchItem={onPrefetchItem}
 					>
 						<div className="mt-0.5 flex items-center gap-2">
 							<span className="flex items-center gap-1 text-xs text-espresso-50">

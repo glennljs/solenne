@@ -1,6 +1,5 @@
 import { api } from "@convex/_generated/api";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
-import { useQuery } from "convex/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarLegend } from "@/components/routes/calendar/CalendarLegend";
 import { CalendarPlanningDrawer } from "@/components/routes/calendar/CalendarPlanningDrawer";
@@ -10,6 +9,7 @@ import {
 	getVisibleRange,
 	groupCalendarItemsByDate,
 } from "@/components/routes/calendar/calendarModel";
+import { useConvexQuery as useQuery } from "@/lib/convexQuery";
 import type {
 	CalendarItem,
 	DrawerState,

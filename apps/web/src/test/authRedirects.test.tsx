@@ -14,8 +14,11 @@ const prepareInviteRedirectMock = vi.fn();
 
 vi.mock("convex/react", () => ({
 	useConvexAuth: () => authState,
-	useQuery: () => undefined,
 	useMutation: () => prepareInviteRedirectMock,
+}));
+
+vi.mock("@/lib/convexQuery", () => ({
+	useConvexQuery: () => undefined,
 }));
 
 vi.mock("@convex-dev/auth/react", () => ({

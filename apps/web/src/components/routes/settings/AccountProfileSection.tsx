@@ -1,8 +1,9 @@
 import { api } from "@convex/_generated/api";
 import { Button } from "@solenne/ui";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { useEffect, useState } from "react";
 import { trackEvent } from "../../../lib/analytics";
+import { useConvexQuery as useQuery } from "../../../lib/convexQuery";
 import { log } from "../../../lib/logger";
 import { useSignOut } from "../../../lib/useSignOut";
 import { ProfileEditForm } from "./ProfileEditForm";

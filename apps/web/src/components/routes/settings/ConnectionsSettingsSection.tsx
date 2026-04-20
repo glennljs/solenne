@@ -1,6 +1,6 @@
 import { api } from "@convex/_generated/api";
 import { useNavigate } from "@tanstack/react-router";
-import { useQuery } from "convex/react";
+import { useConvexQuery as useQuery } from "../../../lib/convexQuery";
 import { ForwardingAddressCard } from "./ForwardingAddressCard";
 import { GmailConnectionCard } from "./GmailConnectionCard";
 import { SettingsSection } from "./SettingsSection";

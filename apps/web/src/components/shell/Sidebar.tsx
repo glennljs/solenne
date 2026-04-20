@@ -1,8 +1,8 @@
 import { api } from "@convex/_generated/api";
 import { IconButton } from "@solenne/ui";
 import { Link, useMatches } from "@tanstack/react-router";
-import { useQuery } from "convex/react";
 import { X } from "lucide-react";
+import { useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { Logo } from "./Logo";
 import { getInitials, SHELL_NAV_ITEMS } from "./navigation";
 

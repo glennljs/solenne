@@ -31,7 +31,10 @@ vi.mock("@convex/_generated/api", () => ({
 vi.mock("convex/react", () => ({
 	useConvexAuth: () => authState,
 	useMutation: () => vi.fn(),
-	useQuery: (reference: { name: string }) => {
+}));
+
+vi.mock("@/lib/convexQuery", () => ({
+	useConvexQuery: (reference: { name: string }) => {
 		if (reference === queryRefs.currentUser) {
 			return {
 				_id: "user_1",

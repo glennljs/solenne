@@ -1,10 +1,11 @@
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import { useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
-import { useQuery } from "convex/react";
 import { useState } from "react";
 import { PlanningItemDrawer } from "@/components/planning/PlanningItemDrawer";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
+import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { compareByPrimaryDate } from "@/lib/itemDates";
 import { LoadingScreen } from "../../LoadingScreen";
 import { CandidateQueue } from "./CandidateQueue";
@@ -19,6 +20,7 @@ type DrawerState =
 	| { type: "item"; itemId: Id<"items"> };
 
 export const OperationalInboxPage = () => {
+	const queryClient = useQueryClient();
 	const household = useQuery(api.households.getCurrentHousehold);
 	const [upcomingItemsRange] = useState(() => getUpcomingItemsRange());
 	const members = useQuery(
@@ -92,6 +94,9 @@ export const OperationalInboxPage = () => {
 	const upcomingItems = [...upcomingRangeItems]
 		.sort(compareByPrimaryDate)
 		.filter(isUpcoming);
+	const prefetchItem = (itemId: Id<"items">) => {
+		void queryClient.prefetchQuery(convexQuery(api.items.getById, { itemId }));
+	};
 
 	return (
 		<div className="space-y-4">
@@ -109,11 +114,13 @@ export const OperationalInboxPage = () => {
 					<OverdueItems
 						items={overdueItems}
 						onOpenItem={(itemId) => setDrawerState({ type: "item", itemId })}
+						onPrefetchItem={prefetchItem}
 						getAssigneeLabel={getAssigneeLabel}
 					/>
 					<UpcomingItems
 						items={upcomingItems}
 						onOpenItem={(itemId) => setDrawerState({ type: "item", itemId })}
+						onPrefetchItem={prefetchItem}
 						getAssigneeLabel={getAssigneeLabel}
 					/>
 				</div>

@@ -1,7 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { Sheet } from "@solenne/ui";
-import { useQuery } from "convex/react";
 import { useEffect, useMemo } from "react";
+import { useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { PlanningItemDrawerSession } from "./PlanningItemDrawerSession";
 import {
 	createRecordFromCandidate,

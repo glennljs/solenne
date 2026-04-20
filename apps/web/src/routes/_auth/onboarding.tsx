@@ -1,7 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { Card } from "@solenne/ui";
 import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { useEffect, useState } from "react";
 import { LoadingScreen } from "../../components/LoadingScreen";
 import { AdvancedForwarding } from "../../components/routes/onboarding/AdvancedForwarding";
@@ -13,6 +13,7 @@ import { SetupChooser } from "../../components/routes/onboarding/SetupChooser";
 import { SimpleForwarding } from "../../components/routes/onboarding/SimpleForwarding";
 import { Logo } from "../../components/shell/Logo";
 import { trackEvent } from "../../lib/analytics";
+import { useConvexQuery as useQuery } from "../../lib/convexQuery";
 import { log } from "../../lib/logger";
 
 type OnboardingTab = "create" | "join";

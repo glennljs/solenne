@@ -17,7 +17,10 @@ let inviteInfo:
 
 vi.mock("convex/react", () => ({
 	useMutation: () => acceptInviteMock,
-	useQuery: () => inviteInfo,
+}));
+
+vi.mock("@/lib/convexQuery", () => ({
+	useConvexQuery: () => inviteInfo,
 }));
 
 vi.mock("@tanstack/react-router", () => ({

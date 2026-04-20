@@ -1,9 +1,10 @@
 import { api } from "@convex/_generated/api";
 import { Button, Input, Label } from "@solenne/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { type FormEvent, useState } from "react";
 import { trackEvent } from "../../../lib/analytics";
+import { useConvexQuery as useQuery } from "../../../lib/convexQuery";
 import {
 	getInviteLookupMessage,
 	type InviteLookupInfo,

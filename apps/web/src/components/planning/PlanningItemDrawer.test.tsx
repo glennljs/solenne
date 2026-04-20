@@ -83,7 +83,10 @@ vi.mock("convex/react", () => ({
 				return async () => undefined;
 		}
 	},
-	useQuery: (fn: { name: string }, args: unknown) => {
+}));
+
+vi.mock("@/lib/convexQuery", () => ({
+	useConvexQuery: (fn: { name: string }, args: unknown) => {
 		if (
 			fn.name === "getById" &&
 			args &&
@@ -256,13 +259,14 @@ describe("PlanningItemDrawer", () => {
 				receivedAt: 1,
 			},
 		};
+		const onOpenChange = vi.fn();
 
 		const { rerender } = render(
 			<PlanningItemDrawer
 				mode="candidate"
 				candidate={candidate}
 				open
-				onOpenChange={() => undefined}
+				onOpenChange={onOpenChange}
 			/>,
 		);
 
@@ -275,7 +279,7 @@ describe("PlanningItemDrawer", () => {
 				mode="candidate"
 				candidate={{ ...candidate, title: "Server title", updatedAt: 2 }}
 				open
-				onOpenChange={() => undefined}
+				onOpenChange={onOpenChange}
 			/>,
 		);
 

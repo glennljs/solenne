@@ -8,6 +8,7 @@ type InboxItemRowProps = {
 	assigneeLabel: string | null;
 	children: ReactNode;
 	onOpenItem: (itemId: Id<"items">) => void;
+	onPrefetchItem?: (itemId: Id<"items">) => void;
 };
 
 export const InboxItemRow = ({
@@ -15,10 +16,14 @@ export const InboxItemRow = ({
 	assigneeLabel,
 	children,
 	onOpenItem,
+	onPrefetchItem,
 }: InboxItemRowProps) => (
 	<button
 		type="button"
 		onClick={() => onOpenItem(item._id)}
+		onMouseEnter={() => onPrefetchItem?.(item._id)}
+		onFocus={() => onPrefetchItem?.(item._id)}
+		onTouchStart={() => onPrefetchItem?.(item._id)}
 		className="flex w-full cursor-pointer items-center gap-3 border-none bg-transparent px-5 py-3 text-left transition-colors hover:bg-surface-hover"
 	>
 		<div

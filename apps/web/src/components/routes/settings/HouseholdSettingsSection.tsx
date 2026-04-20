@@ -1,6 +1,6 @@
 import { api } from "@convex/_generated/api";
-import { useQuery } from "convex/react";
 import { useState } from "react";
+import { useConvexQuery as useQuery } from "../../../lib/convexQuery";
 import { HouseholdMembersSection } from "./HouseholdMembersSection";
 import { HouseholdNameSection } from "./HouseholdNameSection";
 import { PendingInvitationsSection } from "./PendingInvitationsSection";

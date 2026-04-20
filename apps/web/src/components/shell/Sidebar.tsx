@@ -2,7 +2,7 @@ import { api } from "@convex/_generated/api";
 import { IconButton } from "@solenne/ui";
 import { Link, useMatches } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
-import { ChevronDown, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Logo } from "./Logo";
 import { getInitials, SHELL_NAV_ITEMS } from "./navigation";
 
@@ -72,7 +72,11 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 				<ShellNav currentPath={currentPath} />
 
 				<div className="border-t border-oat p-4">
-					<div className="flex items-center gap-3">
+					<Link
+						to="/settings"
+						search={{ tab: "household" }}
+						className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm no-underline transition-colors hover:bg-oat-light"
+					>
 						<div className="flex h-8 w-8 items-center justify-center rounded-full bg-sage-light text-xs font-semibold text-sage-dark">
 							{householdInitial}
 						</div>
@@ -82,8 +86,7 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 							</p>
 							<p className="m-0 text-xs text-espresso-50">{memberCountLabel}</p>
 						</div>
-						<ChevronDown className="h-4 w-4 text-stone" />
-					</div>
+					</Link>
 				</div>
 			</aside>
 

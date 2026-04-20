@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { AccountSettingsSection } from "./AccountSettingsSection";
 import { ConnectionsSettingsSection } from "./ConnectionsSettingsSection";
 import { HouseholdSettingsSection } from "./HouseholdSettingsSection";
@@ -19,12 +18,18 @@ const renderSettingsSection = (activeTab: SettingsTab) => {
 	}
 };
 
-export const SettingsPage = () => {
-	const [activeTab, setActiveTab] = useState<SettingsTab>("account");
+type SettingsPageProps = {
+	activeTab: SettingsTab;
+	onTabChange: (tab: SettingsTab) => void;
+};
 
+export const SettingsPage = ({
+	activeTab,
+	onTabChange,
+}: SettingsPageProps) => {
 	return (
 		<div className="flex flex-col gap-6 md:flex-row md:gap-10">
-			<SettingsNav activeTab={activeTab} onTabChange={setActiveTab} />
+			<SettingsNav activeTab={activeTab} onTabChange={onTabChange} />
 			<main className="min-w-0 flex-1">{renderSettingsSection(activeTab)}</main>
 		</div>
 	);

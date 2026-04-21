@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@auth/core':
+        specifier: 0.37.4
+        version: 0.37.4
       '@ch4nn0n/email-forward-parser':
         specifier: ^1.4.2
         version: 1.4.2

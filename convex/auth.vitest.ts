@@ -2,6 +2,7 @@ import { convexTest } from "convex-test";
 import { exportJWK, exportPKCS8, generateKeyPair } from "jose";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { api } from "./_generated/api";
+import { buildGoogleAuthProfile } from "./lib/googleAuth";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
@@ -19,6 +20,8 @@ beforeAll(async () => {
 beforeEach(() => {
 	process.env.CONVEX_SITE_URL = "https://example.convex.site";
 	process.env.SITE_URL = "https://app.example.com";
+	process.env.AUTH_GOOGLE_CLIENT_ID = "google-client-id";
+	process.env.AUTH_GOOGLE_CLIENT_SECRET = "google-client-secret";
 });
 
 describe("auth.signIn", () => {
@@ -63,6 +66,51 @@ describe("auth.signIn", () => {
 			expect(user?.emailVerificationTime).toBeUndefined();
 			expect(user?.createdAt).toBeTypeOf("number");
 			expect(user?.updatedAt).toBeTypeOf("number");
+		});
+	});
+
+	test("starts google oauth redirect", async () => {
+		const t = convexTest(schema, modules);
+
+		const result = await t.action(api.auth.signIn, {
+			provider: "google",
+			params: {
+				redirectTo: "/onboarding?invite=handoff_123",
+			},
+		});
+
+		expect(result.redirect).toContain(
+			"https://example.convex.site/api/auth/signin/google",
+		);
+		expect(result.redirect).toContain(
+			"redirectTo=%2Fonboarding%3Finvite%3Dhandoff_123",
+		);
+		expect(result.verifier).toBeTypeOf("string");
+	});
+});
+
+describe("buildGoogleAuthProfile", () => {
+	test("normalizes the Google email and preserves verified profile fields", () => {
+		expect(
+			buildGoogleAuthProfile({
+				aud: "client-id",
+				azp: "client-id",
+				email: "User@Example.com",
+				email_verified: true,
+				exp: 1,
+				given_name: "User",
+				iat: 1,
+				iss: "https://accounts.google.com",
+				name: "User Example",
+				picture: "https://example.com/avatar.png",
+				sub: "google-user-123",
+			}),
+		).toEqual({
+			id: "google-user-123",
+			name: "User Example",
+			email: "user@example.com",
+			image: "https://example.com/avatar.png",
+			emailVerified: true,
 		});
 	});
 });

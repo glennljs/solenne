@@ -8,6 +8,8 @@ import type {
 	AuthCompletionTarget,
 	AuthRedirectState,
 } from "../lib/authRedirectState";
+import { buildAuthCompletionRedirectTo } from "../lib/authRedirectState";
+import { getGoogleAuthErrorMessage } from "../lib/authErrors";
 import { log } from "../lib/logger";
 import { useAuthCompletionRedirect } from "../lib/useAuthCompletionRedirect";
 import { useResolvedAuthRedirectState } from "../lib/useResolvedAuthRedirectState";
@@ -99,6 +101,7 @@ export const PasswordAuthForm = ({
 	const [remember, setRemember] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [info, setInfo] = useState<string | null>(null);
+	const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 	const [loading, setLoading] = useState(false);
 
 	const isSignIn = config.flow === "signIn";
@@ -169,6 +172,30 @@ export const PasswordAuthForm = ({
 		}
 	};
 
+	const handleGoogleSignIn = async () => {
+		setError(null);
+		setInfo(null);
+		setIsGoogleLoading(true);
+		try {
+			await signIn("google", {
+				redirectTo: buildAuthCompletionRedirectTo(
+					config.defaultTo,
+					authRedirectState,
+				),
+			});
+		} catch (err) {
+			const message = getGoogleAuthErrorMessage(err);
+			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
+			setError(message);
+			log.warn(
+				isSignIn ? "Google sign in failed" : "Google sign up failed",
+				{ message, rawMessage },
+			);
+		} finally {
+			setIsGoogleLoading(false);
+		}
+	};
+
 	const pillLabel = isSignIn ? "Welcome back" : "Get started";
 	const heading = isSignIn ? (
 		<>
@@ -182,7 +209,7 @@ export const PasswordAuthForm = ({
 	const subtitle = isSignIn
 		? "Pick up where you left off — your calendar, to-dos, and extracted items are waiting."
 		: "One shared place for school email, calendar, and to-dos — set up in just a few minutes.";
-	const submitting = loading || isWaitingForRedirect;
+	const submitting = loading || isWaitingForRedirect || isGoogleLoading;
 
 	return (
 		<div className="min-h-screen bg-gradient-to-b from-cream via-cream to-oat-light flex flex-col">
@@ -210,14 +237,17 @@ export const PasswordAuthForm = ({
 
 					{/* Card */}
 					<div className="bg-surface rounded-2xl border border-oat shadow-md p-6 md:p-8">
-						{/* Google sign-in (functionless) */}
+						{/* Google sign-in */}
 						<button
 							type="button"
-							disabled
-							className="w-full inline-flex items-center justify-center gap-3 px-4 py-3 bg-surface border border-oat rounded-xl text-espresso font-medium text-sm hover:bg-surface-hover hover:border-stone transition-colors cursor-pointer disabled:cursor-not-allowed"
+							onClick={() => void handleGoogleSignIn()}
+							disabled={submitting}
+							className="w-full inline-flex items-center justify-center gap-3 px-4 py-3 bg-surface border border-oat rounded-xl text-espresso font-medium text-sm hover:bg-surface-hover hover:border-stone transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
 						>
 							<GoogleIcon />
-							Continue with Google
+							{isGoogleLoading
+								? "Redirecting to Google…"
+								: "Continue with Google"}
 						</button>
 
 						{/* Divider */}

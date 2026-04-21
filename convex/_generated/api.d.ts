@@ -28,6 +28,7 @@ import type * as lib_email_extraction from "../lib/email_extraction.js";
 import type * as lib_email_extraction_node from "../lib/email_extraction_node.js";
 import type * as lib_email_timing from "../lib/email_timing.js";
 import type * as lib_gmail_forwarding_verification from "../lib/gmail_forwarding_verification.js";
+import type * as lib_googleAuth from "../lib/googleAuth.js";
 import type * as lib_helpers from "../lib/helpers.js";
 import type * as lib_householdMemberProfiles from "../lib/householdMemberProfiles.js";
 import type * as lib_html from "../lib/html.js";
@@ -68,6 +69,7 @@ declare const fullApi: ApiFromModules<{
   "lib/email_extraction_node": typeof lib_email_extraction_node;
   "lib/email_timing": typeof lib_email_timing;
   "lib/gmail_forwarding_verification": typeof lib_gmail_forwarding_verification;
+  "lib/googleAuth": typeof lib_googleAuth;
   "lib/helpers": typeof lib_helpers;
   "lib/householdMemberProfiles": typeof lib_householdMemberProfiles;
   "lib/html": typeof lib_html;

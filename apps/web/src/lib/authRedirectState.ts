@@ -8,6 +8,18 @@ export type AuthRedirectState = {
 	inviteStatus?: InviteRedirectStatus;
 };
 
+type AuthCompletionSearch = {
+	step?: undefined;
+	tab?: undefined;
+	invite?: string;
+	inviteStatus?: InviteRedirectStatus;
+};
+
+type AuthCompletionLocation = {
+	to: AuthCompletionTarget;
+	search?: AuthCompletionSearch;
+};
+
 const EMPTY_AUTH_REDIRECT_STATE: AuthRedirectState = {};
 
 const AUTH_REDIRECT_STATE_KEY = "solenne.authRedirectState";
@@ -49,23 +61,51 @@ export function getAuthCompletionRedirect(
 	defaultTo: AuthCompletionTarget,
 	state: AuthRedirectState,
 ) {
+	return {
+		...getAuthCompletionLocation(defaultTo, state),
+		replace: true,
+	};
+}
+
+export function buildAuthCompletionRedirectTo(
+	defaultTo: AuthCompletionTarget,
+	state: AuthRedirectState,
+) {
+	const redirect = getAuthCompletionLocation(defaultTo, state);
+	const searchParams = new URLSearchParams();
+
+	if (redirect.search?.invite) {
+		searchParams.set("invite", redirect.search.invite);
+	}
+	if (redirect.search?.inviteStatus) {
+		searchParams.set("inviteStatus", redirect.search.inviteStatus);
+	}
+
+	const queryString = searchParams.toString();
+	return queryString.length > 0
+		? `${redirect.to}?${queryString}`
+		: redirect.to;
+}
+
+function getAuthCompletionLocation(
+	defaultTo: AuthCompletionTarget,
+	state: AuthRedirectState,
+): AuthCompletionLocation {
 	if (state.postAuth === "onboarding") {
 		return {
-			to: "/onboarding" as const,
+			to: "/onboarding",
 			search: {
 				step: undefined,
 				tab: undefined,
 				invite: state.invite,
 				inviteStatus: state.inviteStatus,
 			},
-			replace: true,
 		};
 	}
 
 	if (defaultTo === "/inbox") {
 		return {
 			to: defaultTo,
-			replace: true,
 		};
 	}
 
@@ -77,7 +117,6 @@ export function getAuthCompletionRedirect(
 			invite: undefined,
 			inviteStatus: undefined,
 		},
-		replace: true,
 	};
 }
 

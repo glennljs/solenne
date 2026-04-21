@@ -1,3 +1,4 @@
+import Google from "@auth/core/providers/google";
 import { Email } from "@convex-dev/auth/providers/Email";
 import { Password } from "@convex-dev/auth/providers/Password";
 import {
@@ -9,6 +10,7 @@ import { Resend } from "@convex-dev/resend";
 import { components } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { normalizeEmailAddress } from "./lib/email_addresses";
+import { buildGoogleAuthProfile } from "./lib/googleAuth";
 import { syncHouseholdMemberProfilesForUser } from "./lib/householdMemberProfiles";
 import { escapeHtml } from "./lib/html";
 
@@ -60,8 +62,24 @@ const passwordVerificationEmail = Email({
 	sendVerificationRequest: sendPasswordVerificationRequest,
 });
 
+const googleAuthClientId =
+	process.env.AUTH_GOOGLE_CLIENT_ID ?? process.env.GOOGLE_CLIENT_ID;
+const googleAuthClientSecret =
+	process.env.AUTH_GOOGLE_CLIENT_SECRET ?? process.env.GOOGLE_CLIENT_SECRET;
+
+const googleAuthProvider =
+	googleAuthClientId && googleAuthClientSecret
+		? Google({
+				clientId: googleAuthClientId,
+				clientSecret: googleAuthClientSecret,
+				allowDangerousEmailAccountLinking: true,
+				profile: buildGoogleAuthProfile,
+			})
+		: null;
+
 export const { auth, signIn, signOut, store } = convexAuth({
 	providers: [
+		...(googleAuthProvider ? [googleAuthProvider] : []),
 		Password({
 			profile: getPasswordProfile,
 			validatePasswordRequirements,

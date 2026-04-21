@@ -14,7 +14,7 @@ const convexUrl = import.meta.env.VITE_CONVEX_URL;
 
 if (!convexUrl) {
 	document.body.innerHTML =
-		"<p style='padding:2rem'>Missing VITE_CONVEX_URL — check your .env.local</p>";
+		"<p style='padding:2rem'>Missing VITE_CONVEX_URL — check your .env</p>";
 } else {
 	const posthogKey = import.meta.env.VITE_POSTHOG_KEY;
 	const posthogHost = import.meta.env.VITE_POSTHOG_HOST;

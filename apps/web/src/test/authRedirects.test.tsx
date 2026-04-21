@@ -1,5 +1,5 @@
 import { createRouter, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { routeTree } from "../routeTree.gen";
@@ -194,5 +194,23 @@ describe("auth invite redirects", () => {
 		});
 
 		expect(router.state.location.search).toEqual({});
+	});
+
+	test("starts Google sign-in with the invite-aware onboarding redirect", async () => {
+		signInMock.mockResolvedValue({
+			signingIn: false,
+			redirect: new URL("https://example.convex.site/api/auth/signin/google"),
+		});
+		renderRoute("/sign-in?postAuth=onboarding&invite=handoff_123");
+
+		fireEvent.click(
+			await screen.findByRole("button", { name: "Continue with Google" }),
+		);
+
+		await waitFor(() => {
+			expect(signInMock).toHaveBeenCalledWith("google", {
+				redirectTo: "/onboarding?invite=handoff_123",
+			});
+		});
 	});
 });

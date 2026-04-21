@@ -9,13 +9,11 @@ import { CandidateQueueList } from "./CandidateQueueList";
 type CandidateQueueProps = {
 	candidates: CandidateReviewItemData[];
 	onOpenCandidate: (candidate: CandidateReviewItemData) => void;
-	onCreateItem: () => void;
 };
 
 export const CandidateQueue = ({
 	candidates,
 	onOpenCandidate,
-	onCreateItem,
 }: CandidateQueueProps) => {
 	const approve = useMutation(api.ingestion.approveCandidate);
 	const dismiss = useMutation(api.ingestion.dismissCandidate);
@@ -57,7 +55,6 @@ export const CandidateQueue = ({
 				filter={filter}
 				types={types}
 				onFilterChange={setFilter}
-				onCreateItem={onCreateItem}
 			/>
 			<CandidateQueueList
 				items={filteredItems}

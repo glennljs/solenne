@@ -24,6 +24,7 @@
 		"test:eval:email": "node --test evals/email/tests/*.test.mjs"
 	},
 	"dependencies": {
+		"@auth/core": "0.37.4",
 		"@ch4nn0n/email-forward-parser": "^1.4.2",
 		"@convex-dev/aggregate": "^0.2.1",
 		"@convex-dev/auth": "^0.0.89",

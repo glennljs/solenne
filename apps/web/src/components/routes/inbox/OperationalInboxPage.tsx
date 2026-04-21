@@ -1,10 +1,13 @@
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import { Button } from "@solenne/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { PlanningItemDrawer } from "@/components/planning/PlanningItemDrawer";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
+import { HeaderActions } from "@/components/shell/HeaderActions";
 import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { compareByPrimaryDate } from "@/lib/itemDates";
 import { LoadingScreen } from "../../LoadingScreen";
@@ -98,9 +101,17 @@ export const OperationalInboxPage = () => {
 	const prefetchItem = (itemId: Id<"items">) => {
 		void queryClient.prefetchQuery(convexQuery(api.items.getById, { itemId }));
 	};
+	const openCreateDrawer = () => setDrawerState({ type: "create" });
 
 	return (
 		<div className="space-y-4">
+			<HeaderActions>
+				<Button onClick={openCreateDrawer} size="sm" className="gap-1.5">
+					<Plus className="h-4 w-4" />
+					Create item
+				</Button>
+			</HeaderActions>
+
 			<div className="grid gap-4 lg:grid-cols-3">
 				<div className="lg:col-span-2">
 					<CandidateQueue
@@ -108,7 +119,6 @@ export const OperationalInboxPage = () => {
 						onOpenCandidate={(candidate) =>
 							setDrawerState({ type: "candidate", candidate })
 						}
-						onCreateItem={() => setDrawerState({ type: "create" })}
 					/>
 				</div>
 
@@ -127,6 +137,15 @@ export const OperationalInboxPage = () => {
 					/>
 				</div>
 			</div>
+
+			<button
+				type="button"
+				aria-label="Create item"
+				onClick={openCreateDrawer}
+				className="fixed bottom-5 right-5 z-20 flex h-14 w-14 items-center justify-center rounded-full border-none bg-sage text-surface shadow-lg transition-colors hover:bg-sage-dark lg:hidden"
+			>
+				<Plus className="h-6 w-6" />
+			</button>
 
 			{drawerState.type === "candidate" ? (
 				<PlanningItemDrawer

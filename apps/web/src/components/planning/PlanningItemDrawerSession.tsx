@@ -1,28 +1,36 @@
 import { api } from "@convex/_generated/api";
 import {
-	SheetClose,
+	DatePicker,
 	SheetContent,
 	SheetDescription,
-	SheetHeader,
 	SheetTitle,
 } from "@solenne/ui";
 import { useMutation } from "convex/react";
+import { Calendar, FileText, MapPin, Sparkles, Tag } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
+import { getItemTypeChoiceStyles } from "@/lib/itemTypeConfig";
+import { PlanningItemDetailHeader } from "./PlanningItemDetailHeader";
 import {
 	mapHouseholdMembersToDetailOptions,
 	type PlanningItemDetailDraft,
 	PlanningItemDetailPanel,
 } from "./PlanningItemDetailPanel";
-import { PlanningItemDrawerBody } from "./PlanningItemDrawerBody";
-import { PlanningItemDrawerFooter } from "./PlanningItemDrawerFooter";
+import { PlanningItemDetailTitleField } from "./PlanningItemDetailTitleField";
 import {
+	ACTIONABILITY_OPTIONS,
 	type DrawerRecord,
+	formatInputValue,
+	ITEM_TYPE_OPTIONS,
 	type ItemDrawerData,
+	type ItemTypeValue,
 	type PlanningItemDrawerProps,
 	parseInputValue,
 } from "./planningItemDrawerShared";
 import { usePlanningItemDrawerDraft } from "./usePlanningItemDrawerDraft";
+
+const SECTION_LABEL_CLASS =
+	"mb-2 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-sage";
 
 interface PlanningItemDrawerSessionProps {
 	mode: PlanningItemDrawerProps["mode"];
@@ -223,22 +231,14 @@ export const PlanningItemDrawerSession = ({
 
 	return (
 		<SheetContent
-			className={
-				mode !== "create"
-					? "max-w-md gap-0 border-l border-oat bg-surface p-0 shadow-lg"
-					: "max-w-md"
-			}
-			style={
-				mode !== "create"
-					? {
-							width: "100%",
-							maxWidth: "28rem",
-							padding: 0,
-							gap: 0,
-							background: "var(--color-surface)",
-						}
-					: { width: "100%", maxWidth: "28rem" }
-			}
+			className="max-w-md gap-0 border-l border-oat bg-surface p-0 shadow-lg"
+			style={{
+				width: "100%",
+				maxWidth: "28rem",
+				padding: 0,
+				gap: 0,
+				background: "var(--color-surface)",
+			}}
 		>
 			{mode === "item" || mode === "candidate" ? (
 				<>
@@ -318,58 +318,256 @@ export const PlanningItemDrawerSession = ({
 				</>
 			) : (
 				<>
-					<SheetHeader className="pr-0">
-						<div className="flex items-start justify-between gap-4">
-							<div>
-								<SheetTitle>New item</SheetTitle>
-								<SheetDescription className="mt-2">
-									Create a planning item for your household.
-								</SheetDescription>
-							</div>
-							<SheetClose withIcon className="shrink-0" />
+					<SheetTitle className="sr-only">New item</SheetTitle>
+					<SheetDescription className="sr-only">
+						Create a planning item for your household.
+					</SheetDescription>
+					<PlanningItemDetailHeader
+						itemType={form.itemType}
+						onClose={() => onOpenChange(false)}
+					/>
+					<div className="flex-1 overflow-y-auto">
+						<div className="flex flex-col gap-6 px-5 pb-6 pt-5">
+							<section className="space-y-3">
+								<label htmlFor="planning-item-title" className="sr-only">
+									Title
+								</label>
+								<PlanningItemDetailTitleField
+									value={form.title}
+									onChange={(value) => {
+										updateField("title", value);
+										setActionError(null);
+										setSaveMessage(null);
+									}}
+								/>
+							</section>
+
+							<div className="h-px w-full bg-oat-light" />
+
+							<section>
+								<span className={SECTION_LABEL_CLASS}>
+									<Tag className="h-3 w-3" />
+									Type
+								</span>
+								<div className="flex flex-wrap gap-1.5">
+									{ITEM_TYPE_OPTIONS.map((option) => (
+										<button
+											key={option.value}
+											type="button"
+											onClick={() => {
+												updateField("itemType", option.value as ItemTypeValue);
+												setActionError(null);
+												setSaveMessage(null);
+											}}
+											className="cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
+											style={getItemTypeChoiceStyles(
+												form.itemType === option.value,
+												option.value,
+											)}
+										>
+											{option.label}
+										</button>
+									))}
+								</div>
+							</section>
+
+							<section>
+								<span className={SECTION_LABEL_CLASS}>
+									<Sparkles className="h-3 w-3" />
+									Category
+								</span>
+								<div className="flex flex-wrap gap-1.5">
+									{ACTIONABILITY_OPTIONS.map((option) => {
+										const selected = form.actionability === option.value;
+										return (
+											<button
+												key={option.value}
+												type="button"
+												onClick={() => {
+													updateField("actionability", option.value);
+													setActionError(null);
+													setSaveMessage(null);
+												}}
+												className={`cursor-pointer rounded-full border-none px-3 py-1.5 text-xs font-medium transition-colors ${
+													selected
+														? "bg-sage text-white"
+														: "bg-oat-light text-espresso-50 hover:text-espresso"
+												}`}
+											>
+												{option.label}
+											</button>
+										);
+									})}
+								</div>
+							</section>
+
+							<section>
+								<label
+									htmlFor="planning-item-start"
+									className={SECTION_LABEL_CLASS}
+								>
+									<Calendar className="h-3 w-3" />
+									Start
+								</label>
+								<div className="flex flex-col gap-2">
+									<DatePicker
+										id="planning-item-start"
+										mode={form.allDay ? "date" : "datetime"}
+										value={
+											parseInputValue(form.startAt, form.allDay) ?? undefined
+										}
+										onChange={(value) => {
+											updateField(
+												"startAt",
+												value === undefined
+													? ""
+													: formatInputValue(value, form.allDay),
+											);
+											setActionError(null);
+											setSaveMessage(null);
+										}}
+										placeholder={
+											form.allDay ? "Pick a date" : "Pick a date and time"
+										}
+									/>
+									<label className="flex cursor-pointer items-center gap-2 text-xs text-espresso-50">
+										<input
+											type="checkbox"
+											checked={form.allDay}
+											onChange={(event) => {
+												handleAllDayChange(event.target.checked);
+												setActionError(null);
+												setSaveMessage(null);
+											}}
+											className="h-3.5 w-3.5 cursor-pointer accent-sage"
+										/>
+										All-day
+									</label>
+								</div>
+							</section>
+
+							<section>
+								<label
+									htmlFor="planning-item-end"
+									className={SECTION_LABEL_CLASS}
+								>
+									<Calendar className="h-3 w-3" />
+									End
+								</label>
+								<DatePicker
+									id="planning-item-end"
+									mode={form.allDay ? "date" : "datetime"}
+									value={parseInputValue(form.endAt, form.allDay) ?? undefined}
+									onChange={(value) => {
+										updateField(
+											"endAt",
+											value === undefined
+												? ""
+												: formatInputValue(value, form.allDay),
+										);
+										setActionError(null);
+										setSaveMessage(null);
+									}}
+									placeholder={
+										form.allDay ? "Pick a date" : "Pick a date and time"
+									}
+								/>
+							</section>
+
+							<section>
+								<label
+									htmlFor="planning-item-due"
+									className={SECTION_LABEL_CLASS}
+								>
+									<Calendar className="h-3 w-3" />
+									Due
+								</label>
+								<DatePicker
+									id="planning-item-due"
+									mode={form.allDay ? "date" : "datetime"}
+									value={parseInputValue(form.dueAt, form.allDay) ?? undefined}
+									onChange={(value) => {
+										updateField(
+											"dueAt",
+											value === undefined
+												? ""
+												: formatInputValue(value, form.allDay),
+										);
+										setActionError(null);
+										setSaveMessage(null);
+									}}
+									placeholder={
+										form.allDay ? "Pick a date" : "Pick a date and time"
+									}
+								/>
+							</section>
+
+							<section>
+								<label
+									htmlFor="planning-item-location"
+									className={SECTION_LABEL_CLASS}
+								>
+									<MapPin className="h-3 w-3" />
+									Location
+								</label>
+								<input
+									id="planning-item-location"
+									type="text"
+									value={form.location}
+									onChange={(event) => {
+										updateField("location", event.target.value);
+										setActionError(null);
+										setSaveMessage(null);
+									}}
+									placeholder="Add a location..."
+									className="w-full rounded-lg border border-oat bg-surface px-3 py-2 text-sm leading-relaxed text-espresso transition-colors placeholder:text-stone focus:border-sage focus:outline-none focus:ring-1 focus:ring-sage/30"
+								/>
+							</section>
+
+							<section>
+								<label
+									htmlFor="planning-item-summary"
+									className={SECTION_LABEL_CLASS}
+								>
+									<FileText className="h-3 w-3" />
+									Notes
+								</label>
+								<textarea
+									id="planning-item-summary"
+									value={form.summary}
+									onChange={(event) => {
+										updateField("summary", event.target.value);
+										setActionError(null);
+										setSaveMessage(null);
+									}}
+									placeholder="Add notes or details..."
+									rows={3}
+									className="w-full resize-none rounded-lg border border-oat bg-surface px-3 py-2 text-sm leading-relaxed text-espresso transition-colors placeholder:text-stone focus:border-sage focus:outline-none focus:ring-1 focus:ring-sage/30"
+								/>
+							</section>
+
+							{actionError ? (
+								<p className="m-0 text-sm text-type-deadline">{actionError}</p>
+							) : null}
+							{saveMessage ? (
+								<p className="m-0 text-sm text-sage">{saveMessage}</p>
+							) : null}
 						</div>
-					</SheetHeader>
-
-					<div className="su-sheet-body">
-						<PlanningItemDrawerBody
-							record={record}
-							form={form}
-							confidencePercent={confidencePercent}
-							actionError={actionError}
-							saveMessage={saveMessage}
-							onFieldChange={(key, value) => {
-								updateField(key, value);
-								setActionError(null);
-								setSaveMessage(null);
-							}}
-							onAllDayChange={(checked) => {
-								handleAllDayChange(checked);
-								setActionError(null);
-								setSaveMessage(null);
-							}}
-						/>
 					</div>
-
-					<div className="su-sheet-footer flex-col">
-						<PlanningItemDrawerFooter
-							mode={mode}
-							recordReady={Boolean(record)}
-							hasItemId={Boolean(itemId)}
-							hasCandidate={Boolean(candidate)}
-							inflightAction={inflightAction}
-							showFlagForm={showFlagForm}
-							onShowFlagFormChange={setShowFlagForm}
-							onSave={() => undefined}
-							onApprove={() => undefined}
-							onDismissCandidate={() => undefined}
-							onDeleteItem={() => undefined}
-							onCreateItem={() =>
+					<div className="shrink-0 border-t border-oat-light bg-surface px-5 py-4">
+						<button
+							type="button"
+							onClick={() =>
 								void runAction("create", async () => {
 									await createManualItem();
 									onOpenChange(false);
 								})
 							}
-						/>
+							disabled={!record || inflightAction !== null}
+							className="w-full rounded-lg border-none bg-sage px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+						>
+							{inflightAction === "create" ? "Creating..." : "Create item"}
+						</button>
 					</div>
 				</>
 			)}

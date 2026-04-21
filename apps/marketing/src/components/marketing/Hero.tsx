@@ -6,9 +6,9 @@ export function Hero() {
       {/* Subtle background texture */}
       <div className="absolute inset-0 bg-gradient-to-b from-cream via-cream to-oat-light" />
 
-      <div className="relative max-w-6xl mx-auto px-6 md:px-8 pt-24 md:pt-32 lg:pt-40 pb-20 md:pb-32">
+      <div className="relative max-w-6xl mx-auto px-6 md:px-8 pt-8 md:pt-10 lg:pt-12 pb-20 md:pb-32">
         {/* Eyebrow */}
-        <div className="animate-fade-in flex items-center justify-center gap-2 mb-6">
+        <div className="animate-fade-in flex items-center justify-center gap-2 mb-3">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-sage-light text-sage-dark text-xs font-medium rounded-full">
             <span className="w-1.5 h-1.5 bg-sage rounded-full" />
             Now accepting early access signups
@@ -16,35 +16,35 @@ export function Hero() {
         </div>
 
         {/* Headline */}
-        <h1 className="animate-slide-up text-center font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-medium tracking-tight text-espresso max-w-4xl mx-auto leading-[1.1]">
+        <h1 className="animate-slide-up text-center font-display text-4xl sm:text-5xl md:text-5xl lg:text-6xl font-medium tracking-tight text-espresso max-w-4xl mx-auto leading-[1.1]">
           Your family's emails,{' '}
           <span className="text-sage">finally organized</span>
         </h1>
 
         {/* Subheadline */}
-        <p className="animate-slide-up text-center text-lg md:text-xl text-espresso-50 max-w-2xl mx-auto mt-6 leading-relaxed" style={{ animationDelay: '100ms' }}>
+        <p className="animate-slide-up text-center text-base md:text-lg text-espresso-50 max-w-2xl mx-auto mt-4 leading-relaxed" style={{ animationDelay: '100ms' }}>
           Solenne reads your school newsletters, coach emails, and group messages — then extracts every date, deadline, and to-do into one shared family calendar.
         </p>
 
         {/* CTA */}
-        <div className="animate-slide-up flex flex-col sm:flex-row items-center justify-center gap-3 mt-10" style={{ animationDelay: '200ms' }}>
+        <div className="animate-slide-up flex flex-col sm:flex-row items-center justify-center gap-3 mt-6" style={{ animationDelay: '200ms' }}>
           <a
             href="#waitlist"
-            className="inline-flex items-center gap-2 px-6 py-3.5 bg-sage text-white font-medium rounded-xl hover:bg-sage-dark transition-colors no-underline text-base shadow-md hover:shadow-lg"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-sage text-white font-medium rounded-xl hover:bg-sage-dark transition-colors no-underline text-base shadow-md hover:shadow-lg"
           >
             Join the waitlist
             <ArrowRight className="w-4 h-4" />
           </a>
           <a
             href="#how-it-works"
-            className="inline-flex items-center gap-2 px-6 py-3.5 bg-transparent text-espresso-75 font-medium rounded-xl hover:bg-oat-light transition-colors no-underline text-base"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-transparent text-espresso-75 font-medium rounded-xl hover:bg-oat-light transition-colors no-underline text-base"
           >
             See how it works
           </a>
         </div>
 
         {/* Product preview — email → extracted items visual */}
-        <div className="animate-slide-up mt-16 md:mt-24 max-w-4xl mx-auto" style={{ animationDelay: '350ms' }}>
+        <div className="animate-slide-up mt-8 md:mt-10 max-w-4xl mx-auto" style={{ animationDelay: '350ms' }}>
           <div className="bg-surface rounded-2xl border border-oat shadow-lg overflow-hidden">
             {/* Fake email header */}
             <div className="px-5 md:px-6 py-4 border-b border-oat bg-oat-light/50">
@@ -63,7 +63,9 @@ export function Hero() {
               <div className="grid md:grid-cols-2 gap-6 md:gap-8">
                 {/* Email content side */}
                 <div className="space-y-3">
-                  <p className="text-xs font-medium text-espresso-50 uppercase tracking-wider m-0">Email content</p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs font-medium text-espresso-50 uppercase tracking-wider m-0">Email content</p>
+                  </div>
                   <div className="bg-oat-light/60 rounded-xl p-4 text-sm text-espresso-75 leading-relaxed space-y-2">
                     <p className="m-0">Dear Parents,</p>
                     <p className="m-0">

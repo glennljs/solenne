@@ -1,0 +1,4 @@
+[build]
+  command = "pnpm --filter @solenne/marketing build"
+  publish = "apps/marketing/dist"
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- apps/marketing packages package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json turbo.json"

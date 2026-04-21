@@ -12,7 +12,6 @@ type GmailVerification = {
 	receivedAt: number;
 	subject?: string;
 	fromAddress?: string;
-	confirmationCode?: string;
 	confirmationUrl?: string;
 } | null;
 
@@ -47,9 +46,7 @@ export const ForwardingFilterOnboardingStep = ({
 	const [pendingOutcome, setPendingOutcome] = useState<
 		"confirmed" | "skipped" | null
 	>(null);
-	const [copiedField, setCopiedField] = useState<"address" | "code" | null>(
-		null,
-	);
+	const [copiedField, setCopiedField] = useState<"address" | null>(null);
 	const hasTrackedVerification = useRef(false);
 
 	useEffect(() => {
@@ -72,17 +69,12 @@ export const ForwardingFilterOnboardingStep = ({
 		return () => window.clearTimeout(timeout);
 	}, [copiedField]);
 
-	const handleCopy = async (
-		value: string | undefined,
-		field: "address" | "code",
-	) => {
+	const handleCopy = async (value: string | undefined) => {
 		if (!value) return;
 		try {
 			await navigator.clipboard.writeText(value);
-			setCopiedField(field);
-			if (field === "address") {
-				trackEvent("forwarding_filter_address_copied");
-			}
+			setCopiedField("address");
+			trackEvent("forwarding_filter_address_copied");
 		} catch {
 			// Clipboard access can fail; keep the value visible in the UI.
 		}
@@ -159,9 +151,7 @@ export const ForwardingFilterOnboardingStep = ({
 									<Button
 										type="button"
 										variant="outline"
-										onClick={() =>
-											void handleCopy(forwardingAddress, "address")
-										}
+										onClick={() => void handleCopy(forwardingAddress)}
 										disabled={!forwardingAddress}
 										className="min-w-[150px] border-[rgba(142,106,56,0.18)] bg-white/90"
 									>
@@ -175,7 +165,7 @@ export const ForwardingFilterOnboardingStep = ({
 								{[
 									"Add this Solenne address under Gmail Settings > Forwarding and POP/IMAP.",
 									"Wait for Gmail’s forwarding confirmation message to appear in Solenne.",
-									"Use the code or link below to verify the address back in Gmail.",
+									"Click the confirmation link below to verify the address back in Gmail.",
 									"Create a Gmail filter for school senders or domains and forward matching mail here.",
 								].map((step, index) => (
 									<div
@@ -295,33 +285,6 @@ export const ForwardingFilterOnboardingStep = ({
 											)}
 										</div>
 
-										{gmailVerification.confirmationCode && (
-											<div className="rounded-2xl border border-[rgba(72,132,96,0.14)] bg-white p-4">
-												<p className="text-xs font-semibold uppercase tracking-[0.18em] text-[rgba(67,124,88,0.82)]">
-													Confirmation code
-												</p>
-												<div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-													<p className="font-mono text-lg text-[rgba(31,61,44,1)]">
-														{gmailVerification.confirmationCode}
-													</p>
-													<Button
-														type="button"
-														variant="outline"
-														size="sm"
-														onClick={() =>
-															void handleCopy(
-																gmailVerification.confirmationCode,
-																"code",
-															)
-														}
-													>
-														<Copy className="size-4" />
-														{copiedField === "code" ? "Copied" : "Copy code"}
-													</Button>
-												</div>
-											</div>
-										)}
-
 										{gmailVerification.confirmationUrl && (
 											<Button
 												type="button"
@@ -341,9 +304,9 @@ export const ForwardingFilterOnboardingStep = ({
 									</>
 								) : (
 									<div className="rounded-2xl border border-dashed border-[rgba(72,132,96,0.2)] bg-white/70 p-5 text-sm leading-6 text-[var(--ui-color-espresso-50)]">
-										Once Gmail sends the forwarding confirmation email, the code
-										or link will appear here instead of landing in your normal
-										inbox review flow.
+										Once Gmail sends the forwarding confirmation email, the
+										verification link will appear here instead of landing in
+										your normal inbox review flow.
 									</div>
 								)}
 							</div>

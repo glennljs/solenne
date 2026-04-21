@@ -19,8 +19,9 @@ type GmailVerification = {
 	receivedAt: number;
 	subject?: string;
 	fromAddress?: string;
-	confirmationCode?: string;
+	status?: "link" | "code" | "emailOnly";
 	confirmationUrl?: string;
+	confirmationCode?: string;
 } | null;
 
 type AdvancedForwardingProps = {
@@ -35,8 +36,7 @@ type AdvancedForwardingProps = {
 type VerificationState =
 	| "pending"
 	| "waiting"
-	| "code-received"
-	| "link-received"
+	| "email-received"
 	| "verified"
 	| "error";
 type FilterState = "not-started" | "in-progress" | "done";
@@ -46,8 +46,7 @@ const FALLBACK_FORWARDING_ADDRESS = "lee-family@solenne.app";
 function getVerificationState(
 	gmailVerification: GmailVerification,
 ): VerificationState {
-	if (gmailVerification?.confirmationCode) return "code-received";
-	if (gmailVerification?.confirmationUrl) return "link-received";
+	if (gmailVerification) return "email-received";
 	return "pending";
 }
 
@@ -63,55 +62,25 @@ export const AdvancedForwarding = ({
 		() => getVerificationState(gmailVerification),
 	);
 	const [filterState, setFilterState] = useState<FilterState>("not-started");
-	const [confirmationCode, setConfirmationCode] = useState(
-		gmailVerification?.confirmationCode ?? "",
-	);
-	const [codeInput, setCodeInput] = useState("");
 	const [saving, setSaving] = useState(false);
 	const [errorMessage, setErrorMessage] = useState("");
 	const [filterExpanded, setFilterExpanded] = useState(false);
+	const hasConfirmationLink = Boolean(gmailVerification?.confirmationUrl);
+	const hasConfirmationCode = Boolean(gmailVerification?.confirmationCode);
 
 	useEffect(() => {
-		if (!gmailVerification) return;
-		if (gmailVerification.confirmationCode) {
-			setConfirmationCode(gmailVerification.confirmationCode);
-			setVerificationState("code-received");
-			return;
-		}
-		if (gmailVerification.confirmationUrl) {
-			setVerificationState("link-received");
+		if (gmailVerification) {
+			setVerificationState("email-received");
 		}
 	}, [gmailVerification]);
 
 	const handleSendVerification = () => {
 		setErrorMessage("");
-		if (gmailVerification?.confirmationCode) {
-			setConfirmationCode(gmailVerification.confirmationCode);
-			setVerificationState("code-received");
-			return;
-		}
-		if (gmailVerification?.confirmationUrl) {
-			setVerificationState("link-received");
+		if (gmailVerification) {
+			setVerificationState("email-received");
 			return;
 		}
 		setVerificationState("waiting");
-	};
-
-	const handleVerifyCode = () => {
-		if (!codeInput.trim()) {
-			setErrorMessage("Please enter the confirmation code.");
-			return;
-		}
-		setErrorMessage("");
-		setSaving(true);
-		window.setTimeout(() => {
-			if (codeInput === confirmationCode) {
-				setVerificationState("verified");
-			} else {
-				setErrorMessage("That code doesn't match. Check Gmail and try again.");
-			}
-			setSaving(false);
-		}, 1500);
 	};
 
 	const handleConfirmLink = () => {
@@ -260,7 +229,7 @@ export const AdvancedForwarding = ({
 						</div>
 					)}
 
-					{verificationState === "code-received" && (
+					{verificationState === "email-received" && (
 						<div className="border-oat border-t pt-3">
 							<div className="mb-4 flex items-start gap-3">
 								<CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-sage" />
@@ -269,87 +238,65 @@ export const AdvancedForwarding = ({
 										Confirmation email found!
 									</p>
 									<p className="m-0 mt-0.5 text-xs text-espresso-50">
-										Gmail sent a confirmation code. Enter it below, or find it
-										in Gmail's forwarding settings.
+										{hasConfirmationLink
+											? "Gmail sent a confirmation link. Open it to verify, then come back here."
+											: hasConfirmationCode
+												? "Gmail sent a confirmation code. Paste it into Gmail to finish verification, then come back here."
+												: "Gmail sent the forwarding verification email, but we could not extract the link automatically. Finish the confirmation from Gmail's forwarding settings, then come back here."}
 									</p>
 								</div>
 							</div>
 
-							<div className="mb-4 flex items-center gap-3 rounded-lg bg-sage-light/50 px-4 py-3">
-								<Mail className="h-4 w-4 shrink-0 text-sage-dark" />
-								<p className="m-0 text-sm text-sage-dark">
-									Solenne found the code:{" "}
-									<span className="font-mono font-semibold">
-										{confirmationCode}
-									</span>
-								</p>
-								<CopyInline text={confirmationCode} />
-							</div>
-
-							<div className="flex items-center gap-2">
-								<input
-									type="text"
-									value={codeInput}
-									onChange={(event) => {
-										setCodeInput(event.target.value);
-										setErrorMessage("");
-									}}
-									placeholder="Enter confirmation code"
-									className="flex-1 rounded-lg border border-oat bg-surface px-3 py-2.5 font-[inherit] text-sm text-espresso transition-all placeholder:text-stone focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/20"
-								/>
-								<button
-									type="button"
-									onClick={handleVerifyCode}
-									disabled={saving}
-									className="inline-flex cursor-pointer items-center gap-2 rounded-lg border-none bg-sage px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-sage-dark disabled:opacity-60"
-								>
-									{saving ? (
-										<Loader2 className="h-4 w-4 animate-spin" />
-									) : (
-										"Verify"
-									)}
-								</button>
-							</div>
-
-							{errorMessage && (
-								<div className="mt-3 flex items-center gap-2 text-sm text-type-deadline">
-									<AlertCircle className="h-4 w-4 shrink-0" />
-									<span>{errorMessage}</span>
+							{hasConfirmationCode && (
+								<div className="mb-4 flex items-center gap-3 rounded-lg bg-oat-light px-4 py-3">
+									<code className="flex-1 font-mono text-sm text-espresso">
+										{gmailVerification?.confirmationCode}
+									</code>
+									<CopyInline
+										text={gmailVerification?.confirmationCode ?? ""}
+									/>
 								</div>
 							)}
-						</div>
-					)}
 
-					{verificationState === "link-received" && (
-						<div className="border-oat border-t pt-3">
-							<div className="mb-4 flex items-start gap-3">
-								<CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-sage" />
-								<div>
-									<p className="m-0 text-sm font-medium text-espresso">
-										Confirmation email found!
-									</p>
-									<p className="m-0 mt-0.5 text-xs text-espresso-50">
-										Gmail sent a confirmation link. Click it to verify, then
-										come back here.
-									</p>
-								</div>
-							</div>
-
-							<a
-								href={gmailVerification?.confirmationUrl ?? "#"}
-								onClick={(event) => {
-									event.preventDefault();
-									handleConfirmLink();
-								}}
-								className="inline-flex items-center gap-2 rounded-lg bg-sage px-4 py-2.5 text-sm font-medium text-white no-underline transition-colors hover:bg-sage-dark"
-							>
-								{saving ? (
-									<Loader2 className="h-4 w-4 animate-spin" />
-								) : (
-									<ExternalLink className="h-4 w-4" />
+							<div className="flex flex-wrap items-center gap-2">
+								{hasConfirmationLink && (
+									<a
+										href={gmailVerification?.confirmationUrl ?? "#"}
+										onClick={(event) => {
+											event.preventDefault();
+											handleConfirmLink();
+										}}
+										className="inline-flex items-center gap-2 rounded-lg bg-sage px-4 py-2.5 text-sm font-medium text-white no-underline transition-colors hover:bg-sage-dark"
+									>
+										{saving ? (
+											<Loader2 className="h-4 w-4 animate-spin" />
+										) : (
+											<ExternalLink className="h-4 w-4" />
+										)}
+										{saving ? "Verifying…" : "Open confirmation link"}
+									</a>
 								)}
-								{saving ? "Verifying…" : "Open confirmation link"}
-							</a>
+
+								{!hasConfirmationLink && (
+									<a
+										href="https://mail.google.com/mail/u/0/#settings/fwdandpop"
+										target="_blank"
+										rel="noopener noreferrer"
+										className="inline-flex items-center gap-2 rounded-lg border border-oat px-4 py-2.5 text-sm font-medium text-sage no-underline transition-colors hover:text-sage-dark"
+									>
+										<ExternalLink className="h-4 w-4" />
+										Open Gmail forwarding settings
+									</a>
+								)}
+
+								<button
+									type="button"
+									onClick={() => setVerificationState("verified")}
+									className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-oat bg-transparent px-4 py-2.5 text-sm font-medium text-espresso transition-colors hover:text-sage"
+								>
+									I've confirmed it in Gmail
+								</button>
+							</div>
 						</div>
 					)}
 
@@ -445,7 +392,7 @@ export const AdvancedForwarding = ({
 
 							{filterExpanded && (
 								<div className="mb-4 space-y-3 rounded-lg bg-oat-light/60 p-4">
-									<p className="m-0 text-xs font-medium text-espresso">
+									<p className="m-0 mb-2 text-xs font-medium text-espresso">
 										Example filters for school emails:
 									</p>
 									<div className="space-y-2">

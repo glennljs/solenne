@@ -61,7 +61,12 @@ describe("calendarModel", () => {
 		const monthDate = new Date(2026, 3, 1);
 		const weekDate = new Date(2026, 3, 15);
 
-		const nextMonthRange = getOffsetVisibleRange("month", monthDate, weekDate, 1);
+		const nextMonthRange = getOffsetVisibleRange(
+			"month",
+			monthDate,
+			weekDate,
+			1,
+		);
 		const previousWeekRange = getOffsetVisibleRange(
 			"week",
 			monthDate,

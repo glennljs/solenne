@@ -13,14 +13,16 @@ beforeAll(async () => {
 		keys: [{ use: "sig", ...(await exportJWK(keys.publicKey)) }],
 	});
 	process.env.CONVEX_SITE_URL ??= "https://example.convex.site";
+	process.env.SITE_URL ??= "https://app.example.com";
 });
 
 beforeEach(() => {
 	process.env.CONVEX_SITE_URL = "https://example.convex.site";
+	process.env.SITE_URL = "https://app.example.com";
 });
 
 describe("auth.signIn", () => {
-	test("creates a password account", async () => {
+	test("creates a password account and starts email verification", async () => {
 		const t = convexTest(schema, modules);
 
 		const result = await t.action(api.auth.signIn, {
@@ -29,10 +31,12 @@ describe("auth.signIn", () => {
 				email: "User@Example.com",
 				password: "password123",
 				flow: "signUp",
+				redirectTo: "/verify-email?email=user%40example.com&next=onboarding",
 			},
 		});
 
-		expect(result.tokens).toBeTruthy();
+		expect(result.started).toBeUndefined();
+		expect(result.tokens).toBeNull();
 
 		await t.run(async (ctx) => {
 			const accounts = await ctx.db
@@ -44,9 +48,19 @@ describe("auth.signIn", () => {
 				)
 				.take(10);
 			expect(accounts).toHaveLength(1);
+			expect(accounts[0].emailVerified).toBeUndefined();
+
+			const verificationCodes = await ctx.db
+				.query("authVerificationCodes")
+				.withIndex("accountId", (q) => q.eq("accountId", accounts[0]._id))
+				.take(10);
+			expect(verificationCodes).toHaveLength(1);
+			expect(verificationCodes[0].provider).toBe("password-verification");
+			expect(verificationCodes[0].emailVerified).toBe("User@Example.com");
 
 			const user = await ctx.db.get(accounts[0].userId);
 			expect(user?.email).toBe("user@example.com");
+			expect(user?.emailVerificationTime).toBeUndefined();
 			expect(user?.createdAt).toBeTypeOf("number");
 			expect(user?.updatedAt).toBeTypeOf("number");
 		});

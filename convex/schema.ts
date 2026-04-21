@@ -32,6 +32,11 @@ const messageStatus = v.union(
 	v.literal("archived"),
 	v.literal("error"),
 );
+const gmailForwardingVerificationStatus = v.union(
+	v.literal("link"),
+	v.literal("code"),
+	v.literal("emailOnly"),
+);
 const extractionRunStatus = v.union(
 	v.literal("running"),
 	v.literal("completed"),
@@ -232,6 +237,24 @@ export default defineSchema({
 			"sourceId",
 			"externalMessageId",
 		]),
+
+	gmailForwardingVerifications: defineTable({
+		householdId: v.id("households"),
+		sourceId: v.id("sources"),
+		messageId: v.id("messages"),
+		status: gmailForwardingVerificationStatus,
+		subject: v.optional(v.string()),
+		fromAddress: v.optional(v.string()),
+		confirmationUrl: v.optional(v.string()),
+		confirmationCode: v.optional(v.string()),
+		parseFailureReason: v.optional(v.string()),
+		receivedAt: v.number(),
+		detectedAt: v.number(),
+		parseVersion: v.number(),
+	})
+		.index("by_householdId", ["householdId"])
+		.index("by_sourceId_and_receivedAt", ["sourceId", "receivedAt"])
+		.index("by_messageId", ["messageId"]),
 
 	extractionCandidates: defineTable({
 		householdId: v.id("households"),

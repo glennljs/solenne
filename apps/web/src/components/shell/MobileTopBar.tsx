@@ -1,6 +1,6 @@
+import { IconButton } from "@solenne/ui";
 import { useMatches } from "@tanstack/react-router";
 import { Menu } from "lucide-react";
-import { IconButton } from "@solenne/ui";
 import { getCurrentNavItem } from "./navigation";
 
 type MobileTopBarProps = {

@@ -1,8 +1,9 @@
 import { api } from "@convex/_generated/api";
 import { IconButton } from "@solenne/ui";
 import { Link, useMatches } from "@tanstack/react-router";
-import { X } from "lucide-react";
+import { LogOut, X } from "lucide-react";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
+import { useSignOut } from "@/lib/useSignOut";
 import { Logo } from "./Logo";
 import { getInitials, SHELL_NAV_ITEMS } from "./navigation";
 
@@ -61,6 +62,7 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 				? "Household"
 				: `${members.length} member${members.length === 1 ? "" : "s"}`;
 	const householdInitial = getInitials(householdLabel).slice(0, 1) || "S";
+	const signOut = useSignOut();
 
 	return (
 		<>
@@ -72,21 +74,33 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 				<ShellNav currentPath={currentPath} />
 
 				<div className="border-t border-oat p-4">
-					<Link
-						to="/settings"
-						search={{ tab: "household" }}
-						className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm no-underline transition-colors hover:bg-oat-light"
-					>
-						<div className="flex h-8 w-8 items-center justify-center rounded-full bg-sage-light text-xs font-semibold text-sage-dark">
-							{householdInitial}
-						</div>
-						<div className="min-w-0 flex-1">
-							<p className="m-0 truncate text-sm font-medium text-espresso">
-								{householdLabel}
-							</p>
-							<p className="m-0 text-xs text-espresso-50">{memberCountLabel}</p>
-						</div>
-					</Link>
+					<div className="flex items-center gap-1">
+						<Link
+							to="/settings"
+							search={{ tab: "household" }}
+							className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-sm no-underline transition-colors hover:bg-oat-light"
+						>
+							<div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sage-light text-xs font-semibold text-sage-dark">
+								{householdInitial}
+							</div>
+							<div className="min-w-0 flex-1">
+								<p className="m-0 truncate text-sm font-medium text-espresso">
+									{householdLabel}
+								</p>
+								<p className="m-0 text-xs text-espresso-50">
+									{memberCountLabel}
+								</p>
+							</div>
+						</Link>
+						<IconButton
+							aria-label="Sign out"
+							onClick={() => void signOut()}
+							className="shrink-0 text-espresso-50 hover:bg-oat-light hover:text-espresso"
+							size="lg"
+						>
+							<LogOut />
+						</IconButton>
+					</div>
 				</div>
 			</aside>
 
@@ -111,6 +125,36 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 							</IconButton>
 						</div>
 						<ShellNav currentPath={currentPath} onSelect={onMobileClose} />
+						<div className="border-t border-oat p-4">
+							<div className="flex items-center gap-1">
+								<Link
+									to="/settings"
+									search={{ tab: "household" }}
+									onClick={onMobileClose}
+									className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-sm no-underline transition-colors hover:bg-oat-light"
+								>
+									<div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sage-light text-xs font-semibold text-sage-dark">
+										{householdInitial}
+									</div>
+									<div className="min-w-0 flex-1">
+										<p className="m-0 truncate text-sm font-medium text-espresso">
+											{householdLabel}
+										</p>
+										<p className="m-0 text-xs text-espresso-50">
+											{memberCountLabel}
+										</p>
+									</div>
+								</Link>
+								<IconButton
+									aria-label="Sign out"
+									onClick={() => void signOut()}
+									className="shrink-0 text-espresso-50 hover:bg-oat-light hover:text-espresso"
+									size="lg"
+								>
+									<LogOut />
+								</IconButton>
+							</div>
+						</div>
 					</aside>
 				</div>
 			) : null}

@@ -1,4 +1,4 @@
-import { Badge, Card } from "@solenne/ui";
+import { Badge } from "@solenne/ui";
 import {
 	formatInviteRole,
 	formatInviteTimestamp,
@@ -25,25 +25,25 @@ export const InvitePreviewCard = ({
 	tone = "default",
 }: InvitePreviewCardProps) => {
 	const badgeTone = tone === "destructive" ? "danger" : "success";
+	const isDestructive = tone === "destructive";
 
 	return (
-		<Card
-			padding="lg"
+		<section
 			className={
-				tone === "destructive"
-					? "border-[color-mix(in_srgb,var(--ui-color-type-deadline)_22%,white)] bg-[color-mix(in_srgb,var(--ui-color-type-deadline)_6%,white)]"
-					: "bg-[var(--ui-color-oat-light)]"
+				isDestructive
+					? "rounded-[var(--ui-radius-lg)] border border-[color-mix(in_srgb,var(--ui-color-type-deadline)_22%,white)] bg-[color-mix(in_srgb,var(--ui-color-type-deadline)_6%,white)] px-5 py-5"
+					: undefined
 			}
 		>
-			<div className="grid gap-3">
+			<div className="grid gap-4">
 				<div className="flex items-center gap-2">
 					<Badge tone={badgeTone}>
-						{tone === "destructive" ? "Invite issue" : "Invite preview"}
+						{isDestructive ? "Invite issue" : "Invite preview"}
 					</Badge>
 					{role ? <Badge>{formatInviteRole(role)}</Badge> : null}
 				</div>
-				<div className="space-y-1">
-					<h3 className="font-[var(--ui-font-display)] text-2xl leading-tight text-[var(--ui-color-espresso)]">
+				<div className="space-y-2">
+					<h3 className="font-[var(--ui-font-display)] text-[1.6rem] leading-[1.1] tracking-[-0.01em] text-[var(--ui-color-espresso)]">
 						{title}
 					</h3>
 					<p className="text-sm leading-6 text-[var(--ui-color-espresso-50)]">
@@ -52,39 +52,33 @@ export const InvitePreviewCard = ({
 				</div>
 			</div>
 			{(householdName || inviterName || expiresAt) && (
-				<div className="mt-5 grid gap-2 text-sm">
+				<dl className="mt-5 grid gap-2 text-sm">
 					{householdName && (
 						<div className="flex items-center justify-between gap-3">
-							<span className="text-[var(--ui-color-espresso-50)]">
-								Household
-							</span>
-							<span className="font-medium text-[var(--ui-color-espresso)]">
+							<dt className="text-[var(--ui-color-espresso-50)]">Household</dt>
+							<dd className="font-medium text-[var(--ui-color-espresso)]">
 								{householdName}
-							</span>
+							</dd>
 						</div>
 					)}
 					{inviterName && (
 						<div className="flex items-center justify-between gap-3">
-							<span className="text-[var(--ui-color-espresso-50)]">
-								Invited by
-							</span>
-							<span className="font-medium text-[var(--ui-color-espresso)]">
+							<dt className="text-[var(--ui-color-espresso-50)]">Invited by</dt>
+							<dd className="font-medium text-[var(--ui-color-espresso)]">
 								{inviterName}
-							</span>
+							</dd>
 						</div>
 					)}
-					{expiresAt && tone !== "destructive" && (
+					{expiresAt && !isDestructive && (
 						<div className="flex items-center justify-between gap-3">
-							<span className="text-[var(--ui-color-espresso-50)]">
-								Expires
-							</span>
-							<span className="font-medium text-[var(--ui-color-espresso)]">
+							<dt className="text-[var(--ui-color-espresso-50)]">Expires</dt>
+							<dd className="font-medium text-[var(--ui-color-espresso)]">
 								{formatInviteTimestamp(expiresAt)}
-							</span>
+							</dd>
 						</div>
 					)}
-				</div>
+				</dl>
 			)}
-		</Card>
+		</section>
 	);
 };

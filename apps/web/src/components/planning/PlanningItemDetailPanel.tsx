@@ -35,6 +35,8 @@ const useScrollToElement = (
 interface PlanningItemDetailPanelProps {
 	mode: PlanningItemDetailMode;
 	record: DrawerRecord | null;
+	recordIdentity: string;
+	open: boolean;
 	loading: boolean;
 	householdMembers: HouseholdMemberOption[] | null | undefined;
 	inflightAction: string | null;
@@ -58,6 +60,8 @@ interface PlanningItemDetailPanelProps {
 export const PlanningItemDetailPanel = ({
 	mode,
 	record,
+	recordIdentity,
+	open,
 	loading,
 	householdMembers,
 	inflightAction,
@@ -77,26 +81,42 @@ export const PlanningItemDetailPanel = ({
 	onShowFlagFormChange,
 	onFlagSubmit,
 }: PlanningItemDetailPanelProps) => {
-	const [draft, setDraft] = useState<PlanningItemDetailDraft | null>(null);
-	const [baseline, setBaseline] = useState<PlanningItemDetailDraft | null>(
-		null,
+	const [draft, setDraft] = useState<PlanningItemDetailDraft | null>(() =>
+		!loading && record ? createDetailDraft(record) : null,
 	);
-	const flagFormRef = useRef<HTMLDivElement>(null);
-
-	useScrollToElement(showFlagForm, flagFormRef);
+	const [baseline, setBaseline] = useState<PlanningItemDetailDraft | null>(
+		() => (!loading && record ? createDetailDraft(record) : null),
+	);
+	const [initializedRecordIdentity, setInitializedRecordIdentity] = useState<
+		string | null
+	>(() => (!loading && record ? recordIdentity : null));
+	const previousOpenRef = useRef(open);
 
 	useEffect(() => {
+		const previousOpen = previousOpenRef.current;
+		previousOpenRef.current = open;
+
 		if (loading) return;
 		if (!record) {
 			setDraft(null);
 			setBaseline(null);
+			setInitializedRecordIdentity(null);
 			return;
 		}
+
+		const identityChanged = initializedRecordIdentity !== recordIdentity;
+		const reopened = open && !previousOpen;
+		const shouldInitialize = identityChanged || reopened;
+		if (!shouldInitialize) return;
 
 		const nextDraft = createDetailDraft(record);
 		setDraft(nextDraft);
 		setBaseline(nextDraft);
-	}, [loading, record]);
+		setInitializedRecordIdentity(recordIdentity);
+	}, [initializedRecordIdentity, loading, open, record, recordIdentity]);
+	const flagFormRef = useRef<HTMLDivElement>(null);
+
+	useScrollToElement(showFlagForm, flagFormRef);
 
 	if (loading) {
 		return (

@@ -170,29 +170,52 @@ function OnboardingPage() {
 	}
 
 	return (
-		<div className="min-h-screen bg-[radial-gradient(circle_at_top,rgba(129,151,126,0.12),transparent_34%),linear-gradient(180deg,rgba(251,248,241,1),rgba(255,255,255,1))]">
-			<div className="mx-auto flex min-h-screen w-full max-w-6xl items-center px-5 py-10 md:px-8">
-				<div className="grid w-full gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(22rem,28rem)] lg:items-center">
-					<div className="max-w-xl">
-						<OnboardingHeader />
-						<p className="text-base leading-7 text-[var(--ui-color-espresso-50)]">
-							Create the household first if you are starting fresh, or join the
-							shared space from an invite if another adult already set it up.
-						</p>
-					</div>
-					<Card padding="lg">
-						<OnboardingTabSwitcher
-							activeTab={activeTab}
-							onSwitch={handleTabSwitch}
+		<div className="relative min-h-screen overflow-hidden bg-[var(--ui-color-cream)]">
+			<div
+				aria-hidden
+				className="pointer-events-none absolute inset-0 select-none"
+			>
+				<div className="absolute -right-[14%] -top-48 h-[38rem] w-[38rem] rounded-full bg-[radial-gradient(circle_at_center,rgba(129,151,126,0.22),transparent_65%)] blur-2xl" />
+				<div className="absolute -bottom-56 -left-[14%] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle_at_center,rgba(217,204,180,0.5),transparent_65%)] blur-2xl" />
+				<div
+					className="absolute inset-0 opacity-[0.04] mix-blend-multiply"
+					style={{
+						backgroundImage:
+							"url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>\")",
+					}}
+				/>
+			</div>
+
+			<div
+				aria-hidden
+				className="pointer-events-none absolute left-6 top-6 font-[var(--ui-font-mono)] text-[0.7rem] uppercase tracking-[0.28em] text-[var(--ui-color-espresso-50)] md:left-8 md:top-8"
+			>
+				Solenne · Onboarding
+			</div>
+
+			<div className="relative mx-auto flex min-h-screen w-full max-w-6xl items-center px-5 py-20 md:px-8 md:py-24">
+				<div className="grid w-full gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(22rem,27rem)] lg:items-center lg:gap-16">
+					<OnboardingHeader />
+
+					<div className="relative">
+						<div
+							aria-hidden
+							className="absolute inset-0 translate-x-2 translate-y-3 rounded-[var(--ui-radius-xl)] border border-[var(--ui-color-sage)]/30"
 						/>
-						{activeTab === "create" && <CreateHouseholdForm />}
-						{activeTab === "join" && (
-							<JoinHouseholdForm
-								initialInviteHandoffId={invite}
-								initialInviteStatus={inviteStatus}
+						<Card padding="lg" className="relative">
+							<OnboardingTabSwitcher
+								activeTab={activeTab}
+								onSwitch={handleTabSwitch}
 							/>
-						)}
-					</Card>
+							{activeTab === "create" && <CreateHouseholdForm />}
+							{activeTab === "join" && (
+								<JoinHouseholdForm
+									initialInviteHandoffId={invite}
+									initialInviteStatus={inviteStatus}
+								/>
+							)}
+						</Card>
+					</div>
 				</div>
 			</div>
 		</div>

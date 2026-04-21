@@ -104,7 +104,9 @@ export const JoinHouseholdForm = ({
 					required
 				/>
 			</div>
-			{inviteCard}
+			<div className="border-t border-dashed border-[var(--ui-color-oat)] pt-5">
+				{inviteCard}
+			</div>
 			{error ? (
 				<p className="rounded-[1rem] border border-[color-mix(in_srgb,var(--ui-color-type-deadline)_20%,white)] bg-[color-mix(in_srgb,var(--ui-color-type-deadline)_8%,white)] px-4 py-3 text-sm text-[var(--ui-color-type-deadline)]">
 					{error}

@@ -6,21 +6,21 @@ type GmailVerificationMessage = Pick<
 >;
 
 export type GmailForwardingVerification = {
-	confirmationCode?: string;
+	status: "link" | "code" | "emailOnly";
 	confirmationUrl?: string;
+	confirmationCode?: string;
+	parseFailureReason?: string;
 };
 
-const GMAIL_FORWARDING_SUBJECT_PATTERN =
-	/\bgmail\b.*\bforward(?:ing)?\b.*\b(confirm|verif)/i;
-const GMAIL_FORWARDING_BODY_PATTERNS = [
-	/\bconfirm(?:ation)?\b.*\bforward(?:ing)?\b/i,
-	/\bforward(?:ing)?\b.*\bconfirm(?:ation|verify|verification)\b/i,
-	/\badd a forwarding address\b/i,
-];
-const CONFIRMATION_CODE_PATTERNS = [
-	/(?:confirmation|verification)\s+code(?:\s+is|:)?\s*([A-Z0-9-]{4,16})/i,
-	/\benter\s+the\s+(?:confirmation|verification)\s+code\s+([A-Z0-9-]{4,16})/i,
-];
+const FORWARDING_SIGNAL_PATTERN =
+	/\bforward(?:ing)?\b|\badd a forwarding address\b/i;
+const CONFIRMATION_SIGNAL_PATTERN =
+	/\bconfirm(?:ation)?\b|\bverif(?:y|ication)\b|\bconfirmation code\b|\bverification code\b/i;
+const GMAIL_SIGNAL_PATTERN = /\bgmail\b/i;
+const GOOGLE_SENDER_DOMAIN_PATTERN =
+	/@(google\.com|googlemail\.com|gmail\.com)$/i;
+const CONFIRMATION_CODE_PATTERN =
+	/(?:confirmation|verification)\s+code(?:\s+is|\s*:)?\s*([A-Z0-9-]{4,12})\b/i;
 
 function normalizeTextSegments(message: GmailVerificationMessage): string[] {
 	return [
@@ -47,7 +47,7 @@ function decodeHtmlEntities(value: string): string {
 function sanitizeUrl(value: string): string {
 	const decoded = decodeHtmlEntities(value)
 		.trim()
-		.replace(/[),.;]+$/g, "");
+		.replace(/[)>),.;]+$/g, "");
 	if (decoded.startsWith("https://mail-settings.google.co/")) {
 		return decoded.replace(
 			"https://mail-settings.google.co/",
@@ -58,16 +58,17 @@ function sanitizeUrl(value: string): string {
 }
 
 function isGoogleConfirmationUrl(candidate: string): boolean {
-	return (
-		/mail-settings\.google\.(?:com|co)\b/i.test(candidate) ||
-		/mail\.google\.com\b/i.test(candidate)
-	);
+	// Gmail's confirmation links start with /mail/vf-; cancellation links use /mail/uf-.
+	// Only the vf- variant should verify forwarding.
+	return /mail-settings\.google\.(?:com|co)\/mail\/vf-/i.test(candidate);
 }
 
 function extractUrlsFromHtml(html: string): string[] {
-	const matches = Array.from(html.matchAll(/href\s*=\s*["']([^"']+)["']/gi));
+	const matches = Array.from(
+		html.matchAll(/href\s*=\s*(?:"([^"]+)"|'([^']+)'|([^'">\s]+))/gi),
+	);
 	return matches
-		.map((match) => match[1])
+		.map((match) => match[1] ?? match[2] ?? match[3])
 		.filter((value): value is string => typeof value === "string")
 		.map(sanitizeUrl)
 		.filter(
@@ -91,15 +92,14 @@ function extractConfirmationUrl(
 }
 
 function extractConfirmationCode(text: string): string | undefined {
-	for (const pattern of CONFIRMATION_CODE_PATTERNS) {
-		const match = text.match(pattern);
-		if (match?.[1]) {
-			return match[1];
-		}
-	}
+	const match = text.match(CONFIRMATION_CODE_PATTERN);
+	return match?.[1];
+}
 
-	const numericMatch = text.match(/\b(\d{6,12})\b/);
-	return numericMatch?.[1];
+function isGoogleSender(fromAddress: string | undefined): boolean {
+	return typeof fromAddress === "string"
+		? GOOGLE_SENDER_DOMAIN_PATTERN.test(fromAddress.trim().toLowerCase())
+		: false;
 }
 
 export function extractGmailForwardingVerification(
@@ -110,24 +110,40 @@ export function extractGmailForwardingVerification(
 
 	const combinedText = segments.join("\n");
 	const subject = message.subject ?? "";
-	const bodySignals = GMAIL_FORWARDING_BODY_PATTERNS.some((pattern) =>
-		pattern.test(combinedText),
-	);
-	const subjectSignals = GMAIL_FORWARDING_SUBJECT_PATTERN.test(subject);
+	const bodySignals =
+		FORWARDING_SIGNAL_PATTERN.test(combinedText) &&
+		(CONFIRMATION_SIGNAL_PATTERN.test(combinedText) ||
+			GMAIL_SIGNAL_PATTERN.test(combinedText));
+	const subjectSignals =
+		FORWARDING_SIGNAL_PATTERN.test(subject) &&
+		(CONFIRMATION_SIGNAL_PATTERN.test(subject) ||
+			GMAIL_SIGNAL_PATTERN.test(subject));
+	const googleSender = isGoogleSender(message.fromAddress);
+	const confirmationUrl = extractConfirmationUrl(message);
+	if (confirmationUrl) {
+		return { status: "link", confirmationUrl };
+	}
 
-	if (!subjectSignals && !bodySignals) {
+	const confirmationCode = extractConfirmationCode(combinedText);
+	const isLikelyVerificationEmail =
+		(googleSender && (subjectSignals || bodySignals)) ||
+		(confirmationCode !== undefined &&
+			GMAIL_SIGNAL_PATTERN.test(combinedText) &&
+			(subjectSignals || bodySignals));
+
+	if (!isLikelyVerificationEmail) {
 		return null;
 	}
 
-	const confirmationUrl = extractConfirmationUrl(message);
-	const confirmationCode = extractConfirmationCode(combinedText);
-
-	if (!confirmationUrl && !confirmationCode) {
-		return null;
+	if (confirmationCode) {
+		return {
+			status: "code",
+			confirmationCode,
+		};
 	}
 
 	return {
-		confirmationCode,
-		confirmationUrl,
+		status: "emailOnly",
+		parseFailureReason: "missing_confirmation_artifact",
 	};
 }

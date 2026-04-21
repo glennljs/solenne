@@ -11,7 +11,6 @@ import {
 	getVisibleRange,
 	groupCalendarItemsByDate,
 } from "@/components/routes/calendar/calendarModel";
-import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
 import type {
 	CalendarItem,
 	DrawerState,
@@ -19,6 +18,7 @@ import type {
 } from "@/components/routes/calendar/calendarTypes";
 import { MonthCalendar } from "@/components/routes/calendar/MonthCalendar";
 import { WeekCalendar } from "@/components/routes/calendar/WeekCalendar";
+import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { LoadingScreen } from "../../../components/LoadingScreen";
 
 export const Route = createFileRoute("/_auth/_layout/calendar")({
@@ -162,6 +162,7 @@ function CalendarPage() {
 					onPrefetchPrevious={() => prefetchRange(-1)}
 					onPrefetchNext={() => prefetchRange(1)}
 					onViewChange={handleViewChange}
+					onCreateItem={() => setDrawerState({ type: "create" })}
 				/>
 			</div>
 
@@ -185,6 +186,7 @@ function CalendarPage() {
 
 			<CalendarPlanningDrawer
 				drawerState={drawerState}
+				householdId={household._id}
 				onClose={() => setDrawerState({ type: "closed" })}
 			/>
 		</div>

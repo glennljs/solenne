@@ -7,41 +7,52 @@ export const OnboardingTabSwitcher = ({
 	activeTab,
 	onSwitch,
 }: OnboardingTabSwitcherProps) => (
-	<fieldset className="mb-6 inline-flex rounded-full border border-[var(--ui-color-oat)] bg-white p-1">
+	<fieldset className="-mx-2 mb-7 flex gap-1 border-b border-[var(--ui-color-oat)] px-2">
 		<legend className="sr-only">Choose onboarding flow</legend>
-		<label
-			className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-				activeTab === "create"
-					? "bg-[var(--ui-color-sage)] text-white"
-					: "text-[var(--ui-color-espresso-50)]"
-			}`}
-		>
-			<input
-				type="radio"
-				name="onboarding-flow"
-				value="create"
-				checked={activeTab === "create"}
-				onChange={() => onSwitch("create")}
-				className="sr-only"
-			/>
-			<span>Create</span>
-		</label>
-		<label
-			className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-				activeTab === "join"
-					? "bg-[var(--ui-color-sage)] text-white"
-					: "text-[var(--ui-color-espresso-50)]"
-			}`}
-		>
-			<input
-				type="radio"
-				name="onboarding-flow"
-				value="join"
-				checked={activeTab === "join"}
-				onChange={() => onSwitch("join")}
-				className="sr-only"
-			/>
-			<span>Join with invite</span>
-		</label>
+		<TabLabel
+			label="Create"
+			value="create"
+			active={activeTab === "create"}
+			onSelect={() => onSwitch("create")}
+		/>
+		<TabLabel
+			label="Join with invite"
+			value="join"
+			active={activeTab === "join"}
+			onSelect={() => onSwitch("join")}
+		/>
 	</fieldset>
+);
+
+type TabLabelProps = {
+	label: string;
+	value: "create" | "join";
+	active: boolean;
+	onSelect: () => void;
+};
+
+const TabLabel = ({ label, value, active, onSelect }: TabLabelProps) => (
+	<label
+		className={`relative cursor-pointer select-none px-3 pb-3 pt-1 text-sm font-semibold tracking-wide transition-colors ${
+			active
+				? "text-[var(--ui-color-espresso)]"
+				: "text-[var(--ui-color-espresso-50)] hover:text-[var(--ui-color-espresso-75)]"
+		}`}
+	>
+		<input
+			type="radio"
+			name="onboarding-flow"
+			value={value}
+			checked={active}
+			onChange={onSelect}
+			className="sr-only"
+		/>
+		<span>{label}</span>
+		<span
+			aria-hidden
+			className={`absolute inset-x-3 -bottom-px h-[2px] rounded-full bg-[var(--ui-color-sage)] transition-opacity ${
+				active ? "opacity-100" : "opacity-0"
+			}`}
+		/>
+	</label>
 );

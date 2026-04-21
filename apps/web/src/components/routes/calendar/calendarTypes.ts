@@ -28,4 +28,5 @@ export type CalendarItemOpenHandler = (itemId: Id<"items">) => void;
 
 export type DrawerState =
 	| { type: "closed" }
-	| { type: "item"; itemId: Id<"items"> };
+	| { type: "item"; itemId: Id<"items"> }
+	| { type: "create"; initialDay?: number };

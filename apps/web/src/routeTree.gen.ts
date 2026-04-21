@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as DesignRouteImport } from './routes/design'
@@ -21,6 +22,11 @@ import { Route as AuthLayoutSettingsRouteImport } from './routes/_auth/_layout/s
 import { Route as AuthLayoutInboxRouteImport } from './routes/_auth/_layout/inbox'
 import { Route as AuthLayoutCalendarRouteImport } from './routes/_auth/_layout/calendar'
 
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignUpRoute = SignUpRouteImport.update({
   id: '/sign-up',
   path: '/sign-up',
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/design': typeof DesignRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/onboarding': typeof AuthOnboardingRoute
   '/calendar': typeof AuthLayoutCalendarRoute
   '/inbox': typeof AuthLayoutInboxRoute
@@ -92,6 +99,7 @@ export interface FileRoutesByTo {
   '/design': typeof DesignRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/onboarding': typeof AuthOnboardingRoute
   '/calendar': typeof AuthLayoutCalendarRoute
   '/inbox': typeof AuthLayoutInboxRoute
@@ -105,6 +113,7 @@ export interface FileRoutesById {
   '/design': typeof DesignRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/_auth/_layout': typeof AuthLayoutRouteWithChildren
   '/_auth/onboarding': typeof AuthOnboardingRoute
   '/_auth/_layout/calendar': typeof AuthLayoutCalendarRoute
@@ -119,6 +128,7 @@ export interface FileRouteTypes {
     | '/design'
     | '/sign-in'
     | '/sign-up'
+    | '/verify-email'
     | '/onboarding'
     | '/calendar'
     | '/inbox'
@@ -130,6 +140,7 @@ export interface FileRouteTypes {
     | '/design'
     | '/sign-in'
     | '/sign-up'
+    | '/verify-email'
     | '/onboarding'
     | '/calendar'
     | '/inbox'
@@ -142,6 +153,7 @@ export interface FileRouteTypes {
     | '/design'
     | '/sign-in'
     | '/sign-up'
+    | '/verify-email'
     | '/_auth/_layout'
     | '/_auth/onboarding'
     | '/_auth/_layout/calendar'
@@ -156,10 +168,18 @@ export interface RootRouteChildren {
   DesignRoute: typeof DesignRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
+  VerifyEmailRoute: typeof VerifyEmailRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sign-up': {
       id: '/sign-up'
       path: '/sign-up'
@@ -275,6 +295,7 @@ const rootRouteChildren: RootRouteChildren = {
   DesignRoute: DesignRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
+  VerifyEmailRoute: VerifyEmailRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

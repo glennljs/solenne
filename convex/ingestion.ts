@@ -4,6 +4,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import {
 	internalMutation,
 	internalQuery,
+	type MutationCtx,
 	mutation,
 	query,
 } from "./_generated/server";
@@ -17,6 +18,7 @@ import { requireHouseholdMember } from "./lib/helpers";
 import { getPrimaryDateAt } from "./lib/itemDates";
 import { getVisiblePrimaryDateAt } from "./lib/itemVisibility";
 
+const GMAIL_FORWARDING_VERIFICATION_PARSE_VERSION = 2;
 const itemType = v.union(
 	v.literal("task"),
 	v.literal("event"),
@@ -76,6 +78,41 @@ function normalizeEditableCandidatePatch(args: {
 	};
 }
 
+async function upsertGmailForwardingVerificationRecord(
+	ctx: MutationCtx,
+	message: Doc<"messages">,
+	verification: NonNullable<
+		ReturnType<typeof extractGmailForwardingVerification>
+	>,
+) {
+	const existing = await ctx.db
+		.query("gmailForwardingVerifications")
+		.withIndex("by_messageId", (q) => q.eq("messageId", message._id))
+		.unique();
+
+	const record = {
+		householdId: message.householdId,
+		sourceId: message.sourceId,
+		messageId: message._id,
+		status: verification.status,
+		subject: message.subject,
+		fromAddress: message.fromAddress,
+		confirmationUrl: verification.confirmationUrl,
+		confirmationCode: verification.confirmationCode,
+		parseFailureReason: verification.parseFailureReason,
+		receivedAt: message.receivedAt,
+		detectedAt: Date.now(),
+		parseVersion: GMAIL_FORWARDING_VERIFICATION_PARSE_VERSION,
+	} as const;
+
+	if (existing) {
+		await ctx.db.patch(existing._id, record);
+		return existing._id;
+	}
+
+	return await ctx.db.insert("gmailForwardingVerifications", record);
+}
+
 export const onMessageIngested = internalMutation({
 	args: { messageId: v.id("messages") },
 	returns: v.null(),
@@ -91,6 +128,7 @@ export const onMessageIngested = internalMutation({
 				? extractGmailForwardingVerification(message)
 				: null;
 		if (verification) {
+			await upsertGmailForwardingVerificationRecord(ctx, message, verification);
 			await ctx.db.patch(message._id, {
 				status: "archived",
 				processedAt: Date.now(),

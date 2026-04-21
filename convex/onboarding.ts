@@ -2,13 +2,17 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { FORWARDING_SOURCE_KIND } from "./forwarding";
-import { extractGmailForwardingVerification } from "./lib/gmail_forwarding_verification";
 import { requireUser } from "./lib/helpers";
 
 const forwardingFilterStepOutcome = v.union(
 	v.literal("confirmed"),
 	v.literal("skipped"),
 );
+const gmailVerificationStatusRank = {
+	link: 3,
+	code: 2,
+	emailOnly: 1,
+} as const;
 
 export const getForwardingFilterStepState = query({
 	args: {},
@@ -60,27 +64,39 @@ export const getForwardingFilterStepState = query({
 			user.forwardingFilterOnboardingCompletedAt >= household.createdAt;
 
 		const gmailVerification = source?.forwardingAddress
-			? ((
+			? (
 					await ctx.db
-						.query("messages")
+						.query("gmailForwardingVerifications")
 						.withIndex("by_sourceId_and_receivedAt", (q) =>
 							q.eq("sourceId", source._id),
 						)
 						.order("desc")
 						.take(10)
-				)
-					.map((message) => {
-						const verification = extractGmailForwardingVerification(message);
-						if (!verification) return null;
-						return {
-							messageId: message._id,
-							receivedAt: message.receivedAt,
-							subject: message.subject,
-							fromAddress: message.fromAddress,
-							...verification,
-						};
-					})
-					.find((message) => message !== null) ?? null)
+				).reduce<{
+					messageId: string;
+					receivedAt: number;
+					subject?: string;
+					fromAddress?: string;
+					status: "link" | "code" | "emailOnly";
+					confirmationUrl?: string;
+					confirmationCode?: string;
+				} | null>((best, verification) => {
+					const currentRank = gmailVerificationStatusRank[verification.status];
+					const bestRank = best ? gmailVerificationStatusRank[best.status] : -1;
+					if (best && currentRank <= bestRank) {
+						return best;
+					}
+
+					return {
+						messageId: verification.messageId,
+						receivedAt: verification.receivedAt,
+						subject: verification.subject,
+						fromAddress: verification.fromAddress,
+						status: verification.status,
+						confirmationUrl: verification.confirmationUrl,
+						confirmationCode: verification.confirmationCode,
+					};
+				}, null)
 			: null;
 
 		return {

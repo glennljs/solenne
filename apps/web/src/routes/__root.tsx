@@ -14,7 +14,13 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 function RootLayout() {
 	const { convex } = Route.useRouteContext();
 	return (
-		<ConvexAuthProvider client={convex}>
+		<ConvexAuthProvider
+			client={convex}
+			shouldHandleCode={() =>
+				typeof window === "undefined" ||
+				window.location.pathname !== "/verify-email"
+			}
+		>
 			<PostHogProvider client={posthog}>
 				<ErrorBoundary>
 					<Suspense fallback={<LoadingScreen />}>

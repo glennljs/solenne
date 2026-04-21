@@ -226,7 +226,7 @@ export const PlanningItemDrawerSession = ({
 			className={
 				mode !== "create"
 					? "max-w-md gap-0 border-l border-oat bg-surface p-0 shadow-lg"
-					: undefined
+					: "max-w-md"
 			}
 			style={
 				mode !== "create"
@@ -237,7 +237,7 @@ export const PlanningItemDrawerSession = ({
 							gap: 0,
 							background: "var(--color-surface)",
 						}
-					: undefined
+					: { width: "100%", maxWidth: "28rem" }
 			}
 		>
 			{mode === "item" || mode === "candidate" ? (
@@ -249,6 +249,8 @@ export const PlanningItemDrawerSession = ({
 					<PlanningItemDetailPanel
 						mode={mode}
 						record={record}
+						recordIdentity={recordIdentity}
+						open={open}
 						loading={mode === "item" && item === undefined}
 						householdMembers={detailMembers}
 						inflightAction={inflightAction}
@@ -316,15 +318,15 @@ export const PlanningItemDrawerSession = ({
 				</>
 			) : (
 				<>
-					<SheetHeader>
-						<div className="flex items-center justify-between gap-4">
+					<SheetHeader className="pr-0">
+						<div className="flex items-start justify-between gap-4">
 							<div>
 								<SheetTitle>New item</SheetTitle>
 								<SheetDescription className="mt-2">
 									Create a planning item for your household.
 								</SheetDescription>
 							</div>
-							<SheetClose withIcon />
+							<SheetClose withIcon className="shrink-0" />
 						</div>
 					</SheetHeader>
 

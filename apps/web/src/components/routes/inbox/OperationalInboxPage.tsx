@@ -17,7 +17,8 @@ import { UpcomingItems } from "./UpcomingItems";
 type DrawerState =
 	| { type: "closed" }
 	| { type: "candidate"; candidate: CandidateReviewItemData }
-	| { type: "item"; itemId: Id<"items"> };
+	| { type: "item"; itemId: Id<"items"> }
+	| { type: "create" };
 
 export const OperationalInboxPage = () => {
 	const queryClient = useQueryClient();
@@ -107,6 +108,7 @@ export const OperationalInboxPage = () => {
 						onOpenCandidate={(candidate) =>
 							setDrawerState({ type: "candidate", candidate })
 						}
+						onCreateItem={() => setDrawerState({ type: "create" })}
 					/>
 				</div>
 
@@ -139,6 +141,15 @@ export const OperationalInboxPage = () => {
 				<PlanningItemDrawer
 					mode="item"
 					itemId={drawerState.itemId}
+					open
+					onOpenChange={(open) => {
+						if (!open) setDrawerState({ type: "closed" });
+					}}
+				/>
+			) : drawerState.type === "create" ? (
+				<PlanningItemDrawer
+					mode="create"
+					householdId={household._id}
 					open
 					onOpenChange={(open) => {
 						if (!open) setDrawerState({ type: "closed" });

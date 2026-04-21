@@ -1,3 +1,5 @@
+import { Button } from "@solenne/ui";
+import { Plus } from "lucide-react";
 import { CalendarRangeControls } from "./CalendarRangeControls";
 import { CalendarViewToggle } from "./CalendarViewToggle";
 import type { ViewMode } from "./calendarTypes";
@@ -11,6 +13,7 @@ type CalendarToolbarProps = {
 	onPrefetchPrevious: () => void;
 	onPrefetchNext: () => void;
 	onViewChange: (view: ViewMode) => void;
+	onCreateItem: () => void;
 };
 
 export const CalendarToolbar = ({
@@ -22,6 +25,7 @@ export const CalendarToolbar = ({
 	onPrefetchPrevious,
 	onPrefetchNext,
 	onViewChange,
+	onCreateItem,
 }: CalendarToolbarProps) => (
 	<div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
 		<CalendarRangeControls
@@ -32,6 +36,12 @@ export const CalendarToolbar = ({
 			onPrefetchPrevious={onPrefetchPrevious}
 			onPrefetchNext={onPrefetchNext}
 		/>
-		<CalendarViewToggle view={view} onViewChange={onViewChange} />
+		<div className="flex items-center gap-2">
+			<Button onClick={onCreateItem} size="sm" className="gap-1.5">
+				<Plus className="h-4 w-4" />
+				New item
+			</Button>
+			<CalendarViewToggle view={view} onViewChange={onViewChange} />
+		</div>
 	</div>
 );

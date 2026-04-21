@@ -24,7 +24,6 @@ let stepState:
 			gmailVerification?: {
 				messageId: string;
 				receivedAt: number;
-				confirmationCode?: string;
 				confirmationUrl?: string;
 			} | null;
 	  }
@@ -124,7 +123,7 @@ describe("onboarding route", () => {
 		renderRoute("/onboarding");
 
 		expect(
-			await screen.findByText("Set up your household"),
+			await screen.findByRole("heading", { name: /set up your household/i }),
 		).toBeInTheDocument();
 		expect(
 			screen.getByRole("button", { name: "Create household" }),
@@ -176,7 +175,8 @@ describe("onboarding route", () => {
 			gmailVerification: {
 				messageId: "message_1",
 				receivedAt: 1_712_300_000_000,
-				confirmationCode: "123456",
+				confirmationUrl:
+					"https://mail-settings.google.com/mail/vf-%5BANGjdJ-abc%5D-token",
 			},
 		};
 
@@ -192,7 +192,9 @@ describe("onboarding route", () => {
 		expect(
 			screen.getAllByText("oak-house@inbox.solenne.life").length,
 		).toBeGreaterThan(0);
-		expect(screen.getByText("123456")).toBeInTheDocument();
+		expect(
+			screen.getByRole("link", { name: /Open confirmation link/i }),
+		).toBeInTheDocument();
 	});
 
 	test("redirects non-creators straight to the inbox", async () => {

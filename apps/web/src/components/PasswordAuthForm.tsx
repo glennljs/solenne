@@ -1,8 +1,9 @@
 import { useAuthActions } from "@convex-dev/auth/react";
-import { Badge, Button, Card } from "@solenne/ui";
 import { Link } from "@tanstack/react-router";
+import { ArrowRight, Eye, EyeOff, Lock, Mail, MailCheck } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { trackEvent } from "../lib/analytics";
+import { buildEmailVerificationRedirectTo } from "../lib/authEmailVerification";
 import type {
 	AuthCompletionTarget,
 	AuthRedirectState,
@@ -10,7 +11,6 @@ import type {
 import { log } from "../lib/logger";
 import { useAuthCompletionRedirect } from "../lib/useAuthCompletionRedirect";
 import { useResolvedAuthRedirectState } from "../lib/useResolvedAuthRedirectState";
-import { AuthField } from "./AuthField";
 
 type PasswordAuthFlow = "signIn" | "signUp";
 type PasswordAuthEvent = "user_signed_in" | "user_signed_up";
@@ -35,6 +35,53 @@ type PasswordAuthFormProps = {
 	searchState: AuthRedirectState;
 };
 
+function GoogleIcon() {
+	return (
+		<svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
+			<path
+				fill="#4285F4"
+				d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+			/>
+			<path
+				fill="#34A853"
+				d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+			/>
+			<path
+				fill="#FBBC05"
+				d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
+			/>
+			<path
+				fill="#EA4335"
+				d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+			/>
+		</svg>
+	);
+}
+
+function SolenneLogo() {
+	return (
+		<a href="/" className="inline-flex items-center gap-2 no-underline">
+			<svg viewBox="0 0 28 28" fill="none" className="w-5 h-5">
+				<path
+					d="M14 3C8 3 4 8 4 14c0 4 2 7 5 9 1-3 3-6 5-8 2 2 4 5 5 8 3-2 5-5 5-9 0-6-4-11-10-11z"
+					fill="currentColor"
+					className="text-sage"
+				/>
+				<path
+					d="M14 12v12"
+					stroke="currentColor"
+					strokeWidth="1.5"
+					strokeLinecap="round"
+					className="text-sage-dark"
+				/>
+			</svg>
+			<span className="font-display font-medium tracking-tight text-espresso text-lg">
+				Solenne
+			</span>
+		</a>
+	);
+}
+
 export const PasswordAuthForm = ({
 	config,
 	searchState,
@@ -48,12 +95,18 @@ export const PasswordAuthForm = ({
 		});
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
+	const [showPassword, setShowPassword] = useState(false);
+	const [remember, setRemember] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	const [info, setInfo] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
+
+	const isSignIn = config.flow === "signIn";
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		setError(null);
+		setInfo(null);
 		setLoading(true);
 		let shouldKeepSubmitting = false;
 		try {
@@ -61,8 +114,18 @@ export const PasswordAuthForm = ({
 				email,
 				password,
 				flow: config.flow,
+				redirectTo: buildEmailVerificationRedirectTo({
+					defaultTo: config.defaultTo,
+					email,
+					redirectState: authRedirectState,
+				}),
 			});
 			if (!result.signingIn) {
+				setInfo(
+					isSignIn
+						? "Check your email to verify your address before signing in."
+						: "Account created. Check your email to verify your address and finish signing in.",
+				);
 				setLoading(false);
 				return;
 			}
@@ -82,92 +145,278 @@ export const PasswordAuthForm = ({
 		}
 	};
 
+	const handleResendVerification = async () => {
+		setError(null);
+		setInfo(null);
+		setLoading(true);
+		try {
+			await signIn("password", {
+				email,
+				flow: "email-verification",
+				redirectTo: buildEmailVerificationRedirectTo({
+					defaultTo: config.defaultTo,
+					email,
+					redirectState: authRedirectState,
+				}),
+			});
+			setInfo("Verification email sent. Check your inbox for a fresh link.");
+		} catch (err) {
+			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
+			setError("We couldn't resend the verification email right now.");
+			log.warn("Resend verification failed", { rawMessage });
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	const pillLabel = isSignIn ? "Welcome back" : "Get started";
+	const heading = isSignIn ? (
+		<>
+			Sign in to your <span className="text-sage">family inbox</span>
+		</>
+	) : (
+		<>
+			Create your <span className="text-sage">family inbox</span>
+		</>
+	);
+	const subtitle = isSignIn
+		? "Pick up where you left off — your calendar, to-dos, and extracted items are waiting."
+		: "One shared place for school email, calendar, and to-dos — set up in just a few minutes.";
+	const submitting = loading || isWaitingForRedirect;
+
 	return (
-		<div className="min-h-screen bg-[radial-gradient(circle_at_top,rgba(129,151,126,0.12),transparent_34%),linear-gradient(180deg,rgba(251,248,241,1),rgba(255,255,255,1))]">
-			<div className="mx-auto flex min-h-screen w-full max-w-6xl items-center px-5 py-10 md:px-8">
-				<div className="grid w-full gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(22rem,26rem)] lg:items-center">
-					<div className="max-w-xl">
-						<div className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--ui-color-sage)]">
-							Solenne account
-						</div>
-						<h1 className="mt-4 font-[var(--ui-font-display)] text-5xl leading-[1.02] text-[var(--ui-color-espresso)]">
-							{config.flow === "signIn"
-								? "Return to the family command center."
-								: "Start the household workspace."}
+		<div className="min-h-screen bg-gradient-to-b from-cream via-cream to-oat-light flex flex-col">
+			{/* Top bar */}
+			<header className="h-16 flex items-center px-6 md:px-8 border-b border-oat/60">
+				<SolenneLogo />
+			</header>
+
+			{/* Content */}
+			<main className="flex-1 flex items-center justify-center px-6 md:px-8 py-12 md:py-16">
+				<div className="w-full max-w-md animate-slide-up">
+					{/* Welcome */}
+					<div className="text-center mb-8">
+						<span className="inline-flex items-center gap-1.5 px-3 py-1 bg-sage-light text-sage-dark text-xs font-medium rounded-full mb-5">
+							<span className="w-1.5 h-1.5 bg-sage rounded-full" />
+							{pillLabel}
+						</span>
+						<h1 className="font-display text-3xl md:text-4xl font-medium tracking-tight text-espresso leading-[1.15] m-0">
+							{heading}
 						</h1>
-						<p className="mt-5 max-w-lg text-base leading-7 text-[var(--ui-color-espresso-50)]">
-							{config.flow === "signIn"
-								? "Sign in to review school email, keep dates moving, and stay inside the shared household flow."
-								: "Create your account first, then create or join the household before you route school email into Solenne."}
+						<p className="text-sm md:text-base text-espresso-50 mt-3 m-0">
+							{subtitle}
 						</p>
-						<div className="mt-6 flex flex-wrap gap-2">
-							<Badge tone="success">Live auth flow</Badge>
-							{authRedirectState.postAuth === "onboarding" ? (
-								<Badge tone="warning">Invite-aware redirect</Badge>
-							) : null}
-						</div>
 					</div>
 
-					<Card padding="lg">
-						<div className="mb-6">
-							<div className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--ui-color-sage)]">
-								{config.flow === "signIn" ? "Welcome back" : "Create account"}
+					{/* Card */}
+					<div className="bg-surface rounded-2xl border border-oat shadow-md p-6 md:p-8">
+						{/* Google sign-in (functionless) */}
+						<button
+							type="button"
+							disabled
+							className="w-full inline-flex items-center justify-center gap-3 px-4 py-3 bg-surface border border-oat rounded-xl text-espresso font-medium text-sm hover:bg-surface-hover hover:border-stone transition-colors cursor-pointer disabled:cursor-not-allowed"
+						>
+							<GoogleIcon />
+							Continue with Google
+						</button>
+
+						{/* Divider */}
+						<div className="relative my-6">
+							<div className="absolute inset-0 flex items-center">
+								<div className="w-full border-t border-oat" />
 							</div>
-							<h2 className="mt-3 font-[var(--ui-font-display)] text-3xl leading-tight text-[var(--ui-color-espresso)]">
-								{config.title}
-							</h2>
-							<p className="mt-3 text-sm leading-6 text-[var(--ui-color-espresso-50)]">
-								Use email and password authentication. Redirect and invite
-								context is preserved automatically.
-							</p>
+							<div className="relative flex justify-center">
+								<span className="bg-surface px-3 text-[11px] text-espresso-50 uppercase tracking-wider font-medium">
+									Or with email
+								</span>
+							</div>
 						</div>
 
-						<form onSubmit={handleSubmit} className="flex flex-col gap-4">
-							<AuthField
-								id="email"
-								label="Email"
-								type="email"
-								value={email}
-								onChange={setEmail}
-							/>
-							<AuthField
-								id="password"
-								label="Password"
-								type="password"
-								value={password}
-								onChange={setPassword}
-							/>
+						{/* Email / password */}
+						<form onSubmit={handleSubmit} className="space-y-4">
+							<div>
+								<label
+									htmlFor="email"
+									className="block text-[11px] font-medium text-espresso-75 uppercase tracking-wider mb-2"
+								>
+									Email
+								</label>
+								<div className="relative">
+									<Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-espresso-50 pointer-events-none" />
+									<input
+										id="email"
+										type="email"
+										autoComplete="email"
+										value={email}
+										onChange={(e) => setEmail(e.target.value)}
+										placeholder="you@example.com"
+										required
+										className="w-full pl-10 pr-4 py-3 bg-oat-light/50 border border-oat rounded-xl text-sm text-espresso placeholder:text-espresso-50/60 focus:outline-none focus:border-sage focus:bg-surface focus:ring-2 focus:ring-sage-light transition-all"
+									/>
+								</div>
+							</div>
+
+							<div>
+								<div className="flex items-center justify-between mb-2">
+									<label
+										htmlFor="password"
+										className="block text-[11px] font-medium text-espresso-75 uppercase tracking-wider"
+									>
+										Password
+									</label>
+									{isSignIn ? (
+										<button
+											type="button"
+											className="text-xs text-sage hover:text-sage-dark font-medium bg-transparent border-none cursor-pointer p-0"
+										>
+											Forgot password?
+										</button>
+									) : null}
+								</div>
+								<div className="relative">
+									<Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-espresso-50 pointer-events-none" />
+									<input
+										id="password"
+										type={showPassword ? "text" : "password"}
+										autoComplete={
+											isSignIn ? "current-password" : "new-password"
+										}
+										value={password}
+										onChange={(e) => setPassword(e.target.value)}
+										placeholder="Enter your password"
+										required
+										className="w-full pl-10 pr-10 py-3 bg-oat-light/50 border border-oat rounded-xl text-sm text-espresso placeholder:text-espresso-50/60 focus:outline-none focus:border-sage focus:bg-surface focus:ring-2 focus:ring-sage-light transition-all"
+									/>
+									<button
+										type="button"
+										onClick={() => setShowPassword((v) => !v)}
+										aria-label={
+											showPassword ? "Hide password" : "Show password"
+										}
+										className="absolute right-3 top-1/2 -translate-y-1/2 text-espresso-50 hover:text-espresso bg-transparent border-none cursor-pointer p-1 rounded-md"
+									>
+										{showPassword ? (
+											<EyeOff className="w-4 h-4" />
+										) : (
+											<Eye className="w-4 h-4" />
+										)}
+									</button>
+								</div>
+							</div>
+
+							{/* Remember me */}
+							<label className="flex items-center gap-2.5 cursor-pointer select-none pt-1">
+								<span className="relative inline-flex items-center justify-center">
+									<input
+										type="checkbox"
+										checked={remember}
+										onChange={(e) => setRemember(e.target.checked)}
+										className="peer appearance-none w-4 h-4 rounded border border-stone bg-surface checked:bg-sage checked:border-sage focus:outline-none focus:ring-2 focus:ring-sage-light cursor-pointer transition-colors"
+									/>
+									<svg
+										viewBox="0 0 16 16"
+										fill="none"
+										className="absolute w-3 h-3 text-white pointer-events-none opacity-0 peer-checked:opacity-100 transition-opacity"
+									>
+										<path
+											d="M3 8.5L6.5 12L13 4.5"
+											stroke="currentColor"
+											strokeWidth="2"
+											strokeLinecap="round"
+											strokeLinejoin="round"
+										/>
+									</svg>
+								</span>
+								<span className="text-sm text-espresso-75">
+									Keep me signed in on this device
+								</span>
+							</label>
+
 							{error ? (
 								<p
 									aria-live="polite"
-									className="rounded-[1rem] border border-[color-mix(in_srgb,var(--ui-color-type-deadline)_20%,white)] bg-[color-mix(in_srgb,var(--ui-color-type-deadline)_8%,white)] px-4 py-3 text-sm text-[var(--ui-color-type-deadline)]"
+									className="rounded-xl border border-[color-mix(in_srgb,var(--ui-color-type-deadline)_20%,white)] bg-[color-mix(in_srgb,var(--ui-color-type-deadline)_8%,white)] px-4 py-3 text-sm text-[var(--ui-color-type-deadline)]"
 								>
 									{error}
 								</p>
 							) : null}
-							<Button
+
+							{info ? (
+								<div className="rounded-xl border border-sage-light bg-sage-light/40 px-4 py-3 text-sm text-espresso">
+									<div className="flex items-start gap-2">
+										<MailCheck
+											className="mt-0.5 h-4 w-4 shrink-0 text-sage"
+											aria-hidden
+										/>
+										<p aria-live="polite" className="m-0 leading-6">
+											{info}
+										</p>
+									</div>
+									<p className="m-0 mt-2 pl-6 text-xs text-espresso-50">
+										Didn't get it?{" "}
+										<button
+											type="button"
+											onClick={() => void handleResendVerification()}
+											disabled={loading || email.length === 0}
+											className="font-medium text-espresso underline decoration-sage-light underline-offset-4 disabled:cursor-not-allowed disabled:opacity-50"
+										>
+											Resend email
+										</button>
+									</p>
+								</div>
+							) : null}
+
+							<button
 								type="submit"
-								disabled={loading || isWaitingForRedirect}
-								className="w-full"
+								disabled={submitting}
+								className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-sage text-white font-medium text-sm rounded-xl hover:bg-sage-dark transition-colors cursor-pointer border-none shadow-sm hover:shadow-md mt-2 disabled:cursor-not-allowed disabled:opacity-70"
 							>
-								{loading || isWaitingForRedirect
-									? config.submittingLabel
-									: config.submitLabel}
-							</Button>
+								{submitting ? (
+									config.submittingLabel
+								) : (
+									<>
+										{config.submitLabel}
+										<ArrowRight className="w-4 h-4" />
+									</>
+								)}
+							</button>
 						</form>
-						<p className="mt-5 text-center text-sm text-[var(--ui-color-espresso-50)]">
-							{config.alternatePrompt}{" "}
-							<Link
-								to={config.alternateActionTo}
-								search={authRedirectState}
-								className="font-semibold text-[var(--ui-color-espresso)] underline decoration-[color-mix(in_srgb,var(--ui-color-sage)_35%,white)] underline-offset-4"
-							>
-								{config.alternateActionLabel}
-							</Link>
-						</p>
-					</Card>
+
+						{/* Switch auth flow */}
+						<div className="mt-6 pt-5 border-t border-oat text-center">
+							<p className="text-sm text-espresso-75 m-0">
+								{config.alternatePrompt}{" "}
+								<Link
+									to={config.alternateActionTo}
+									search={authRedirectState}
+									className="text-sage hover:text-sage-dark font-semibold no-underline"
+								>
+									{config.alternateActionLabel}
+								</Link>
+							</p>
+						</div>
+					</div>
+
+					{/* Footer legal */}
+					<p className="text-center text-xs text-espresso-50 mt-6 leading-relaxed m-0">
+						By continuing, you agree to Solenne's{" "}
+						<a
+							href="#"
+							className="text-espresso-75 hover:text-espresso no-underline border-b border-oat hover:border-stone transition-colors"
+						>
+							Terms
+						</a>{" "}
+						and{" "}
+						<a
+							href="#"
+							className="text-espresso-75 hover:text-espresso no-underline border-b border-oat hover:border-stone transition-colors"
+						>
+							Privacy Policy
+						</a>
+						.
+					</p>
 				</div>
-			</div>
+			</main>
 		</div>
 	);
 };

@@ -286,6 +286,54 @@ describe("PlanningItemDrawer", () => {
 		expect(screen.getByLabelText("Title")).toHaveValue("Draft title");
 	});
 
+	test("resets candidate detail edits when reopening the same record", () => {
+		const candidate = {
+			_id: "candidate1" as Id<"extractionCandidates">,
+			updatedAt: 1,
+			actionability: "action" as const,
+			itemType: "event",
+			title: "School concert",
+			summary: "Original summary",
+			requiresReview: true,
+			message: {
+				receivedAt: 1,
+			},
+		};
+
+		const { rerender } = render(
+			<PlanningItemDrawer
+				mode="candidate"
+				candidate={candidate}
+				open
+				onOpenChange={() => undefined}
+			/>,
+		);
+
+		fireEvent.change(screen.getByLabelText("Title"), {
+			target: { value: "Draft title" },
+		});
+
+		rerender(
+			<PlanningItemDrawer
+				mode="candidate"
+				candidate={candidate}
+				open={false}
+				onOpenChange={() => undefined}
+			/>,
+		);
+
+		rerender(
+			<PlanningItemDrawer
+				mode="candidate"
+				candidate={candidate}
+				open
+				onOpenChange={() => undefined}
+			/>,
+		);
+
+		expect(screen.getByLabelText("Title")).toHaveValue("School concert");
+	});
+
 	test("resets transient flag state when reopening the same candidate", () => {
 		const candidate = {
 			_id: "candidate1" as Id<"extractionCandidates">,

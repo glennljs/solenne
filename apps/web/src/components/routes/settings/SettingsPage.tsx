@@ -23,10 +23,7 @@ type SettingsPageProps = {
 	onTabChange: (tab: SettingsTab) => void;
 };
 
-export const SettingsPage = ({
-	activeTab,
-	onTabChange,
-}: SettingsPageProps) => {
+export const SettingsPage = ({ activeTab, onTabChange }: SettingsPageProps) => {
 	return (
 		<div className="flex flex-col gap-6 md:flex-row md:gap-10">
 			<SettingsNav activeTab={activeTab} onTabChange={onTabChange} />

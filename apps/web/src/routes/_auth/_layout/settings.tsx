@@ -3,12 +3,7 @@ import { SettingsPage } from "../../../components/routes/settings/SettingsPage";
 import type { SettingsTab } from "../../../components/routes/settings/settingsTypes";
 
 const getSettingsTab = (value: unknown): SettingsTab | undefined => {
-	if (
-		value === "account" ||
-		value === "connected" ||
-		value === "household" ||
-		value === "notifications"
-	) {
+	if (value === "account" || value === "connected" || value === "household") {
 		return value;
 	}
 

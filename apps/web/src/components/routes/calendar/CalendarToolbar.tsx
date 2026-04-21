@@ -39,7 +39,7 @@ export const CalendarToolbar = ({
 		<div className="flex items-center gap-2">
 			<Button onClick={onCreateItem} size="sm" className="gap-1.5">
 				<Plus className="h-4 w-4" />
-				New item
+				Create item
 			</Button>
 			<CalendarViewToggle view={view} onViewChange={onViewChange} />
 		</div>

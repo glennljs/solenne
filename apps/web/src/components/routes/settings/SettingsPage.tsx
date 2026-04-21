@@ -1,7 +1,6 @@
 import { AccountSettingsSection } from "./AccountSettingsSection";
 import { ConnectionsSettingsSection } from "./ConnectionsSettingsSection";
 import { HouseholdSettingsSection } from "./HouseholdSettingsSection";
-import { NotificationsSection } from "./NotificationsSection";
 import { SettingsNav } from "./SettingsNav";
 import type { SettingsTab } from "./settingsTypes";
 
@@ -13,8 +12,6 @@ const renderSettingsSection = (activeTab: SettingsTab) => {
 			return <ConnectionsSettingsSection />;
 		case "household":
 			return <HouseholdSettingsSection />;
-		case "notifications":
-			return <NotificationsSection />;
 	}
 };
 

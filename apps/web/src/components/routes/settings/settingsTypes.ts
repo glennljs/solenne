@@ -4,8 +4,7 @@ import type { ElementType } from "react";
 export type SettingsTab =
 	| "account"
 	| "connected"
-	| "household"
-	| "notifications";
+	| "household";
 
 export type SettingsTabOption = {
 	id: SettingsTab;
@@ -30,10 +29,4 @@ export type PendingInvite = {
 	inviteId: Id<"invites">;
 	email?: string;
 	expiresAt: number;
-};
-
-export type NotificationPreference = {
-	title: string;
-	desc: string;
-	defaultOn: boolean;
 };

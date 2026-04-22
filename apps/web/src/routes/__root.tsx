@@ -4,12 +4,14 @@ import { PostHogProvider } from "posthog-js/react";
 import { Suspense } from "react";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { LoadingScreen } from "../components/LoadingScreen";
+import { NotFoundPage } from "../components/NotFoundPage";
 import { TelemetryBridge } from "../components/TelemetryBridge";
 import { posthog } from "../lib/posthog";
 import type { RouterContext } from "../router";
 
 export const Route = createRootRouteWithContext<RouterContext>()({
 	component: RootLayout,
+	notFoundComponent: NotFoundPage,
 });
 
 function RootLayout() {

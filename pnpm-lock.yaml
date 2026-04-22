@@ -16,22 +16,22 @@ importers:
         version: 1.4.2
       '@convex-dev/aggregate':
         specifier: ^0.2.1
-        version: 0.2.1(convex@1.35.1(react@19.2.4))
+        version: 0.2.1(convex@1.36.0(react@19.2.4))
       '@convex-dev/auth':
         specifier: ^0.0.89
-        version: 0.0.89(@auth/core@0.37.4)(convex@1.35.1(react@19.2.4))(react@19.2.4)
+        version: 0.0.89(@auth/core@0.37.4)(convex@1.36.0(react@19.2.4))(react@19.2.4)
       '@convex-dev/migrations':
         specifier: ^0.3.3
-        version: 0.3.3(convex@1.35.1(react@19.2.4))
+        version: 0.3.3(convex@1.36.0(react@19.2.4))
       '@convex-dev/resend':
         specifier: ^0.2.3
-        version: 0.2.3(convex-helpers@0.1.114(@standard-schema/spec@1.1.0)(convex@1.35.1(react@19.2.4))(react@19.2.4)(typescript@6.0.2)(zod@4.3.6))(convex@1.35.1(react@19.2.4))(react@19.2.4)
+        version: 0.2.3(convex-helpers@0.1.114(@standard-schema/spec@1.1.0)(convex@1.36.0(react@19.2.4))(react@19.2.4)(typescript@6.0.2)(zod@4.3.6))(convex@1.36.0(react@19.2.4))(react@19.2.4)
       '@solenne/email-extraction-core':
         specifier: workspace:*
         version: link:packages/email-extraction-core
       convex:
-        specifier: ^1.35.0
-        version: 1.35.1(react@19.2.4)
+        specifier: ^1.36.0
+        version: 1.36.0(react@19.2.4)
       email-forward-parser:
         specifier: ^1.7.2
         version: 1.7.2
@@ -56,7 +56,7 @@ importers:
         version: 25.5.0
       convex-test:
         specifier: 0.0.46
-        version: 0.0.46(convex@1.35.1(react@19.2.4))
+        version: 0.0.46(convex@1.36.0(react@19.2.4))
       typescript:
         specifier: ^6.0.2
         version: 6.0.2
@@ -2186,8 +2186,8 @@ packages:
       react:
         optional: true
 
-  convex@1.35.1:
-    resolution: {integrity: sha512-g23KrTjBiXqRHzWIN0PVFagKjrmFxWUaOSiBsAWPTpXX2rXl0L1F4PR0YpAcMJEzMgfZR9AGymJvLTM+KA6lsQ==}
+  convex@1.36.0:
+    resolution: {integrity: sha512-17cfDr2z+Apd59291rKWij6jq79eVwzY9u2MQOnuVkOsfEPXcuerWHQLf1ngXAbQjeTXD1nwQYsxQBhZnjZMIQ==}
     engines: {node: '>=18.0.0', npm: '>=7.0.0'}
     hasBin: true
     peerDependencies:
@@ -3493,9 +3493,9 @@ snapshots:
 
   '@ch4nn0n/email-forward-parser@1.4.2': {}
 
-  '@convex-dev/aggregate@0.2.1(convex@1.35.1(react@19.2.4))':
+  '@convex-dev/aggregate@0.2.1(convex@1.36.0(react@19.2.4))':
     dependencies:
-      convex: 1.35.1(react@19.2.4)
+      convex: 1.36.0(react@19.2.4)
 
   '@convex-dev/auth@0.0.89(@auth/core@0.37.4)(convex@1.34.0(react@19.2.4))(react@19.2.4)':
     dependencies:
@@ -3514,12 +3514,12 @@ snapshots:
     optionalDependencies:
       react: 19.2.4
 
-  '@convex-dev/auth@0.0.89(@auth/core@0.37.4)(convex@1.35.1(react@19.2.4))(react@19.2.4)':
+  '@convex-dev/auth@0.0.89(@auth/core@0.37.4)(convex@1.36.0(react@19.2.4))(react@19.2.4)':
     dependencies:
       '@auth/core': 0.37.4
       '@oslojs/crypto': 1.0.1
       '@oslojs/encoding': 1.1.0
-      convex: 1.35.1(react@19.2.4)
+      convex: 1.36.0(react@19.2.4)
       cookie: 1.1.1
       is-network-error: 1.3.1
       jose: 5.10.0
@@ -3531,13 +3531,13 @@ snapshots:
     optionalDependencies:
       react: 19.2.4
 
-  '@convex-dev/migrations@0.3.3(convex@1.35.1(react@19.2.4))':
+  '@convex-dev/migrations@0.3.3(convex@1.36.0(react@19.2.4))':
     dependencies:
-      convex: 1.35.1(react@19.2.4)
+      convex: 1.36.0(react@19.2.4)
 
-  '@convex-dev/rate-limiter@0.3.2(convex@1.35.1(react@19.2.4))(react@19.2.4)':
+  '@convex-dev/rate-limiter@0.3.2(convex@1.36.0(react@19.2.4))(react@19.2.4)':
     dependencies:
-      convex: 1.35.1(react@19.2.4)
+      convex: 1.36.0(react@19.2.4)
     optionalDependencies:
       react: 19.2.4
 
@@ -3546,12 +3546,12 @@ snapshots:
       '@tanstack/react-query': 5.99.2(react@19.2.4)
       convex: 1.34.0(react@19.2.4)
 
-  '@convex-dev/resend@0.2.3(convex-helpers@0.1.114(@standard-schema/spec@1.1.0)(convex@1.35.1(react@19.2.4))(react@19.2.4)(typescript@6.0.2)(zod@4.3.6))(convex@1.35.1(react@19.2.4))(react@19.2.4)':
+  '@convex-dev/resend@0.2.3(convex-helpers@0.1.114(@standard-schema/spec@1.1.0)(convex@1.36.0(react@19.2.4))(react@19.2.4)(typescript@6.0.2)(zod@4.3.6))(convex@1.36.0(react@19.2.4))(react@19.2.4)':
     dependencies:
-      '@convex-dev/rate-limiter': 0.3.2(convex@1.35.1(react@19.2.4))(react@19.2.4)
-      '@convex-dev/workpool': 0.3.2(convex-helpers@0.1.114(@standard-schema/spec@1.1.0)(convex@1.35.1(react@19.2.4))(react@19.2.4)(typescript@6.0.2)(zod@4.3.6))(convex@1.35.1(react@19.2.4))
-      convex: 1.35.1(react@19.2.4)
-      convex-helpers: 0.1.114(@standard-schema/spec@1.1.0)(convex@1.35.1(react@19.2.4))(react@19.2.4)(typescript@6.0.2)(zod@4.3.6)
+      '@convex-dev/rate-limiter': 0.3.2(convex@1.36.0(react@19.2.4))(react@19.2.4)
+      '@convex-dev/workpool': 0.3.2(convex-helpers@0.1.114(@standard-schema/spec@1.1.0)(convex@1.36.0(react@19.2.4))(react@19.2.4)(typescript@6.0.2)(zod@4.3.6))(convex@1.36.0(react@19.2.4))
+      convex: 1.36.0(react@19.2.4)
+      convex-helpers: 0.1.114(@standard-schema/spec@1.1.0)(convex@1.36.0(react@19.2.4))(react@19.2.4)(typescript@6.0.2)(zod@4.3.6)
       remeda: 2.33.7
       resend: 6.10.0
       svix: 1.89.0
@@ -3559,10 +3559,10 @@ snapshots:
       - '@react-email/render'
       - react
 
-  '@convex-dev/workpool@0.3.2(convex-helpers@0.1.114(@standard-schema/spec@1.1.0)(convex@1.35.1(react@19.2.4))(react@19.2.4)(typescript@6.0.2)(zod@4.3.6))(convex@1.35.1(react@19.2.4))':
+  '@convex-dev/workpool@0.3.2(convex-helpers@0.1.114(@standard-schema/spec@1.1.0)(convex@1.36.0(react@19.2.4))(react@19.2.4)(typescript@6.0.2)(zod@4.3.6))(convex@1.36.0(react@19.2.4))':
     dependencies:
-      convex: 1.35.1(react@19.2.4)
-      convex-helpers: 0.1.114(@standard-schema/spec@1.1.0)(convex@1.35.1(react@19.2.4))(react@19.2.4)(typescript@6.0.2)(zod@4.3.6)
+      convex: 1.36.0(react@19.2.4)
+      convex-helpers: 0.1.114(@standard-schema/spec@1.1.0)(convex@1.36.0(react@19.2.4))(react@19.2.4)(typescript@6.0.2)(zod@4.3.6)
 
   '@csstools/color-helpers@6.0.2': {}
 
@@ -5128,18 +5128,18 @@ snapshots:
 
   convert-source-map@2.0.0: {}
 
-  convex-helpers@0.1.114(@standard-schema/spec@1.1.0)(convex@1.35.1(react@19.2.4))(react@19.2.4)(typescript@6.0.2)(zod@4.3.6):
+  convex-helpers@0.1.114(@standard-schema/spec@1.1.0)(convex@1.36.0(react@19.2.4))(react@19.2.4)(typescript@6.0.2)(zod@4.3.6):
     dependencies:
-      convex: 1.35.1(react@19.2.4)
+      convex: 1.36.0(react@19.2.4)
     optionalDependencies:
       '@standard-schema/spec': 1.1.0
       react: 19.2.4
       typescript: 6.0.2
       zod: 4.3.6
 
-  convex-test@0.0.46(convex@1.35.1(react@19.2.4)):
+  convex-test@0.0.46(convex@1.36.0(react@19.2.4)):
     dependencies:
-      convex: 1.35.1(react@19.2.4)
+      convex: 1.36.0(react@19.2.4)
 
   convex@1.34.0(react@19.2.4):
     dependencies:
@@ -5152,7 +5152,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  convex@1.35.1(react@19.2.4):
+  convex@1.36.0(react@19.2.4):
     dependencies:
       esbuild: 0.27.0
       prettier: 3.8.1

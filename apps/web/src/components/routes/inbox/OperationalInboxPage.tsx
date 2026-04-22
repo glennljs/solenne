@@ -160,7 +160,7 @@ export const OperationalInboxPage = () => {
 	];
 
 	return (
-		<div className="space-y-4">
+		<div className="mx-auto w-full max-w-6xl space-y-6">
 			<HeaderActions>
 				<Button onClick={openCreateDrawer} size="sm" className="gap-1.5">
 					<Plus className="h-4 w-4" />
@@ -168,183 +168,174 @@ export const OperationalInboxPage = () => {
 				</Button>
 			</HeaderActions>
 
-			<div className="grid gap-4 lg:grid-cols-3">
-				<div className="lg:col-span-2">
-					<CandidateQueue
-						candidates={candidates}
-						onOpenCandidate={(candidate) =>
-							setDrawerState({ type: "candidate", candidate })
-						}
-					/>
-				</div>
+			{candidates.length > 0 ? (
+				<CandidateQueue
+					candidates={candidates}
+					onOpenCandidate={(candidate) =>
+						setDrawerState({ type: "candidate", candidate })
+					}
+				/>
+			) : null}
 
-				<div className="space-y-4">
-					<InboxSection
-						title="Overdue"
-						subtitle="Past due and still open"
-						count={sections.overdue.length}
-						tone="alert"
-						icon={<AlertTriangle className="h-4 w-4 text-type-deadline" />}
-						emptyMessage="Nothing overdue."
+			<InboxSection
+				title="Overdue"
+				count={sections.overdue.length}
+				tone="alert"
+				icon={<AlertTriangle className="h-4 w-4" />}
+				emptyMessage="Nothing overdue."
+			>
+				{sections.overdue.map((item) => (
+					<InboxItemRow
+						key={item._id}
+						item={item}
+						assigneeLabel={getAssigneeLabel(item)}
+						onOpenItem={openItem}
+						onPrefetchItem={prefetchItem}
+						quickActions={buildOpenActions(item)}
 					>
-						{sections.overdue.map((item) => (
-							<InboxItemRow
-								key={item._id}
-								item={item}
-								assigneeLabel={getAssigneeLabel(item)}
-								onOpenItem={openItem}
-								onPrefetchItem={prefetchItem}
-								quickActions={buildOpenActions(item)}
-							>
-								<div className="mt-0.5 flex items-center gap-2">
-									<span className="flex items-center gap-1 text-xs text-type-deadline">
-										<Calendar className="h-3 w-3" />
-										{formatItemDateLabel(item) ?? "Past due"}
-									</span>
-									<span className="text-xs text-type-deadline/70">
-										{getDaysOverdue(item)}d overdue
-									</span>
-								</div>
-							</InboxItemRow>
-						))}
-					</InboxSection>
+						<div className="flex items-center gap-2">
+							<span className="flex items-center gap-1 text-xs text-type-deadline">
+								<Calendar className="h-3 w-3" />
+								{formatItemDateLabel(item) ?? "Past due"}
+							</span>
+							<span className="text-xs text-type-deadline/70">
+								{getDaysOverdue(item)}d overdue
+							</span>
+						</div>
+					</InboxItemRow>
+				))}
+			</InboxSection>
 
-					<InboxSection
-						title="Due soon"
-						subtitle="Today and next 7 days"
-						count={sections.dueSoon.length}
-						tone="neutral"
-						icon={<CalendarClock className="h-4 w-4 text-espresso-75" />}
-						emptyMessage="No deadlines coming up."
-					>
-						{sections.dueSoon.map((item) => {
-							const relative = getDueSoonRelativeLabel(item);
-							return (
-								<InboxItemRow
-									key={item._id}
-									item={item}
-									assigneeLabel={getAssigneeLabel(item)}
-									onOpenItem={openItem}
-									onPrefetchItem={prefetchItem}
-									quickActions={buildOpenActions(item)}
-								>
-									<div className="mt-0.5 flex items-center gap-2">
-										<span
-											className={`flex items-center gap-1 text-xs ${
-												relative ? "text-solenne-amber" : "text-espresso-50"
-											}`}
-										>
-											<Calendar className="h-3 w-3" />
-											{relative ?? formatItemDateLabel(item) ?? "Any time"}
-										</span>
-									</div>
-								</InboxItemRow>
-							);
-						})}
-					</InboxSection>
-
-					<InboxSection
-						title="Upcoming events"
-						subtitle="Scheduled soon"
-						count={sections.upcomingEvents.length}
-						tone="neutral"
-						icon={<Calendar className="h-4 w-4 text-espresso-75" />}
-						emptyMessage="No events coming up."
-					>
-						{sections.upcomingEvents.map((item) => (
-							<InboxItemRow
-								key={item._id}
-								item={item}
-								assigneeLabel={getAssigneeLabel(item)}
-								onOpenItem={openItem}
-								onPrefetchItem={prefetchItem}
-							>
-								<div className="mt-0.5 flex items-center gap-2">
-									<span className="flex items-center gap-1 text-xs text-espresso-50">
-										<Calendar className="h-3 w-3" />
-										{formatItemDateLabel(item) ?? "Any time"}
-									</span>
-									{item.startAt && !item.allDay ? (
-										<span className="flex items-center gap-1 text-xs text-espresso-50">
-											<Clock className="h-3 w-3" />
-											{new Date(item.startAt).toLocaleTimeString("en-US", {
-												hour: "numeric",
-												minute: "2-digit",
-											})}
-										</span>
-									) : null}
-								</div>
-							</InboxItemRow>
-						))}
-					</InboxSection>
-
-					<InboxSection
-						title="Waiting on"
-						subtitle="Blocked or delegated"
-						count={sections.waitingOn.length}
-						tone="muted"
-						icon={<PauseCircle className="h-4 w-4 text-espresso-50" />}
-						emptyMessage="Nothing blocked right now."
-					>
-						{sections.waitingOn.map((item) => {
-							const waitingOnName = getWaitingOnLabel(item);
-							const originalDate = formatItemDateLabel(item);
-							return (
-								<InboxItemRow
-									key={item._id}
-									item={item}
-									assigneeLabel={null}
-									onOpenItem={openItem}
-									onPrefetchItem={prefetchItem}
-									quickActions={buildReopenActions(item)}
-								>
-									<div className="mt-0.5 flex items-center gap-2">
-										<span className="flex items-center gap-1 text-xs text-espresso-50">
-											<PauseCircle className="h-3 w-3" />
-											{waitingOnName ? `Waiting on ${waitingOnName}` : "Blocked"}
-										</span>
-										{originalDate ? (
-											<span className="text-xs text-espresso-50">
-												· {originalDate}
-											</span>
-										) : null}
-									</div>
-								</InboxItemRow>
-							);
-						})}
-					</InboxSection>
-
-					{sections.done.length > 0 ? (
-						<InboxSection
-							title="Done"
-							subtitle="Completed recently"
-							count={sections.done.length}
-							tone="muted"
-							icon={<CheckCircle2 className="h-4 w-4 text-sage" />}
-							collapsible
-							defaultCollapsed
+			<InboxSection
+				title="Due soon"
+				count={sections.dueSoon.length}
+				tone="neutral"
+				icon={<CalendarClock className="h-4 w-4" />}
+				emptyMessage="No deadlines coming up."
+			>
+				{sections.dueSoon.map((item) => {
+					const relative = getDueSoonRelativeLabel(item);
+					return (
+						<InboxItemRow
+							key={item._id}
+							item={item}
+							assigneeLabel={getAssigneeLabel(item)}
+							onOpenItem={openItem}
+							onPrefetchItem={prefetchItem}
+							quickActions={buildOpenActions(item)}
 						>
-							{sections.done.map((item) => (
-								<InboxItemRow
-									key={item._id}
-									item={item}
-									assigneeLabel={getAssigneeLabel(item)}
-									onOpenItem={openItem}
-									onPrefetchItem={prefetchItem}
-									quickActions={buildReopenActions(item)}
+							<div className="flex items-center gap-2">
+								<span
+									className={`flex items-center gap-1 text-xs ${
+										relative ? "text-solenne-amber" : "text-espresso-50"
+									}`}
 								>
-									<div className="mt-0.5 flex items-center gap-2">
-										<span className="flex items-center gap-1 text-xs text-espresso-50">
-											<CheckCircle2 className="h-3 w-3" />
-											{getCompletedRelativeLabel(item) ?? "Completed"}
-										</span>
-									</div>
-								</InboxItemRow>
-							))}
-						</InboxSection>
-					) : null}
-				</div>
-			</div>
+									<Calendar className="h-3 w-3" />
+									{relative ?? formatItemDateLabel(item) ?? "Any time"}
+								</span>
+							</div>
+						</InboxItemRow>
+					);
+				})}
+			</InboxSection>
+
+			<InboxSection
+				title="Upcoming events"
+				count={sections.upcomingEvents.length}
+				tone="neutral"
+				icon={<Calendar className="h-4 w-4" />}
+				emptyMessage="No events coming up."
+			>
+				{sections.upcomingEvents.map((item) => (
+					<InboxItemRow
+						key={item._id}
+						item={item}
+						assigneeLabel={getAssigneeLabel(item)}
+						onOpenItem={openItem}
+						onPrefetchItem={prefetchItem}
+					>
+						<div className="flex items-center gap-2">
+							<span className="flex items-center gap-1 text-xs text-espresso-50">
+								<Calendar className="h-3 w-3" />
+								{formatItemDateLabel(item) ?? "Any time"}
+							</span>
+							{item.startAt && !item.allDay ? (
+								<span className="flex items-center gap-1 text-xs text-espresso-50">
+									<Clock className="h-3 w-3" />
+									{new Date(item.startAt).toLocaleTimeString("en-US", {
+										hour: "numeric",
+										minute: "2-digit",
+									})}
+								</span>
+							) : null}
+						</div>
+					</InboxItemRow>
+				))}
+			</InboxSection>
+
+			<InboxSection
+				title="Waiting on"
+				count={sections.waitingOn.length}
+				tone="muted"
+				icon={<PauseCircle className="h-4 w-4" />}
+				emptyMessage="Nothing blocked right now."
+			>
+				{sections.waitingOn.map((item) => {
+					const waitingOnName = getWaitingOnLabel(item);
+					const originalDate = formatItemDateLabel(item);
+					return (
+						<InboxItemRow
+							key={item._id}
+							item={item}
+							assigneeLabel={null}
+							onOpenItem={openItem}
+							onPrefetchItem={prefetchItem}
+							quickActions={buildReopenActions(item)}
+						>
+							<div className="flex items-center gap-2">
+								<span className="flex items-center gap-1 text-xs text-espresso-50">
+									<PauseCircle className="h-3 w-3" />
+									{waitingOnName ? `Waiting on ${waitingOnName}` : "Blocked"}
+								</span>
+								{originalDate ? (
+									<span className="text-xs text-espresso-50">
+										· {originalDate}
+									</span>
+								) : null}
+							</div>
+						</InboxItemRow>
+					);
+				})}
+			</InboxSection>
+
+			{sections.done.length > 0 ? (
+				<InboxSection
+					title="Done"
+					count={sections.done.length}
+					tone="muted"
+					icon={<CheckCircle2 className="h-4 w-4" />}
+					collapsible
+					defaultCollapsed
+				>
+					{sections.done.map((item) => (
+						<InboxItemRow
+							key={item._id}
+							item={item}
+							assigneeLabel={getAssigneeLabel(item)}
+							onOpenItem={openItem}
+							onPrefetchItem={prefetchItem}
+							quickActions={buildReopenActions(item)}
+						>
+							<div className="flex items-center gap-2">
+								<span className="flex items-center gap-1 text-xs text-espresso-50">
+									<CheckCircle2 className="h-3 w-3" />
+									{getCompletedRelativeLabel(item) ?? "Completed"}
+								</span>
+							</div>
+						</InboxItemRow>
+					))}
+				</InboxSection>
+			) : null}
 
 			<button
 				type="button"

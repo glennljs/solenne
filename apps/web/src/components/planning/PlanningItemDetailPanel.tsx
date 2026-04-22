@@ -1,26 +1,19 @@
-import {
-	type RefObject,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from "react";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 import { PlanningItemDetailBody } from "./PlanningItemDetailBody";
 import { PlanningItemDetailFooter } from "./PlanningItemDetailFooter";
 import { PlanningItemDetailHeader } from "./PlanningItemDetailHeader";
 import {
-	createDetailDraft,
 	type HouseholdMemberOption,
-	type PlanningItemDetailDraft,
 	type PlanningItemDetailMode,
-	serializePlanningItemDetailDraft,
 } from "./PlanningItemDetailPanel.shared";
-import type { DrawerRecord } from "./planningItemDrawerShared";
+import {
+	getPlanningFormValidationError,
+	type DrawerRecord,
+	type PlanningFormState,
+} from "./planningItemDrawerShared";
+import { usePlanningItemDrawerDraft } from "./usePlanningItemDrawerDraft";
 
-export {
-	mapHouseholdMembersToDetailOptions,
-	type PlanningItemDetailDraft,
-} from "./PlanningItemDetailPanel.shared";
+export { mapHouseholdMembersToDetailOptions } from "./PlanningItemDetailPanel.shared";
 
 const useScrollToElement = (
 	shouldScroll: boolean,
@@ -47,10 +40,14 @@ interface PlanningItemDetailPanelProps {
 	flagCategory: string | null;
 	flagComment: string;
 	onClose: () => void;
-	onSave: (draft: PlanningItemDetailDraft) => Promise<boolean>;
-	onApprove: (draft: PlanningItemDetailDraft, hasChanges: boolean) => void;
+	onInteraction: () => void;
+	onSave: (form: PlanningFormState) => Promise<boolean>;
+	onApprove: (form: PlanningFormState, hasChanges: boolean) => void;
 	onDismissCandidate: () => void;
-	onDeleteItem: () => void;
+	onDismissItem: () => void;
+	onMarkDone: () => void;
+	onMoveToWaiting: () => void;
+	onReopen: () => void;
 	onFlagCategoryChange: (value: string) => void;
 	onFlagCommentChange: (value: string) => void;
 	onShowFlagFormChange: (open: boolean) => void;
@@ -72,49 +69,26 @@ export const PlanningItemDetailPanel = ({
 	flagCategory,
 	flagComment,
 	onClose,
+	onInteraction,
 	onSave,
 	onApprove,
 	onDismissCandidate,
-	onDeleteItem,
+	onDismissItem,
+	onMarkDone,
+	onMoveToWaiting,
+	onReopen,
 	onFlagCategoryChange,
 	onFlagCommentChange,
 	onShowFlagFormChange,
 	onFlagSubmit,
 }: PlanningItemDetailPanelProps) => {
-	const [draft, setDraft] = useState<PlanningItemDetailDraft | null>(() =>
-		!loading && record ? createDetailDraft(record) : null,
-	);
-	const [baseline, setBaseline] = useState<PlanningItemDetailDraft | null>(
-		() => (!loading && record ? createDetailDraft(record) : null),
-	);
-	const [initializedRecordIdentity, setInitializedRecordIdentity] = useState<
-		string | null
-	>(() => (!loading && record ? recordIdentity : null));
-	const previousOpenRef = useRef(open);
-
-	useEffect(() => {
-		const previousOpen = previousOpenRef.current;
-		previousOpenRef.current = open;
-
-		if (loading) return;
-		if (!record) {
-			setDraft(null);
-			setBaseline(null);
-			setInitializedRecordIdentity(null);
-			return;
-		}
-
-		const identityChanged = initializedRecordIdentity !== recordIdentity;
-		const reopened = open && !previousOpen;
-		const shouldInitialize = identityChanged || reopened;
-		if (!shouldInitialize) return;
-
-		const nextDraft = createDetailDraft(record);
-		setDraft(nextDraft);
-		setBaseline(nextDraft);
-		setInitializedRecordIdentity(recordIdentity);
-	}, [initializedRecordIdentity, loading, open, record, recordIdentity]);
 	const flagFormRef = useRef<HTMLDivElement>(null);
+	const { form, isDirty, updateField, updateTimingMode, handleAllDayChange, markSaved } =
+		usePlanningItemDrawerDraft({
+			record: loading ? null : record,
+			recordIdentity: loading ? null : recordIdentity,
+			open,
+		});
 
 	useScrollToElement(showFlagForm, flagFormRef);
 
@@ -126,38 +100,45 @@ export const PlanningItemDetailPanel = ({
 		);
 	}
 
-	if (!record || !draft || !baseline) return null;
+	if (!record) return null;
 
-	const hasChanges =
-		serializePlanningItemDetailDraft(draft) !==
-		serializePlanningItemDetailDraft(baseline);
 	const members = householdMembers ?? [];
-
-	const updateDraft = <K extends keyof PlanningItemDetailDraft>(
-		key: K,
-		value: PlanningItemDetailDraft[K],
-	) => {
-		setDraft((current) => (current ? { ...current, [key]: value } : current));
-	};
+	const timingError = getPlanningFormValidationError(form, {
+		includeTitle: false,
+	});
+	const status = mode === "item" ? record.status : undefined;
+	const isWaiting = status === "waiting";
 
 	const handleSave = async () => {
-		const saved = await onSave(draft);
+		const saved = await onSave(form);
 		if (saved) {
-			setBaseline(draft);
+			markSaved();
 		}
 	};
 
 	return (
 		<>
-			<PlanningItemDetailHeader itemType={draft.type} onClose={onClose} />
+			<PlanningItemDetailHeader
+				itemType={form.itemType}
+				status={status}
+				onClose={onClose}
+			/>
 			<div className="flex-1 overflow-y-auto">
+				{isWaiting ? (
+					<div className="border-b border-oat-light bg-solenne-amber/[0.06] px-5 py-2">
+						<p className="m-0 text-xs text-espresso-50">
+							This item is out of the active queue until reopened.
+						</p>
+					</div>
+				) : null}
 				<PlanningItemDetailBody
 					content={{
 						mode,
 						record,
-						draft,
+						form,
 						members,
 						confidencePercent,
+						validationError: timingError,
 						actionError,
 						saveMessage,
 					}}
@@ -169,7 +150,10 @@ export const PlanningItemDetailPanel = ({
 						ref: flagFormRef,
 					}}
 					callbacks={{
-						onDraftChange: updateDraft,
+						onFormChange: updateField,
+						onAllDayChange: handleAllDayChange,
+						onTimingModeChange: updateTimingMode,
+						onInteraction,
 						onFlagCategoryChange,
 						onFlagCommentChange,
 						onShowFlagFormChange,
@@ -180,15 +164,20 @@ export const PlanningItemDetailPanel = ({
 			<PlanningItemDetailFooter
 				state={{
 					mode,
-					hasChanges,
+					hasChanges: isDirty,
 					showFlagForm,
 					inflightAction,
+					validationError: timingError,
+					status,
 				}}
 				actions={{
 					onSave: () => void handleSave(),
-					onApprove: () => onApprove(draft, hasChanges),
+					onApprove: () => onApprove(form, isDirty),
 					onDismissCandidate,
-					onDeleteItem,
+					onDismissItem,
+					onMarkDone,
+					onMoveToWaiting,
+					onReopen,
 					onShowFlagFormChange,
 				}}
 			/>

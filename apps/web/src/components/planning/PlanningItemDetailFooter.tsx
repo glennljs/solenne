@@ -1,5 +1,6 @@
-import { Flag } from "lucide-react";
+import { Check, Flag, PauseCircle, RotateCcw } from "lucide-react";
 import type { PlanningItemDetailMode } from "./PlanningItemDetailPanel.shared";
+import type { ItemStatus } from "./planningItemDrawerShared";
 
 interface PlanningItemDetailFooterProps {
 	state: {
@@ -7,12 +8,17 @@ interface PlanningItemDetailFooterProps {
 		hasChanges: boolean;
 		showFlagForm: boolean;
 		inflightAction: string | null;
+		validationError: string | null;
+		status?: ItemStatus;
 	};
 	actions: {
 		onSave: () => void;
 		onApprove: () => void;
 		onDismissCandidate: () => void;
-		onDeleteItem: () => void;
+		onDismissItem: () => void;
+		onMarkDone: () => void;
+		onMoveToWaiting: () => void;
+		onReopen: () => void;
 		onShowFlagFormChange: (open: boolean) => void;
 	};
 }
@@ -21,6 +27,10 @@ export const PlanningItemDetailFooter = ({
 	state,
 	actions,
 }: PlanningItemDetailFooterProps) => {
+	const formActionsDisabled =
+		state.inflightAction !== null || state.validationError !== null;
+	const secondaryActionsDisabled = state.inflightAction !== null;
+
 	if (state.mode === "candidate") {
 		return (
 			<div className="shrink-0 border-t border-oat-light bg-surface px-5 py-4">
@@ -30,7 +40,7 @@ export const PlanningItemDetailFooter = ({
 							<button
 								type="button"
 								onClick={actions.onSave}
-								disabled={state.inflightAction !== null}
+								disabled={formActionsDisabled}
 								className="rounded-lg border border-oat bg-surface px-4 py-2.5 text-sm font-medium text-espresso transition-colors hover:bg-oat-light disabled:cursor-not-allowed disabled:opacity-50"
 							>
 								{state.inflightAction === "save" ? "Saving..." : "Save changes"}
@@ -39,7 +49,7 @@ export const PlanningItemDetailFooter = ({
 						<button
 							type="button"
 							onClick={actions.onApprove}
-							disabled={state.inflightAction !== null}
+							disabled={formActionsDisabled}
 							className="flex-1 rounded-lg border-none bg-sage px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
 						>
 							{state.inflightAction === "approve" ? "Approving..." : "Approve"}
@@ -50,7 +60,7 @@ export const PlanningItemDetailFooter = ({
 							<button
 								type="button"
 								onClick={actions.onDismissCandidate}
-								disabled={state.inflightAction !== null}
+								disabled={secondaryActionsDisabled}
 								className="cursor-pointer border-none bg-transparent p-0 font-medium text-espresso-50 transition-colors hover:text-espresso disabled:cursor-not-allowed disabled:opacity-50"
 							>
 								{state.inflightAction === "dismiss"
@@ -63,7 +73,7 @@ export const PlanningItemDetailFooter = ({
 							<button
 								type="button"
 								onClick={() => actions.onShowFlagFormChange(true)}
-								disabled={state.inflightAction !== null}
+								disabled={secondaryActionsDisabled}
 								className="inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent p-0 font-medium text-espresso-50 transition-colors hover:text-espresso disabled:cursor-not-allowed disabled:opacity-50"
 							>
 								<Flag className="h-3 w-3" />
@@ -76,28 +86,73 @@ export const PlanningItemDetailFooter = ({
 		);
 	}
 
+	const isDone = state.status === "done";
+	const isWaiting = state.status === "waiting";
+
 	return (
 		<div className="shrink-0 border-t border-oat-light bg-surface px-5 py-4">
-			<div className="flex items-center gap-2">
+			<div className="flex flex-col gap-3">
+				{state.hasChanges ? (
+					<button
+						type="button"
+						onClick={actions.onSave}
+						disabled={formActionsDisabled}
+						className={`w-full rounded-lg border-none px-4 py-2.5 text-sm font-medium transition-colors ${
+							formActionsDisabled
+								? "cursor-not-allowed bg-oat-light text-stone"
+								: "bg-sage text-white shadow-sm hover:bg-sage-dark"
+						}`}
+					>
+						{state.inflightAction === "save" ? "Saving..." : "Save changes"}
+					</button>
+				) : null}
+
+				<div className="flex items-center gap-2">
+					{isDone || isWaiting ? (
+						<button
+							type="button"
+							onClick={actions.onReopen}
+							disabled={secondaryActionsDisabled}
+							className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-oat bg-surface px-4 py-2.5 text-sm font-medium text-espresso transition-colors hover:bg-oat-light disabled:cursor-not-allowed disabled:opacity-50"
+						>
+							<RotateCcw className="h-4 w-4" />
+							{state.inflightAction === "reopen" ? "Reopening..." : "Reopen"}
+						</button>
+					) : (
+						<>
+							<button
+								type="button"
+								onClick={actions.onMarkDone}
+								disabled={secondaryActionsDisabled}
+								className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-none bg-sage px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+							>
+								<Check className="h-4 w-4" />
+								{state.inflightAction === "markDone"
+									? "Marking..."
+									: "Mark done"}
+							</button>
+							<button
+								type="button"
+								onClick={actions.onMoveToWaiting}
+								disabled={secondaryActionsDisabled}
+								className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-oat bg-surface px-4 py-2.5 text-sm font-medium text-espresso transition-colors hover:bg-oat-light disabled:cursor-not-allowed disabled:opacity-50"
+							>
+								<PauseCircle className="h-4 w-4" />
+								{state.inflightAction === "markWaiting"
+									? "Moving..."
+									: "Move to waiting"}
+							</button>
+						</>
+					)}
+				</div>
+
 				<button
 					type="button"
-					onClick={actions.onSave}
-					disabled={!state.hasChanges || state.inflightAction !== null}
-					className={`flex-1 rounded-lg border-none px-4 py-2.5 text-sm font-medium transition-colors ${
-						state.hasChanges && state.inflightAction === null
-							? "bg-sage text-white shadow-sm hover:bg-sage-dark"
-							: "cursor-not-allowed bg-oat-light text-stone"
-					}`}
+					onClick={actions.onDismissItem}
+					disabled={secondaryActionsDisabled}
+					className="cursor-pointer self-center border-none bg-transparent p-0 text-xs font-medium text-espresso-50 transition-colors hover:text-type-deadline disabled:cursor-not-allowed disabled:opacity-50"
 				>
-					{state.inflightAction === "save" ? "Saving..." : "Save changes"}
-				</button>
-				<button
-					type="button"
-					onClick={actions.onDeleteItem}
-					disabled={state.inflightAction !== null}
-					className="rounded-lg border-none bg-transparent px-4 py-2.5 text-sm font-medium text-type-deadline transition-colors hover:bg-type-deadline/10 disabled:cursor-not-allowed disabled:opacity-50"
-				>
-					{state.inflightAction === "delete" ? "Deleting..." : "Delete item"}
+					{state.inflightAction === "dismiss" ? "Dismissing..." : "Dismiss item"}
 				</button>
 			</div>
 		</div>

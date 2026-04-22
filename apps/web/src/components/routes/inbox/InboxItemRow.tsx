@@ -1,7 +1,17 @@
 import type { Id } from "@convex/_generated/dataModel";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { getDotClass } from "./inboxDisplay";
 import type { InboxItem } from "./inboxTypes";
+
+export type InboxRowQuickAction = {
+	key: string;
+	label: string;
+	icon: ComponentType<{ className?: string }>;
+	onClick: (itemId: Id<"items">) => void;
+	tone?: "neutral" | "success" | "muted";
+	disabled?: boolean;
+	pending?: boolean;
+};
 
 type InboxItemRowProps = {
 	item: InboxItem;
@@ -9,6 +19,17 @@ type InboxItemRowProps = {
 	children: ReactNode;
 	onOpenItem: (itemId: Id<"items">) => void;
 	onPrefetchItem?: (itemId: Id<"items">) => void;
+	quickActions?: InboxRowQuickAction[];
+};
+
+const ACTION_TONE: Record<
+	NonNullable<InboxRowQuickAction["tone"]>,
+	string
+> = {
+	neutral:
+		"text-espresso-50 hover:bg-oat-light hover:text-espresso",
+	success: "text-sage hover:bg-sage/10",
+	muted: "text-espresso-50 hover:bg-oat-light hover:text-espresso",
 };
 
 export const InboxItemRow = ({
@@ -17,28 +38,57 @@ export const InboxItemRow = ({
 	children,
 	onOpenItem,
 	onPrefetchItem,
+	quickActions,
 }: InboxItemRowProps) => (
-	<button
-		type="button"
-		onClick={() => onOpenItem(item._id)}
+	<div
 		onMouseEnter={() => onPrefetchItem?.(item._id)}
 		onFocus={() => onPrefetchItem?.(item._id)}
 		onTouchStart={() => onPrefetchItem?.(item._id)}
-		className="flex w-full cursor-pointer items-center gap-3 border-none bg-transparent px-5 py-3 text-left transition-colors hover:bg-surface-hover"
+		className="group flex items-center gap-2 px-5 py-3 transition-colors hover:bg-surface-hover focus-within:bg-surface-hover"
 	>
-		<div
-			className={`h-2 w-2 shrink-0 rounded-full ${getDotClass(item.type)}`}
-		/>
-		<div className="min-w-0 flex-1">
-			<p className="m-0 truncate text-sm font-medium text-espresso">
-				{item.title}
-			</p>
-			{children}
-		</div>
+		<button
+			type="button"
+			onClick={() => onOpenItem(item._id)}
+			className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 border-none bg-transparent p-0 text-left"
+		>
+			<div
+				className={`h-2 w-2 shrink-0 rounded-full ${getDotClass(item.type)}`}
+			/>
+			<div className="min-w-0 flex-1">
+				<p className="m-0 truncate text-sm font-medium text-espresso">
+					{item.title}
+				</p>
+				{children}
+			</div>
+		</button>
 		{assigneeLabel ? (
 			<span className="shrink-0 rounded-full bg-oat-light px-2 py-0.5 text-xs text-espresso-50">
 				{assigneeLabel}
 			</span>
 		) : null}
-	</button>
+		{quickActions && quickActions.length > 0 ? (
+			<div className="flex shrink-0 items-center gap-0.5 opacity-60 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+				{quickActions.map((action) => {
+					const Icon = action.icon;
+					const tone = ACTION_TONE[action.tone ?? "neutral"];
+					return (
+						<button
+							key={action.key}
+							type="button"
+							aria-label={action.label}
+							title={action.label}
+							disabled={action.disabled || action.pending}
+							onClick={(event) => {
+								event.stopPropagation();
+								action.onClick(item._id);
+							}}
+							className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-none bg-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${tone}`}
+						>
+							<Icon className="h-3.5 w-3.5" />
+						</button>
+					);
+				})}
+			</div>
+		) : null}
+	</div>
 );

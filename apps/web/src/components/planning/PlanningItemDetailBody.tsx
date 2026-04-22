@@ -1,17 +1,16 @@
-import { DatePicker } from "@solenne/ui";
-import { Calendar, FileText, Mail, Quote, Tag, User } from "lucide-react";
+import { Mail, Quote } from "lucide-react";
 import type { RefObject } from "react";
-import { getItemTypeChoiceStyles } from "@/lib/itemTypeConfig";
+import { PlanningItemFormFields } from "./PlanningItemFormFields";
 import type {
 	HouseholdMemberOption,
-	PlanningItemDetailDraft,
 	PlanningItemDetailMode,
 } from "./PlanningItemDetailPanel.shared";
 import { PlanningItemDetailTitleField } from "./PlanningItemDetailTitleField";
 import {
 	type DrawerRecord,
 	FLAG_CATEGORIES,
-	ITEM_TYPE_OPTIONS,
+	type PlanningFormState,
+	type PlanningTimingMode,
 } from "./planningItemDrawerShared";
 
 const SECTION_LABEL_CLASS =
@@ -21,9 +20,10 @@ interface PlanningItemDetailBodyProps {
 	content: {
 		mode: PlanningItemDetailMode;
 		record: DrawerRecord;
-		draft: PlanningItemDetailDraft;
+		form: PlanningFormState;
 		members: HouseholdMemberOption[];
 		confidencePercent: number | null;
+		validationError: string | null;
 		actionError: string | null;
 		saveMessage: string | null;
 	};
@@ -35,10 +35,13 @@ interface PlanningItemDetailBodyProps {
 		ref: RefObject<HTMLDivElement | null>;
 	};
 	callbacks: {
-		onDraftChange: <K extends keyof PlanningItemDetailDraft>(
+		onFormChange: <K extends keyof PlanningFormState>(
 			key: K,
-			value: PlanningItemDetailDraft[K],
+			value: PlanningFormState[K],
 		) => void;
+		onAllDayChange: (checked: boolean) => void;
+		onTimingModeChange: (timingMode: PlanningTimingMode) => void;
+		onInteraction: () => void;
 		onFlagCategoryChange: (value: string) => void;
 		onFlagCommentChange: (value: string) => void;
 		onShowFlagFormChange: (open: boolean) => void;
@@ -66,8 +69,11 @@ export const PlanningItemDetailBody = ({
 					Title
 				</label>
 				<PlanningItemDetailTitleField
-					value={content.draft.title}
-					onChange={(value) => callbacks.onDraftChange("title", value)}
+					value={content.form.title}
+					onChange={(value) => {
+						callbacks.onFormChange("title", value);
+						callbacks.onInteraction();
+					}}
 				/>
 				{isCandidate && content.confidencePercent !== null ? (
 					<div className="flex items-center gap-3">
@@ -93,125 +99,15 @@ export const PlanningItemDetailBody = ({
 
 			<div className="h-px w-full bg-oat-light" />
 
-			<section>
-				<span className={SECTION_LABEL_CLASS}>
-					<Tag className="h-3 w-3" />
-					Type
-				</span>
-				<div className="flex flex-wrap gap-1.5">
-					{ITEM_TYPE_OPTIONS.map((option) => (
-						<button
-							key={option.value}
-							type="button"
-							onClick={() => callbacks.onDraftChange("type", option.value)}
-							className="cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
-							style={getItemTypeChoiceStyles(
-								content.draft.type === option.value,
-								option.value,
-							)}
-						>
-							{option.label}
-						</button>
-					))}
-				</div>
-			</section>
-
-			<section>
-				<label htmlFor="planning-item-when" className={SECTION_LABEL_CLASS}>
-					<Calendar className="h-3 w-3" />
-					When
-				</label>
-				<div className="flex flex-col gap-2">
-					<DatePicker
-						id="planning-item-when"
-						mode={content.draft.allDay ? "date" : "datetime"}
-						value={content.draft.primaryAt ?? undefined}
-						onChange={(value) =>
-							callbacks.onDraftChange(
-								"primaryAt",
-								value === undefined ? null : value,
-							)
-						}
-						placeholder={
-							content.draft.allDay ? "Pick a date" : "Pick a date and time"
-						}
-					/>
-					<label className="flex cursor-pointer items-center gap-2 text-xs text-espresso-50">
-						<input
-							type="checkbox"
-							checked={content.draft.allDay}
-							onChange={(event) =>
-								callbacks.onDraftChange("allDay", event.target.checked)
-							}
-							className="h-3.5 w-3.5 cursor-pointer accent-sage"
-						/>
-						All-day
-					</label>
-				</div>
-			</section>
-
-			{content.mode === "item" ? (
-				<section>
-					<span className={SECTION_LABEL_CLASS}>
-						<User className="h-3 w-3" />
-						Assignee
-					</span>
-					<div className="flex flex-wrap gap-1.5">
-						<button
-							type="button"
-							onClick={() => callbacks.onDraftChange("ownerUserId", "")}
-							className={`flex cursor-pointer items-center gap-1.5 rounded-full border-none px-3 py-1.5 text-xs font-medium transition-colors ${
-								!content.draft.ownerUserId
-									? "bg-sage text-white"
-									: "bg-oat-light text-espresso-50 hover:text-espresso"
-							}`}
-						>
-							Unassigned
-						</button>
-						{content.members.map((member) => {
-							const firstName = member.name.split(" ")[0] ?? member.name;
-							return (
-								<button
-									key={member.userId}
-									type="button"
-									onClick={() =>
-										callbacks.onDraftChange("ownerUserId", member.userId)
-									}
-									className={`flex cursor-pointer items-center gap-1.5 rounded-full border-none px-3 py-1.5 text-xs font-medium transition-colors ${
-										content.draft.ownerUserId === member.userId
-											? "bg-sage text-white"
-											: "bg-oat-light text-espresso-50 hover:text-espresso"
-									}`}
-								>
-									<span
-										className={`flex h-4 w-4 items-center justify-center rounded-full text-xs leading-none text-white ${member.colorClass}`}
-									>
-										{member.initials[0]}
-									</span>
-									{firstName}
-								</button>
-							);
-						})}
-					</div>
-				</section>
-			) : null}
-
-			<section>
-				<label htmlFor="planning-item-summary" className={SECTION_LABEL_CLASS}>
-					<FileText className="h-3 w-3" />
-					Notes
-				</label>
-				<textarea
-					id="planning-item-summary"
-					value={content.draft.summary}
-					onChange={(event) =>
-						callbacks.onDraftChange("summary", event.target.value)
-					}
-					placeholder="Add notes or details..."
-					rows={3}
-					className="w-full resize-none rounded-lg border border-oat bg-surface px-3 py-2 text-sm leading-relaxed text-espresso transition-colors focus:border-sage focus:outline-none focus:ring-1 focus:ring-sage/30"
-				/>
-			</section>
+			<PlanningItemFormFields
+				form={content.form}
+				showAssignee={content.mode === "item"}
+				householdMembers={content.members}
+				onFieldChange={callbacks.onFormChange}
+				onAllDayChange={callbacks.onAllDayChange}
+				onTimingModeChange={callbacks.onTimingModeChange}
+				onInteraction={callbacks.onInteraction}
+			/>
 
 			{sourceLabel || (isCandidate && content.record.evidenceText) ? (
 				<>
@@ -308,6 +204,9 @@ export const PlanningItemDetailBody = ({
 				</div>
 			) : null}
 
+			{content.validationError ? (
+				<p className="m-0 text-sm text-type-deadline">{content.validationError}</p>
+			) : null}
 			{content.actionError ? (
 				<p className="m-0 text-sm text-type-deadline">{content.actionError}</p>
 			) : null}

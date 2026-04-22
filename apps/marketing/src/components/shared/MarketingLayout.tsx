@@ -33,12 +33,6 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 					</div>
 					<div className="flex items-center gap-3">
 						<a
-							href="/dashboard"
-							className="hidden text-sm text-espresso-50 no-underline transition-colors hover:text-espresso sm:inline"
-						>
-							Sign in
-						</a>
-						<a
 							href="#waitlist"
 							className="inline-flex items-center rounded-lg bg-sage px-4 py-2 text-sm font-medium text-white no-underline transition-colors hover:bg-sage-dark"
 						>
@@ -85,19 +79,13 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 							<div className="flex flex-col gap-2">
 								<span className="font-medium text-espresso">Company</span>
 								<a
-									href="#"
+									href="/privacy"
 									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
 								>
 									Privacy
 								</a>
 								<a
-									href="#"
-									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
-								>
-									Terms
-								</a>
-								<a
-									href="#"
+									href="mailto:solenneapp@gmail.com"
 									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
 								>
 									Contact

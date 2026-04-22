@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	createFormState,
 	type DrawerRecord,
@@ -7,16 +7,20 @@ import {
 	formStatesMatch,
 	type PlanningFormState,
 	parseInputValue,
+	type PlanningTimingMode,
+	setPlanningTimingMode,
 } from "./planningItemDrawerShared";
 
 interface UsePlanningItemDrawerDraftOptions {
 	record: DrawerRecord | null;
 	recordIdentity: string | null;
+	open: boolean;
 }
 
 export const usePlanningItemDrawerDraft = ({
 	record,
 	recordIdentity,
+	open,
 }: UsePlanningItemDrawerDraftOptions) => {
 	const [form, setForm] = useState<PlanningFormState>(() =>
 		record ? createFormState(record) : EMPTY_FORM,
@@ -27,15 +31,28 @@ export const usePlanningItemDrawerDraft = ({
 	const [initializedRecordIdentity, setInitializedRecordIdentity] = useState<
 		string | null
 	>(() => (record && recordIdentity ? recordIdentity : null));
+	const previousOpenRef = useRef(open);
 
 	useEffect(() => {
-		if (!record || !recordIdentity) return;
-		if (initializedRecordIdentity === recordIdentity) return;
+		const previousOpen = previousOpenRef.current;
+		previousOpenRef.current = open;
+
+		if (!record || !recordIdentity) {
+			setForm(EMPTY_FORM);
+			setBaselineForm(EMPTY_FORM);
+			setInitializedRecordIdentity(null);
+			return;
+		}
+
+		const identityChanged = initializedRecordIdentity !== recordIdentity;
+		const reopened = open && !previousOpen;
+		if (!identityChanged && !reopened) return;
+
 		const nextForm = createFormState(record);
 		setForm(nextForm);
 		setBaselineForm(nextForm);
 		setInitializedRecordIdentity(recordIdentity);
-	}, [initializedRecordIdentity, record, recordIdentity]);
+	}, [initializedRecordIdentity, open, record, recordIdentity]);
 
 	const isDirty = useMemo(
 		() => !formStatesMatch(form, baselineForm),
@@ -47,6 +64,10 @@ export const usePlanningItemDrawerDraft = ({
 		value: PlanningFormState[K],
 	) => {
 		setForm((current) => ({ ...current, [key]: value }));
+	};
+
+	const updateTimingMode = (timingMode: PlanningTimingMode) => {
+		setForm((current) => setPlanningTimingMode(current, timingMode));
 	};
 
 	const handleAllDayChange = (checked: boolean) => {
@@ -72,6 +93,7 @@ export const usePlanningItemDrawerDraft = ({
 		form,
 		isDirty,
 		updateField,
+		updateTimingMode,
 		handleAllDayChange,
 		markSaved,
 	};

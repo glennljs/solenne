@@ -87,7 +87,7 @@ describe("ingestion candidate editing", () => {
 		const now = 1_712_300_000_000;
 		const { userId, messageId, candidateId } = await seedCandidate(t, now);
 		const editedStartAt = now + 86_400_000;
-		const editedDueAt = now + 2 * 86_400_000;
+		const editedEndAt = editedStartAt + 3_600_000;
 
 		await t
 			.withIdentity(asUserIdentity(userId))
@@ -99,8 +99,8 @@ describe("ingestion candidate editing", () => {
 				itemType: "event",
 				actionability: "fyi",
 				startAt: editedStartAt,
-				endAt: null,
-				dueAt: editedDueAt,
+				endAt: editedEndAt,
+				dueAt: null,
 				allDay: null,
 			});
 
@@ -125,8 +125,30 @@ describe("ingestion candidate editing", () => {
 			expect(item?.actionability).toBe("fyi");
 			expect(item?.type).toBe("event");
 			expect(item?.startAt).toBe(editedStartAt);
-			expect(item?.dueAt).toBe(editedDueAt);
+			expect(item?.endAt).toBe(editedEndAt);
+			expect(item?.dueAt).toBeUndefined();
 			expect(item?.primaryDateAt).toBe(editedStartAt);
 		});
+	});
+
+	test("rejects candidate updates with conflicting start and due dates", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_320_000_000;
+		const { userId, candidateId } = await seedCandidate(t, now);
+
+		await expect(
+			t.withIdentity(asUserIdentity(userId)).mutation(api.ingestion.updateCandidate, {
+				candidateId,
+				title: "Updated concert title",
+				summary: "Bring snacks",
+				location: "Auditorium",
+				itemType: "event",
+				actionability: "fyi",
+				startAt: now + 86_400_000,
+				endAt: null,
+				dueAt: now + 2 * 86_400_000,
+				allDay: null,
+			}),
+		).rejects.toThrow("Choose either a start date or a due date");
 	});
 });

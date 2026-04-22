@@ -1,5 +1,5 @@
 import type { Id } from "@convex/_generated/dataModel";
-import type { DrawerRecord, ItemTypeValue } from "./planningItemDrawerShared";
+import type { DrawerRecord } from "./planningItemDrawerShared";
 
 const MEMBER_COLOR_CLASSES = [
 	"bg-sage",
@@ -17,41 +17,11 @@ export interface HouseholdMemberOption {
 	colorClass: string;
 }
 
-export interface PlanningItemDetailDraft {
-	title: string;
-	type: ItemTypeValue;
-	primaryAt: number | null;
-	allDay: boolean;
-	ownerUserId: Id<"users"> | "";
-	summary: string;
-}
-
-export const createDetailDraft = (
-	record: DrawerRecord,
-): PlanningItemDetailDraft => {
-	const primaryDate = record.startAt ?? record.dueAt;
-
-	return {
-		title: record.title,
-		type: record.itemType,
-		primaryAt: primaryDate ?? null,
-		allDay: record.allDay ?? false,
-		ownerUserId: record.ownerUserId ?? "",
-		summary: record.summary ?? "",
-	};
-};
-
-export const serializePlanningItemDetailDraft = (
-	draft: PlanningItemDetailDraft,
-) =>
-	JSON.stringify([
-		draft.title,
-		draft.type,
-		draft.primaryAt,
-		draft.allDay,
-		draft.ownerUserId,
-		draft.summary,
-	]);
+export const getPlanningItemDetailSubtitle = (record: DrawerRecord) =>
+	record.message?.fromName ??
+	record.message?.subject ??
+	record.message?.fromAddress ??
+	null;
 
 export const mapHouseholdMembersToDetailOptions = (
 	members:

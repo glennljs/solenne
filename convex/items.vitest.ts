@@ -369,7 +369,6 @@ describe("items date semantics", () => {
 		const { userId, householdId } = await seedHousehold(t, now);
 		const startAt = now + 86_400_000;
 		const endAt = startAt + 3_600_000;
-		const dueAt = now + 2 * 86_400_000;
 
 		const { itemId } = await t
 			.withIdentity(asUserIdentity(userId))
@@ -383,7 +382,7 @@ describe("items date semantics", () => {
 				allDay: null,
 				startAt,
 				endAt,
-				dueAt,
+				dueAt: null,
 			});
 
 		await t.run(async (ctx) => {
@@ -401,7 +400,6 @@ describe("items date semantics", () => {
 				location: "Auditorium",
 				startAt,
 				endAt,
-				dueAt,
 				primaryDateAt: startAt,
 				visiblePrimaryDateAt: startAt,
 			});
@@ -483,8 +481,6 @@ describe("items date semantics", () => {
 
 		const updatedStartAt = now + 2 * 86_400_000;
 		const updatedEndAt = now + 2 * 86_400_000 + 3_600_000;
-		const updatedDueAt = now + 3 * 86_400_000;
-
 		await t.withIdentity(asUserIdentity(userId)).mutation(api.items.update, {
 			itemId,
 			title: "Updated permission slip",
@@ -495,7 +491,7 @@ describe("items date semantics", () => {
 			allDay: null,
 			startAt: updatedStartAt,
 			endAt: updatedEndAt,
-			dueAt: updatedDueAt,
+			dueAt: null,
 		});
 
 		await t.run(async (ctx) => {
@@ -506,7 +502,7 @@ describe("items date semantics", () => {
 			expect(item?.type).toBe("event");
 			expect(item?.startAt).toBe(updatedStartAt);
 			expect(item?.endAt).toBe(updatedEndAt);
-			expect(item?.dueAt).toBe(updatedDueAt);
+			expect(item?.dueAt).toBeUndefined();
 			expect(item?.primaryDateAt).toBe(updatedStartAt);
 			expect(item?.visiblePrimaryDateAt).toBe(updatedStartAt);
 
@@ -516,6 +512,27 @@ describe("items date semantics", () => {
 				.take(10);
 			expect(event?.eventType).toBe("dueDateChanged");
 		});
+	});
+
+	test("rejects creating an item with both a start date and a due date", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_325_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		await expect(
+			t.withIdentity(asUserIdentity(userId)).mutation(api.items.create, {
+				householdId,
+				title: "Conflicting timing",
+				summary: null,
+				location: null,
+				type: "event",
+				actionability: "action",
+				allDay: null,
+				startAt: now + 86_400_000,
+				endAt: null,
+				dueAt: now + 2 * 86_400_000,
+			}),
+		).rejects.toThrow("Choose either a start date or a due date");
 	});
 
 	test("dismissed items are hidden from list and calendar queries", async () => {
@@ -583,5 +600,199 @@ describe("items date semantics", () => {
 
 		expect(listItems.map((item) => item.title)).toEqual(["Visible concert"]);
 		expect(rangeItems.map((item) => item.title)).toEqual(["Visible concert"]);
+	});
+
+	test("setStatus marks an item done and records a completed event", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_450_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const itemId = await t.run(async (ctx) => {
+			return await ctx.db.insert("items", {
+				householdId,
+				status: "new",
+				actionability: "action",
+				type: "task",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Permission slip",
+				dueAt: now + 86_400_000,
+				primaryDateAt: now + 86_400_000,
+				visiblePrimaryDateAt: now + 86_400_000,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		await t.withIdentity(asUserIdentity(userId)).mutation(api.items.setStatus, {
+			itemId,
+			status: "done",
+		});
+
+		await t.run(async (ctx) => {
+			const item = await ctx.db.get(itemId);
+			expect(item?.status).toBe("done");
+			expect(item?.completedAt).toBeTypeOf("number");
+
+			const events = await ctx.db
+				.query("itemEvents")
+				.withIndex("by_itemId", (q) => q.eq("itemId", itemId))
+				.take(10);
+			expect(events.map((event) => event.eventType)).toContain("completed");
+		});
+	});
+
+	test("setStatus reopens a done item and clears completedAt", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_475_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const itemId = await t.run(async (ctx) => {
+			return await ctx.db.insert("items", {
+				householdId,
+				status: "done",
+				actionability: "action",
+				type: "task",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Already done",
+				completedAt: now - 86_400_000,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		await t.withIdentity(asUserIdentity(userId)).mutation(api.items.setStatus, {
+			itemId,
+			status: "active",
+		});
+
+		await t.run(async (ctx) => {
+			const item = await ctx.db.get(itemId);
+			expect(item?.status).toBe("active");
+			expect(item?.completedAt).toBeUndefined();
+
+			const events = await ctx.db
+				.query("itemEvents")
+				.withIndex("by_itemId", (q) => q.eq("itemId", itemId))
+				.take(10);
+			expect(events.map((event) => event.eventType)).toContain("reopened");
+		});
+	});
+
+	test("setStatus moves an item to waiting", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_500_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const itemId = await t.run(async (ctx) => {
+			return await ctx.db.insert("items", {
+				householdId,
+				status: "active",
+				actionability: "action",
+				type: "form",
+				origin: "ai",
+				changeState: "none",
+				needsReview: false,
+				title: "Permission slip",
+				dueAt: now + 86_400_000,
+				primaryDateAt: now + 86_400_000,
+				visiblePrimaryDateAt: now + 86_400_000,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		await t.withIdentity(asUserIdentity(userId)).mutation(api.items.setStatus, {
+			itemId,
+			status: "waiting",
+		});
+
+		await t.run(async (ctx) => {
+			const item = await ctx.db.get(itemId);
+			expect(item?.status).toBe("waiting");
+
+			const events = await ctx.db
+				.query("itemEvents")
+				.withIndex("by_itemId", (q) => q.eq("itemId", itemId))
+				.take(10);
+			expect(events.map((event) => event.eventType)).toContain("statusChanged");
+		});
+	});
+
+	test("setStatus refuses to change a dismissed item", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_525_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const itemId = await t.run(async (ctx) => {
+			return await ctx.db.insert("items", {
+				householdId,
+				status: "dismissed",
+				actionability: "action",
+				type: "task",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Gone",
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		await expect(
+			t
+				.withIdentity(asUserIdentity(userId))
+				.mutation(api.items.setStatus, { itemId, status: "active" }),
+		).rejects.toThrow("Cannot change status of a dismissed item");
+	});
+
+	test("assign updates ownerUserId and records an assigned event", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_550_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const itemId = await t.run(async (ctx) => {
+			return await ctx.db.insert("items", {
+				householdId,
+				status: "active",
+				actionability: "action",
+				type: "task",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Pack snacks",
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		await t.withIdentity(asUserIdentity(userId)).mutation(api.items.assign, {
+			itemId,
+			ownerUserId: userId,
+		});
+
+		await t.run(async (ctx) => {
+			const item = await ctx.db.get(itemId);
+			expect(item?.ownerUserId).toBe(userId);
+
+			const events = await ctx.db
+				.query("itemEvents")
+				.withIndex("by_itemId", (q) => q.eq("itemId", itemId))
+				.take(10);
+			expect(events.map((event) => event.eventType)).toContain("assigned");
+		});
+
+		await t.withIdentity(asUserIdentity(userId)).mutation(api.items.assign, {
+			itemId,
+			ownerUserId: null,
+		});
+
+		await t.run(async (ctx) => {
+			const item = await ctx.db.get(itemId);
+			expect(item?.ownerUserId).toBeUndefined();
+		});
 	});
 });

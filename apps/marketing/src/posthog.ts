@@ -48,18 +48,11 @@ export function initPostHog() {
 	initialized = true;
 }
 
-type WaitlistContext = {
-	hookVariant: string;
-};
-
-type WaitlistJoinedEvent = WaitlistContext & {
+type WaitlistJoinedEvent = {
 	email: string;
 };
 
-export function captureWaitlistJoined({
-	email,
-	hookVariant,
-}: WaitlistJoinedEvent) {
+export function captureWaitlistJoined({ email }: WaitlistJoinedEvent) {
 	if (!isEnabled()) {
 		return;
 	}
@@ -71,27 +64,21 @@ export function captureWaitlistJoined({
 		email_domain: getEmailDomain(normalizedEmail),
 		waitlist_status: "joined",
 		waitlist_source: "marketing_site",
-		hook_variant: hookVariant,
 	});
 
 	posthog.capture("waitlist_joined", {
-		hook_variant: hookVariant,
 		path: getCurrentPath(),
 		waitlist_source: "marketing_site",
 		email_domain: getEmailDomain(normalizedEmail),
 	});
 }
 
-export function captureWaitlistJoinFailed({
-	hookVariant,
-	reason,
-}: WaitlistContext & { reason: string }) {
+export function captureWaitlistJoinFailed({ reason }: { reason: string }) {
 	if (!isEnabled()) {
 		return;
 	}
 
 	posthog.capture("waitlist_join_failed", {
-		hook_variant: hookVariant,
 		path: getCurrentPath(),
 		reason,
 	});

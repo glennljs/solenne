@@ -3,7 +3,10 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { normalizeActionability } from "./lib/actionability";
-import { normalizeEditablePlanningRecordFields } from "./lib/editable_planning_record";
+import {
+	normalizeEditablePlanningRecordFields,
+	validateEditablePlanningRecordTiming,
+} from "./lib/editable_planning_record";
 import { requireHouseholdMember, requireUser } from "./lib/helpers";
 import { getPrimaryDateAt } from "./lib/itemDates";
 import {
@@ -72,19 +75,6 @@ function normalizeEditableItemPatch(args: {
 		...normalized,
 		primaryDateAt: normalized.startAt ?? normalized.dueAt,
 	};
-}
-
-function validateItemTiming(patch: { startAt?: number; endAt?: number }) {
-	if (patch.endAt !== undefined && patch.startAt === undefined) {
-		throw new ConvexError("End time requires a start time");
-	}
-	if (
-		patch.startAt !== undefined &&
-		patch.endAt !== undefined &&
-		patch.endAt < patch.startAt
-	) {
-		throw new ConvexError("End time must be after the start time");
-	}
 }
 
 const MAX_CALENDAR_ITEMS = 1_000;
@@ -219,7 +209,7 @@ export const create = mutation({
 
 		const patch = normalizeEditableItemPatch(args);
 		if (!patch.title) throw new ConvexError("Title is required");
-		validateItemTiming(patch);
+		validateEditablePlanningRecordTiming(patch);
 
 		const now = Date.now();
 		const itemId = await ctx.db.insert("items", {
@@ -266,7 +256,7 @@ export const update = mutation({
 
 		const patch = normalizeEditableItemPatch(args);
 		if (!patch.title) throw new ConvexError("Title is required");
-		validateItemTiming(patch);
+		validateEditablePlanningRecordTiming(patch);
 
 		const dateChanged =
 			item.startAt !== patch.startAt ||
@@ -330,6 +320,115 @@ export const dismiss = mutation({
 			actorUserId: userId,
 			eventType: "dismissed",
 			summary: "Dismissed item",
+			createdAt: now,
+		});
+
+		return { itemId: args.itemId };
+	},
+});
+
+const settableStatus = v.union(
+	v.literal("new"),
+	v.literal("active"),
+	v.literal("waiting"),
+	v.literal("done"),
+);
+
+export const setStatus = mutation({
+	args: {
+		itemId: v.id("items"),
+		status: settableStatus,
+	},
+	handler: async (ctx, args) => {
+		const item = await ctx.db.get(args.itemId);
+		if (!item) throw new ConvexError("Item not found");
+		if (item.status === "dismissed") {
+			throw new ConvexError("Cannot change status of a dismissed item");
+		}
+
+		await requireHouseholdMember(ctx, item.householdId);
+		const { userId } = await requireUser(ctx);
+
+		if (item.status === args.status) {
+			return { itemId: args.itemId };
+		}
+
+		const now = Date.now();
+		const wasDone = item.status === "done";
+		const becameDone = args.status === "done";
+
+		await ctx.db.patch(args.itemId, {
+			status: args.status,
+			completedAt: becameDone ? now : wasDone ? undefined : item.completedAt,
+			visiblePrimaryDateAt: getVisiblePrimaryDateAt({
+				status: args.status,
+				primaryDateAt: item.primaryDateAt,
+				startAt: item.startAt,
+				dueAt: item.dueAt,
+			}),
+			updatedAt: now,
+		});
+
+		const eventType = becameDone
+			? "completed"
+			: wasDone
+				? "reopened"
+				: "statusChanged";
+		const summary = becameDone
+			? "Marked done"
+			: args.status === "waiting"
+				? "Moved to waiting"
+				: wasDone
+					? "Reopened item"
+					: `Status changed to ${args.status}`;
+
+		await ctx.db.insert("itemEvents", {
+			householdId: item.householdId,
+			itemId: args.itemId,
+			messageId: item.messageId,
+			actorUserId: userId,
+			eventType,
+			summary,
+			createdAt: now,
+		});
+
+		return { itemId: args.itemId };
+	},
+});
+
+export const assign = mutation({
+	args: {
+		itemId: v.id("items"),
+		ownerUserId: v.union(v.id("users"), v.null()),
+	},
+	handler: async (ctx, args) => {
+		const item = await ctx.db.get(args.itemId);
+		if (!item) throw new ConvexError("Item not found");
+		if (item.status === "dismissed") {
+			throw new ConvexError("Cannot assign a dismissed item");
+		}
+
+		await requireHouseholdMember(ctx, item.householdId);
+		const { userId } = await requireUser(ctx);
+
+		const nextOwner = args.ownerUserId ?? undefined;
+		if (item.ownerUserId === nextOwner) {
+			return { itemId: args.itemId };
+		}
+
+		const now = Date.now();
+		await ctx.db.patch(args.itemId, {
+			ownerUserId: nextOwner,
+			updatedAt: now,
+		});
+
+		await ctx.db.insert("itemEvents", {
+			householdId: item.householdId,
+			itemId: args.itemId,
+			messageId: item.messageId,
+			actorUserId: userId,
+			eventType: "assigned",
+			summary: nextOwner ? "Assigned owner" : "Cleared owner",
 			createdAt: now,
 		});
 

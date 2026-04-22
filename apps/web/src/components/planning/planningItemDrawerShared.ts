@@ -50,6 +50,8 @@ export const ACTIONABILITY_OPTIONS = [
 
 export type DrawerMode = "candidate" | "item" | "create";
 export type ItemTypeValue = (typeof ITEM_TYPE_OPTIONS)[number]["value"];
+export type PlanningTimingMode = "none" | "start" | "range" | "due";
+export type ItemStatus = "new" | "active" | "waiting" | "done" | "dismissed";
 
 export type CreateItemDraft = {
 	title?: string;
@@ -90,6 +92,8 @@ export type DrawerRecord = {
 	confidenceScore?: number;
 	requiresReview?: boolean;
 	evidenceText?: string;
+	status?: ItemStatus;
+	completedAt?: number;
 };
 
 export type ItemDrawerData = {
@@ -107,6 +111,8 @@ export type ItemDrawerData = {
 	endAt?: number;
 	allDay?: boolean;
 	message: MessageContext;
+	status?: ItemStatus;
+	completedAt?: number;
 };
 
 export type PlanningFormState = {
@@ -116,6 +122,7 @@ export type PlanningFormState = {
 	itemType: ItemTypeValue;
 	actionability: "action" | "fyi";
 	ownerUserId: Id<"users"> | "";
+	timingMode: PlanningTimingMode;
 	allDay: boolean;
 	startAt: string;
 	endAt: string;
@@ -129,6 +136,7 @@ export const EMPTY_FORM: PlanningFormState = {
 	itemType: "task",
 	actionability: "action",
 	ownerUserId: "",
+	timingMode: "none",
 	allDay: false,
 	startAt: "",
 	endAt: "",
@@ -215,6 +223,8 @@ export const createRecordFromItem = (
 		endAt: item.endAt,
 		allDay: item.allDay,
 		message: item.message,
+		status: item.status,
+		completedAt: item.completedAt,
 	};
 };
 
@@ -246,10 +256,205 @@ export const createFormState = (record: DrawerRecord): PlanningFormState => {
 		itemType: record.itemType,
 		actionability: record.actionability,
 		ownerUserId: record.ownerUserId ?? "",
+		timingMode: getPlanningTimingMode(record),
 		allDay,
 		startAt: formatInputValue(record.startAt, allDay),
 		endAt: formatInputValue(record.endAt, allDay),
 		dueAt: formatInputValue(record.dueAt, allDay),
+	};
+};
+
+export const getPlanningTimingMode = (value: {
+	startAt?: number | null;
+	endAt?: number | null;
+	dueAt?: number | null;
+}): PlanningTimingMode => {
+	if (value.startAt !== undefined && value.startAt !== null) {
+		return value.endAt !== undefined && value.endAt !== null ? "range" : "start";
+	}
+	if (value.dueAt !== undefined && value.dueAt !== null) {
+		return "due";
+	}
+	return "none";
+};
+
+export const setPlanningTimingMode = (
+	form: PlanningFormState,
+	timingMode: PlanningTimingMode,
+): PlanningFormState => {
+	if (timingMode === form.timingMode) return form;
+
+	if (timingMode === "none") {
+		return {
+			...form,
+			timingMode,
+			allDay: false,
+			startAt: "",
+			endAt: "",
+			dueAt: "",
+		};
+	}
+
+	if (timingMode === "due") {
+		const dueAt = form.dueAt || form.startAt || form.endAt;
+		return {
+			...form,
+			timingMode,
+			startAt: "",
+			endAt: "",
+			dueAt,
+		};
+	}
+
+	if (timingMode === "start") {
+		const startAt = form.startAt || form.dueAt || form.endAt;
+		return {
+			...form,
+			timingMode,
+			startAt,
+			endAt: "",
+			dueAt: "",
+		};
+	}
+
+	const startAt = form.startAt || form.dueAt || form.endAt;
+	return {
+		...form,
+		timingMode,
+		startAt,
+		endAt: form.endAt || startAt,
+		dueAt: "",
+	};
+};
+
+export const getPlanningFormValidationError = (
+	form: PlanningFormState,
+	options?: { includeTitle?: boolean },
+): string | null => {
+	if (options?.includeTitle !== false && !form.title.trim()) {
+		return "Title is required.";
+	}
+
+	if (form.timingMode === "none") {
+		return null;
+	}
+
+	if (form.timingMode === "due") {
+		return parseInputValue(form.dueAt, form.allDay) === null
+			? "Due date is required."
+			: null;
+	}
+
+	const startAt = parseInputValue(form.startAt, form.allDay);
+	if (startAt === null) {
+		return "Start date is required.";
+	}
+
+	if (form.timingMode === "start") {
+		return null;
+	}
+
+	const endAt = parseInputValue(form.endAt, form.allDay);
+	if (endAt === null) {
+		return "End date is required.";
+	}
+
+	if (form.allDay) {
+		return endAt < startAt ? "End date must be on or after the start date." : null;
+	}
+
+	return endAt <= startAt
+		? "End time must be after the start time."
+		: null;
+};
+
+export type EditablePlanningPayload = {
+	title: string;
+	summary: string | null;
+	location: string | null;
+	itemType: ItemTypeValue;
+	type: ItemTypeValue;
+	actionability: "action" | "fyi";
+	ownerUserId: Id<"users"> | null;
+	allDay: boolean | null;
+	startAt: number | null;
+	endAt: number | null;
+	dueAt: number | null;
+};
+
+export const buildEditablePlanningPayload = (
+	form: PlanningFormState,
+): EditablePlanningPayload => {
+	const validationError = getPlanningFormValidationError(form);
+	if (validationError) {
+		throw new Error(validationError);
+	}
+
+	const title = form.title.trim();
+	const summary = form.summary.trim();
+	const location = form.location.trim();
+	const allDay = form.timingMode === "none" ? null : (form.allDay ? true : null);
+
+	if (form.timingMode === "none") {
+		return {
+			title,
+			summary: summary || null,
+			location: location || null,
+			itemType: form.itemType,
+			type: form.itemType,
+			actionability: form.actionability,
+			ownerUserId: form.ownerUserId || null,
+			allDay,
+			startAt: null,
+			endAt: null,
+			dueAt: null,
+		};
+	}
+
+	if (form.timingMode === "due") {
+		return {
+			title,
+			summary: summary || null,
+			location: location || null,
+			itemType: form.itemType,
+			type: form.itemType,
+			actionability: form.actionability,
+			ownerUserId: form.ownerUserId || null,
+			allDay,
+			startAt: null,
+			endAt: null,
+			dueAt: parseInputValue(form.dueAt, form.allDay),
+		};
+	}
+
+	if (form.timingMode === "start") {
+		return {
+			title,
+			summary: summary || null,
+			location: location || null,
+			itemType: form.itemType,
+			type: form.itemType,
+			actionability: form.actionability,
+			ownerUserId: form.ownerUserId || null,
+			allDay,
+			startAt: parseInputValue(form.startAt, form.allDay),
+			endAt: null,
+			dueAt: null,
+		};
+	}
+
+	return {
+		title,
+		summary: summary || null,
+		location: location || null,
+		itemType: form.itemType,
+		type: form.itemType,
+		actionability: form.actionability,
+		ownerUserId: form.ownerUserId || null,
+		allDay,
+		startAt: parseInputValue(form.startAt, form.allDay),
+		endAt: parseInputValue(form.endAt, form.allDay),
+		dueAt: null,
 	};
 };
 
@@ -263,6 +468,7 @@ export const formStatesMatch = (
 	a.itemType === b.itemType &&
 	a.actionability === b.actionability &&
 	a.ownerUserId === b.ownerUserId &&
+	a.timingMode === b.timingMode &&
 	a.allDay === b.allDay &&
 	a.startAt === b.startAt &&
 	a.endAt === b.endAt &&

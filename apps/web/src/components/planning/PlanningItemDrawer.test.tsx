@@ -15,6 +15,7 @@ const mockedApi = vi.hoisted(() => ({
 		create: { name: "createItem" },
 		update: { name: "updateItem" },
 		dismiss: { name: "dismissItem" },
+		setStatus: { name: "setItemStatus" },
 	},
 	household_members: {
 		getMembersWithUsers: { name: "getMembersWithUsers" },
@@ -38,6 +39,7 @@ let selectedItem:
 				| "other";
 			title: string;
 			summary?: string;
+			location?: string;
 			ownerUserId?: Id<"users">;
 			dueAt?: number;
 			startAt?: number;
@@ -56,6 +58,7 @@ const mutationSpies = vi.hoisted(() => ({
 	createItem: vi.fn(async () => ({ itemId: "item-created" })),
 	updateItem: vi.fn(async () => undefined),
 	dismissItem: vi.fn(async () => undefined),
+	setItemStatus: vi.fn(async () => undefined),
 }));
 
 vi.mock("@convex/_generated/api", () => ({
@@ -79,6 +82,8 @@ vi.mock("convex/react", () => ({
 				return mutationSpies.createItem;
 			case "dismissItem":
 				return mutationSpies.dismissItem;
+			case "setItemStatus":
+				return mutationSpies.setItemStatus;
 			default:
 				return async () => undefined;
 		}
@@ -182,7 +187,7 @@ describe("PlanningItemDrawer", () => {
 			/>,
 		);
 
-		fireEvent.click(screen.getByRole("button", { name: "Delete item" }));
+		fireEvent.click(screen.getByRole("button", { name: "Dismiss item" }));
 
 		await waitFor(() => {
 			expect(mutationSpies.dismissItem).toHaveBeenCalledWith({
@@ -217,6 +222,7 @@ describe("PlanningItemDrawer", () => {
 				location: null,
 				type: "task",
 				actionability: "action",
+				ownerUserId: null,
 				allDay: null,
 				startAt: null,
 				endAt: null,
@@ -244,6 +250,52 @@ describe("PlanningItemDrawer", () => {
 		expect(screen.getByLabelText("Start")).toHaveTextContent(
 			/8 Apr 2026|Apr 8, 2026/,
 		);
+	});
+
+	test("shows and saves location when editing an item", async () => {
+		const startAt = new Date(2026, 3, 23, 9, 0, 0).getTime();
+		selectedItem = {
+			_id: "item1" as Id<"items">,
+			householdId: "household1" as Id<"households">,
+			updatedAt: 1,
+			actionability: "action",
+			type: "event",
+			title: "School concert",
+			location: "Auditorium",
+			startAt,
+			message: null,
+		};
+
+		render(
+			<PlanningItemDrawer
+				mode="item"
+				itemId={"item1" as Id<"items">}
+				open
+				onOpenChange={() => undefined}
+			/>,
+		);
+
+		expect(screen.getByLabelText("Location")).toHaveValue("Auditorium");
+		fireEvent.change(screen.getByLabelText("Location"), {
+			target: { value: "Main hall" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+		await waitFor(() => {
+			expect(mutationSpies.updateItem).toHaveBeenCalledWith({
+				itemId: "item1",
+				title: "School concert",
+				summary: null,
+				location: "Main hall",
+				type: "event",
+				actionability: "action",
+				ownerUserId: null,
+				allDay: null,
+				startAt,
+				endAt: null,
+				dueAt: null,
+			});
+		});
 	});
 
 	test("preserves in-progress edits across reactive updates for the same record", () => {

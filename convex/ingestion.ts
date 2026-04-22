@@ -12,7 +12,10 @@ import {
 	actionabilityValidator,
 	normalizeActionability,
 } from "./lib/actionability";
-import { normalizeEditablePlanningRecordFields } from "./lib/editable_planning_record";
+import {
+	normalizeEditablePlanningRecordFields,
+	validateEditablePlanningRecordTiming,
+} from "./lib/editable_planning_record";
 import { extractGmailForwardingVerification } from "./lib/gmail_forwarding_verification";
 import { requireHouseholdMember } from "./lib/helpers";
 import { getPrimaryDateAt } from "./lib/itemDates";
@@ -357,6 +360,7 @@ export const approveCandidate = mutation({
 		await requireHouseholdMember(ctx, candidate.householdId);
 
 		const now = Date.now();
+		validateEditablePlanningRecordTiming(candidate);
 		const primaryDateAt = getPrimaryDateAt(candidate);
 		const itemId = await ctx.db.insert("items", {
 			householdId: candidate.householdId,
@@ -421,6 +425,7 @@ export const updateCandidate = mutation({
 
 		const patch = normalizeEditableCandidatePatch(args);
 		if (!patch.title) throw new ConvexError("Title is required");
+		validateEditablePlanningRecordTiming(patch);
 
 		await ctx.db.patch(args.candidateId, {
 			...patch,

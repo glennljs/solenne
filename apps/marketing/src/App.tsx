@@ -1,5 +1,5 @@
-import { PrivacyPolicyPage } from "./components/PrivacyPolicyPage";
 import { HomePage } from "./pages/HomePage";
+import { PrivacyPolicyPage } from "./pages/PrivacyPolicyPage";
 
 export default function App() {
 	const normalizedPath = decodeURIComponent(window.location.pathname)

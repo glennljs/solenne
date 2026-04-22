@@ -1,0 +1,291 @@
+import { DatePicker } from "@solenne/ui";
+import {
+	Calendar,
+	FileText,
+	MapPin,
+	Sparkles,
+	Tag,
+	User,
+} from "lucide-react";
+import { getItemTypeChoiceStyles } from "@/lib/itemTypeConfig";
+import type { HouseholdMemberOption } from "./PlanningItemDetailPanel.shared";
+import {
+	ACTIONABILITY_OPTIONS,
+	type PlanningFormState,
+	type PlanningTimingMode,
+	ITEM_TYPE_OPTIONS,
+	formatInputValue,
+	parseInputValue,
+} from "./planningItemDrawerShared";
+
+const SECTION_LABEL_CLASS =
+	"mb-2 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-sage";
+
+const TIMING_OPTIONS: Array<{
+	value: PlanningTimingMode;
+	label: string;
+}> = [
+	{ value: "none", label: "No date" },
+	{ value: "start", label: "Starts" },
+	{ value: "range", label: "Starts & ends" },
+	{ value: "due", label: "Due" },
+];
+
+interface PlanningItemFormFieldsProps {
+	form: PlanningFormState;
+	showAssignee: boolean;
+	householdMembers: HouseholdMemberOption[];
+	onFieldChange: <K extends keyof PlanningFormState>(
+		key: K,
+		value: PlanningFormState[K],
+	) => void;
+	onAllDayChange: (checked: boolean) => void;
+	onTimingModeChange: (timingMode: PlanningTimingMode) => void;
+	onInteraction: () => void;
+}
+
+export const PlanningItemFormFields = ({
+	form,
+	showAssignee,
+	householdMembers,
+	onFieldChange,
+	onAllDayChange,
+	onTimingModeChange,
+	onInteraction,
+}: PlanningItemFormFieldsProps) => {
+	const hasTiming = form.timingMode !== "none";
+	const startValue = parseInputValue(form.startAt, form.allDay) ?? undefined;
+	const endValue = parseInputValue(form.endAt, form.allDay) ?? undefined;
+	const dueValue = parseInputValue(form.dueAt, form.allDay) ?? undefined;
+
+	const renderDatePicker = (
+		field: "startAt" | "endAt" | "dueAt",
+		label: string,
+		value: number | undefined,
+	) => (
+		<section>
+			<label htmlFor={`planning-item-${field}`} className={SECTION_LABEL_CLASS}>
+				<Calendar className="h-3 w-3" />
+				{label}
+			</label>
+			<DatePicker
+				id={`planning-item-${field}`}
+				mode={form.allDay ? "date" : "datetime"}
+				value={value}
+				onChange={(nextValue) => {
+					onFieldChange(
+						field,
+						nextValue === undefined
+							? ""
+							: formatInputValue(nextValue, form.allDay),
+					);
+					onInteraction();
+				}}
+				placeholder={form.allDay ? "Pick a date" : "Pick a date and time"}
+			/>
+		</section>
+	);
+
+	return (
+		<>
+			<section>
+				<span className={SECTION_LABEL_CLASS}>
+					<Tag className="h-3 w-3" />
+					Type
+				</span>
+				<div className="flex flex-wrap gap-1.5">
+					{ITEM_TYPE_OPTIONS.map((option) => (
+						<button
+							key={option.value}
+							type="button"
+							onClick={() => {
+								onFieldChange("itemType", option.value);
+								onInteraction();
+							}}
+							className="cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
+							style={getItemTypeChoiceStyles(
+								form.itemType === option.value,
+								option.value,
+							)}
+						>
+							{option.label}
+						</button>
+					))}
+				</div>
+			</section>
+
+			<section>
+				<span className={SECTION_LABEL_CLASS}>
+					<Sparkles className="h-3 w-3" />
+					Category
+				</span>
+				<div className="flex flex-wrap gap-1.5">
+					{ACTIONABILITY_OPTIONS.map((option) => {
+						const selected = form.actionability === option.value;
+						return (
+							<button
+								key={option.value}
+								type="button"
+								onClick={() => {
+									onFieldChange("actionability", option.value);
+									onInteraction();
+								}}
+								className={`cursor-pointer rounded-full border-none px-3 py-1.5 text-xs font-medium transition-colors ${
+									selected
+										? "bg-sage text-white"
+										: "bg-oat-light text-espresso-50 hover:text-espresso"
+								}`}
+							>
+								{option.label}
+							</button>
+						);
+					})}
+				</div>
+			</section>
+
+			<section>
+				<span className={SECTION_LABEL_CLASS}>
+					<Calendar className="h-3 w-3" />
+					Timing
+				</span>
+				<div className="flex flex-wrap gap-1.5">
+					{TIMING_OPTIONS.map((option) => {
+						const selected = form.timingMode === option.value;
+						return (
+							<button
+								key={option.value}
+								type="button"
+								onClick={() => {
+									onTimingModeChange(option.value);
+									onInteraction();
+								}}
+								className={`cursor-pointer rounded-full border-none px-3 py-1.5 text-xs font-medium transition-colors ${
+									selected
+										? "bg-sage text-white"
+										: "bg-oat-light text-espresso-50 hover:text-espresso"
+								}`}
+							>
+								{option.label}
+							</button>
+						);
+					})}
+				</div>
+			</section>
+
+			{form.timingMode === "start" || form.timingMode === "range"
+				? renderDatePicker("startAt", "Start", startValue)
+				: null}
+
+			{form.timingMode === "range"
+				? renderDatePicker("endAt", form.allDay ? "Ends on" : "End", endValue)
+				: null}
+
+			{form.timingMode === "due"
+				? renderDatePicker("dueAt", "Due", dueValue)
+				: null}
+
+			{hasTiming ? (
+				<section>
+					<label className="flex cursor-pointer items-center gap-2 text-xs text-espresso-50">
+						<input
+							type="checkbox"
+							checked={form.allDay}
+							onChange={(event) => {
+								onAllDayChange(event.target.checked);
+								onInteraction();
+							}}
+							className="h-3.5 w-3.5 cursor-pointer accent-sage"
+						/>
+						All-day
+					</label>
+				</section>
+			) : null}
+
+			{showAssignee ? (
+				<section>
+					<span className={SECTION_LABEL_CLASS}>
+						<User className="h-3 w-3" />
+						Assignee
+					</span>
+					<div className="flex flex-wrap gap-1.5">
+						<button
+							type="button"
+							onClick={() => {
+								onFieldChange("ownerUserId", "");
+								onInteraction();
+							}}
+							className={`flex cursor-pointer items-center gap-1.5 rounded-full border-none px-3 py-1.5 text-xs font-medium transition-colors ${
+								!form.ownerUserId
+									? "bg-sage text-white"
+									: "bg-oat-light text-espresso-50 hover:text-espresso"
+							}`}
+						>
+							Unassigned
+						</button>
+						{householdMembers.map((member) => {
+							const firstName = member.name.split(" ")[0] ?? member.name;
+							return (
+								<button
+									key={member.userId}
+									type="button"
+									onClick={() => {
+										onFieldChange("ownerUserId", member.userId);
+										onInteraction();
+									}}
+									className={`flex cursor-pointer items-center gap-1.5 rounded-full border-none px-3 py-1.5 text-xs font-medium transition-colors ${
+										form.ownerUserId === member.userId
+											? "bg-sage text-white"
+											: "bg-oat-light text-espresso-50 hover:text-espresso"
+									}`}
+								>
+									<span
+										className={`flex h-4 w-4 items-center justify-center rounded-full text-xs leading-none text-white ${member.colorClass}`}
+									>
+										{member.initials[0]}
+									</span>
+									{firstName}
+								</button>
+							);
+						})}
+					</div>
+				</section>
+			) : null}
+
+			<section>
+				<label htmlFor="planning-item-location" className={SECTION_LABEL_CLASS}>
+					<MapPin className="h-3 w-3" />
+					Location
+				</label>
+				<input
+					id="planning-item-location"
+					type="text"
+					value={form.location}
+					onChange={(event) => {
+						onFieldChange("location", event.target.value);
+						onInteraction();
+					}}
+					placeholder="Add a location..."
+					className="w-full rounded-lg border border-oat bg-surface px-3 py-2 text-sm leading-relaxed text-espresso transition-colors placeholder:text-stone focus:border-sage focus:outline-none focus:ring-1 focus:ring-sage/30"
+				/>
+			</section>
+
+			<section>
+				<label htmlFor="planning-item-summary" className={SECTION_LABEL_CLASS}>
+					<FileText className="h-3 w-3" />
+					Notes
+				</label>
+				<textarea
+					id="planning-item-summary"
+					value={form.summary}
+					onChange={(event) => {
+						onFieldChange("summary", event.target.value);
+						onInteraction();
+					}}
+					placeholder="Add notes or details..."
+					rows={3}
+					className="w-full resize-none rounded-lg border border-oat bg-surface px-3 py-2 text-sm leading-relaxed text-espresso transition-colors placeholder:text-stone focus:border-sage focus:outline-none focus:ring-1 focus:ring-sage/30"
+				/>
+			</section>
+		</>
+	);
+};

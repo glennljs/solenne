@@ -5,7 +5,7 @@ const steps = [
     number: '01',
     icon: Mail,
     title: 'Forward or connect',
-    description: 'Forward any email to your Solenne address, or connect Gmail directly. School newsletters, coach updates, PTA emails — all of it.',
+    description: 'Forward any email to your Solenne address, or set up Gmail forwarding so matching messages arrive automatically. School newsletters, coach updates, PTA emails — all of it.',
     visual: (
       <div className="bg-oat-light/70 rounded-xl p-4 border border-oat">
         <div className="flex items-center gap-3 mb-3">

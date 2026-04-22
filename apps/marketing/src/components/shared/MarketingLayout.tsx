@@ -157,6 +157,20 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 									Privacy
 								</a>
 								<a
+									href="/terms"
+									onClick={() =>
+										captureMarketingNavigationClick({
+											page: "home",
+											location: "footer_company",
+											target: "terms",
+											hrefKind: "route",
+										})
+									}
+									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
+								>
+									Terms
+								</a>
+								<a
 									href="mailto:solenneapp@gmail.com"
 									onClick={() =>
 										captureMarketingNavigationClick({
@@ -174,7 +188,7 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 						</div>
 					</div>
 					<div className="mt-12 border-t border-oat pt-8 text-xs text-espresso-50">
-						&copy; 2025 Solenne. All rights reserved.
+						&copy; 2026 Solenne. All rights reserved.
 					</div>
 				</div>
 			</footer>

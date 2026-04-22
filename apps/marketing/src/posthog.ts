@@ -73,7 +73,7 @@ export function initPostHog() {
 	initialized = true;
 }
 
-type MarketingPage = "home" | "privacy";
+type MarketingPage = "home" | "privacy" | "terms";
 type MarketingHrefKind = "anchor" | "route" | "mailto";
 
 type MarketingNavigationClick = {

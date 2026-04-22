@@ -6,7 +6,7 @@ const faqs = [
   {
     id: 'email_access',
     q: 'How does Solenne access my emails?',
-    a: 'You have two options: connect your Gmail account directly via secure OAuth (we only read, never send), or forward specific emails to your unique Solenne address. You choose what Solenne sees.',
+    a: 'You can either forward emails to your Solenne address yourself, or set up Gmail forwarding so matching emails reach Solenne automatically. You decide which messages are sent into the service.',
   },
   {
     id: 'item_types',
@@ -26,7 +26,7 @@ const faqs = [
   {
     id: 'privacy',
     q: 'What about privacy?',
-    a: 'We process emails to extract action items, then discard the email content. We don\'t store your messages, sell your data, or train AI on your family\'s information.',
+    a: 'We use the data you send to Solenne to run the service, including extracting planning items and supporting your household account. We don\'t sell your personal information, and we don\'t use your family\'s data to train public AI models.',
   },
   {
     id: 'pricing',

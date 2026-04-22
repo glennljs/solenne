@@ -10,8 +10,8 @@ import {
 const features = [
   {
     icon: Mail,
-    title: 'Gmail or forwarding',
-    description: 'Connect Gmail directly via OAuth, or use a unique forwarding address. Both work seamlessly.',
+    title: 'Manual or automatic forwarding',
+    description: 'Forward emails yourself when needed, or set up Gmail forwarding so selected messages arrive automatically.',
   },
   {
     icon: Filter,
@@ -36,7 +36,7 @@ const features = [
   {
     icon: Shield,
     title: 'Private & secure',
-    description: 'Your emails are processed, not stored. We extract the items and discard the content. Your data stays yours.',
+    description: 'You choose what reaches Solenne. We keep the account, message, and planning data needed to operate the service and never sell your personal information.',
   },
 ];
 

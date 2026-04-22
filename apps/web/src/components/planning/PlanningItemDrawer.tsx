@@ -15,6 +15,7 @@ export const PlanningItemDrawer = ({
 	mode,
 	open,
 	onOpenChange,
+	source = "inbox",
 	candidate = null,
 	itemId = null,
 	householdId,
@@ -64,6 +65,7 @@ export const PlanningItemDrawer = ({
 					item={item}
 					itemId={itemId}
 					householdId={householdId}
+					source={source}
 					record={record}
 					recordIdentity={recordIdentity}
 					open={open}

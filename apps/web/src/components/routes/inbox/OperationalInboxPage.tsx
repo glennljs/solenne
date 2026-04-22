@@ -1,9 +1,9 @@
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { Button } from "@solenne/ui";
-import { useMutation } from "convex/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
+import { useMutation } from "convex/react";
 import {
 	AlertTriangle,
 	Calendar,
@@ -19,18 +19,20 @@ import { useState } from "react";
 import { PlanningItemDrawer } from "@/components/planning/PlanningItemDrawer";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
 import { HeaderActions } from "@/components/shell/HeaderActions";
+import { trackEvent } from "@/lib/analytics";
 import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { formatItemDateLabel } from "@/lib/itemDates";
+import { log } from "@/lib/logger";
 import { LoadingScreen } from "../../LoadingScreen";
 import { CandidateQueue } from "./CandidateQueue";
+import { InboxItemRow, type InboxRowQuickAction } from "./InboxItemRow";
+import { InboxSection } from "./InboxSection";
 import {
 	getCompletedRelativeLabel,
 	getDaysOverdue,
 	getDueSoonRelativeLabel,
 	groupItemsIntoSections,
 } from "./inboxSections";
-import { InboxItemRow, type InboxRowQuickAction } from "./InboxItemRow";
-import { InboxSection } from "./InboxSection";
 import type { InboxItem } from "./inboxTypes";
 
 type DrawerState =
@@ -111,8 +113,10 @@ export const OperationalInboxPage = () => {
 		void queryClient.prefetchQuery(convexQuery(api.items.getById, { itemId }));
 	};
 	const openCreateDrawer = () => setDrawerState({ type: "create" });
-	const openItem = (itemId: Id<"items">) =>
+	const openItem = (itemId: Id<"items">) => {
+		trackEvent("inbox_item_opened", { source: "inbox" });
 		setDrawerState({ type: "item", itemId });
+	};
 
 	const handleStatusChange = async (
 		itemId: Id<"items">,
@@ -122,8 +126,16 @@ export const OperationalInboxPage = () => {
 		setPendingStatusItemId(itemId);
 		try {
 			await setItemStatus({ itemId, status });
+			trackEvent("inbox_item_status_changed", {
+				source: "quick_action",
+				status,
+			});
 		} catch (error) {
-			console.error("Failed to update item status", error);
+			log.error("Inbox item status update failed", {
+				itemId,
+				status,
+				error: error instanceof Error ? error.message : String(error),
+			});
 		} finally {
 			setPendingStatusItemId(null);
 		}
@@ -348,6 +360,7 @@ export const OperationalInboxPage = () => {
 
 			{drawerState.type === "candidate" ? (
 				<PlanningItemDrawer
+					source="inbox"
 					mode="candidate"
 					candidate={drawerState.candidate}
 					open
@@ -357,6 +370,7 @@ export const OperationalInboxPage = () => {
 				/>
 			) : drawerState.type === "item" ? (
 				<PlanningItemDrawer
+					source="inbox"
 					mode="item"
 					itemId={drawerState.itemId}
 					open
@@ -366,6 +380,7 @@ export const OperationalInboxPage = () => {
 				/>
 			) : drawerState.type === "create" ? (
 				<PlanningItemDrawer
+					source="inbox"
 					mode="create"
 					householdId={household._id}
 					open

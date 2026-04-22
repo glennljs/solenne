@@ -82,9 +82,7 @@ export function buildAuthCompletionRedirectTo(
 	}
 
 	const queryString = searchParams.toString();
-	return queryString.length > 0
-		? `${redirect.to}?${queryString}`
-		: redirect.to;
+	return queryString.length > 0 ? `${redirect.to}?${queryString}` : redirect.to;
 }
 
 function getAuthCompletionLocation(

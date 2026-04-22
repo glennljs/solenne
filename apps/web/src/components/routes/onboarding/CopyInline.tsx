@@ -2,16 +2,22 @@ import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 
 type CopyInlineProps = {
+	onCopy?: () => void;
 	text: string;
 };
 
-export const CopyInline = ({ text }: CopyInlineProps) => {
+export const CopyInline = ({ onCopy, text }: CopyInlineProps) => {
 	const [copied, setCopied] = useState(false);
 
 	const handleCopy = () => {
-		navigator.clipboard.writeText(text).catch(() => {});
-		setCopied(true);
-		window.setTimeout(() => setCopied(false), 2000);
+		navigator.clipboard
+			.writeText(text)
+			.then(() => {
+				onCopy?.();
+				setCopied(true);
+				window.setTimeout(() => setCopied(false), 2000);
+			})
+			.catch(() => {});
 	};
 
 	return (

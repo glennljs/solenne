@@ -2,13 +2,13 @@ import { type RefObject, useLayoutEffect, useRef } from "react";
 import { PlanningItemDetailBody } from "./PlanningItemDetailBody";
 import { PlanningItemDetailFooter } from "./PlanningItemDetailFooter";
 import { PlanningItemDetailHeader } from "./PlanningItemDetailHeader";
-import {
-	type HouseholdMemberOption,
-	type PlanningItemDetailMode,
+import type {
+	HouseholdMemberOption,
+	PlanningItemDetailMode,
 } from "./PlanningItemDetailPanel.shared";
 import {
-	getPlanningFormValidationError,
 	type DrawerRecord,
+	getPlanningFormValidationError,
 	type PlanningFormState,
 } from "./planningItemDrawerShared";
 import { usePlanningItemDrawerDraft } from "./usePlanningItemDrawerDraft";
@@ -83,12 +83,18 @@ export const PlanningItemDetailPanel = ({
 	onFlagSubmit,
 }: PlanningItemDetailPanelProps) => {
 	const flagFormRef = useRef<HTMLDivElement>(null);
-	const { form, isDirty, updateField, updateTimingMode, handleAllDayChange, markSaved } =
-		usePlanningItemDrawerDraft({
-			record: loading ? null : record,
-			recordIdentity: loading ? null : recordIdentity,
-			open,
-		});
+	const {
+		form,
+		isDirty,
+		updateField,
+		updateTimingMode,
+		handleAllDayChange,
+		markSaved,
+	} = usePlanningItemDrawerDraft({
+		record: loading ? null : record,
+		recordIdentity: loading ? null : recordIdentity,
+		open,
+	});
 
 	useScrollToElement(showFlagForm, flagFormRef);
 

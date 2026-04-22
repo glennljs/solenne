@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, Mail, Zap } from "lucide-react";
+import { trackEvent } from "../../../lib/analytics";
 import { CopyButton } from "./CopyButton";
 
 type SimpleForwardingProps = {
@@ -48,7 +49,15 @@ export const SimpleForwarding = ({
 				<code className="flex-1 font-mono text-base text-espresso">
 					{forwardingAddress}
 				</code>
-				<CopyButton text={forwardingAddress} />
+				<CopyButton
+					text={forwardingAddress}
+					onCopy={() =>
+						trackEvent("forwarding_address_copied", {
+							kind: "address",
+							source: "onboarding_simple",
+						})
+					}
+				/>
 			</div>
 		</div>
 

@@ -4,6 +4,7 @@ import type { PropsWithChildren } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const queryRefs = {
+	currentUser: { name: "currentUser" },
 	onboardingStep: { name: "onboardingStep" },
 	currentHousehold: { name: "currentHousehold" },
 	householdMembers: { name: "householdMembers" },
@@ -31,6 +32,9 @@ let stepState:
 
 vi.mock("@convex/_generated/api", () => ({
 	api: {
+		users: {
+			getCurrentUser: queryRefs.currentUser,
+		},
 		onboarding: {
 			getForwardingFilterStepState: queryRefs.onboardingStep,
 			completeForwardingFilterStep: { name: "completeForwardingFilterStep" },
@@ -55,6 +59,13 @@ vi.mock("convex/react", () => ({
 
 vi.mock("@/lib/convexQuery", () => ({
 	useConvexQuery: (reference: { name: string }) => {
+		if (reference === queryRefs.currentUser) {
+			return {
+				_id: "user_1",
+				name: "Glenn Lee",
+				email: "glenn@example.com",
+			};
+		}
 		if (reference === queryRefs.onboardingStep) {
 			return stepState;
 		}

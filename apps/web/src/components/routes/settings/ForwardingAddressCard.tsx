@@ -1,3 +1,4 @@
+import { trackEvent } from "../../../lib/analytics";
 import { CopyButton } from "./CopyButton";
 
 type ForwardingAddressCardProps = {
@@ -16,7 +17,15 @@ export const ForwardingAddressCard = ({
 					</code>
 				</div>
 			</div>
-			<CopyButton text={forwardingAddress} />
+			<CopyButton
+				text={forwardingAddress}
+				onCopy={() =>
+					trackEvent("forwarding_address_copied", {
+						kind: "address",
+						source: "settings",
+					})
+				}
+			/>
 		</div>
 		<p className="m-0 mt-3 text-xs text-espresso-50">
 			Tip: Set up auto-forwarding in Gmail to send all school emails here

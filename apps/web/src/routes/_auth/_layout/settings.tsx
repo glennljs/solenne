@@ -1,6 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { SettingsPage } from "../../../components/routes/settings/SettingsPage";
 import type { SettingsTab } from "../../../components/routes/settings/settingsTypes";
+import { trackEvent } from "../../../lib/analytics";
 
 const getSettingsTab = (value: unknown): SettingsTab | undefined => {
 	if (value === "account" || value === "connected" || value === "household") {
@@ -21,6 +23,10 @@ function SettingsRoute() {
 	const navigate = useNavigate({ from: Route.fullPath });
 	const { tab } = Route.useSearch();
 	const activeTab = tab ?? "account";
+
+	useEffect(() => {
+		trackEvent("settings_viewed", { tab: activeTab });
+	}, [activeTab]);
 
 	return (
 		<SettingsPage

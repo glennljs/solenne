@@ -1,11 +1,11 @@
 import { Mail, Quote } from "lucide-react";
 import type { RefObject } from "react";
-import { PlanningItemFormFields } from "./PlanningItemFormFields";
 import type {
 	HouseholdMemberOption,
 	PlanningItemDetailMode,
 } from "./PlanningItemDetailPanel.shared";
 import { PlanningItemDetailTitleField } from "./PlanningItemDetailTitleField";
+import { PlanningItemFormFields } from "./PlanningItemFormFields";
 import {
 	type DrawerRecord,
 	FLAG_CATEGORIES,
@@ -205,7 +205,9 @@ export const PlanningItemDetailBody = ({
 			) : null}
 
 			{content.validationError ? (
-				<p className="m-0 text-sm text-type-deadline">{content.validationError}</p>
+				<p className="m-0 text-sm text-type-deadline">
+					{content.validationError}
+				</p>
 			) : null}
 			{content.actionError ? (
 				<p className="m-0 text-sm text-type-deadline">{content.actionError}</p>

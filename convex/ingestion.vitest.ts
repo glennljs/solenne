@@ -137,18 +137,20 @@ describe("ingestion candidate editing", () => {
 		const { userId, candidateId } = await seedCandidate(t, now);
 
 		await expect(
-			t.withIdentity(asUserIdentity(userId)).mutation(api.ingestion.updateCandidate, {
-				candidateId,
-				title: "Updated concert title",
-				summary: "Bring snacks",
-				location: "Auditorium",
-				itemType: "event",
-				actionability: "fyi",
-				startAt: now + 86_400_000,
-				endAt: null,
-				dueAt: now + 2 * 86_400_000,
-				allDay: null,
-			}),
+			t
+				.withIdentity(asUserIdentity(userId))
+				.mutation(api.ingestion.updateCandidate, {
+					candidateId,
+					title: "Updated concert title",
+					summary: "Bring snacks",
+					location: "Auditorium",
+					itemType: "event",
+					actionability: "fyi",
+					startAt: now + 86_400_000,
+					endAt: null,
+					dueAt: now + 2 * 86_400_000,
+					allDay: null,
+				}),
 		).rejects.toThrow("Choose either a start date or a due date");
 	});
 });

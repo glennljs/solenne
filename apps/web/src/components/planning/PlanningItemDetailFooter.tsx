@@ -152,7 +152,9 @@ export const PlanningItemDetailFooter = ({
 					disabled={secondaryActionsDisabled}
 					className="cursor-pointer self-center border-none bg-transparent p-0 text-xs font-medium text-espresso-50 transition-colors hover:text-type-deadline disabled:cursor-not-allowed disabled:opacity-50"
 				>
-					{state.inflightAction === "dismiss" ? "Dismissing..." : "Dismiss item"}
+					{state.inflightAction === "dismiss"
+						? "Dismissing..."
+						: "Dismiss item"}
 				</button>
 			</div>
 		</div>

@@ -4,6 +4,20 @@ import type { PropsWithChildren } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { routeTree } from "../routeTree.gen";
 
+vi.mock("@convex/_generated/api", () => ({
+	api: {
+		users: {
+			getCurrentUser: { name: "currentUser" },
+		},
+		households: {
+			getCurrentHousehold: { name: "currentHousehold" },
+		},
+		invites: {
+			prepareInviteRedirect: { name: "prepareInviteRedirect" },
+		},
+	},
+}));
+
 const authState = {
 	isLoading: false,
 	isAuthenticated: false,
@@ -142,7 +156,9 @@ describe("auth invite redirects", () => {
 	test("preserves invite state in the sign-in link to sign-up", async () => {
 		renderRoute("/sign-in?postAuth=onboarding&invite=handoff_123");
 
-		const signUpLink = await screen.findByRole("link", { name: "Sign up" });
+		const signUpLink = await screen.findByRole("link", {
+			name: "Create an account",
+		});
 		const signUpHref = signUpLink.getAttribute("href");
 
 		expect(signUpHref).toContain("/sign-up");

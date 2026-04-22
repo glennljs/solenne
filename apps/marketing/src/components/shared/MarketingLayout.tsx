@@ -1,4 +1,8 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import {
+	captureMarketingNavigationClick,
+	captureMarketingPageView,
+} from "@/posthog";
 import { Logo } from "./Logo";
 
 interface MarketingLayoutProps {
@@ -6,6 +10,10 @@ interface MarketingLayoutProps {
 }
 
 export function MarketingLayout({ children }: MarketingLayoutProps) {
+	useEffect(() => {
+		captureMarketingPageView("home");
+	}, []);
+
 	return (
 		<div className="min-h-screen bg-cream">
 			<nav className="fixed top-0 left-0 right-0 z-50 border-b border-oat bg-cream/80 backdrop-blur-md">
@@ -14,18 +22,42 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 					<div className="hidden items-center gap-8 md:flex">
 						<a
 							href="#how-it-works"
+							onClick={() =>
+								captureMarketingNavigationClick({
+									page: "home",
+									location: "header",
+									target: "how_it_works",
+									hrefKind: "anchor",
+								})
+							}
 							className="text-sm text-espresso-50 no-underline transition-colors hover:text-espresso"
 						>
 							How It Works
 						</a>
 						<a
 							href="#features"
+							onClick={() =>
+								captureMarketingNavigationClick({
+									page: "home",
+									location: "header",
+									target: "features",
+									hrefKind: "anchor",
+								})
+							}
 							className="text-sm text-espresso-50 no-underline transition-colors hover:text-espresso"
 						>
 							Features
 						</a>
 						<a
 							href="#faq"
+							onClick={() =>
+								captureMarketingNavigationClick({
+									page: "home",
+									location: "header",
+									target: "faq",
+									hrefKind: "anchor",
+								})
+							}
 							className="text-sm text-espresso-50 no-underline transition-colors hover:text-espresso"
 						>
 							FAQ
@@ -34,6 +66,14 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 					<div className="flex items-center gap-3">
 						<a
 							href="#waitlist"
+							onClick={() =>
+								captureMarketingNavigationClick({
+									page: "home",
+									location: "header",
+									target: "waitlist",
+									hrefKind: "anchor",
+								})
+							}
 							className="inline-flex items-center rounded-lg bg-sage px-4 py-2 text-sm font-medium text-white no-underline transition-colors hover:bg-sage-dark"
 						>
 							Join waitlist
@@ -59,18 +99,42 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 								<span className="font-medium text-espresso">Product</span>
 								<a
 									href="#how-it-works"
+									onClick={() =>
+										captureMarketingNavigationClick({
+											page: "home",
+											location: "footer_product",
+											target: "how_it_works",
+											hrefKind: "anchor",
+										})
+									}
 									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
 								>
 									How It Works
 								</a>
 								<a
 									href="#features"
+									onClick={() =>
+										captureMarketingNavigationClick({
+											page: "home",
+											location: "footer_product",
+											target: "features",
+											hrefKind: "anchor",
+										})
+									}
 									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
 								>
 									Features
 								</a>
 								<a
 									href="#faq"
+									onClick={() =>
+										captureMarketingNavigationClick({
+											page: "home",
+											location: "footer_product",
+											target: "faq",
+											hrefKind: "anchor",
+										})
+									}
 									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
 								>
 									FAQ
@@ -80,12 +144,28 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 								<span className="font-medium text-espresso">Company</span>
 								<a
 									href="/privacy"
+									onClick={() =>
+										captureMarketingNavigationClick({
+											page: "home",
+											location: "footer_company",
+											target: "privacy",
+											hrefKind: "route",
+										})
+									}
 									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
 								>
 									Privacy
 								</a>
 								<a
 									href="mailto:solenneapp@gmail.com"
+									onClick={() =>
+										captureMarketingNavigationClick({
+											page: "home",
+											location: "footer_company",
+											target: "contact",
+											hrefKind: "mailto",
+										})
+									}
 									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
 								>
 									Contact

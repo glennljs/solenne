@@ -4,6 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useConvexAuth } from "convex/react";
 import { CheckCircle2, Loader2, MailWarning } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { trackEvent } from "../lib/analytics";
 import {
 	buildEmailVerificationRedirectTo,
 	validateEmailVerificationSearch,
@@ -46,11 +47,18 @@ function VerifyEmailPage() {
 		})
 			.then((result) => {
 				if (!result.signingIn) {
+					trackEvent("email_verification_failed", {
+						source: "verify_email_route",
+					});
 					setError(
 						"This verification link is invalid or expired. Request a new one below.",
 					);
 					return;
 				}
+				trackEvent("email_verification_completed", {
+					destination: defaultTo === "/onboarding" ? "onboarding" : "inbox",
+				});
+				trackEvent("user_signed_in", { method: "email_verification" });
 				beginRedirectWait();
 			})
 			.catch((err) => {
@@ -59,9 +67,23 @@ function VerifyEmailPage() {
 				setError(
 					"This verification link is invalid or expired. Request a new one below.",
 				);
+				trackEvent("email_verification_failed", {
+					source: "verify_email_route",
+				});
+				trackEvent("auth_failed", {
+					flow: "email_verification",
+					source: "verify_email_route",
+				});
 				log.warn("Email verification failed", { rawMessage });
 			});
-	}, [beginRedirectWait, isAuthenticated, search.code, search.email, signIn]);
+	}, [
+		beginRedirectWait,
+		defaultTo,
+		isAuthenticated,
+		search.code,
+		search.email,
+		signIn,
+	]);
 
 	const handleResend = async () => {
 		if (!search.email) {
@@ -82,10 +104,17 @@ function VerifyEmailPage() {
 					redirectState: search,
 				}),
 			});
+			trackEvent("verification_email_resent", {
+				source: "verify_email_route",
+			});
 			setInfo("Verification email sent. Check your inbox for a fresh link.");
 		} catch (err) {
 			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
 			setError("We couldn't resend the verification email right now.");
+			trackEvent("auth_failed", {
+				flow: "verification_resend",
+				source: "verify_email_route",
+			});
 			log.warn("Resend verification from route failed", { rawMessage });
 		} finally {
 			setResending(false);

@@ -1,28 +1,35 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { captureMarketingFaqToggle } from '../../posthog';
 
 const faqs = [
   {
+    id: 'email_access',
     q: 'How does Solenne access my emails?',
     a: 'You have two options: connect your Gmail account directly via secure OAuth (we only read, never send), or forward specific emails to your unique Solenne address. You choose what Solenne sees.',
   },
   {
+    id: 'item_types',
     q: 'What types of items does it extract?',
     a: 'Solenne recognizes 8 types: tasks, events, deadlines, payments, forms to sign, items to pick up, things to bring, and general FYIs. Each gets its own color and icon in your calendar.',
   },
   {
+    id: 'calendar_control',
     q: 'Does it automatically add things to my calendar?',
     a: 'No — and that\'s by design. Extracted items appear as "candidates" in your review queue. You approve, dismiss, or edit each one before it hits the shared calendar. You stay in control.',
   },
   {
+    id: 'family_access',
     q: 'Can my whole family use it?',
     a: 'Yes. You create a household and invite other members — your partner, older kids, a nanny. Everyone gets their own login but shares the same calendar and task list.',
   },
   {
+    id: 'privacy',
     q: 'What about privacy?',
     a: 'We process emails to extract action items, then discard the email content. We don\'t store your messages, sell your data, or train AI on your family\'s information.',
   },
   {
+    id: 'pricing',
     q: 'Is it free?',
     a: 'Solenne will be free during the early access period. We\'re working on fair, simple pricing for when we launch publicly. Join the waitlist to lock in early access.',
   },
@@ -47,7 +54,14 @@ export function FAQ() {
             return (
               <div key={i} className="bg-surface border border-oat rounded-xl overflow-hidden">
                 <button
-                  onClick={() => setOpenIndex(isOpen ? null : i)}
+                  onClick={() => {
+                    const nextIsOpen = !isOpen;
+                    setOpenIndex(nextIsOpen ? i : null);
+                    captureMarketingFaqToggle({
+                      faqId: faq.id,
+                      action: nextIsOpen ? 'opened' : 'closed',
+                    });
+                  }}
                   className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left bg-transparent border-none cursor-pointer"
                 >
                   <span className="text-base font-medium text-espresso">{faq.q}</span>

@@ -18,6 +18,7 @@ import type {
 } from "@/components/routes/calendar/calendarTypes";
 import { MonthCalendar } from "@/components/routes/calendar/MonthCalendar";
 import { WeekCalendar } from "@/components/routes/calendar/WeekCalendar";
+import { trackEvent } from "@/lib/analytics";
 import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { LoadingScreen } from "../../../components/LoadingScreen";
 
@@ -104,6 +105,10 @@ function CalendarPage() {
 	};
 
 	const handlePreviousRange = () => {
+		trackEvent("calendar_range_navigated", {
+			direction: "previous",
+			view,
+		});
 		if (view === "month") {
 			setCurrentMonth(
 				(previous) =>
@@ -122,6 +127,10 @@ function CalendarPage() {
 	};
 
 	const handleNextRange = () => {
+		trackEvent("calendar_range_navigated", {
+			direction: "next",
+			view,
+		});
 		if (view === "month") {
 			setCurrentMonth(
 				(previous) =>
@@ -140,6 +149,7 @@ function CalendarPage() {
 	};
 
 	const handleViewChange = (nextView: ViewMode) => {
+		trackEvent("calendar_view_changed", { view: nextView });
 		setView(nextView);
 		if (nextView === "month") {
 			setCurrentMonth(
@@ -162,7 +172,10 @@ function CalendarPage() {
 					onPrefetchPrevious={() => prefetchRange(-1)}
 					onPrefetchNext={() => prefetchRange(1)}
 					onViewChange={handleViewChange}
-					onCreateItem={() => setDrawerState({ type: "create" })}
+					onCreateItem={() => {
+						trackEvent("calendar_create_started", { source: "toolbar" });
+						setDrawerState({ type: "create" });
+					}}
 				/>
 			</div>
 
@@ -173,14 +186,22 @@ function CalendarPage() {
 					currentMonth={currentMonth}
 					today={today}
 					itemsByDate={itemsByDate}
-					onOpenItem={(itemId) => setDrawerState({ type: "item", itemId })}
+					onOpenItem={(itemId) => {
+						trackEvent("calendar_item_opened", { view: "month" });
+						trackEvent("inbox_item_opened", { source: "calendar" });
+						setDrawerState({ type: "item", itemId });
+					}}
 				/>
 			) : (
 				<WeekCalendar
 					weekDate={currentWeekDate}
 					today={today}
 					itemsByDate={itemsByDate}
-					onOpenItem={(itemId) => setDrawerState({ type: "item", itemId })}
+					onOpenItem={(itemId) => {
+						trackEvent("calendar_item_opened", { view: "week" });
+						trackEvent("inbox_item_opened", { source: "calendar" });
+						setDrawerState({ type: "item", itemId });
+					}}
 				/>
 			)}
 

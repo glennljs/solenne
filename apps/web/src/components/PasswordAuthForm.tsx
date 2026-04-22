@@ -4,12 +4,12 @@ import { ArrowRight, Eye, EyeOff, Lock, Mail, MailCheck } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { trackEvent } from "../lib/analytics";
 import { buildEmailVerificationRedirectTo } from "../lib/authEmailVerification";
+import { getGoogleAuthErrorMessage } from "../lib/authErrors";
 import type {
 	AuthCompletionTarget,
 	AuthRedirectState,
 } from "../lib/authRedirectState";
 import { buildAuthCompletionRedirectTo } from "../lib/authRedirectState";
-import { getGoogleAuthErrorMessage } from "../lib/authErrors";
 import { log } from "../lib/logger";
 import { useAuthCompletionRedirect } from "../lib/useAuthCompletionRedirect";
 import { useResolvedAuthRedirectState } from "../lib/useResolvedAuthRedirectState";
@@ -63,7 +63,12 @@ function GoogleIcon() {
 function SolenneLogo() {
 	return (
 		<a href="/" className="inline-flex items-center gap-2 no-underline">
-			<svg viewBox="0 0 28 28" fill="none" className="w-5 h-5">
+			<svg
+				viewBox="0 0 28 28"
+				fill="none"
+				className="w-5 h-5"
+				aria-hidden="true"
+			>
 				<path
 					d="M14 3C8 3 4 8 4 14c0 4 2 7 5 9 1-3 3-6 5-8 2 2 4 5 5 8 3-2 5-5 5-9 0-6-4-11-10-11z"
 					fill="currentColor"
@@ -124,6 +129,12 @@ export const PasswordAuthForm = ({
 				}),
 			});
 			if (!result.signingIn) {
+				if (!isSignIn) {
+					trackEvent("user_signed_up", {
+						method: "password",
+						verificationRequired: true,
+					});
+				}
 				setInfo(
 					isSignIn
 						? "Check your email to verify your address before signing in."
@@ -132,7 +143,7 @@ export const PasswordAuthForm = ({
 				setLoading(false);
 				return;
 			}
-			trackEvent(config.successEvent);
+			trackEvent(config.successEvent, { method: "password" });
 			beginRedirectWait();
 			shouldKeepSubmitting = true;
 		} catch (err) {
@@ -140,6 +151,10 @@ export const PasswordAuthForm = ({
 			const message = config.getErrorMessage(err);
 			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
 			setError(message);
+			trackEvent("auth_failed", {
+				flow: isSignIn ? "password_sign_in" : "password_sign_up",
+				source: "password_form",
+			});
 			log.warn(config.failureLogMessage, { message, rawMessage });
 		} finally {
 			if (!shouldKeepSubmitting) {
@@ -162,10 +177,15 @@ export const PasswordAuthForm = ({
 					redirectState: authRedirectState,
 				}),
 			});
+			trackEvent("verification_email_resent", { source: "password_form" });
 			setInfo("Verification email sent. Check your inbox for a fresh link.");
 		} catch (err) {
 			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
 			setError("We couldn't resend the verification email right now.");
+			trackEvent("auth_failed", {
+				flow: "verification_resend",
+				source: "password_form",
+			});
 			log.warn("Resend verification failed", { rawMessage });
 		} finally {
 			setLoading(false);
@@ -177,6 +197,9 @@ export const PasswordAuthForm = ({
 		setInfo(null);
 		setIsGoogleLoading(true);
 		try {
+			trackEvent("google_auth_started", {
+				flow: isSignIn ? "sign_in" : "sign_up",
+			});
 			await signIn("google", {
 				redirectTo: buildAuthCompletionRedirectTo(
 					config.defaultTo,
@@ -187,10 +210,14 @@ export const PasswordAuthForm = ({
 			const message = getGoogleAuthErrorMessage(err);
 			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
 			setError(message);
-			log.warn(
-				isSignIn ? "Google sign in failed" : "Google sign up failed",
-				{ message, rawMessage },
-			);
+			trackEvent("auth_failed", {
+				flow: isSignIn ? "google_sign_in" : "google_sign_up",
+				source: "password_form",
+			});
+			log.warn(isSignIn ? "Google sign in failed" : "Google sign up failed", {
+				message,
+				rawMessage,
+			});
 		} finally {
 			setIsGoogleLoading(false);
 		}
@@ -347,6 +374,7 @@ export const PasswordAuthForm = ({
 										viewBox="0 0 16 16"
 										fill="none"
 										className="absolute w-3 h-3 text-white pointer-events-none opacity-0 peer-checked:opacity-100 transition-opacity"
+										aria-hidden="true"
 									>
 										<path
 											d="M3 8.5L6.5 12L13 4.5"

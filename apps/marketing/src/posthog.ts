@@ -3,6 +3,7 @@ import posthog from "posthog-js";
 const posthogKey = import.meta.env.VITE_POSTHOG_KEY?.trim();
 const posthogHost =
 	import.meta.env.VITE_POSTHOG_HOST?.trim() || "https://us.i.posthog.com";
+const waitlistSource = "marketing_site";
 
 let initialized = false;
 
@@ -33,19 +34,103 @@ function getEmailDomain(email: string) {
 	return domain ?? "unknown";
 }
 
-export function initPostHog() {
-	if (initialized || typeof window === "undefined" || !posthogKey) {
+function captureEvent(
+	eventName: string,
+	properties: Record<string, string | number | boolean | null | undefined>,
+) {
+	if (!isEnabled() || typeof window === "undefined") {
 		return;
 	}
 
-	posthog.init(posthogKey, {
+	if (!initialized) {
+		initPostHog();
+	}
+
+	if (!initialized) {
+		return;
+	}
+
+	posthog.capture(eventName, {
+		path: getCurrentPath(),
+		...properties,
+	});
+}
+
+export function initPostHog() {
+	if (initialized || typeof window === "undefined" || !isEnabled()) {
+		return;
+	}
+
+	posthog.init(posthogKey!, {
 		api_host: posthogHost,
 		ui_host: getUiHost(posthogHost),
 		person_profiles: "identified_only",
+		autocapture: false,
+		capture_pageview: false,
 		defaults: '2026-01-30',
 	});
 
 	initialized = true;
+}
+
+type MarketingPage = "home" | "privacy";
+type MarketingHrefKind = "anchor" | "route" | "mailto";
+
+type MarketingNavigationClick = {
+	page: MarketingPage;
+	location: string;
+	target: string;
+	hrefKind: MarketingHrefKind;
+};
+
+export function captureMarketingPageView(page: MarketingPage) {
+	captureEvent("marketing_page_view", { page });
+}
+
+export function captureMarketingNavigationClick({
+	page,
+	location,
+	target,
+	hrefKind,
+}: MarketingNavigationClick) {
+	captureEvent("marketing_navigation_clicked", {
+		page,
+		location,
+		target,
+		href_kind: hrefKind,
+	});
+}
+
+type MarketingCtaClick = {
+	page: MarketingPage;
+	location: string;
+	target: string;
+};
+
+export function captureMarketingCtaClick({
+	page,
+	location,
+	target,
+}: MarketingCtaClick) {
+	captureEvent("marketing_cta_clicked", {
+		page,
+		location,
+		target,
+	});
+}
+
+export function captureMarketingFaqToggle({
+	faqId,
+	action,
+}: {
+	faqId: string;
+	action: "opened" | "closed";
+}) {
+	captureEvent("marketing_faq_toggled", {
+		page: "home",
+		faq_id: faqId,
+		action,
+	});
 }
 
 type WaitlistJoinedEvent = {
@@ -53,33 +138,35 @@ type WaitlistJoinedEvent = {
 };
 
 export function captureWaitlistJoined({ email }: WaitlistJoinedEvent) {
-	if (!isEnabled()) {
-		return;
-	}
-
-	const normalizedEmail = normalizeEmail(email);
-
-	posthog.identify(normalizedEmail, {
-		email: normalizedEmail,
-		email_domain: getEmailDomain(normalizedEmail),
-		waitlist_status: "joined",
-		waitlist_source: "marketing_site",
+	captureEvent("marketing_waitlist_joined", {
+		waitlist_source: waitlistSource,
+		email_domain: getEmailDomain(email),
 	});
+}
 
-	posthog.capture("waitlist_joined", {
-		path: getCurrentPath(),
-		waitlist_source: "marketing_site",
-		email_domain: getEmailDomain(normalizedEmail),
+export function captureWaitlistDuplicate({ email }: WaitlistJoinedEvent) {
+	captureEvent("marketing_waitlist_duplicate_submission", {
+		waitlist_source: waitlistSource,
+		email_domain: getEmailDomain(email),
 	});
 }
 
 export function captureWaitlistJoinFailed({ reason }: { reason: string }) {
-	if (!isEnabled()) {
-		return;
-	}
-
-	posthog.capture("waitlist_join_failed", {
-		path: getCurrentPath(),
+	captureEvent("marketing_waitlist_join_failed", {
+		waitlist_source: waitlistSource,
 		reason,
+	});
+}
+
+export function captureWaitlistUnavailableViewed() {
+	captureEvent("marketing_waitlist_unavailable_viewed", {
+		waitlist_source: waitlistSource,
+	});
+}
+
+export function captureWaitlistManualFallbackClick() {
+	captureEvent("marketing_waitlist_manual_fallback_clicked", {
+		page: "home",
+		waitlist_source: waitlistSource,
 	});
 }

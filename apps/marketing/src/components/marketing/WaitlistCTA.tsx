@@ -1,10 +1,14 @@
 import { useMutation } from 'convex/react';
 import { AlertCircle, ArrowRight, Info } from 'lucide-react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../../../../convex/_generated/api';
 import {
+  captureMarketingCtaClick,
+  captureWaitlistDuplicate,
   captureWaitlistJoinFailed,
   captureWaitlistJoined,
+  captureWaitlistManualFallbackClick,
+  captureWaitlistUnavailableViewed,
 } from '../../posthog';
 
 const waitlistEnabled = Boolean(import.meta.env.VITE_CONVEX_URL);
@@ -51,7 +55,7 @@ function WaitlistForm() {
       try {
         const result = await joinWaitlist({ email, hookVariant: 'default' });
         if (!result.joined) {
-          captureWaitlistJoinFailed({ reason: result.message });
+          captureWaitlistDuplicate({ email });
           setStatus({ kind: 'already', message: result.message });
           inputRef.current?.focus();
           return;
@@ -142,6 +146,10 @@ function WaitlistForm() {
 }
 
 function WaitlistUnavailable() {
+  useEffect(() => {
+    captureWaitlistUnavailableViewed();
+  }, []);
+
   return (
     <div className="mx-auto max-w-md rounded-xl border border-oat bg-surface px-6 py-5 text-left">
       <p className="font-medium text-espresso m-0">
@@ -151,6 +159,14 @@ function WaitlistUnavailable() {
         To join manually, email{' '}
         <a
           href="mailto:solenneapp@gmail.com?subject=Solenne%20Waitlist"
+          onClick={() => {
+            captureMarketingCtaClick({
+              page: 'home',
+              location: 'waitlist_unavailable',
+              target: 'manual_fallback_email',
+            });
+            captureWaitlistManualFallbackClick();
+          }}
           className="text-sage underline decoration-sage/30 underline-offset-4"
         >
           solenneapp@gmail.com

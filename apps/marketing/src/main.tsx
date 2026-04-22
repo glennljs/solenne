@@ -8,7 +8,9 @@ import "./styles.css";
 const convexUrl = import.meta.env.VITE_CONVEX_URL;
 const root = createRoot(document.getElementById("root")!);
 
-initPostHog();
+if (import.meta.env.PROD) {
+	initPostHog();
+}
 
 if (!convexUrl) {
 	console.error(

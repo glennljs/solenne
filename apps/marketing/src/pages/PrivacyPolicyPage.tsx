@@ -1,6 +1,15 @@
+import { useEffect } from "react";
 import { Logo } from "@/components/shared/Logo";
+import {
+	captureMarketingNavigationClick,
+	captureMarketingPageView,
+} from "@/posthog";
 
 export function PrivacyPolicyPage() {
+	useEffect(() => {
+		captureMarketingPageView("privacy");
+	}, []);
+
 	return (
 		<div className="min-h-screen bg-cream text-espresso">
 			<header className="border-b border-oat bg-cream/90 backdrop-blur-md">
@@ -8,6 +17,14 @@ export function PrivacyPolicyPage() {
 					<Logo size="sm" />
 					<a
 						href="/"
+						onClick={() =>
+							captureMarketingNavigationClick({
+								page: "privacy",
+								location: "header",
+								target: "home",
+								hrefKind: "route",
+							})
+						}
 						className="text-sm text-espresso-50 no-underline transition-colors hover:text-espresso"
 					>
 						Back to home
@@ -78,6 +95,14 @@ export function PrivacyPolicyPage() {
 								any time by contacting us at{" "}
 								<a
 									href="mailto:solenneapp@gmail.com"
+									onClick={() =>
+										captureMarketingNavigationClick({
+											page: "privacy",
+											location: "choices",
+											target: "contact",
+											hrefKind: "mailto",
+										})
+									}
 									className="text-sage underline decoration-sage/30 underline-offset-4"
 								>
 									solenneapp@gmail.com
@@ -92,6 +117,14 @@ export function PrivacyPolicyPage() {
 								If you have questions about this privacy policy, contact{" "}
 								<a
 									href="mailto:solenneapp@gmail.com"
+									onClick={() =>
+										captureMarketingNavigationClick({
+											page: "privacy",
+											location: "contact",
+											target: "contact",
+											hrefKind: "mailto",
+										})
+									}
 									className="text-sage underline decoration-sage/30 underline-offset-4"
 								>
 									solenneapp@gmail.com

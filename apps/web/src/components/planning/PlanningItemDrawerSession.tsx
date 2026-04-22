@@ -2,14 +2,16 @@ import { api } from "@convex/_generated/api";
 import { SheetContent, SheetDescription, SheetTitle } from "@solenne/ui";
 import { useMutation } from "convex/react";
 import { useEffect, useState } from "react";
+import { trackEvent } from "@/lib/analytics";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
+import { log } from "@/lib/logger";
 import { PlanningItemDetailHeader } from "./PlanningItemDetailHeader";
-import { PlanningItemFormFields } from "./PlanningItemFormFields";
 import {
 	mapHouseholdMembersToDetailOptions,
 	PlanningItemDetailPanel,
 } from "./PlanningItemDetailPanel";
 import { PlanningItemDetailTitleField } from "./PlanningItemDetailTitleField";
+import { PlanningItemFormFields } from "./PlanningItemFormFields";
 import {
 	buildEditablePlanningPayload,
 	type DrawerRecord,
@@ -26,6 +28,7 @@ interface PlanningItemDrawerSessionProps {
 	item: ItemDrawerData | null | undefined;
 	itemId: PlanningItemDrawerProps["itemId"];
 	householdId: PlanningItemDrawerProps["householdId"];
+	source: NonNullable<PlanningItemDrawerProps["source"]>;
 	record: DrawerRecord | null;
 	recordIdentity: string;
 	open: boolean;
@@ -38,6 +41,7 @@ export const PlanningItemDrawerSession = ({
 	item,
 	itemId,
 	householdId,
+	source,
 	record,
 	recordIdentity,
 	open,
@@ -67,16 +71,12 @@ export const PlanningItemDrawerSession = ({
 	const [inflightAction, setInflightAction] = useState<string | null>(null);
 	const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
-	const {
-		form,
-		updateField,
-		updateTimingMode,
-		handleAllDayChange,
-	} = usePlanningItemDrawerDraft({
-		record,
-		recordIdentity,
-		open,
-	});
+	const { form, updateField, updateTimingMode, handleAllDayChange } =
+		usePlanningItemDrawerDraft({
+			record,
+			recordIdentity,
+			open,
+		});
 
 	const resetMessages = () => {
 		setActionError(null);
@@ -148,6 +148,12 @@ export const PlanningItemDrawerSession = ({
 		try {
 			await action();
 		} catch (error) {
+			log.error("Planning item drawer action failed", {
+				action: name,
+				mode,
+				source,
+				error: error instanceof Error ? error.message : String(error),
+			});
 			setActionError(
 				error instanceof Error ? error.message : "Something went wrong.",
 			);
@@ -219,9 +225,11 @@ export const PlanningItemDrawerSession = ({
 							await runAction("save", async () => {
 								if (mode === "candidate") {
 									await saveCandidateDetailChanges(draft);
+									trackEvent("item_updated", { source: "drawer" });
 									setSaveMessage("Changes saved.");
 								} else {
 									await saveItemDetailChanges(draft);
+									trackEvent("item_updated", { source: "drawer" });
 								}
 								saved = true;
 							});
@@ -232,8 +240,12 @@ export const PlanningItemDrawerSession = ({
 								if (!candidate) return;
 								if (hasChanges) {
 									await saveCandidateDetailChanges(draft);
+									trackEvent("item_updated", { source: "drawer" });
 								}
 								await approveCandidate({ candidateId: candidate._id });
+								trackEvent("inbox_candidate_approved", {
+									itemType: candidate.itemType,
+								});
 								onOpenChange(false);
 							})
 						}
@@ -241,6 +253,9 @@ export const PlanningItemDrawerSession = ({
 							void runAction("dismiss", async () => {
 								if (!candidate) return;
 								await dismissCandidate({ candidateId: candidate._id });
+								trackEvent("inbox_candidate_dismissed", {
+									itemType: candidate.itemType,
+								});
 								onOpenChange(false);
 							})
 						}
@@ -248,6 +263,7 @@ export const PlanningItemDrawerSession = ({
 							void runAction("dismiss", async () => {
 								if (!itemId) return;
 								await dismissItem({ itemId });
+								trackEvent("item_dismissed", { source: "drawer" });
 								onOpenChange(false);
 							})
 						}
@@ -255,6 +271,10 @@ export const PlanningItemDrawerSession = ({
 							void runAction("markDone", async () => {
 								if (!itemId) return;
 								await setItemStatus({ itemId, status: "done" });
+								trackEvent("inbox_item_status_changed", {
+									source: "drawer",
+									status: "done",
+								});
 								onOpenChange(false);
 							})
 						}
@@ -262,6 +282,10 @@ export const PlanningItemDrawerSession = ({
 							void runAction("markWaiting", async () => {
 								if (!itemId) return;
 								await setItemStatus({ itemId, status: "waiting" });
+								trackEvent("inbox_item_status_changed", {
+									source: "drawer",
+									status: "waiting",
+								});
 								onOpenChange(false);
 							})
 						}
@@ -269,6 +293,10 @@ export const PlanningItemDrawerSession = ({
 							void runAction("reopen", async () => {
 								if (!itemId) return;
 								await setItemStatus({ itemId, status: "active" });
+								trackEvent("inbox_item_status_changed", {
+									source: "drawer",
+									status: "active",
+								});
 							})
 						}
 						onFlagCategoryChange={(value) => {
@@ -284,6 +312,7 @@ export const PlanningItemDrawerSession = ({
 									category: flagCategory ?? undefined,
 									comment: flagComment.trim() || undefined,
 								});
+								trackEvent("item_flagged", { source: "drawer" });
 								onOpenChange(false);
 							})
 						}
@@ -345,11 +374,14 @@ export const PlanningItemDrawerSession = ({
 							onClick={() =>
 								void runAction("create", async () => {
 									await createManualItem();
+									trackEvent("item_created", { source });
 									onOpenChange(false);
 								})
 							}
 							disabled={
-								!record || inflightAction !== null || timingValidationError !== null
+								!record ||
+								inflightAction !== null ||
+								timingValidationError !== null
 							}
 							className="w-full rounded-lg border-none bg-sage px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
 						>

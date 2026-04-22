@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useConvexAuth, useMutation } from "convex/react";
 import { useEffect, useRef } from "react";
 import { LoadingScreen } from "../components/LoadingScreen";
+import { trackEvent } from "../lib/analytics";
 import { log } from "../lib/logger";
 
 export const Route = createFileRoute("/accept-invite")({
@@ -25,6 +26,10 @@ function AcceptInvitePage() {
 
 		const run = async () => {
 			if (!token) {
+				trackEvent("invite_redirect_processed", {
+					outcome: "missing",
+					authenticated: isAuthenticated,
+				});
 				await navigate({
 					to: isAuthenticated ? "/onboarding" : "/sign-up",
 					search: isAuthenticated
@@ -42,6 +47,10 @@ function AcceptInvitePage() {
 			try {
 				const result = await prepareInviteRedirect({ token });
 				if (result.status === "pending" && result.inviteHandoffId) {
+					trackEvent("invite_redirect_processed", {
+						outcome: "pending",
+						authenticated: isAuthenticated,
+					});
 					await navigate({
 						to: isAuthenticated ? "/onboarding" : "/sign-up",
 						search: isAuthenticated
@@ -60,6 +69,10 @@ function AcceptInvitePage() {
 					return;
 				}
 
+				trackEvent("invite_redirect_processed", {
+					outcome: result.status,
+					authenticated: isAuthenticated,
+				});
 				await navigate({
 					to: isAuthenticated ? "/onboarding" : "/sign-up",
 					search: isAuthenticated
@@ -76,6 +89,10 @@ function AcceptInvitePage() {
 					replace: true,
 				});
 			} catch (error) {
+				trackEvent("invite_redirect_processed", {
+					outcome: "error",
+					authenticated: isAuthenticated,
+				});
 				log.error("Prepare invite redirect failed", {
 					error: error instanceof Error ? error.message : String(error),
 				});

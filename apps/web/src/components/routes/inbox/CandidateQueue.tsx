@@ -3,6 +3,8 @@ import type { Id } from "@convex/_generated/dataModel";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
+import { trackEvent } from "@/lib/analytics";
+import { log } from "@/lib/logger";
 import { CandidateQueueHeader } from "./CandidateQueueHeader";
 import { CandidateQueueList } from "./CandidateQueueList";
 
@@ -34,6 +36,17 @@ export const CandidateQueue = ({
 		setInflight(candidateId);
 		try {
 			await approve({ candidateId });
+			const candidate = candidates.find((item) => item._id === candidateId);
+			if (candidate) {
+				trackEvent("inbox_candidate_approved", {
+					itemType: candidate.itemType,
+				});
+			}
+		} catch (error) {
+			log.error("Approve candidate failed", {
+				candidateId,
+				error: error instanceof Error ? error.message : String(error),
+			});
 		} finally {
 			setInflight(null);
 		}
@@ -43,6 +56,17 @@ export const CandidateQueue = ({
 		setInflight(candidateId);
 		try {
 			await dismiss({ candidateId });
+			const candidate = candidates.find((item) => item._id === candidateId);
+			if (candidate) {
+				trackEvent("inbox_candidate_dismissed", {
+					itemType: candidate.itemType,
+				});
+			}
+		} catch (error) {
+			log.error("Dismiss candidate failed", {
+				candidateId,
+				error: error instanceof Error ? error.message : String(error),
+			});
 		} finally {
 			setInflight(null);
 		}
@@ -54,12 +78,22 @@ export const CandidateQueue = ({
 				candidateCount={candidates.length}
 				filter={filter}
 				types={types}
-				onFilterChange={setFilter}
+				onFilterChange={(nextFilter) => {
+					setFilter(nextFilter);
+					trackEvent("inbox_candidate_filter_changed", {
+						filter: nextFilter,
+					});
+				}}
 			/>
 			<CandidateQueueList
 				items={filteredItems}
 				inflight={inflight}
-				onOpenCandidate={onOpenCandidate}
+				onOpenCandidate={(candidate) => {
+					trackEvent("inbox_candidate_opened", {
+						itemType: candidate.itemType,
+					});
+					onOpenCandidate(candidate);
+				}}
 				onApprove={(candidateId) => void handleApprove(candidateId)}
 				onDismiss={(candidateId) => void handleDismiss(candidateId)}
 			/>

@@ -1,5 +1,6 @@
 import { api } from "@convex/_generated/api";
 import { useNavigate } from "@tanstack/react-router";
+import { trackEvent } from "../../../lib/analytics";
 import { useConvexQuery as useQuery } from "../../../lib/convexQuery";
 import { ForwardingAddressCard } from "./ForwardingAddressCard";
 import { GmailConnectionCard } from "./GmailConnectionCard";
@@ -18,6 +19,7 @@ export const ConnectionsSettingsSection = () => {
 			: "Forwarding address pending";
 
 	const handleOpenSetup = async () => {
+		trackEvent("gmail_setup_opened", { source: "settings" });
 		await navigate({
 			to: "/onboarding",
 			search: {

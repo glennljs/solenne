@@ -147,6 +147,7 @@ export interface PlanningItemDrawerProps {
 	mode: DrawerMode;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	source?: "calendar" | "inbox";
 	candidate?: CandidateReviewItemData | null;
 	itemId?: Id<"items"> | null;
 	householdId?: Id<"households">;
@@ -270,7 +271,9 @@ export const getPlanningTimingMode = (value: {
 	dueAt?: number | null;
 }): PlanningTimingMode => {
 	if (value.startAt !== undefined && value.startAt !== null) {
-		return value.endAt !== undefined && value.endAt !== null ? "range" : "start";
+		return value.endAt !== undefined && value.endAt !== null
+			? "range"
+			: "start";
 	}
 	if (value.dueAt !== undefined && value.dueAt !== null) {
 		return "due";
@@ -360,12 +363,12 @@ export const getPlanningFormValidationError = (
 	}
 
 	if (form.allDay) {
-		return endAt < startAt ? "End date must be on or after the start date." : null;
+		return endAt < startAt
+			? "End date must be on or after the start date."
+			: null;
 	}
 
-	return endAt <= startAt
-		? "End time must be after the start time."
-		: null;
+	return endAt <= startAt ? "End time must be after the start time." : null;
 };
 
 export type EditablePlanningPayload = {
@@ -393,7 +396,7 @@ export const buildEditablePlanningPayload = (
 	const title = form.title.trim();
 	const summary = form.summary.trim();
 	const location = form.location.trim();
-	const allDay = form.timingMode === "none" ? null : (form.allDay ? true : null);
+	const allDay = form.timingMode === "none" ? null : form.allDay ? true : null;
 
 	if (form.timingMode === "none") {
 		return {

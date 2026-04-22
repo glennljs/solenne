@@ -1,9 +1,4 @@
-import {
-	createContext,
-	type ReactNode,
-	useContext,
-	useState,
-} from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import { createPortal } from "react-dom";
 
 type HeaderActionsContextValue = {
@@ -37,9 +32,7 @@ export function HeaderActionsSlot({ className }: { className?: string }) {
 export function HeaderActions({ children }: { children: ReactNode }) {
 	const ctx = useContext(HeaderActionsContext);
 	if (!ctx) {
-		throw new Error(
-			"HeaderActions must be used within HeaderActionsProvider",
-		);
+		throw new Error("HeaderActions must be used within HeaderActionsProvider");
 	}
 	if (!ctx.slotEl) return null;
 	return createPortal(children, ctx.slotEl);

@@ -18,6 +18,7 @@ export const CalendarPlanningDrawer = ({
 			<PlanningItemDrawer
 				mode="item"
 				itemId={drawerState.itemId}
+				source="calendar"
 				open
 				onOpenChange={(open) => {
 					if (!open) onClose();
@@ -30,6 +31,7 @@ export const CalendarPlanningDrawer = ({
 		return (
 			<PlanningItemDrawer
 				mode="create"
+				source="calendar"
 				householdId={householdId}
 				initialValues={
 					drawerState.initialDay !== undefined

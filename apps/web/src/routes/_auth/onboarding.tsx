@@ -81,6 +81,7 @@ function OnboardingPage() {
 	}, [shouldForceForwardingStep, stepState?.applicability]);
 
 	const handleTabSwitch = (nextTab: OnboardingTab) => {
+		trackEvent("onboarding_tab_selected", { tab: nextTab });
 		void navigate({
 			search: (currentSearch) => ({
 				...currentSearch,
@@ -136,8 +137,20 @@ function OnboardingPage() {
 					<div className="w-full max-w-3xl">
 						{emailSetupStep === "chooser" && (
 							<SetupChooser
-								onChooseSimple={() => setEmailSetupStep("simple")}
-								onChooseAdvanced={() => setEmailSetupStep("advanced")}
+								onChooseSimple={() => {
+									trackEvent("email_setup_option_selected", {
+										option: "simple",
+										source: "chooser",
+									});
+									setEmailSetupStep("simple");
+								}}
+								onChooseAdvanced={() => {
+									trackEvent("email_setup_option_selected", {
+										option: "advanced",
+										source: "chooser",
+									});
+									setEmailSetupStep("advanced");
+								}}
 							/>
 						)}
 
@@ -146,7 +159,13 @@ function OnboardingPage() {
 								forwardingAddress={stepState.forwardingAddress}
 								onBack={() => setEmailSetupStep("chooser")}
 								onComplete={() => void handleEmailSetupComplete("confirmed")}
-								onSwitchToAdvanced={() => setEmailSetupStep("advanced")}
+								onSwitchToAdvanced={() => {
+									trackEvent("email_setup_option_selected", {
+										option: "advanced",
+										source: "switch",
+									});
+									setEmailSetupStep("advanced");
+								}}
 							/>
 						)}
 
@@ -157,7 +176,13 @@ function OnboardingPage() {
 								onBack={() => setEmailSetupStep("chooser")}
 								onComplete={() => void handleEmailSetupComplete("confirmed")}
 								onSkip={() => void handleEmailSetupComplete("skipped")}
-								onSwitchToSimple={() => setEmailSetupStep("simple")}
+								onSwitchToSimple={() => {
+									trackEvent("email_setup_option_selected", {
+										option: "simple",
+										source: "switch",
+									});
+									setEmailSetupStep("simple");
+								}}
 							/>
 						)}
 					</div>

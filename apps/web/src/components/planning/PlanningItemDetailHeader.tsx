@@ -35,8 +35,7 @@ export const PlanningItemDetailHeader = ({
 	status,
 	onClose,
 }: PlanningItemDetailHeaderProps) => {
-	const pill =
-		status && status !== "dismissed" ? STATUS_PILL[status] : null;
+	const pill = status && status !== "dismissed" ? STATUS_PILL[status] : null;
 
 	return (
 		<div className="flex shrink-0 items-center justify-between gap-3 border-b border-oat-light px-5 py-4">

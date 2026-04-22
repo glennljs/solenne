@@ -1,28 +1,91 @@
 import { posthog } from "./posthog";
 
 type AnalyticsEvents = {
-	user_signed_in: Record<string, never>;
-	user_signed_up: Record<string, never>;
+	user_signed_in: { method?: "password" | "email_verification" };
+	user_signed_up: {
+		method?: "password" | "google";
+		verificationRequired?: boolean;
+	};
 	user_signed_out: Record<string, never>;
+	google_auth_started: { flow: "sign_in" | "sign_up" };
+	auth_failed: {
+		flow:
+			| "email_verification"
+			| "google_sign_in"
+			| "google_sign_up"
+			| "password_sign_in"
+			| "password_sign_up"
+			| "verification_resend";
+		source: "password_form" | "verify_email_route";
+	};
+	verification_email_resent: { source: "password_form" | "verify_email_route" };
+	email_verification_completed: { destination: "inbox" | "onboarding" };
+	email_verification_failed: { source: "verify_email_route" };
+	invite_redirect_processed: {
+		outcome:
+			| "accepted"
+			| "error"
+			| "expired"
+			| "missing"
+			| "pending"
+			| "revoked";
+		authenticated: boolean;
+	};
 	household_created: { householdId: string };
 	household_name_updated: Record<string, never>;
 	invite_sent: { householdId: string };
+	invite_resent: { householdId: string };
+	invite_revoked: { householdId: string };
 	invite_accepted: { householdId: string };
 	forwarding_filter_onboarding_viewed: Record<string, never>;
 	forwarding_filter_address_copied: Record<string, never>;
 	forwarding_filter_verification_surfaced: Record<string, never>;
 	forwarding_filter_onboarding_confirmed: Record<string, never>;
 	forwarding_filter_onboarding_skipped: Record<string, never>;
+	onboarding_tab_selected: { tab: "create" | "join" };
+	email_setup_option_selected: {
+		option: "advanced" | "simple";
+		source: "chooser" | "switch";
+	};
+	forwarding_address_copied: {
+		kind: "address" | "confirmation_code";
+		source: "onboarding_advanced" | "onboarding_simple" | "settings";
+	};
+	gmail_setup_opened: { source: "onboarding_advanced" | "settings" };
+	gmail_verification_check_requested: Record<string, never>;
+	gmail_confirmation_link_opened: Record<string, never>;
 	member_removed: { householdId: string };
 	profile_updated: Record<string, never>;
 	account_deleted: Record<string, never>;
-	settings_viewed: Record<string, never>;
+	settings_viewed: { tab: "account" | "connected" | "household" };
 	page_viewed: { path: string; title?: string };
+	inbox_candidate_filter_changed: { filter: string };
+	inbox_candidate_opened: { itemType: string };
+	inbox_candidate_approved: { itemType: string };
+	inbox_candidate_dismissed: { itemType: string };
+	inbox_item_opened: { source: "calendar" | "inbox" };
+	inbox_item_status_changed: {
+		source: "drawer" | "quick_action";
+		status: "active" | "done" | "waiting";
+	};
+	item_created: { source: "calendar" | "inbox" };
+	item_updated: { source: "drawer" };
+	item_dismissed: { source: "drawer" };
+	item_flagged: { source: "drawer" };
+	calendar_view_changed: { view: "month" | "week" };
+	calendar_range_navigated: {
+		direction: "next" | "previous";
+		view: "month" | "week";
+	};
+	calendar_create_started: { source: "toolbar" };
+	calendar_item_opened: { view: "month" | "week" };
 };
 
 export function trackEvent<T extends keyof AnalyticsEvents>(
 	name: T,
 	properties?: AnalyticsEvents[T],
 ): void {
-	posthog.capture(name, properties);
+	if (typeof posthog.capture === "function") {
+		posthog.capture(name, properties);
+	}
 }

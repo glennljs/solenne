@@ -1,10 +1,7 @@
 import type { Id } from "@convex/_generated/dataModel";
 import type { ElementType } from "react";
 
-export type SettingsTab =
-	| "account"
-	| "connected"
-	| "household";
+export type SettingsTab = "account" | "connected" | "household";
 
 export type SettingsTabOption = {
 	id: SettingsTab;

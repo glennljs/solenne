@@ -20,11 +20,24 @@ export function identifyUser(
 	userId: string,
 	traits?: Record<string, unknown>,
 ): void {
-	posthog.identify(userId, traits);
+	if (typeof posthog.identify === "function") {
+		posthog.identify(userId, traits);
+	}
+}
+
+export function groupHousehold(
+	householdId: string,
+	properties?: Record<string, unknown>,
+): void {
+	if (typeof posthog.group === "function") {
+		posthog.group("household", householdId, properties);
+	}
 }
 
 export function resetUser(): void {
-	posthog.reset();
+	if (typeof posthog.reset === "function") {
+		posthog.reset();
+	}
 }
 
 export { posthog };

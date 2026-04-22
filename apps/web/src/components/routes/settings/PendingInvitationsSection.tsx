@@ -69,6 +69,7 @@ export const PendingInvitationsSection = ({
 		setInviteFeedback(null);
 		try {
 			await resendPendingInvite({ householdId, inviteId });
+			trackEvent("invite_resent", { householdId });
 			setInviteFeedback("Invite resent. The expiry was extended.");
 		} catch (err) {
 			const rawMessage =
@@ -85,6 +86,7 @@ export const PendingInvitationsSection = ({
 		setInviteFeedback(null);
 		try {
 			await revokePendingInvite({ householdId, inviteId });
+			trackEvent("invite_revoked", { householdId });
 			setInviteFeedback("Invite canceled.");
 			setDuplicateEmail(null);
 		} catch (err) {

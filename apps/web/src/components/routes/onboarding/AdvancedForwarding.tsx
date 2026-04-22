@@ -12,6 +12,7 @@ import {
 	Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { trackEvent } from "../../../lib/analytics";
 import { CopyInline } from "./CopyInline";
 
 type GmailVerification = {
@@ -80,12 +81,14 @@ export const AdvancedForwarding = ({
 			setVerificationState("email-received");
 			return;
 		}
+		trackEvent("gmail_verification_check_requested");
 		setVerificationState("waiting");
 	};
 
 	const handleConfirmLink = () => {
 		setSaving(true);
 		if (gmailVerification?.confirmationUrl) {
+			trackEvent("gmail_confirmation_link_opened");
 			window.open(
 				gmailVerification.confirmationUrl,
 				"_blank",
@@ -152,7 +155,15 @@ export const AdvancedForwarding = ({
 								<code className="flex-1 font-mono text-sm text-espresso">
 									{forwardingAddress}
 								</code>
-								<CopyInline text={forwardingAddress} />
+								<CopyInline
+									text={forwardingAddress}
+									onCopy={() =>
+										trackEvent("forwarding_address_copied", {
+											kind: "address",
+											source: "onboarding_advanced",
+										})
+									}
+								/>
 							</div>
 
 							<div className="mb-4 space-y-2">
@@ -189,6 +200,11 @@ export const AdvancedForwarding = ({
 								href="https://mail.google.com/mail/u/0/#settings/fwdandpop"
 								target="_blank"
 								rel="noopener noreferrer"
+								onClick={() =>
+									trackEvent("gmail_setup_opened", {
+										source: "onboarding_advanced",
+									})
+								}
 								className="mb-4 inline-flex items-center gap-1.5 text-xs text-sage no-underline hover:text-sage-dark"
 							>
 								<ExternalLink className="h-3 w-3" />
@@ -254,6 +270,12 @@ export const AdvancedForwarding = ({
 									</code>
 									<CopyInline
 										text={gmailVerification?.confirmationCode ?? ""}
+										onCopy={() =>
+											trackEvent("forwarding_address_copied", {
+												kind: "confirmation_code",
+												source: "onboarding_advanced",
+											})
+										}
 									/>
 								</div>
 							)}
@@ -282,6 +304,11 @@ export const AdvancedForwarding = ({
 										href="https://mail.google.com/mail/u/0/#settings/fwdandpop"
 										target="_blank"
 										rel="noopener noreferrer"
+										onClick={() =>
+											trackEvent("gmail_setup_opened", {
+												source: "onboarding_advanced",
+											})
+										}
 										className="inline-flex items-center gap-2 rounded-lg border border-oat px-4 py-2.5 text-sm font-medium text-sage no-underline transition-colors hover:text-sage-dark"
 									>
 										<ExternalLink className="h-4 w-4" />

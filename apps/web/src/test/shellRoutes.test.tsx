@@ -1,5 +1,6 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -7,7 +8,10 @@ const queryRefs = {
 	currentUser: { name: "currentUser" },
 	currentHousehold: { name: "currentHousehold" },
 	householdMembers: { name: "householdMembers" },
+	forwardingInbox: { name: "forwardingInbox" },
+	pendingInvites: { name: "pendingInvites" },
 };
+const prefetchQueryCalls: string[] = [];
 
 const authState = {
 	isLoading: false,
@@ -25,6 +29,12 @@ vi.mock("@convex/_generated/api", () => ({
 		household_members: {
 			getMembersWithUsers: queryRefs.householdMembers,
 		},
+		forwarding: {
+			getCurrentHouseholdForwardingInbox: queryRefs.forwardingInbox,
+		},
+		invites: {
+			listPendingInvites: queryRefs.pendingInvites,
+		},
 	},
 }));
 
@@ -34,6 +44,53 @@ vi.mock("convex/react", () => ({
 }));
 
 vi.mock("@/lib/convexQuery", () => ({
+	convexQuery: (reference: { name: string }, args?: unknown) => ({
+		queryKey: [reference.name, args ?? {}],
+		queryFn: async () => {
+			prefetchQueryCalls.push(reference.name);
+
+			if (reference === queryRefs.currentUser) {
+				return {
+					_id: "user_1",
+					name: "Glenn Lee",
+					email: "glenn@example.com",
+				};
+			}
+
+			if (reference === queryRefs.currentHousehold) {
+				return {
+					_id: "household_1",
+					name: "Oak House",
+				};
+			}
+
+			if (reference === queryRefs.householdMembers) {
+				return [
+					{
+						member: { _id: "member_1" },
+						user: {
+							_id: "user_1",
+							name: "Glenn Lee",
+							email: "glenn@example.com",
+						},
+					},
+				];
+			}
+
+			if (reference === queryRefs.forwardingInbox) {
+				return {
+					status: "active",
+					forwardingAddress: "forward@example.com",
+				};
+			}
+
+			if (reference === queryRefs.pendingInvites) {
+				return [];
+			}
+
+			return undefined;
+		},
+	}),
 	useConvexQuery: (reference: { name: string }) => {
 		if (reference === queryRefs.currentUser) {
 			return {
@@ -104,8 +161,13 @@ function renderRoute(initialPath: string) {
 		routeTree,
 		context: { convex: {} as never },
 	});
+	const queryClient = new QueryClient();
 
-	render(<RouterProvider router={router} />);
+	render(
+		<QueryClientProvider client={queryClient}>
+			<RouterProvider router={router} />
+		</QueryClientProvider>,
+	);
 
 	return router;
 }
@@ -114,6 +176,7 @@ describe("signed-in shell routes", () => {
 	beforeEach(() => {
 		authState.isLoading = false;
 		authState.isAuthenticated = true;
+		prefetchQueryCalls.length = 0;
 	});
 
 	test("renders the operational inbox as the signed-in landing surface", async () => {
@@ -138,5 +201,26 @@ describe("signed-in shell routes", () => {
 
 		await screen.findByText("Operational inbox page");
 		expect(router.state.location.pathname).toBe("/inbox");
+	});
+
+	test("prefetches settings data on settings navigation hover", async () => {
+		renderRoute("/inbox");
+
+		const settingsLinks = await screen.findAllByRole("link", {
+			name: "Settings",
+		});
+		fireEvent.mouseEnter(settingsLinks[0]);
+
+		await waitFor(() => {
+			expect(prefetchQueryCalls).toEqual(
+				expect.arrayContaining([
+					"currentUser",
+					"currentHousehold",
+					"householdMembers",
+					"forwardingInbox",
+					"pendingInvites",
+				]),
+			);
+		});
 	});
 });

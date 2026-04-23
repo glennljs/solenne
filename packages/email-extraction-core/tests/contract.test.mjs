@@ -84,6 +84,34 @@ test("resolveCandidateTiming anchors grounded text spans deterministically", () 
 	assert.equal(resolved.requiresReviewOverride, undefined);
 });
 
+test("resolveCandidateTiming keeps date-only due text as an all-day date", () => {
+	const resolved = resolveCandidateTiming({
+		itemType: "form",
+		dueText: "Friday, April 10",
+		sentAt: Date.parse("2026-04-01T08:00:00+08:00"),
+		receivedAt: Date.parse("2026-04-01T08:05:00+08:00"),
+		timezone: "UTC+08:00",
+	});
+
+	assert.equal(resolved.dueAt, Date.parse("2026-04-10T00:00:00+08:00"));
+	assert.equal(resolved.allDay, true);
+	assert.equal(resolved.requiresReviewOverride, undefined);
+});
+
+test("resolveCandidateTiming preserves explicit due times", () => {
+	const resolved = resolveCandidateTiming({
+		itemType: "payment",
+		dueText: "Friday, April 10 at 3:30 PM",
+		sentAt: Date.parse("2026-04-01T08:00:00+08:00"),
+		receivedAt: Date.parse("2026-04-01T08:05:00+08:00"),
+		timezone: "UTC+08:00",
+	});
+
+	assert.equal(resolved.dueAt, Date.parse("2026-04-10T15:30:00+08:00"));
+	assert.equal(resolved.allDay, false);
+	assert.equal(resolved.requiresReviewOverride, undefined);
+});
+
 test("mergeDependentPrepCandidates folds dependent bring details into one event", () => {
 	const merged = mergeDependentPrepCandidates([
 		{

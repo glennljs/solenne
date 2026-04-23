@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { trackEvent } from "../../../lib/analytics";
 import { useConvexQuery as useQuery } from "../../../lib/convexQuery";
 import { ForwardingAddressCard } from "./ForwardingAddressCard";
-import { GmailConnectionCard } from "./GmailConnectionCard";
+import { GmailFilterHintCard } from "./GmailFilterHintCard";
 import { SettingsSection } from "./SettingsSection";
 
 export const ConnectionsSettingsSection = () => {
@@ -17,6 +17,7 @@ export const ConnectionsSettingsSection = () => {
 		forwardingInbox && "forwardingAddress" in forwardingInbox
 			? forwardingInbox.forwardingAddress
 			: "Forwarding address pending";
+	const isActive = forwardingInbox?.status === "active";
 
 	const handleOpenSetup = async () => {
 		trackEvent("gmail_setup_opened", { source: "settings" });
@@ -32,22 +33,17 @@ export const ConnectionsSettingsSection = () => {
 	};
 
 	return (
-		<div className="space-y-6">
-			<SettingsSection
-				title="Gmail"
-				description="Connect your Gmail for automatic email scanning."
-			>
-				<GmailConnectionCard
-					connected={forwardingInbox?.status === "active"}
-					onOpenSetup={handleOpenSetup}
+		<SettingsSection
+			title="Email forwarding"
+			description="Forward emails to this address and Solenne will extract items automatically."
+		>
+			<div className="space-y-4">
+				<ForwardingAddressCard
+					forwardingAddress={forwardingAddress}
+					active={isActive}
 				/>
-			</SettingsSection>
-			<SettingsSection
-				title="Forwarding address"
-				description="Forward emails to this address and Solenne will extract items automatically."
-			>
-				<ForwardingAddressCard forwardingAddress={forwardingAddress} />
-			</SettingsSection>
-		</div>
+				<GmailFilterHintCard onOpenSetup={handleOpenSetup} />
+			</div>
+		</SettingsSection>
 	);
 };

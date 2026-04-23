@@ -34,6 +34,7 @@ import type * as lib_householdMemberProfiles from "../lib/householdMemberProfile
 import type * as lib_html from "../lib/html.js";
 import type * as lib_itemDates from "../lib/itemDates.js";
 import type * as lib_itemVisibility from "../lib/itemVisibility.js";
+import type * as lib_resend_inbound_payload from "../lib/resend_inbound_payload.js";
 import type * as lib_waitlistAggregate from "../lib/waitlistAggregate.js";
 import type * as migrations from "../migrations.js";
 import type * as onboarding from "../onboarding.js";
@@ -75,6 +76,7 @@ declare const fullApi: ApiFromModules<{
   "lib/html": typeof lib_html;
   "lib/itemDates": typeof lib_itemDates;
   "lib/itemVisibility": typeof lib_itemVisibility;
+  "lib/resend_inbound_payload": typeof lib_resend_inbound_payload;
   "lib/waitlistAggregate": typeof lib_waitlistAggregate;
   migrations: typeof migrations;
   onboarding: typeof onboarding;

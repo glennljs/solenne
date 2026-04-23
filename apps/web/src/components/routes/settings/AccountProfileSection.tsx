@@ -18,23 +18,17 @@ export const AccountProfileSection = () => {
 	const signOut = useSignOut();
 	const [editingProfile, setEditingProfile] = useState(false);
 	const [name, setName] = useState("");
-	const [timezone, setTimezone] = useState(
-		Intl.DateTimeFormat().resolvedOptions().timeZone,
-	);
 	const [saving, setSaving] = useState(false);
 
 	useEffect(() => {
 		if (editingProfile || !user) return;
 		setName(user.name ?? "");
-		setTimezone(
-			user.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
-		);
 	}, [editingProfile, user]);
 
 	const handleSaveProfile = async () => {
 		setSaving(true);
 		try {
-			await updateProfile({ name, timezone });
+			await updateProfile({ name });
 			trackEvent("profile_updated");
 			setEditingProfile(false);
 		} catch (err) {
@@ -67,29 +61,12 @@ export const AccountProfileSection = () => {
 					title="Email"
 					description={user?.email ?? "No email on file"}
 				/>
-				<SettingsRow
-					title="Timezone"
-					description={
-						user?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
-					}
-					action={
-						<Button
-							onClick={() => setEditingProfile(true)}
-							className={settingsTextActionClass}
-							size="sm"
-							variant="accent"
-						>
-							Change
-						</Button>
-					}
-				/>
 				{editingProfile ? (
 					<ProfileEditForm
-						draft={{ name, timezone }}
+						draft={{ name }}
 						saving={saving}
 						onDraftChange={(draft) => {
 							setName(draft.name);
-							setTimezone(draft.timezone);
 						}}
 						onSave={handleSaveProfile}
 						onCancel={() => setEditingProfile(false)}

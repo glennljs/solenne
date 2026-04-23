@@ -1,5 +1,6 @@
 import { internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
+import { parseResendInboundWebhookEvent } from "./lib/resend_inbound_payload";
 
 const WEBHOOK_TOLERANCE_SECONDS = 5 * 60;
 
@@ -90,15 +91,6 @@ async function verifyInboundWebhook(
 	);
 }
 
-function isEmailReceivedEvent(event: unknown): boolean {
-	return (
-		typeof event === "object" &&
-		event !== null &&
-		"type" in event &&
-		(event as { type?: unknown }).type === "email.received"
-	);
-}
-
 export const resendInboundWebhook = httpAction(async (ctx, request) => {
 	const payload = await request.text();
 	if (!(await verifyInboundWebhook(payload, request.headers))) {
@@ -112,13 +104,17 @@ export const resendInboundWebhook = httpAction(async (ctx, request) => {
 		return new Response("invalid webhook payload", { status: 400 });
 	}
 
-	if (!isEmailReceivedEvent(event)) {
+	const parsed = parseResendInboundWebhookEvent(event);
+	if (parsed.kind === "ignoredEvent") {
 		return new Response(null, { status: 204 });
+	}
+	if (parsed.kind === "invalidEmailReceivedEvent") {
+		return new Response("invalid webhook payload", { status: 400 });
 	}
 
 	try {
 		await ctx.runAction(internal.resend_actions.processInboundEmailEvent, {
-			event,
+			event: parsed.event,
 		});
 		return new Response(null, { status: 204 });
 	} catch (error) {

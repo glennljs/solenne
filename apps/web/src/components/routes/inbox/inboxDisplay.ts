@@ -7,9 +7,19 @@ export const getConfig = getItemTypeConfig;
 export const getDotClass = getItemTypeDotClass;
 
 export const getCandidateDate = (candidate: CandidateReviewItemData) => {
+	if (candidate.startAt !== undefined) {
+		return formatItemDateLabel({
+			startAt: candidate.startAt,
+			endAt: candidate.endAt,
+			allDay: candidate.allDay,
+		});
+	}
+	if (candidate.dueAt !== undefined) {
+		return formatItemDateLabel({
+			dueAt: candidate.dueAt,
+			allDay: candidate.allDay,
+		});
+	}
 	if (candidate.allDay) return "All day";
-	if (candidate.startAt)
-		return formatItemDateLabel({ startAt: candidate.startAt });
-	if (candidate.dueAt) return formatItemDateLabel({ dueAt: candidate.dueAt });
 	return null;
 };

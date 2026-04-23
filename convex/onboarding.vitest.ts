@@ -24,6 +24,7 @@ const seedCreatorHousehold = async (
 		});
 		const householdId = await ctx.db.insert("households", {
 			name: "Oak House",
+			timezone: "Asia/Singapore",
 			createdBy: userId,
 			createdAt: now,
 			updatedAt: now,
@@ -38,7 +39,6 @@ const seedCreatorHousehold = async (
 		});
 		const sourceId = await ctx.db.insert("sources", {
 			householdId,
-			createdBy: userId,
 			kind: "forwardingEmail",
 			status: "active",
 			forwardingAddress: "oak-house@inbox.solenne.life",

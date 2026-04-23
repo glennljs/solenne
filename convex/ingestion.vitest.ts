@@ -1,6 +1,6 @@
 import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 
@@ -21,6 +21,7 @@ const seedCandidate = async (t: ReturnType<typeof convexTest>, now: number) =>
 		});
 		const householdId = await ctx.db.insert("households", {
 			name: "Home",
+			timezone: "Asia/Singapore",
 			createdBy: userId,
 			createdAt: now,
 			updatedAt: now,
@@ -35,7 +36,6 @@ const seedCandidate = async (t: ReturnType<typeof convexTest>, now: number) =>
 		});
 		const sourceId = await ctx.db.insert("sources", {
 			householdId,
-			createdBy: userId,
 			kind: "manual",
 			status: "active",
 			createdAt: now,
@@ -82,6 +82,18 @@ const seedCandidate = async (t: ReturnType<typeof convexTest>, now: number) =>
 	});
 
 describe("ingestion candidate editing", () => {
+	test("uses household timezone when preparing a message for extraction", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_300_000_000;
+		const { messageId } = await seedCandidate(t, now);
+
+		const message = await t.query(internal.ingestion.getMessageForExtraction, {
+			messageId,
+		});
+
+		expect(message?.sourceTimezone).toBe("Asia/Singapore");
+	});
+
 	test("promotes the edited candidate fields into the canonical item", async () => {
 		const t = convexTest(schema, modules);
 		const now = 1_712_300_000_000;

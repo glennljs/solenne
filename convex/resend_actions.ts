@@ -5,6 +5,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction } from "./_generated/server";
 import { normalizeEmailAddress } from "./lib/email_addresses";
+import { resendInboundEmailEventValidator } from "./lib/resend_inbound_payload";
 
 const RESEND_API_BASE_URL = "https://api.resend.com";
 const MAX_NORMALIZED_BODY_LENGTH = 100_000;
@@ -39,22 +40,6 @@ type ResendReceivedEmail = {
 	attachments?: ResendReceivedAttachment[];
 };
 
-type ResendInboundEvent = {
-	type?: string;
-	created_at?: string;
-	data?: {
-		email_id?: string;
-		created_at?: string;
-		from?: string;
-		to?: string[];
-		bcc?: string[];
-		cc?: string[];
-		message_id?: string;
-		subject?: string;
-		attachments?: ResendReceivedAttachment[];
-	};
-};
-
 type NormalizedEmail = {
 	subject?: string;
 	fromName?: string;
@@ -87,14 +72,6 @@ function requireEnv(name: string): string {
 		throw new ConvexError(`Missing required environment variable: ${name}`);
 	}
 	return value;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null;
-}
-
-function asString(value: unknown): string | undefined {
-	return typeof value === "string" ? value : undefined;
 }
 
 function normalizeEmailList(values: unknown): string[] | undefined {
@@ -239,28 +216,20 @@ async function fetchReceivedEmail(
 }
 
 export const processInboundEmailEvent = internalAction({
-	args: { event: v.any() },
+	args: { event: resendInboundEmailEventValidator },
+	returns: v.union(
+		v.object({ status: v.literal("ignored") }),
+		v.object({ status: v.literal("processed"), messageId: v.id("messages") }),
+	),
 	handler: async (ctx, args) => {
 		const nowTs = Date.now();
-		const event = isRecord(args.event)
-			? (args.event as ResendInboundEvent)
-			: null;
-		if (!event || event.type !== "email.received" || !isRecord(event.data)) {
-			return { status: "ignored" as const };
-		}
+		const event = args.event;
+		const emailId = event.data.email_id;
 
-		const emailId = asString(event.data.email_id);
-		if (!emailId) {
-			throw new ConvexError("Missing received email id");
-		}
-
-		const recipients = Array.isArray(event.data.to)
-			? event.data.to
-					.map((value) =>
-						typeof value === "string" ? normalizeEmailAddress(value) : "",
-					)
-					.filter((value) => value.length > 0)
-			: [];
+		const recipients =
+			event.data.to
+				?.map((value) => normalizeEmailAddress(value))
+				.filter((value) => value.length > 0) ?? [];
 
 		let source: Doc<"sources"> | null = null;
 		for (const recipient of recipients) {

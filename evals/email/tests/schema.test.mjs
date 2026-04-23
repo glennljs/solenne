@@ -43,8 +43,9 @@ test("normalizeModelResponse resolves grounded timing text spans", () => {
 
 	assert.equal(
 		new Date(response.candidates[0]?.dueAt ?? 0).toISOString(),
-		"2026-04-03T15:59:00.000Z",
+		"2026-04-02T16:00:00.000Z",
 	);
+	assert.equal(response.candidates[0]?.allDay, true);
 });
 
 test("normalizeModelResponse merges dependent prep details into the event", () => {

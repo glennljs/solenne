@@ -35,7 +35,15 @@ export const InviteComposer = ({
 				className={settingsInputClass}
 			/>
 		</div>
-		<div className="flex items-center gap-2">
+		<div className="flex items-center justify-end gap-2">
+			<Button
+				onClick={onCancel}
+				className={settingsSmallButtonClass}
+				size="sm"
+				variant="ghost"
+			>
+				Cancel
+			</Button>
 			<Button
 				type="submit"
 				disabled={sending}
@@ -43,14 +51,6 @@ export const InviteComposer = ({
 				size="sm"
 			>
 				{sending ? "Sending..." : "Send invite"}
-			</Button>
-			<Button
-				onClick={onCancel}
-				className={settingsSmallButtonClass}
-				size="sm"
-				variant="outline"
-			>
-				Cancel
 			</Button>
 		</div>
 	</form>

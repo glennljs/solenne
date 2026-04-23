@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useConvexQuery as useQuery } from "../../../lib/convexQuery";
 import { HouseholdMembersSection } from "./HouseholdMembersSection";
 import { HouseholdNameSection } from "./HouseholdNameSection";
+import { HouseholdTimezoneSection } from "./HouseholdTimezoneSection";
 import { PendingInvitationsSection } from "./PendingInvitationsSection";
 
 export const HouseholdSettingsSection = () => {
@@ -41,6 +42,11 @@ export const HouseholdSettingsSection = () => {
 			<HouseholdNameSection
 				householdId={household._id}
 				householdName={household.name}
+				isOwner={isOwner}
+			/>
+			<HouseholdTimezoneSection
+				householdId={household._id}
+				timezone={household.timezone}
 				isOwner={isOwner}
 			/>
 		</div>

@@ -6,17 +6,6 @@
 
 ## Active Docs And Responsibilities
 
-- `final-product-strategy.md`: canonical product strategy and positioning document.
-- `item-date-semantics.md`: canonical contract for how `startAt`, `dueAt`, and `primaryDateAt` drive inbox and calendar behavior.
-- `landing-page-design.md`: marketing-site design direction and landing-page guidance.
-- `web-design-system.md`: canonical visual-system and component rules for the signed-in web migration.
-- `webapp-maintainability-audit-2026-04-08.md`: read-only maintainability, security, and performance audit of the signed-in web app and its Convex-backed flows.
-- `ui-migration/README.md`: canonical entrypoint for the iterative `apps/web` UI migration.
-- `ui-migration/current-status.md`: live migration status snapshot.
-- `ui-migration/iteration-log.md`: append-only migration work log.
-- `ui-migration/parity-ledger.md`: current-vs-prototype parity tracking.
-- `ui-migration/additions-ledger.md`: prototype-only additions and their shipping status.
-- `ui-migration/deprecation-ledger.md`: deprecated frontend code removal tracker.
 - `old/`: archived planning docs kept for historical reference only.
 
 ## Boundaries

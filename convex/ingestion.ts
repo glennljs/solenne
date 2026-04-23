@@ -154,14 +154,11 @@ export const getMessageForExtraction = internalQuery({
 		const message = await ctx.db.get(args.messageId);
 		if (!message) return null;
 
-		const source = await ctx.db.get(message.sourceId);
-		const sourceTimezone = source
-			? ((await ctx.db.get(source.createdBy))?.timezone ?? undefined)
-			: undefined;
+		const household = await ctx.db.get(message.householdId);
 
 		return {
 			...message,
-			sourceTimezone,
+			sourceTimezone: household?.timezone,
 		};
 	},
 });

@@ -103,7 +103,6 @@ export default defineSchema({
 		phoneVerificationTime: v.optional(v.number()),
 		isAnonymous: v.optional(v.boolean()),
 		tokenIdentifier: v.optional(v.string()),
-		timezone: v.optional(v.string()),
 		defaultHouseholdId: v.optional(v.id("households")),
 		forwardingFilterOnboardingStatus: v.optional(
 			forwardingFilterOnboardingStatus,
@@ -129,6 +128,7 @@ export default defineSchema({
 	households: defineTable({
 		name: v.string(),
 		createdBy: v.id("users"),
+		timezone: v.string(),
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	}).index("by_createdBy", ["createdBy"]),
@@ -150,7 +150,6 @@ export default defineSchema({
 
 	sources: defineTable({
 		householdId: v.id("households"),
-		createdBy: v.id("users"),
 		kind: sourceKind,
 		status: sourceStatus,
 		label: v.optional(v.string()),

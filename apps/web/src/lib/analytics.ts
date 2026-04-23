@@ -33,6 +33,7 @@ type AnalyticsEvents = {
 	};
 	household_created: { householdId: string };
 	household_name_updated: Record<string, never>;
+	household_timezone_updated: Record<string, never>;
 	invite_sent: { householdId: string };
 	invite_resent: { householdId: string };
 	invite_revoked: { householdId: string };

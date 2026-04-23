@@ -7,4 +7,7 @@ export const SETTINGS_TABS: SettingsTabOption[] = [
 	{ id: "household", label: "Household", icon: Users },
 ];
 
-export const TIMEZONES = Intl.supportedValuesOf("timeZone");
+export const TIMEZONES = [
+	"UTC",
+	...Intl.supportedValuesOf("timeZone").filter((value) => value !== "UTC"),
+];

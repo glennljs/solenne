@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
@@ -58,6 +59,10 @@ vi.mock("convex/react", () => ({
 }));
 
 vi.mock("@/lib/convexQuery", () => ({
+	convexQuery: (reference: { name: string }, args?: unknown) => ({
+		queryKey: [reference.name, args ?? {}],
+		queryFn: async () => undefined,
+	}),
 	useConvexQuery: (reference: { name: string }) => {
 		if (reference === queryRefs.currentUser) {
 			return {
@@ -112,8 +117,13 @@ function renderRoute(initialPath: string) {
 		routeTree,
 		context: { convex: {} as never },
 	});
+	const queryClient = new QueryClient();
 
-	render(<RouterProvider router={router} />);
+	render(
+		<QueryClientProvider client={queryClient}>
+			<RouterProvider router={router} />
+		</QueryClientProvider>,
+	);
 
 	return router;
 }

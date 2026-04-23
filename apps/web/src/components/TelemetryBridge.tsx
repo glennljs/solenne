@@ -39,10 +39,9 @@ export const TelemetryBridge = () => {
 		identifyUser(user._id, {
 			email_domain: getEmailDomain(user.email ?? undefined),
 			has_name: Boolean(user.name?.trim()),
-			timezone: user.timezone ?? undefined,
 		});
 		identifiedUserIdRef.current = user._id;
-	}, [user?._id, user?.email, user?.name, user?.timezone]);
+	}, [user?._id, user?.email, user?.name]);
 
 	useEffect(() => {
 		if (!household?._id || groupedHouseholdIdRef.current === household._id)
@@ -50,9 +49,10 @@ export const TelemetryBridge = () => {
 
 		groupHousehold(household._id, {
 			household_name: household.name,
+			timezone: household.timezone,
 		});
 		groupedHouseholdIdRef.current = household._id;
-	}, [household?._id, household?.name]);
+	}, [household?._id, household?.name, household?.timezone]);
 
 	useEffect(() => {
 		if (isLoading || isAuthenticated) return;

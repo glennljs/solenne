@@ -30,7 +30,6 @@ const forwardingSourceValidator = v.object({
 	_id: v.id("sources"),
 	_creationTime: v.number(),
 	householdId: v.id("households"),
-	createdBy: v.id("users"),
 	kind: sourceKind,
 	status: sourceStatus,
 	label: v.optional(v.string()),
@@ -96,7 +95,6 @@ export async function ensureForwardingSourceForHousehold(
 	ctx: MutationCtx,
 	args: {
 		householdId: Doc<"households">["_id"];
-		createdBy: Doc<"households">["createdBy"];
 		householdName: string;
 	},
 ): Promise<{
@@ -152,7 +150,6 @@ export async function ensureForwardingSourceForHousehold(
 
 		const sourceId = await ctx.db.insert("sources", {
 			householdId: args.householdId,
-			createdBy: args.createdBy,
 			kind: FORWARDING_SOURCE_KIND,
 			status: "active",
 			label: FORWARDING_SOURCE_LABEL,

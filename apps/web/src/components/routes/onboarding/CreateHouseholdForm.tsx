@@ -6,6 +6,10 @@ import { type FormEvent, useState } from "react";
 import { trackEvent } from "../../../lib/analytics";
 import { log } from "../../../lib/logger";
 
+function getDetectedTimezone() {
+	return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+}
+
 export const CreateHouseholdForm = () => {
 	const createHousehold = useMutation(api.households.createHousehold);
 	const navigate = useNavigate();
@@ -21,6 +25,7 @@ export const CreateHouseholdForm = () => {
 		try {
 			const householdId = await createHousehold({
 				name,
+				timezone: getDetectedTimezone(),
 				displayName: displayName.trim() || undefined,
 			});
 			trackEvent("household_created", { householdId });

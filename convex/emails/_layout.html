@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="x-apple-disable-message-reformatting" />
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
+    <title>{{TITLE}}</title>
+
+    <!-- Web fonts (Apple Mail + modern Gmail web). Fallbacks are required and matter. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=DM+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      @media (max-width: 600px) {
+        .container { width: 100% !important; }
+        .px { padding-left: 24px !important; padding-right: 24px !important; }
+        .h1 { font-size: 26px !important; line-height: 32px !important; }
+      }
+      a { color: #1e1b15; }
+    </style>
+  </head>
+  <body
+    style="margin:0;padding:0;background-color:#faf8f3;font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#1e1b15;"
+  >
+    <!-- Preheader (hidden inbox preview) -->
+    <div
+      style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#faf8f3;"
+    >
+      {{PREHEADER}}
+    </div>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#faf8f3;">
+      <tr>
+        <td align="center" style="padding:40px 16px;">
+
+          <!-- Card -->
+          <table
+            role="presentation"
+            class="container"
+            width="560"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            style="width:560px;max-width:560px;background-color:#ffffff;border:1px solid #e3ddd1;border-radius:16px;overflow:hidden;"
+          >
+            <!-- Header / wordmark -->
+            <tr>
+              <td class="px" style="padding:40px 48px 0 48px;">
+                <span
+                  style="font-family:'Fraunces',Georgia,serif;font-size:20px;font-weight:600;letter-spacing:-0.01em;color:#1e1b15;"
+                  >Solenne</span
+                >
+              </td>
+            </tr>
+
+            <!-- BODY START -->
+            <tr>
+              <td class="px" style="padding:32px 48px 8px 48px;">
+                <h1
+                  class="h1"
+                  style="margin:0 0 16px 0;font-family:'Fraunces',Georgia,serif;font-size:30px;line-height:38px;font-weight:500;letter-spacing:-0.02em;color:#1e1b15;"
+                >
+                  {{HEADLINE}}
+                </h1>
+                <p style="margin:0;font-size:16px;line-height:26px;color:#4a4334;">
+                  {{INTRO_PARAGRAPH}}
+                </p>
+              </td>
+            </tr>
+
+            <!-- Optional: section blocks. Duplicate this <tr> as needed. -->
+            <tr>
+              <td class="px" style="padding:24px 48px 0 48px;">
+                {{SECTION_CONTENT}}
+              </td>
+            </tr>
+
+            <!-- CTA. Use sparingly — one primary action per email. -->
+            <tr>
+              <td class="px" align="left" style="padding:24px 48px 8px 48px;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="background-color:#1e1b15;border-radius:10px;">
+                      <a
+                        href="{{CTA_URL}}"
+                        style="display:inline-block;padding:14px 24px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;color:#faf8f3;text-decoration:none;letter-spacing:-0.01em;"
+                      >
+                        {{CTA_LABEL}}
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Sign-off -->
+            <tr>
+              <td class="px" style="padding:32px 48px 40px 48px;">
+                <p style="margin:0;font-size:14px;line-height:22px;color:#4a4334;">
+                  {{SIGNOFF}}
+                </p>
+                <p style="margin:16px 0 0 0;font-family:'Fraunces',Georgia,serif;font-size:14px;line-height:22px;color:#4a4334;">
+                  — The Solenne team
+                </p>
+              </td>
+            </tr>
+            <!-- BODY END -->
+          </table>
+
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

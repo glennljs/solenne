@@ -40,6 +40,7 @@ describe("CreateHouseholdForm", () => {
 		await waitFor(() => {
 			expect(createHouseholdMock).toHaveBeenCalledWith({
 				name: "Smith Family",
+				timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
 				displayName: "Jane Smith",
 			});
 		});

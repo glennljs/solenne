@@ -34,6 +34,7 @@ describe("household members", () => {
 			});
 			const householdId = await ctx.db.insert("households", {
 				name: "Oak House",
+				timezone: "Asia/Singapore",
 				createdBy: ownerId,
 				createdAt: now,
 				updatedAt: now,
@@ -100,6 +101,7 @@ describe("household members", () => {
 			});
 			const householdId = await ctx.db.insert("households", {
 				name: "Oak House",
+				timezone: "Asia/Singapore",
 				createdBy: ownerId,
 				createdAt: now,
 				updatedAt: now,

@@ -346,7 +346,7 @@ function isStartBasedItemType(itemType) {
 	return itemType === "event" || itemType === "pickup";
 }
 
-function resolveDateOnlyStart(start, itemType, allDayHint) {
+function resolveDateOnlyStart(start, itemType) {
 	if (isStartBasedItemType(itemType)) {
 		return {
 			startAt: start.startOf("day").toMillis(),
@@ -354,8 +354,8 @@ function resolveDateOnlyStart(start, itemType, allDayHint) {
 		};
 	}
 	return {
-		dueAt: start.set({ hour: 23, minute: 59, second: 0, millisecond: 0 }).toMillis(),
-		allDay: allDayHint === true ? true : false,
+		dueAt: start.startOf("day").toMillis(),
+		allDay: true,
 	};
 }
 
@@ -428,7 +428,6 @@ export function resolveCandidateTiming({
 			const dateOnlyResolved = resolveDateOnlyStart(
 				startResolution.start,
 				itemType,
-				allDayHint,
 			);
 			const endAt =
 				endResolution.kind === "parsed"
@@ -474,10 +473,8 @@ export function resolveCandidateTiming({
 	}
 	if (dueResolution.dateOnly) {
 		return {
-			dueAt: dueResolution.start
-				.set({ hour: 23, minute: 59, second: 0, millisecond: 0 })
-				.toMillis(),
-			allDay: allDayHint === true ? true : false,
+			dueAt: dueResolution.start.startOf("day").toMillis(),
+			allDay: true,
 		};
 	}
 	return {

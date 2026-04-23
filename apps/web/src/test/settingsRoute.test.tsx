@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
@@ -24,6 +25,7 @@ vi.mock("@convex/_generated/api", () => ({
 		households: {
 			getCurrentHousehold: queryRefs.currentHousehold,
 			updateName: { name: "updateName" },
+			updateTimezone: { name: "updateTimezone" },
 		},
 		household_members: {
 			getMembersWithUsers: queryRefs.householdMembers,
@@ -47,6 +49,10 @@ vi.mock("convex/react", () => ({
 }));
 
 vi.mock("@/lib/convexQuery", () => ({
+	convexQuery: (reference: { name: string }, args?: unknown) => ({
+		queryKey: [reference.name, args ?? {}],
+		queryFn: async () => undefined,
+	}),
 	useConvexQuery: (reference: { name: string }) => {
 		if (reference === queryRefs.currentUser) {
 			return {
@@ -60,6 +66,7 @@ vi.mock("@/lib/convexQuery", () => ({
 			return {
 				_id: "household_1",
 				name: "Oak House",
+				timezone: "Asia/Singapore",
 			};
 		}
 
@@ -122,8 +129,13 @@ function renderRoute(initialPath: string) {
 		routeTree,
 		context: { convex: {} as never },
 	});
+	const queryClient = new QueryClient();
 
-	render(<RouterProvider router={router} />);
+	render(
+		<QueryClientProvider client={queryClient}>
+			<RouterProvider router={router} />
+		</QueryClientProvider>,
+	);
 
 	return router;
 }
@@ -147,5 +159,14 @@ describe("settings route", () => {
 			expect(router.state.location.pathname).toBe("/settings");
 		});
 		expect(screen.getByLabelText("Partner's email")).toBeInTheDocument();
+	});
+
+	test("shows household timezone in household settings", async () => {
+		renderRoute("/settings");
+
+		fireEvent.click(await screen.findByRole("button", { name: "Household" }));
+
+		expect(await screen.findByText("Household timezone")).toBeInTheDocument();
+		expect(screen.getByText("Asia/Singapore")).toBeInTheDocument();
 	});
 });

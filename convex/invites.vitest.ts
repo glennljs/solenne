@@ -33,6 +33,7 @@ async function seedHouseholdInvite() {
 		});
 		const householdId = await ctx.db.insert("households", {
 			name: "Oak House",
+			timezone: "Asia/Singapore",
 			createdBy: ownerId,
 			createdAt: now,
 			updatedAt: now,

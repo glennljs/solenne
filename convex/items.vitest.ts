@@ -22,6 +22,7 @@ const seedHousehold = async (t: ReturnType<typeof convexTest>, now: number) =>
 		});
 		const householdId = await ctx.db.insert("households", {
 			name: "Home",
+			timezone: "Asia/Singapore",
 			createdBy: userId,
 			createdAt: now,
 			updatedAt: now,

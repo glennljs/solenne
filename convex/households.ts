@@ -10,8 +10,16 @@ import {
 } from "./lib/helpers";
 import { syncHouseholdMemberProfilesForUser } from "./lib/householdMemberProfiles";
 
+function normalizeTimezone(timezone: string) {
+	return timezone.trim() || "UTC";
+}
+
 export const createHousehold = mutation({
-	args: { name: v.string(), displayName: v.optional(v.string()) },
+	args: {
+		name: v.string(),
+		timezone: v.string(),
+		displayName: v.optional(v.string()),
+	},
 	handler: async (ctx, args) => {
 		const { userId } = await requireUser(ctx);
 		const displayName = args.displayName?.trim();
@@ -33,6 +41,7 @@ export const createHousehold = mutation({
 		const householdId = await ctx.db.insert("households", {
 			name: args.name,
 			createdBy: userId,
+			timezone: normalizeTimezone(args.timezone),
 			createdAt: now,
 			updatedAt: now,
 		});
@@ -46,7 +55,6 @@ export const createHousehold = mutation({
 
 		await ensureForwardingSourceForHousehold(ctx, {
 			householdId,
-			createdBy: userId,
 			householdName: args.name.trim() || args.name,
 		});
 		return householdId;
@@ -81,6 +89,17 @@ export const updateName = mutation({
 		await requireHouseholdOwner(ctx, args.householdId);
 		await ctx.db.patch(args.householdId, {
 			name: args.name.trim(),
+			updatedAt: Date.now(),
+		});
+	},
+});
+
+export const updateTimezone = mutation({
+	args: { householdId: v.id("households"), timezone: v.string() },
+	handler: async (ctx, args) => {
+		await requireHouseholdOwner(ctx, args.householdId);
+		await ctx.db.patch(args.householdId, {
+			timezone: normalizeTimezone(args.timezone),
 			updatedAt: Date.now(),
 		});
 	},

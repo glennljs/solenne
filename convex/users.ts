@@ -67,13 +67,11 @@ export const getCurrentUser = query({
 export const updateProfile = mutation({
 	args: {
 		name: v.optional(v.string()),
-		timezone: v.optional(v.string()),
 	},
 	handler: async (ctx, args) => {
 		const { userId } = await requireUser(ctx);
 		const patch: Record<string, string> = {};
 		if (args.name !== undefined) patch.name = args.name.trim();
-		if (args.timezone !== undefined) patch.timezone = args.timezone;
 		if (Object.keys(patch).length > 0) {
 			await ctx.db.patch(userId, patch);
 			await syncHouseholdMemberProfilesForUser(ctx, userId);

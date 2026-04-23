@@ -18,7 +18,7 @@ describe("resolveExtractedCandidateTiming", () => {
 		expect(resolved.requiresReviewOverride).toBeUndefined();
 	});
 
-	it("anchors relative deadline phrases to the email timestamp", () => {
+	it("anchors relative date-only deadline phrases to all-day dates", () => {
 		const resolved = resolveExtractedCandidateTiming({
 			itemType: "task",
 			dueText: "today",
@@ -27,7 +27,8 @@ describe("resolveExtractedCandidateTiming", () => {
 			timezone: "Asia/Singapore",
 		});
 
-		expect(resolved.dueAt).toBe(Date.parse("2026-04-01T23:59:00+08:00"));
+		expect(resolved.dueAt).toBe(Date.parse("2026-04-01T00:00:00+08:00"));
+		expect(resolved.allDay).toBe(true);
 	});
 
 	it("resolves tomorrow with an explicit time", () => {
@@ -82,7 +83,7 @@ describe("resolveExtractedCandidateTiming", () => {
 		expect(resolved.allDay).toBe(true);
 	});
 
-	it("normalizes date-only deadlines to local end of day", () => {
+	it("normalizes date-only deadlines as all-day dates", () => {
 		const resolved = resolveExtractedCandidateTiming({
 			itemType: "form",
 			dueText: "Friday, April 3",
@@ -91,7 +92,8 @@ describe("resolveExtractedCandidateTiming", () => {
 			timezone: "Asia/Singapore",
 		});
 
-		expect(resolved.dueAt).toBe(Date.parse("2026-04-03T23:59:00+08:00"));
+		expect(resolved.dueAt).toBe(Date.parse("2026-04-03T00:00:00+08:00"));
+		expect(resolved.allDay).toBe(true);
 	});
 
 	it("resolves date-only ranges into all-day start and end timestamps", () => {

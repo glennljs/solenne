@@ -52,46 +52,48 @@ export const HouseholdNameSection = ({
 	return (
 		<SettingsSection title="Household name">
 			<div className="rounded-xl border border-oat bg-surface p-5">
-				<div className="flex items-center justify-between gap-4">
-					<div className="min-w-0 flex-1">
-						{editingName ? (
-							<Input
-								value={draftName}
-								onChange={(event) => setDraftName(event.target.value)}
-								className={settingsInputClass}
-							/>
-						) : (
-							<>
-								<p className="m-0 text-sm font-medium text-espresso">
-									{householdName}
-								</p>
-								<p className="m-0 text-xs text-espresso-50">
-									Visible to all household members
-								</p>
-							</>
-						)}
-					</div>
-					{editingName ? (
-						<div className="flex items-center gap-2">
-							<Button
-								disabled={savingName}
-								onClick={() => void handleSaveName()}
-								size="sm"
-								className={settingsSmallButtonClass}
-							>
-								{savingName ? "Saving" : "Save"}
-							</Button>
-							<Button
-								onClick={() => setEditingName(false)}
-								className={settingsSmallButtonClass}
-								size="sm"
-								variant="ghost"
-							>
-								Cancel
-							</Button>
+				{editingName ? (
+					<div className="flex flex-col gap-3">
+						<Input
+							value={draftName}
+							onChange={(event) => setDraftName(event.target.value)}
+							className={settingsInputClass}
+						/>
+						<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+							<p className="m-0 text-xs text-espresso-50">
+								Visible to all household members
+							</p>
+							<div className="flex items-center justify-end gap-2">
+								<Button
+									onClick={() => setEditingName(false)}
+									className={settingsSmallButtonClass}
+									size="sm"
+									variant="ghost"
+								>
+									Cancel
+								</Button>
+								<Button
+									disabled={savingName}
+									onClick={() => void handleSaveName()}
+									size="sm"
+									className={settingsSmallButtonClass}
+								>
+									{savingName ? "Saving" : "Save"}
+								</Button>
+							</div>
 						</div>
-					) : (
-						isOwner && (
+					</div>
+				) : (
+					<div className="flex items-center justify-between gap-4">
+						<div className="min-w-0 flex-1">
+							<p className="m-0 text-sm font-medium text-espresso">
+								{householdName}
+							</p>
+							<p className="m-0 text-xs text-espresso-50">
+								Visible to all household members
+							</p>
+						</div>
+						{isOwner && (
 							<Button
 								onClick={() => setEditingName(true)}
 								className={settingsTextActionClass}
@@ -100,9 +102,9 @@ export const HouseholdNameSection = ({
 							>
 								Edit
 							</Button>
-						)
-					)}
-				</div>
+						)}
+					</div>
+				)}
 			</div>
 		</SettingsSection>
 	);

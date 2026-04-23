@@ -37,6 +37,7 @@ describe("users.deleteAccount", () => {
 			});
 			const householdId = await ctx.db.insert("households", {
 				name: "Home",
+				timezone: "Asia/Singapore",
 				createdBy: ownerId,
 				createdAt: now,
 				updatedAt: now,
@@ -81,7 +82,6 @@ describe("users.deleteAccount", () => {
 			});
 			const sourceId = await ctx.db.insert("sources", {
 				householdId,
-				createdBy: ownerId,
 				kind: "forwardingEmail",
 				status: "active",
 				label: "Forwarding Email",
@@ -244,6 +244,7 @@ describe("users.deleteAccount", () => {
 			});
 			const householdId = await ctx.db.insert("households", {
 				name: "Shared Home",
+				timezone: "Asia/Singapore",
 				createdBy: ownerId,
 				createdAt: now,
 				updatedAt: now,
@@ -277,7 +278,6 @@ describe("users.deleteAccount", () => {
 			});
 			const sourceId = await ctx.db.insert("sources", {
 				householdId,
-				createdBy: ownerId,
 				kind: "forwardingEmail",
 				status: "active",
 				label: "Forwarding Email",
@@ -438,6 +438,7 @@ describe("users.deleteAccount", () => {
 			});
 			const householdId = await ctx.db.insert("households", {
 				name: "Large Household",
+				timezone: "Asia/Singapore",
 				createdBy: ownerId,
 				createdAt: now,
 				updatedAt: now,
@@ -452,7 +453,6 @@ describe("users.deleteAccount", () => {
 			});
 			const sourceId = await ctx.db.insert("sources", {
 				householdId,
-				createdBy: ownerId,
 				kind: "forwardingEmail",
 				status: "active",
 				label: "Forwarding Email",

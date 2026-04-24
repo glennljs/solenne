@@ -133,6 +133,7 @@ describe("onboarding route", () => {
 		authState.isLoading = false;
 		authState.isAuthenticated = true;
 		mutationMock.mockReset();
+		vi.mocked(window.scrollTo).mockClear();
 		stepState = undefined;
 	});
 
@@ -162,10 +163,18 @@ describe("onboarding route", () => {
 			await screen.findByRole("button", { name: "Create household" }),
 		).toBeInTheDocument();
 
+		vi.mocked(window.scrollTo).mockClear();
 		fireEvent.click(screen.getByRole("radio", { name: "Join with invite" }));
 
 		await waitFor(() => {
 			expect(router.state.location.search.tab).toBe("join");
+		});
+		await waitFor(() => {
+			expect(window.scrollTo).toHaveBeenCalledWith({
+				left: 0,
+				top: 0,
+				behavior: "auto",
+			});
 		});
 		expect(screen.getByText("Join from your invite email")).toBeInTheDocument();
 
@@ -208,8 +217,16 @@ describe("onboarding route", () => {
 		).toBeInTheDocument();
 		expect(screen.getByText("Email setup")).toBeInTheDocument();
 
+		vi.mocked(window.scrollTo).mockClear();
 		fireEvent.click(screen.getByRole("button", { name: /Set up automation/i }));
 
+		await waitFor(() => {
+			expect(window.scrollTo).toHaveBeenCalledWith({
+				left: 0,
+				top: 0,
+				behavior: "auto",
+			});
+		});
 		expect(
 			screen.getAllByText("oak-house@inbox.solenne.life").length,
 		).toBeGreaterThan(0);
@@ -244,10 +261,18 @@ describe("onboarding route", () => {
 			await screen.findByText("Choose how email reaches Solenne"),
 		).toBeInTheDocument();
 
+		vi.mocked(window.scrollTo).mockClear();
 		fireEvent.click(
 			screen.getByRole("button", { name: /Use simple forwarding/i }),
 		);
 
+		await waitFor(() => {
+			expect(window.scrollTo).toHaveBeenCalledWith({
+				left: 0,
+				top: 0,
+				behavior: "auto",
+			});
+		});
 		expect(
 			screen.getByText("oak-house@inbox.solenne.life"),
 		).toBeInTheDocument();

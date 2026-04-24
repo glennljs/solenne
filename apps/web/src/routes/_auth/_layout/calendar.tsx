@@ -37,6 +37,7 @@ function CalendarPage() {
 	);
 	const [currentWeekDate, setCurrentWeekDate] = useState(() => today);
 	const [currentDayDate, setCurrentDayDate] = useState(() => today);
+	const [hasNavigatedMonthRange, setHasNavigatedMonthRange] = useState(false);
 	const [drawerState, setDrawerState] = useState<DrawerState>({
 		type: "closed",
 	});
@@ -118,6 +119,7 @@ function CalendarPage() {
 			view,
 		});
 		if (view === "month") {
+			setHasNavigatedMonthRange(true);
 			setCurrentMonth(
 				(previous) =>
 					new Date(previous.getFullYear(), previous.getMonth() - 1, 1),
@@ -151,6 +153,7 @@ function CalendarPage() {
 			view,
 		});
 		if (view === "month") {
+			setHasNavigatedMonthRange(true);
 			setCurrentMonth(
 				(previous) =>
 					new Date(previous.getFullYear(), previous.getMonth() + 1, 1),
@@ -180,8 +183,14 @@ function CalendarPage() {
 
 	const handleViewChange = (nextView: ViewMode) => {
 		trackEvent("calendar_view_changed", { view: nextView });
-		const anchor =
-			view === "month"
+		const shouldAnchorInitialMonthToToday =
+			view === "month" &&
+			!hasNavigatedMonthRange &&
+			currentMonth.getFullYear() === today.getFullYear() &&
+			currentMonth.getMonth() === today.getMonth();
+		const anchor = shouldAnchorInitialMonthToToday
+			? today
+			: view === "month"
 				? currentMonth
 				: view === "week"
 					? currentWeekDate

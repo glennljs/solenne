@@ -25,6 +25,7 @@ import { formatItemDateLabel } from "@/lib/itemDates";
 import { log } from "@/lib/logger";
 import { LoadingScreen } from "../../LoadingScreen";
 import { CandidateQueue } from "./CandidateQueue";
+import { InboxForwardingHint } from "./InboxForwardingHint";
 import { InboxItemRow, type InboxRowQuickAction } from "./InboxItemRow";
 import { InboxSection } from "./InboxSection";
 import {
@@ -179,6 +180,8 @@ export const OperationalInboxPage = () => {
 					Create item
 				</Button>
 			</HeaderActions>
+
+			<InboxForwardingHint householdId={household._id} />
 
 			{candidates.length > 0 ? (
 				<CandidateQueue

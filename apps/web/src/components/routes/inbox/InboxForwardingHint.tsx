@@ -1,0 +1,72 @@
+import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
+import { Check, Copy, Forward } from "lucide-react";
+import { useState } from "react";
+import { trackEvent } from "@/lib/analytics";
+import { useConvexQuery as useQuery } from "@/lib/convexQuery";
+
+type InboxForwardingHintProps = {
+	householdId: Id<"households">;
+};
+
+export const InboxForwardingHint = ({
+	householdId,
+}: InboxForwardingHintProps) => {
+	const forwardingInbox = useQuery(
+		api.forwarding.getCurrentHouseholdForwardingInbox,
+		{ householdId },
+	);
+	const [copied, setCopied] = useState(false);
+
+	const forwardingAddress =
+		forwardingInbox && "forwardingAddress" in forwardingInbox
+			? forwardingInbox.forwardingAddress
+			: null;
+
+	if (!forwardingAddress) return null;
+
+	const handleCopy = () => {
+		navigator.clipboard
+			.writeText(forwardingAddress)
+			.then(() => {
+				trackEvent("forwarding_address_copied", {
+					kind: "address",
+					source: "inbox",
+				});
+				setCopied(true);
+				window.setTimeout(() => setCopied(false), 2000);
+			})
+			.catch(() => {});
+	};
+
+	return (
+		<button
+			type="button"
+			onClick={handleCopy}
+			aria-label={`Copy forwarding address ${forwardingAddress}`}
+			className="group flex w-full items-center gap-2.5 rounded-lg border border-oat bg-surface px-3 py-2 text-left transition-colors hover:border-oat-dark hover:bg-oat-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/40"
+		>
+			<Forward className="h-3.5 w-3.5 shrink-0 text-espresso-50" />
+			<span className="hidden shrink-0 text-xs text-espresso-50 sm:inline">
+				Forward emails to
+			</span>
+			<code className="min-w-0 flex-1 truncate font-mono text-xs text-espresso">
+				{forwardingAddress}
+			</code>
+			<span
+				className={`flex shrink-0 items-center gap-1 text-xs font-medium transition-colors ${
+					copied
+						? "text-sage-dark"
+						: "text-espresso-50 group-hover:text-espresso"
+				}`}
+			>
+				{copied ? (
+					<Check className="h-3.5 w-3.5" />
+				) : (
+					<Copy className="h-3.5 w-3.5" />
+				)}
+				{copied ? "Copied" : "Copy"}
+			</span>
+		</button>
+	);
+};

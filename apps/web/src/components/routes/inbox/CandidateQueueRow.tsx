@@ -37,7 +37,7 @@ export const CandidateQueueRow = ({
 						{item.title}
 					</p>
 					<div className="mt-0.5 flex items-center gap-2">
-						<span className="flex truncate text-xs text-espresso-50">
+						<span className="hidden truncate text-xs text-espresso-50 sm:flex">
 							<span className="inline-flex min-w-0 items-center gap-1 truncate">
 								<Mail className="h-3 w-3 shrink-0" />
 								{item.message?.fromName ?? item.message?.fromAddress ?? "Email"}

@@ -1,5 +1,15 @@
 import { api } from "@convex/_generated/api";
-import { Button } from "@solenne/ui";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+	Button,
+} from "@solenne/ui";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 import { trackEvent } from "../../../lib/analytics";
@@ -12,13 +22,9 @@ export const AccountDangerZone = () => {
 	const deleteAccount = useMutation(api.users.deleteAccount);
 	const signOut = useSignOut();
 	const [deleting, setDeleting] = useState(false);
+	const [confirmOpen, setConfirmOpen] = useState(false);
 
 	const handleDeleteAccount = async () => {
-		const confirmed = window.confirm(
-			"Delete your account? This permanently removes your account and may delete household data if you are the only owner.",
-		);
-		if (!confirmed) return;
-
 		setDeleting(true);
 		try {
 			await deleteAccount();
@@ -29,6 +35,7 @@ export const AccountDangerZone = () => {
 				error: err instanceof Error ? err.message : String(err),
 			});
 			setDeleting(false);
+			setConfirmOpen(false);
 		}
 	};
 
@@ -47,7 +54,7 @@ export const AccountDangerZone = () => {
 					</div>
 					<Button
 						disabled={deleting}
-						onClick={() => void handleDeleteAccount()}
+						onClick={() => setConfirmOpen(true)}
 						className={settingsSmallButtonClass}
 						size="sm"
 						variant="danger"
@@ -56,6 +63,36 @@ export const AccountDangerZone = () => {
 					</Button>
 				</div>
 			</div>
+			<AlertDialog
+				open={confirmOpen}
+				onOpenChange={(open) => {
+					if (!deleting) setConfirmOpen(open);
+				}}
+			>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>Delete your account?</AlertDialogTitle>
+						<AlertDialogDescription>
+							This permanently removes your account and all data. If you are the
+							only owner of a household, that household's data may also be
+							deleted. This cannot be undone.
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+						<AlertDialogAction
+							variant="danger"
+							disabled={deleting}
+							onClick={(event) => {
+								event.preventDefault();
+								void handleDeleteAccount();
+							}}
+						>
+							{deleting ? "Deleting" : "Delete account"}
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
 		</SettingsSection>
 	);
 };

@@ -1,6 +1,6 @@
-import { ArrowLeft, ArrowRight, Mail, Zap } from "lucide-react";
-import { trackEvent } from "../../../lib/analytics";
-import { CopyButton } from "./CopyButton";
+import { ArrowRight, Mail, Zap } from "lucide-react";
+import { ForwardingAddressCard } from "./ForwardingAddressCard";
+import { ForwardingStepLayout } from "./ForwardingStepLayout";
 
 type SimpleForwardingProps = {
 	forwardingAddress?: string;
@@ -17,48 +17,14 @@ export const SimpleForwarding = ({
 	onComplete,
 	onSwitchToAdvanced,
 }: SimpleForwardingProps) => (
-	<div className="animate-fade-in mx-auto max-w-xl">
-		<button
-			type="button"
-			onClick={onBack}
-			className="mb-6 inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent text-sm text-espresso-50 transition-colors hover:text-espresso"
-		>
-			<ArrowLeft className="h-4 w-4" />
-			Back to options
-		</button>
-
-		<div className="mb-2 flex items-center gap-3">
-			<div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sage-light">
-				<Mail className="h-5 w-5 text-sage-dark" />
-			</div>
-			<div>
-				<h1 className="m-0 font-display text-xl font-medium text-espresso md:text-2xl">
-					Simple forwarding
-				</h1>
-				<p className="m-0 text-sm text-espresso-50">
-					Forward emails to Solenne when you need to
-				</p>
-			</div>
-		</div>
-
-		<div className="mt-6 rounded-xl border border-oat bg-surface p-5">
-			<p className="mb-3 text-xs font-medium uppercase tracking-wider text-espresso-50">
-				Your forwarding address
-			</p>
-			<div className="flex items-center gap-3 rounded-lg bg-oat-light px-4 py-3">
-				<code className="flex-1 font-mono text-base text-espresso">
-					{forwardingAddress}
-				</code>
-				<CopyButton
-					text={forwardingAddress}
-					onCopy={() =>
-						trackEvent("forwarding_address_copied", {
-							kind: "address",
-							source: "onboarding_simple",
-						})
-					}
-				/>
-			</div>
+	<ForwardingStepLayout
+		onBack={onBack}
+		icon={<Mail className="h-5 w-5 text-sage-dark" />}
+		title="Simple forwarding"
+		subtitle="Forward emails to Solenne when you need to"
+	>
+		<div className="rounded-xl border border-oat bg-surface p-5">
+			<ForwardingAddressCard address={forwardingAddress} source="onboarding_simple" />
 		</div>
 
 		<div className="mt-6">
@@ -122,5 +88,5 @@ export const SimpleForwarding = ({
 				</button>
 			</p>
 		</div>
-	</div>
+	</ForwardingStepLayout>
 );

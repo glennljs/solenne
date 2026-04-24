@@ -40,6 +40,17 @@ function getOnboardingTab(value: unknown): OnboardingTab | undefined {
 	return undefined;
 }
 
+function scrollToTop() {
+	document.documentElement.scrollTop = 0;
+	document.body.scrollTop = 0;
+	window.scrollTo({ left: 0, top: 0, behavior: "auto" });
+}
+
+function scrollToTopAfterLayout() {
+	scrollToTop();
+	window.requestAnimationFrame(scrollToTop);
+}
+
 export const Route = createFileRoute("/_auth/onboarding")({
 	validateSearch: (search) => ({
 		step:
@@ -88,7 +99,12 @@ function OnboardingPage() {
 				tab: nextTab === "create" ? undefined : nextTab,
 			}),
 			replace: true,
-		});
+		}).then(scrollToTopAfterLayout);
+	};
+
+	const handleEmailSetupStepChange = (nextStep: EmailSetupStep) => {
+		setEmailSetupStep(nextStep);
+		scrollToTopAfterLayout();
 	};
 
 	const handleEmailSetupComplete = async (outcome: "confirmed" | "skipped") => {
@@ -142,14 +158,14 @@ function OnboardingPage() {
 										option: "simple",
 										source: "chooser",
 									});
-									setEmailSetupStep("simple");
+									handleEmailSetupStepChange("simple");
 								}}
 								onChooseAdvanced={() => {
 									trackEvent("email_setup_option_selected", {
 										option: "advanced",
 										source: "chooser",
 									});
-									setEmailSetupStep("advanced");
+									handleEmailSetupStepChange("advanced");
 								}}
 							/>
 						)}
@@ -157,14 +173,14 @@ function OnboardingPage() {
 						{emailSetupStep === "simple" && (
 							<SimpleForwarding
 								forwardingAddress={stepState.forwardingAddress}
-								onBack={() => setEmailSetupStep("chooser")}
+								onBack={() => handleEmailSetupStepChange("chooser")}
 								onComplete={() => void handleEmailSetupComplete("confirmed")}
 								onSwitchToAdvanced={() => {
 									trackEvent("email_setup_option_selected", {
 										option: "advanced",
 										source: "switch",
 									});
-									setEmailSetupStep("advanced");
+									handleEmailSetupStepChange("advanced");
 								}}
 							/>
 						)}
@@ -173,7 +189,7 @@ function OnboardingPage() {
 							<AdvancedForwarding
 								forwardingAddress={stepState.forwardingAddress}
 								gmailVerification={stepState.gmailVerification}
-								onBack={() => setEmailSetupStep("chooser")}
+								onBack={() => handleEmailSetupStepChange("chooser")}
 								onComplete={() => void handleEmailSetupComplete("confirmed")}
 								onSkip={() => void handleEmailSetupComplete("skipped")}
 								onSwitchToSimple={() => {
@@ -181,7 +197,7 @@ function OnboardingPage() {
 										option: "simple",
 										source: "switch",
 									});
-									setEmailSetupStep("simple");
+									handleEmailSetupStepChange("simple");
 								}}
 							/>
 						)}

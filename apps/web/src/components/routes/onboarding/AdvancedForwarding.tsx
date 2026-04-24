@@ -1,6 +1,5 @@
 import {
 	AlertCircle,
-	ArrowLeft,
 	ArrowRight,
 	Check,
 	CheckCircle2,
@@ -14,6 +13,8 @@ import {
 import { useEffect, useState } from "react";
 import { trackEvent } from "../../../lib/analytics";
 import { CopyInline } from "./CopyInline";
+import { ForwardingAddressCard } from "./ForwardingAddressCard";
+import { ForwardingStepLayout } from "./ForwardingStepLayout";
 
 type GmailVerification = {
 	messageId: string;
@@ -104,30 +105,12 @@ export const AdvancedForwarding = ({
 	const isVerified = verificationState === "verified";
 
 	return (
-		<div className="animate-fade-in mx-auto max-w-xl">
-			<button
-				type="button"
-				onClick={onBack}
-				className="mb-6 inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent text-sm text-espresso-50 transition-colors hover:text-espresso"
-			>
-				<ArrowLeft className="h-4 w-4" />
-				Back to options
-			</button>
-
-			<div className="mb-6 flex items-center gap-3">
-				<div className="flex h-10 w-10 items-center justify-center rounded-xl bg-oat-light">
-					<Zap className="h-5 w-5 text-espresso-75" />
-				</div>
-				<div>
-					<h1 className="m-0 font-display text-xl font-medium text-espresso md:text-2xl">
-						Automated Gmail forwarding
-					</h1>
-					<p className="m-0 text-sm text-espresso-50">
-						Set it up once, school emails flow in automatically
-					</p>
-				</div>
-			</div>
-
+		<ForwardingStepLayout
+			onBack={onBack}
+			icon={<Zap className="h-5 w-5 text-sage-dark" />}
+			title="Automated Gmail forwarding"
+			subtitle="Set it up once, school emails flow in automatically"
+		>
 			<div className="mb-4">
 				<div
 					className={`rounded-xl border bg-surface p-5 transition-colors ${
@@ -151,18 +134,10 @@ export const AdvancedForwarding = ({
 
 					{!isVerified && (
 						<>
-							<div className="mb-4 flex items-center gap-3 rounded-lg bg-oat-light px-4 py-3">
-								<code className="flex-1 font-mono text-sm text-espresso">
-									{forwardingAddress}
-								</code>
-								<CopyInline
-									text={forwardingAddress}
-									onCopy={() =>
-										trackEvent("forwarding_address_copied", {
-											kind: "address",
-											source: "onboarding_advanced",
-										})
-									}
+							<div className="mb-4">
+								<ForwardingAddressCard
+									address={forwardingAddress}
+									source="onboarding_advanced"
 								/>
 							</div>
 
@@ -197,7 +172,7 @@ export const AdvancedForwarding = ({
 							</div>
 
 							<a
-								href="https://mail.google.com/mail/u/0/#settings/fwdandpop"
+								href="https://mail.google.com/mail/u/0/#settings"
 								target="_blank"
 								rel="noopener noreferrer"
 								onClick={() =>
@@ -208,7 +183,7 @@ export const AdvancedForwarding = ({
 								className="mb-4 inline-flex items-center gap-1.5 text-xs text-sage no-underline hover:text-sage-dark"
 							>
 								<ExternalLink className="h-3 w-3" />
-								Open Gmail forwarding settings
+								Open Gmail settings
 							</a>
 						</>
 					)}
@@ -265,7 +240,7 @@ export const AdvancedForwarding = ({
 
 							{hasConfirmationCode && (
 								<div className="mb-4 flex items-center gap-3 rounded-lg bg-oat-light px-4 py-3">
-									<code className="flex-1 font-mono text-sm text-espresso">
+									<code className="min-w-0 flex-1 break-all font-mono text-sm text-espresso">
 										{gmailVerification?.confirmationCode}
 									</code>
 									<CopyInline
@@ -301,7 +276,7 @@ export const AdvancedForwarding = ({
 
 								{!hasConfirmationLink && (
 									<a
-										href="https://mail.google.com/mail/u/0/#settings/fwdandpop"
+										href="https://mail.google.com/mail/u/0/#settings"
 										target="_blank"
 										rel="noopener noreferrer"
 										onClick={() =>
@@ -312,7 +287,7 @@ export const AdvancedForwarding = ({
 										className="inline-flex items-center gap-2 rounded-lg border border-oat px-4 py-2.5 text-sm font-medium text-sage no-underline transition-colors hover:text-sage-dark"
 									>
 										<ExternalLink className="h-4 w-4" />
-										Open Gmail forwarding settings
+										Open Gmail settings
 									</a>
 								)}
 
@@ -531,6 +506,6 @@ export const AdvancedForwarding = ({
 					</button>
 				</p>
 			</div>
-		</div>
+		</ForwardingStepLayout>
 	);
 };

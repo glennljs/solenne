@@ -50,7 +50,11 @@ type AnalyticsEvents = {
 	};
 	forwarding_address_copied: {
 		kind: "address" | "confirmation_code";
-		source: "onboarding_advanced" | "onboarding_simple" | "settings";
+		source:
+			| "onboarding_advanced"
+			| "onboarding_simple"
+			| "settings"
+			| "inbox";
 	};
 	gmail_setup_opened: { source: "onboarding_advanced" | "settings" };
 	gmail_verification_check_requested: Record<string, never>;

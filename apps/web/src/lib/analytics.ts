@@ -73,13 +73,13 @@ type AnalyticsEvents = {
 	item_updated: { source: "drawer" };
 	item_dismissed: { source: "drawer" };
 	item_flagged: { source: "drawer" };
-	calendar_view_changed: { view: "month" | "week" };
+	calendar_view_changed: { view: "month" | "week" | "day" };
 	calendar_range_navigated: {
 		direction: "next" | "previous";
-		view: "month" | "week";
+		view: "month" | "week" | "day";
 	};
-	calendar_create_started: { source: "toolbar" };
-	calendar_item_opened: { view: "month" | "week" };
+	calendar_create_started: { source: "toolbar" | "calendar_cell" };
+	calendar_item_opened: { view: "month" | "week" | "day" };
 };
 
 export function trackEvent<T extends keyof AnalyticsEvents>(

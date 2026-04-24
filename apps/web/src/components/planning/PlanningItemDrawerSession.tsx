@@ -15,6 +15,7 @@ import { PlanningItemFormFields } from "./PlanningItemFormFields";
 import {
 	buildEditablePlanningPayload,
 	type DrawerRecord,
+	focusPlanningValidationField,
 	getPlanningFormValidationError,
 	type ItemDrawerData,
 	type PlanningFormState,
@@ -70,6 +71,7 @@ export const PlanningItemDrawerSession = ({
 	const [showFlagForm, setShowFlagForm] = useState(false);
 	const [inflightAction, setInflightAction] = useState<string | null>(null);
 	const [saveMessage, setSaveMessage] = useState<string | null>(null);
+	const [showCreateErrors, setShowCreateErrors] = useState(false);
 
 	const { form, updateField, updateTimingMode, handleAllDayChange } =
 		usePlanningItemDrawerDraft({
@@ -167,9 +169,21 @@ export const PlanningItemDrawerSession = ({
 			? Math.round(record.confidenceScore * 100)
 			: null;
 	const detailMembers = mapHouseholdMembersToDetailOptions(householdMembers);
-	const timingValidationError = getPlanningFormValidationError(form, {
-		includeTitle: false,
-	});
+	const createValidationError =
+		mode === "create" ? getPlanningFormValidationError(form) : null;
+	const displayCreateError = showCreateErrors ? createValidationError : null;
+	const handleCreate = () => {
+		if (createValidationError) {
+			setShowCreateErrors(true);
+			focusPlanningValidationField(createValidationError.field);
+			return;
+		}
+		void runAction("create", async () => {
+			await createManualItem();
+			trackEvent("item_created", { source });
+			onOpenChange(false);
+		});
+	};
 	const detailTitle =
 		record?.title?.trim() ||
 		(mode === "candidate" ? "Candidate item details" : "Item details");
@@ -185,6 +199,7 @@ export const PlanningItemDrawerSession = ({
 		setShowFlagForm(false);
 		setActionError(null);
 		setSaveMessage(null);
+		setShowCreateErrors(false);
 	}, [open]);
 
 	return (
@@ -340,6 +355,11 @@ export const PlanningItemDrawerSession = ({
 										updateField("title", value);
 										resetMessages();
 									}}
+									error={
+										displayCreateError?.field === "title"
+											? displayCreateError.message
+											: null
+									}
 								/>
 							</section>
 
@@ -353,40 +373,47 @@ export const PlanningItemDrawerSession = ({
 								onAllDayChange={handleAllDayChange}
 								onTimingModeChange={updateTimingMode}
 								onInteraction={resetMessages}
+								fieldErrors={{
+									startAt:
+										displayCreateError?.field === "startAt"
+											? displayCreateError.message
+											: null,
+									endAt:
+										displayCreateError?.field === "endAt"
+											? displayCreateError.message
+											: null,
+									dueAt:
+										displayCreateError?.field === "dueAt"
+											? displayCreateError.message
+											: null,
+								}}
 							/>
-
-							{actionError ? (
-								<p className="m-0 text-sm text-type-deadline">{actionError}</p>
+						</div>
+					</div>
+					<div className="shrink-0 border-t border-oat-light bg-surface px-5 py-4">
+						<div className="flex flex-col gap-3">
+							{displayCreateError ? (
+								<p role="alert" className="m-0 text-sm text-type-deadline">
+									{displayCreateError.message}
+								</p>
 							) : null}
-							{timingValidationError ? (
-								<p className="m-0 text-sm text-type-deadline">
-									{timingValidationError}
+							{actionError ? (
+								<p role="alert" className="m-0 text-sm text-type-deadline">
+									{actionError}
 								</p>
 							) : null}
 							{saveMessage ? (
 								<p className="m-0 text-sm text-sage">{saveMessage}</p>
 							) : null}
+							<button
+								type="button"
+								onClick={handleCreate}
+								disabled={!record || inflightAction !== null}
+								className="w-full rounded-lg border-none bg-sage px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+							>
+								{inflightAction === "create" ? "Creating..." : "Create item"}
+							</button>
 						</div>
-					</div>
-					<div className="shrink-0 border-t border-oat-light bg-surface px-5 py-4">
-						<button
-							type="button"
-							onClick={() =>
-								void runAction("create", async () => {
-									await createManualItem();
-									trackEvent("item_created", { source });
-									onOpenChange(false);
-								})
-							}
-							disabled={
-								!record ||
-								inflightAction !== null ||
-								timingValidationError !== null
-							}
-							className="w-full rounded-lg border-none bg-sage px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
-						>
-							{inflightAction === "create" ? "Creating..." : "Create item"}
-						</button>
 					</div>
 				</>
 			)}

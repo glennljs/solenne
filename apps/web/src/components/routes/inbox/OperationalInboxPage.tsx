@@ -172,7 +172,7 @@ export const OperationalInboxPage = () => {
 	];
 
 	return (
-		<div className="mx-auto w-full max-w-6xl space-y-6">
+		<div className="mx-auto w-full max-w-6xl space-y-6 pb-24 lg:pb-0">
 			<HeaderActions>
 				<Button onClick={openCreateDrawer} size="sm" className="gap-1.5">
 					<Plus className="h-4 w-4" />

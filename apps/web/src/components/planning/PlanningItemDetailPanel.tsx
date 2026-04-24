@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { PlanningItemDetailBody } from "./PlanningItemDetailBody";
 import { PlanningItemDetailFooter } from "./PlanningItemDetailFooter";
 import { PlanningItemDetailHeader } from "./PlanningItemDetailHeader";
@@ -8,6 +8,7 @@ import type {
 } from "./PlanningItemDetailPanel.shared";
 import {
 	type DrawerRecord,
+	focusPlanningValidationField,
 	getPlanningFormValidationError,
 	type PlanningFormState,
 } from "./planningItemDrawerShared";
@@ -83,6 +84,7 @@ export const PlanningItemDetailPanel = ({
 	onFlagSubmit,
 }: PlanningItemDetailPanelProps) => {
 	const flagFormRef = useRef<HTMLDivElement>(null);
+	const [showErrors, setShowErrors] = useState(false);
 	const {
 		form,
 		isDirty,
@@ -109,17 +111,30 @@ export const PlanningItemDetailPanel = ({
 	if (!record) return null;
 
 	const members = householdMembers ?? [];
-	const timingError = getPlanningFormValidationError(form, {
-		includeTitle: false,
-	});
+	const validationError = getPlanningFormValidationError(form);
+	const displayError = showErrors ? validationError : null;
 	const status = mode === "item" ? record.status : undefined;
 	const isWaiting = status === "waiting";
 
+	const revealValidationError = () => {
+		if (!validationError) return false;
+		setShowErrors(true);
+		focusPlanningValidationField(validationError.field);
+		return true;
+	};
+
 	const handleSave = async () => {
+		if (revealValidationError()) return;
 		const saved = await onSave(form);
 		if (saved) {
 			markSaved();
+			setShowErrors(false);
 		}
+	};
+
+	const handleApprove = () => {
+		if (revealValidationError()) return;
+		onApprove(form, isDirty);
 	};
 
 	return (
@@ -144,9 +159,7 @@ export const PlanningItemDetailPanel = ({
 						form,
 						members,
 						confidencePercent,
-						validationError: timingError,
-						actionError,
-						saveMessage,
+						validationError: displayError,
 					}}
 					flagForm={{
 						open: showFlagForm,
@@ -173,12 +186,14 @@ export const PlanningItemDetailPanel = ({
 					hasChanges: isDirty,
 					showFlagForm,
 					inflightAction,
-					validationError: timingError,
+					validationError: displayError?.message ?? null,
+					actionError,
+					saveMessage,
 					status,
 				}}
 				actions={{
 					onSave: () => void handleSave(),
-					onApprove: () => onApprove(form, isDirty),
+					onApprove: handleApprove,
 					onDismissCandidate,
 					onDismissItem,
 					onMarkDone,

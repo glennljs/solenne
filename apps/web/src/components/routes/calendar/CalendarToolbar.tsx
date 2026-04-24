@@ -36,12 +36,12 @@ export const CalendarToolbar = ({
 			onPrefetchPrevious={onPrefetchPrevious}
 			onPrefetchNext={onPrefetchNext}
 		/>
-		<div className="flex items-center gap-2">
+		<div className="flex items-center justify-between gap-2 sm:justify-end">
+			<CalendarViewToggle view={view} onViewChange={onViewChange} />
 			<Button onClick={onCreateItem} size="sm" className="gap-1.5">
 				<Plus className="h-4 w-4" />
 				Create item
 			</Button>
-			<CalendarViewToggle view={view} onViewChange={onViewChange} />
 		</div>
 	</div>
 );

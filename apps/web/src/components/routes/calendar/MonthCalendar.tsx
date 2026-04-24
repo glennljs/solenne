@@ -1,5 +1,7 @@
 import { getMonthLabel } from "./calendarModel";
 import type {
+	CalendarDayCreateHandler,
+	CalendarDayZoomHandler,
 	CalendarItemOpenHandler,
 	CalendarItemsByDate,
 } from "./calendarTypes";
@@ -11,6 +13,8 @@ type MonthCalendarProps = {
 	today: Date;
 	itemsByDate: CalendarItemsByDate;
 	onOpenItem: CalendarItemOpenHandler;
+	onCreateItem: CalendarDayCreateHandler;
+	onZoomToDay: CalendarDayZoomHandler;
 };
 
 export const MonthCalendar = ({
@@ -18,6 +22,8 @@ export const MonthCalendar = ({
 	today,
 	itemsByDate,
 	onOpenItem,
+	onCreateItem,
+	onZoomToDay,
 }: MonthCalendarProps) => (
 	<section
 		aria-label={`${getMonthLabel(currentMonth)} calendar`}
@@ -29,6 +35,8 @@ export const MonthCalendar = ({
 			today={today}
 			itemsByDate={itemsByDate}
 			onOpenItem={onOpenItem}
+			onCreateItem={onCreateItem}
+			onZoomToDay={onZoomToDay}
 		/>
 	</section>
 );

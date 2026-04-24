@@ -8,6 +8,7 @@ type CalendarViewToggleProps = {
 const viewOptions: Array<{ label: string; value: ViewMode }> = [
 	{ label: "Month", value: "month" },
 	{ label: "Week", value: "week" },
+	{ label: "Day", value: "day" },
 ];
 
 export const CalendarViewToggle = ({

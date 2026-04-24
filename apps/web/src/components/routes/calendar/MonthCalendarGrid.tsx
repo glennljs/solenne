@@ -5,6 +5,8 @@ import {
 	getMondayOffset,
 } from "./calendarModel";
 import type {
+	CalendarDayCreateHandler,
+	CalendarDayZoomHandler,
 	CalendarItemOpenHandler,
 	CalendarItemsByDate,
 } from "./calendarTypes";
@@ -16,6 +18,8 @@ type MonthCalendarGridProps = {
 	today: Date;
 	itemsByDate: CalendarItemsByDate;
 	onOpenItem: CalendarItemOpenHandler;
+	onCreateItem: CalendarDayCreateHandler;
+	onZoomToDay: CalendarDayZoomHandler;
 };
 
 export const MonthCalendarGrid = ({
@@ -23,6 +27,8 @@ export const MonthCalendarGrid = ({
 	today,
 	itemsByDate,
 	onOpenItem,
+	onCreateItem,
+	onZoomToDay,
 }: MonthCalendarGridProps) => {
 	const monthYear = currentMonth.getFullYear();
 	const monthIndex = currentMonth.getMonth();
@@ -47,6 +53,8 @@ export const MonthCalendarGrid = ({
 						today={today}
 						items={itemsByDate.get(dateKey) ?? []}
 						onOpenItem={onOpenItem}
+						onCreateItem={onCreateItem}
+						onZoomToDay={onZoomToDay}
 					/>
 				);
 			})}

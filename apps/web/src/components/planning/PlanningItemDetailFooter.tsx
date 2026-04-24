@@ -9,6 +9,8 @@ interface PlanningItemDetailFooterProps {
 		showFlagForm: boolean;
 		inflightAction: string | null;
 		validationError: string | null;
+		actionError: string | null;
+		saveMessage: string | null;
 		status?: ItemStatus;
 	};
 	actions: {
@@ -23,18 +25,51 @@ interface PlanningItemDetailFooterProps {
 	};
 }
 
+const FooterMessages = ({
+	validationError,
+	actionError,
+	saveMessage,
+}: {
+	validationError: string | null;
+	actionError: string | null;
+	saveMessage: string | null;
+}) => {
+	if (!validationError && !actionError && !saveMessage) return null;
+	return (
+		<>
+			{validationError ? (
+				<p role="alert" className="m-0 text-sm text-type-deadline">
+					{validationError}
+				</p>
+			) : null}
+			{actionError ? (
+				<p role="alert" className="m-0 text-sm text-type-deadline">
+					{actionError}
+				</p>
+			) : null}
+			{saveMessage ? (
+				<p className="m-0 text-sm text-sage">{saveMessage}</p>
+			) : null}
+		</>
+	);
+};
+
 export const PlanningItemDetailFooter = ({
 	state,
 	actions,
 }: PlanningItemDetailFooterProps) => {
-	const formActionsDisabled =
-		state.inflightAction !== null || state.validationError !== null;
+	const formActionsDisabled = state.inflightAction !== null;
 	const secondaryActionsDisabled = state.inflightAction !== null;
 
 	if (state.mode === "candidate") {
 		return (
 			<div className="shrink-0 border-t border-oat-light bg-surface px-5 py-4">
 				<div className="flex flex-col gap-3">
+					<FooterMessages
+						validationError={state.validationError}
+						actionError={state.actionError}
+						saveMessage={state.saveMessage}
+					/>
 					<div className="flex items-center gap-2">
 						{state.hasChanges ? (
 							<button
@@ -92,6 +127,11 @@ export const PlanningItemDetailFooter = ({
 	return (
 		<div className="shrink-0 border-t border-oat-light bg-surface px-5 py-4">
 			<div className="flex flex-col gap-3">
+				<FooterMessages
+					validationError={state.validationError}
+					actionError={state.actionError}
+					saveMessage={state.saveMessage}
+				/>
 				{state.hasChanges ? (
 					<button
 						type="button"

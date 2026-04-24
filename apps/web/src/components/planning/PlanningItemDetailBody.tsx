@@ -11,6 +11,7 @@ import {
 	FLAG_CATEGORIES,
 	type PlanningFormState,
 	type PlanningTimingMode,
+	type PlanningValidationError,
 } from "./planningItemDrawerShared";
 
 const SECTION_LABEL_CLASS =
@@ -23,9 +24,7 @@ interface PlanningItemDetailBodyProps {
 		form: PlanningFormState;
 		members: HouseholdMemberOption[];
 		confidencePercent: number | null;
-		validationError: string | null;
-		actionError: string | null;
-		saveMessage: string | null;
+		validationError: PlanningValidationError | null;
 	};
 	flagForm: {
 		open: boolean;
@@ -61,6 +60,15 @@ export const PlanningItemDetailBody = ({
 		content.record.message?.fromAddress ??
 		null;
 	const sourceEmail = content.record.message?.fromAddress ?? null;
+	const validationError = content.validationError;
+	const titleError =
+		validationError?.field === "title" ? validationError.message : null;
+	const fieldErrors = {
+		startAt:
+			validationError?.field === "startAt" ? validationError.message : null,
+		endAt: validationError?.field === "endAt" ? validationError.message : null,
+		dueAt: validationError?.field === "dueAt" ? validationError.message : null,
+	};
 
 	return (
 		<div className="flex flex-col gap-6 px-5 pb-6 pt-5">
@@ -74,6 +82,7 @@ export const PlanningItemDetailBody = ({
 						callbacks.onFormChange("title", value);
 						callbacks.onInteraction();
 					}}
+					error={titleError}
 				/>
 				{isCandidate && content.confidencePercent !== null ? (
 					<div className="flex items-center gap-3">
@@ -107,6 +116,7 @@ export const PlanningItemDetailBody = ({
 				onAllDayChange={callbacks.onAllDayChange}
 				onTimingModeChange={callbacks.onTimingModeChange}
 				onInteraction={callbacks.onInteraction}
+				fieldErrors={fieldErrors}
 			/>
 
 			{sourceLabel || (isCandidate && content.record.evidenceText) ? (
@@ -204,17 +214,6 @@ export const PlanningItemDetailBody = ({
 				</div>
 			) : null}
 
-			{content.validationError ? (
-				<p className="m-0 text-sm text-type-deadline">
-					{content.validationError}
-				</p>
-			) : null}
-			{content.actionError ? (
-				<p className="m-0 text-sm text-type-deadline">{content.actionError}</p>
-			) : null}
-			{content.saveMessage ? (
-				<p className="m-0 text-sm text-sage">{content.saveMessage}</p>
-			) : null}
 		</div>
 	);
 };

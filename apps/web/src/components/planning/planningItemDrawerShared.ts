@@ -330,12 +330,18 @@ export const setPlanningTimingMode = (
 	};
 };
 
+export type PlanningValidationField = "title" | "startAt" | "endAt" | "dueAt";
+
+export type PlanningValidationError = {
+	field: PlanningValidationField;
+	message: string;
+};
+
 export const getPlanningFormValidationError = (
 	form: PlanningFormState,
-	options?: { includeTitle?: boolean },
-): string | null => {
-	if (options?.includeTitle !== false && !form.title.trim()) {
-		return "Title is required.";
+): PlanningValidationError | null => {
+	if (!form.title.trim()) {
+		return { field: "title", message: "Title is required." };
 	}
 
 	if (form.timingMode === "none") {
@@ -344,13 +350,13 @@ export const getPlanningFormValidationError = (
 
 	if (form.timingMode === "due") {
 		return parseInputValue(form.dueAt, form.allDay) === null
-			? "Due date is required."
+			? { field: "dueAt", message: "Due date is required." }
 			: null;
 	}
 
 	const startAt = parseInputValue(form.startAt, form.allDay);
 	if (startAt === null) {
-		return "Start date is required.";
+		return { field: "startAt", message: "Start date is required." };
 	}
 
 	if (form.timingMode === "start") {
@@ -359,16 +365,29 @@ export const getPlanningFormValidationError = (
 
 	const endAt = parseInputValue(form.endAt, form.allDay);
 	if (endAt === null) {
-		return "End date is required.";
+		return { field: "endAt", message: "End date is required." };
 	}
 
 	if (form.allDay) {
 		return endAt < startAt
-			? "End date must be on or after the start date."
+			? {
+					field: "endAt",
+					message: "End date must be on or after the start date.",
+				}
 			: null;
 	}
 
-	return endAt <= startAt ? "End time must be after the start time." : null;
+	return endAt <= startAt
+		? { field: "endAt", message: "End time must be after the start time." }
+		: null;
+};
+
+export const focusPlanningValidationField = (field: PlanningValidationField) => {
+	if (typeof document === "undefined") return;
+	const element = document.getElementById(`planning-item-${field}`);
+	if (!element) return;
+	element.scrollIntoView({ behavior: "smooth", block: "center" });
+	if (element instanceof HTMLElement) element.focus();
 };
 
 export type EditablePlanningPayload = {
@@ -390,7 +409,7 @@ export const buildEditablePlanningPayload = (
 ): EditablePlanningPayload => {
 	const validationError = getPlanningFormValidationError(form);
 	if (validationError) {
-		throw new Error(validationError);
+		throw new Error(validationError.message);
 	}
 
 	const title = form.title.trim();

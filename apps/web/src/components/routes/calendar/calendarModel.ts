@@ -95,11 +95,24 @@ export const getWeekLabel = (date: Date): string => {
 	})}`;
 };
 
+export const getDayLabel = (date: Date): string =>
+	date.toLocaleDateString("en-US", {
+		weekday: "long",
+		month: "long",
+		day: "numeric",
+		year: "numeric",
+	});
+
 export const getCalendarRangeLabel = (
 	view: ViewMode,
 	monthDate: Date,
 	weekDate: Date,
-) => (view === "month" ? getMonthLabel(monthDate) : getWeekLabel(weekDate));
+	dayDate: Date,
+) => {
+	if (view === "month") return getMonthLabel(monthDate);
+	if (view === "week") return getWeekLabel(weekDate);
+	return getDayLabel(dayDate);
+};
 
 export const getMondayOffset = (year: number, month: number) =>
 	(new Date(year, month, 1).getDay() + 6) % 7;
@@ -111,7 +124,26 @@ export const getVisibleRange = (
 	view: ViewMode,
 	monthDate: Date,
 	weekDate: Date,
+	dayDate: Date = weekDate,
 ) => {
+	if (view === "day") {
+		return {
+			rangeStart: new Date(
+				dayDate.getFullYear(),
+				dayDate.getMonth(),
+				dayDate.getDate(),
+			).getTime(),
+			rangeEnd: new Date(
+				dayDate.getFullYear(),
+				dayDate.getMonth(),
+				dayDate.getDate(),
+				23,
+				59,
+				59,
+				999,
+			).getTime(),
+		};
+	}
 	if (view === "week") {
 		const days = getWeekDays(weekDate);
 		const first = days[0];
@@ -156,12 +188,27 @@ export const getOffsetVisibleRange = (
 	monthDate: Date,
 	weekDate: Date,
 	offset: number,
+	dayDate: Date = weekDate,
 ) => {
 	if (view === "month") {
 		return getVisibleRange(
 			view,
 			new Date(monthDate.getFullYear(), monthDate.getMonth() + offset, 1),
 			weekDate,
+			dayDate,
+		);
+	}
+
+	if (view === "day") {
+		return getVisibleRange(
+			view,
+			monthDate,
+			weekDate,
+			new Date(
+				dayDate.getFullYear(),
+				dayDate.getMonth(),
+				dayDate.getDate() + offset,
+			),
 		);
 	}
 
@@ -173,6 +220,7 @@ export const getOffsetVisibleRange = (
 			weekDate.getMonth(),
 			weekDate.getDate() + offset * 7,
 		),
+		dayDate,
 	);
 };
 

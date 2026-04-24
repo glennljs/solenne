@@ -16,6 +16,7 @@ import type {
 	DrawerState,
 	ViewMode,
 } from "@/components/routes/calendar/calendarTypes";
+import { DayCalendar } from "@/components/routes/calendar/DayCalendar";
 import { MonthCalendar } from "@/components/routes/calendar/MonthCalendar";
 import { WeekCalendar } from "@/components/routes/calendar/WeekCalendar";
 import { trackEvent } from "@/lib/analytics";
@@ -35,13 +36,14 @@ function CalendarPage() {
 		() => new Date(today.getFullYear(), today.getMonth(), 1),
 	);
 	const [currentWeekDate, setCurrentWeekDate] = useState(() => today);
+	const [currentDayDate, setCurrentDayDate] = useState(() => today);
 	const [drawerState, setDrawerState] = useState<DrawerState>({
 		type: "closed",
 	});
 
 	const { rangeStart, rangeEnd } = useMemo(
-		() => getVisibleRange(view, currentMonth, currentWeekDate),
-		[view, currentMonth, currentWeekDate],
+		() => getVisibleRange(view, currentMonth, currentWeekDate, currentDayDate),
+		[view, currentMonth, currentWeekDate, currentDayDate],
 	);
 	const items = useQuery(
 		api.items.listByHouseholdAndDateRange,
@@ -86,7 +88,12 @@ function CalendarPage() {
 		);
 	}
 
-	const label = getCalendarRangeLabel(view, currentMonth, currentWeekDate);
+	const label = getCalendarRangeLabel(
+		view,
+		currentMonth,
+		currentWeekDate,
+		currentDayDate,
+	);
 	const prefetchRange = (offset: number) => {
 		if (!household) return;
 		const adjacentRange = getOffsetVisibleRange(
@@ -94,6 +101,7 @@ function CalendarPage() {
 			currentMonth,
 			currentWeekDate,
 			offset,
+			currentDayDate,
 		);
 		void queryClient.prefetchQuery(
 			convexQuery(api.items.listByHouseholdAndDateRange, {
@@ -113,6 +121,17 @@ function CalendarPage() {
 			setCurrentMonth(
 				(previous) =>
 					new Date(previous.getFullYear(), previous.getMonth() - 1, 1),
+			);
+			return;
+		}
+		if (view === "day") {
+			setCurrentDayDate(
+				(previous) =>
+					new Date(
+						previous.getFullYear(),
+						previous.getMonth(),
+						previous.getDate() - 1,
+					),
 			);
 			return;
 		}
@@ -138,6 +157,17 @@ function CalendarPage() {
 			);
 			return;
 		}
+		if (view === "day") {
+			setCurrentDayDate(
+				(previous) =>
+					new Date(
+						previous.getFullYear(),
+						previous.getMonth(),
+						previous.getDate() + 1,
+					),
+			);
+			return;
+		}
 		setCurrentWeekDate(
 			(previous) =>
 				new Date(
@@ -150,14 +180,40 @@ function CalendarPage() {
 
 	const handleViewChange = (nextView: ViewMode) => {
 		trackEvent("calendar_view_changed", { view: nextView });
+		const anchor =
+			view === "month"
+				? currentMonth
+				: view === "week"
+					? currentWeekDate
+					: currentDayDate;
 		setView(nextView);
 		if (nextView === "month") {
-			setCurrentMonth(
-				new Date(currentWeekDate.getFullYear(), currentWeekDate.getMonth(), 1),
-			);
+			setCurrentMonth(new Date(anchor.getFullYear(), anchor.getMonth(), 1));
 			return;
 		}
-		setCurrentWeekDate(currentMonth);
+		if (nextView === "week") {
+			setCurrentWeekDate(anchor);
+			return;
+		}
+		setCurrentDayDate(anchor);
+	};
+
+	const handleZoomToDay = (date: Date) => {
+		trackEvent("calendar_view_changed", { view: "day" });
+		setView("day");
+		setCurrentDayDate(date);
+	};
+
+	const handleCreateItem = (date: Date) => {
+		trackEvent("calendar_create_started", { source: "calendar_cell" });
+		setDrawerState({
+			type: "create",
+			initialDay: new Date(
+				date.getFullYear(),
+				date.getMonth(),
+				date.getDate(),
+			).getTime(),
+		});
 	};
 
 	return (
@@ -174,7 +230,18 @@ function CalendarPage() {
 					onViewChange={handleViewChange}
 					onCreateItem={() => {
 						trackEvent("calendar_create_started", { source: "toolbar" });
-						setDrawerState({ type: "create" });
+						setDrawerState(
+							view === "day"
+								? {
+										type: "create",
+										initialDay: new Date(
+											currentDayDate.getFullYear(),
+											currentDayDate.getMonth(),
+											currentDayDate.getDate(),
+										).getTime(),
+									}
+								: { type: "create" },
+						);
 					}}
 				/>
 			</div>
@@ -191,8 +258,10 @@ function CalendarPage() {
 						trackEvent("inbox_item_opened", { source: "calendar" });
 						setDrawerState({ type: "item", itemId });
 					}}
+					onCreateItem={handleCreateItem}
+					onZoomToDay={handleZoomToDay}
 				/>
-			) : (
+			) : view === "week" ? (
 				<WeekCalendar
 					weekDate={currentWeekDate}
 					today={today}
@@ -202,6 +271,20 @@ function CalendarPage() {
 						trackEvent("inbox_item_opened", { source: "calendar" });
 						setDrawerState({ type: "item", itemId });
 					}}
+					onCreateItem={handleCreateItem}
+					onZoomToDay={handleZoomToDay}
+				/>
+			) : (
+				<DayCalendar
+					dayDate={currentDayDate}
+					today={today}
+					itemsByDate={itemsByDate}
+					onOpenItem={(itemId) => {
+						trackEvent("calendar_item_opened", { view: "day" });
+						trackEvent("inbox_item_opened", { source: "calendar" });
+						setDrawerState({ type: "item", itemId });
+					}}
+					onCreateItem={handleCreateItem}
 				/>
 			)}
 

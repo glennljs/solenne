@@ -35,6 +35,11 @@ interface PlanningItemFormFieldsProps {
 	onAllDayChange: (checked: boolean) => void;
 	onTimingModeChange: (timingMode: PlanningTimingMode) => void;
 	onInteraction: () => void;
+	fieldErrors?: {
+		startAt?: string | null;
+		endAt?: string | null;
+		dueAt?: string | null;
+	};
 }
 
 export const PlanningItemFormFields = ({
@@ -45,6 +50,7 @@ export const PlanningItemFormFields = ({
 	onAllDayChange,
 	onTimingModeChange,
 	onInteraction,
+	fieldErrors,
 }: PlanningItemFormFieldsProps) => {
 	const hasTiming = form.timingMode !== "none";
 	const startValue = parseInputValue(form.startAt, form.allDay) ?? undefined;
@@ -55,29 +61,40 @@ export const PlanningItemFormFields = ({
 		field: "startAt" | "endAt" | "dueAt",
 		label: string,
 		value: number | undefined,
-	) => (
-		<section>
-			<label htmlFor={`planning-item-${field}`} className={SECTION_LABEL_CLASS}>
-				<Calendar className="h-3 w-3" />
-				{label}
-			</label>
-			<DatePicker
-				id={`planning-item-${field}`}
-				mode={form.allDay ? "date" : "datetime"}
-				value={value}
-				onChange={(nextValue) => {
-					onFieldChange(
-						field,
-						nextValue === undefined
-							? ""
-							: formatInputValue(nextValue, form.allDay),
-					);
-					onInteraction();
-				}}
-				placeholder={form.allDay ? "Pick a date" : "Pick a date and time"}
-			/>
-		</section>
-	);
+	) => {
+		const error = fieldErrors?.[field] ?? null;
+		return (
+			<section>
+				<label
+					htmlFor={`planning-item-${field}`}
+					className={SECTION_LABEL_CLASS}
+				>
+					<Calendar className="h-3 w-3" />
+					{label}
+				</label>
+				<DatePicker
+					id={`planning-item-${field}`}
+					mode={form.allDay ? "date" : "datetime"}
+					value={value}
+					onChange={(nextValue) => {
+						onFieldChange(
+							field,
+							nextValue === undefined
+								? ""
+								: formatInputValue(nextValue, form.allDay),
+						);
+						onInteraction();
+					}}
+					placeholder={form.allDay ? "Pick a date" : "Pick a date and time"}
+				/>
+				{error ? (
+					<p role="alert" className="mt-1 text-xs text-type-deadline">
+						{error}
+					</p>
+				) : null}
+			</section>
+		);
+	};
 
 	return (
 		<>

@@ -125,6 +125,7 @@ describe("PlanningItemDrawer", () => {
 			summary: "Original summary",
 			requiresReview: true,
 			message: {
+				_id: "message1" as Id<"messages">,
 				receivedAt: 1,
 			},
 		};
@@ -308,6 +309,7 @@ describe("PlanningItemDrawer", () => {
 			summary: "Original summary",
 			requiresReview: true,
 			message: {
+				_id: "message1" as Id<"messages">,
 				receivedAt: 1,
 			},
 		};
@@ -348,6 +350,7 @@ describe("PlanningItemDrawer", () => {
 			summary: "Original summary",
 			requiresReview: true,
 			message: {
+				_id: "message1" as Id<"messages">,
 				receivedAt: 1,
 			},
 		};
@@ -396,6 +399,7 @@ describe("PlanningItemDrawer", () => {
 			summary: "Original summary",
 			requiresReview: true,
 			message: {
+				_id: "message1" as Id<"messages">,
 				receivedAt: 1,
 			},
 		};

@@ -16,6 +16,7 @@ export interface CandidateReviewItemData {
 	requiresReview: boolean;
 	evidenceText?: string;
 	message: {
+		_id: Id<"messages">;
 		subject?: string;
 		fromName?: string;
 		fromAddress?: string;
@@ -67,6 +68,7 @@ export type CreateItemDraft = {
 };
 
 export type MessageContext = {
+	_id: Id<"messages">;
 	subject?: string;
 	fromName?: string;
 	fromAddress?: string;
@@ -382,7 +384,9 @@ export const getPlanningFormValidationError = (
 		: null;
 };
 
-export const focusPlanningValidationField = (field: PlanningValidationField) => {
+export const focusPlanningValidationField = (
+	field: PlanningValidationField,
+) => {
 	if (typeof document === "undefined") return;
 	const element = document.getElementById(`planning-item-${field}`);
 	if (!element) return;

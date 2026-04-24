@@ -21,6 +21,8 @@ import { Route as AuthLayoutRouteImport } from './routes/_auth/_layout'
 import { Route as AuthLayoutSettingsRouteImport } from './routes/_auth/_layout/settings'
 import { Route as AuthLayoutInboxRouteImport } from './routes/_auth/_layout/inbox'
 import { Route as AuthLayoutCalendarRouteImport } from './routes/_auth/_layout/calendar'
+import { Route as AuthLayoutEmailsIndexRouteImport } from './routes/_auth/_layout/emails.index'
+import { Route as AuthLayoutEmailsMessageIdRouteImport } from './routes/_auth/_layout/emails.$messageId'
 
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
   id: '/verify-email',
@@ -80,6 +82,17 @@ const AuthLayoutCalendarRoute = AuthLayoutCalendarRouteImport.update({
   path: '/calendar',
   getParentRoute: () => AuthLayoutRoute,
 } as any)
+const AuthLayoutEmailsIndexRoute = AuthLayoutEmailsIndexRouteImport.update({
+  id: '/emails/',
+  path: '/emails/',
+  getParentRoute: () => AuthLayoutRoute,
+} as any)
+const AuthLayoutEmailsMessageIdRoute =
+  AuthLayoutEmailsMessageIdRouteImport.update({
+    id: '/emails/$messageId',
+    path: '/emails/$messageId',
+    getParentRoute: () => AuthLayoutRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -92,6 +105,8 @@ export interface FileRoutesByFullPath {
   '/calendar': typeof AuthLayoutCalendarRoute
   '/inbox': typeof AuthLayoutInboxRoute
   '/settings': typeof AuthLayoutSettingsRoute
+  '/emails/$messageId': typeof AuthLayoutEmailsMessageIdRoute
+  '/emails/': typeof AuthLayoutEmailsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -104,6 +119,8 @@ export interface FileRoutesByTo {
   '/calendar': typeof AuthLayoutCalendarRoute
   '/inbox': typeof AuthLayoutInboxRoute
   '/settings': typeof AuthLayoutSettingsRoute
+  '/emails/$messageId': typeof AuthLayoutEmailsMessageIdRoute
+  '/emails': typeof AuthLayoutEmailsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -119,6 +136,8 @@ export interface FileRoutesById {
   '/_auth/_layout/calendar': typeof AuthLayoutCalendarRoute
   '/_auth/_layout/inbox': typeof AuthLayoutInboxRoute
   '/_auth/_layout/settings': typeof AuthLayoutSettingsRoute
+  '/_auth/_layout/emails/$messageId': typeof AuthLayoutEmailsMessageIdRoute
+  '/_auth/_layout/emails/': typeof AuthLayoutEmailsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -133,6 +152,8 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/inbox'
     | '/settings'
+    | '/emails/$messageId'
+    | '/emails/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -145,6 +166,8 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/inbox'
     | '/settings'
+    | '/emails/$messageId'
+    | '/emails'
   id:
     | '__root__'
     | '/'
@@ -159,6 +182,8 @@ export interface FileRouteTypes {
     | '/_auth/_layout/calendar'
     | '/_auth/_layout/inbox'
     | '/_auth/_layout/settings'
+    | '/_auth/_layout/emails/$messageId'
+    | '/_auth/_layout/emails/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -257,6 +282,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLayoutCalendarRouteImport
       parentRoute: typeof AuthLayoutRoute
     }
+    '/_auth/_layout/emails/': {
+      id: '/_auth/_layout/emails/'
+      path: '/emails'
+      fullPath: '/emails/'
+      preLoaderRoute: typeof AuthLayoutEmailsIndexRouteImport
+      parentRoute: typeof AuthLayoutRoute
+    }
+    '/_auth/_layout/emails/$messageId': {
+      id: '/_auth/_layout/emails/$messageId'
+      path: '/emails/$messageId'
+      fullPath: '/emails/$messageId'
+      preLoaderRoute: typeof AuthLayoutEmailsMessageIdRouteImport
+      parentRoute: typeof AuthLayoutRoute
+    }
   }
 }
 
@@ -264,12 +303,16 @@ interface AuthLayoutRouteChildren {
   AuthLayoutCalendarRoute: typeof AuthLayoutCalendarRoute
   AuthLayoutInboxRoute: typeof AuthLayoutInboxRoute
   AuthLayoutSettingsRoute: typeof AuthLayoutSettingsRoute
+  AuthLayoutEmailsMessageIdRoute: typeof AuthLayoutEmailsMessageIdRoute
+  AuthLayoutEmailsIndexRoute: typeof AuthLayoutEmailsIndexRoute
 }
 
 const AuthLayoutRouteChildren: AuthLayoutRouteChildren = {
   AuthLayoutCalendarRoute: AuthLayoutCalendarRoute,
   AuthLayoutInboxRoute: AuthLayoutInboxRoute,
   AuthLayoutSettingsRoute: AuthLayoutSettingsRoute,
+  AuthLayoutEmailsMessageIdRoute: AuthLayoutEmailsMessageIdRoute,
+  AuthLayoutEmailsIndexRoute: AuthLayoutEmailsIndexRoute,
 }
 
 const AuthLayoutRouteWithChildren = AuthLayoutRoute._addFileChildren(

@@ -1,5 +1,7 @@
-import { Mail, Quote } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ExternalLink, Mail, Quote } from "lucide-react";
 import type { RefObject } from "react";
+import { trackEvent } from "@/lib/analytics";
 import type {
 	HouseholdMemberOption,
 	PlanningItemDetailMode,
@@ -151,6 +153,26 @@ export const PlanningItemDetailBody = ({
 								</blockquote>
 							</div>
 						) : null}
+
+						{content.record.message ? (
+							<Link
+								to="/emails/$messageId"
+								params={{ messageId: content.record.message._id }}
+								search={{
+									highlight: content.record.evidenceText,
+									from: "inbox",
+								}}
+								onClick={() =>
+									trackEvent("candidate_view_full_email_clicked", {
+										mode: content.mode,
+									})
+								}
+								className="inline-flex items-center gap-1.5 text-sm font-medium text-sage-dark no-underline transition-colors hover:text-sage"
+							>
+								View full email
+								<ExternalLink className="h-3.5 w-3.5" />
+							</Link>
+						) : null}
 					</section>
 				</>
 			) : null}
@@ -213,7 +235,6 @@ export const PlanningItemDetailBody = ({
 					</div>
 				</div>
 			) : null}
-
 		</div>
 	);
 };

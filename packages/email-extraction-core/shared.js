@@ -1,7 +1,7 @@
 import { casual } from "chrono-node";
 import { DateTime, FixedOffsetZone, IANAZone } from "luxon";
 
-export const EXTRACTION_PROMPT_VERSION = "email-extraction-v8";
+export const EXTRACTION_PROMPT_VERSION = "email-extraction-v9";
 export const MAX_EXTRACTION_INPUT_LENGTH = 12_000;
 export const ACTIONABILITY_VALUES = Object.freeze(["action", "fyi"]);
 export const ITEM_TYPES = Object.freeze([
@@ -12,6 +12,13 @@ export const ITEM_TYPES = Object.freeze([
 	"form",
 	"pickup",
 	"bring",
+	"other",
+]);
+export const NO_CANDIDATE_REASON_VALUES = Object.freeze([
+	"no_relevance_found",
+	"no_actionable_items_found",
+	"insufficient_content",
+	"unclear_or_ambiguous",
 	"other",
 ]);
 export const EXTRACTION_PROMPT_INPUT_PLACEHOLDER = "{{EMAIL_INPUT}}";
@@ -529,18 +536,36 @@ export function isItemType(value) {
 	return typeof value === "string" && ITEM_TYPES.includes(value);
 }
 
+export function isNoCandidateReason(value) {
+	return (
+		typeof value === "string" && NO_CANDIDATE_REASON_VALUES.includes(value)
+	);
+}
+
+export function parseNoCandidateReason(payload) {
+	if (!isRecord(payload)) {
+		throw new Error("Extraction response must be an object");
+	}
+	const value = payload.noCandidateReason;
+	return isNoCandidateReason(value) ? value : undefined;
+}
+
 export const DEFAULT_EXTRACTION_PROMPT_INSTRUCTIONS = [
 		"You extract household coordination candidates from inbound emails.",
 		"Return JSON only.",
-		'Always return an object with a top-level "candidates" array.',
+		'Always return an object with a top-level "candidates" array and top-level "noCandidateReason".',
 		"Work in 5 steps.",
-		'Step 1: Decide whether the email is actionable. If it does not contain a concrete household action, obligation, or schedule change, return {"candidates":[]}.',
+		'Step 1: Decide whether the email is actionable. If it does not contain a concrete household action, obligation, or schedule change, return {"candidates":[],"noCandidateReason":"no_actionable_items_found"}.',
 		"Step 2: Identify only concrete household commitments the family may need to do, remember, pay, sign, reply to, attend, pick up, drop off, or prepare for.",
 		"Step 3: Classify each candidate into the correct itemType.",
 		"Step 4: Fill only grounded fields. Use null when the email does not support a field.",
 		"Step 5: Before returning, remove speculative, duplicate, or context-only candidates.",
-		'If the email is purely informational, marketing, spam, a generic newsletter, a receipt, a product update, a social prompt, or an FYI with no concrete household action or schedule change, return {"candidates":[]}.',
+		'If the email is purely informational, marketing, spam, a generic newsletter, a receipt, a product update, a social prompt, or an FYI with no concrete household action or schedule change, return {"candidates":[],"noCandidateReason":"no_relevance_found"} or {"candidates":[],"noCandidateReason":"no_actionable_items_found"}, whichever is more accurate.',
 		"Return every meaningful item a household may need to review, track, or act on.",
+		'Use noCandidateReason=null when candidates contains one or more items.',
+		'When candidates is empty, noCandidateReason must be one of: no_relevance_found, no_actionable_items_found, insufficient_content, unclear_or_ambiguous, other.',
+		"Use insufficient_content when the supplied email has too little readable content to judge.",
+		"Use unclear_or_ambiguous when the email may be relevant but the household action cannot be identified clearly enough.",
 		"Do not create candidates from reminders, background details, explanatory notes, arrival advice, seating notes, doors-open notes, venue flow, or other context unless that sentence itself creates a separate household obligation.",
 		'Do not create candidates like "watch for an update", "check for the final timing note", "follow up later", or "review this email" unless the email explicitly instructs the household to do that exact action.',
 		"Create standalone candidates only. Do not attempt change detection, threading, or supersession.",
@@ -584,21 +609,21 @@ export const DEFAULT_EXTRACTION_PROMPT_INSTRUCTIONS = [
 		"- Remove duplicates and speculative follow-ups.",
 		"Keep evidenceText short and grounded in the email.",
 		"Examples:",
-		'Non-actionable newsletter -> {"candidates":[]}',
-		'Informational logistics only -> {"candidates":[]}',
-		'Grouped packing list -> {"candidates":[{"actionability":"action","itemType":"bring","title":"Bring hat, lunch, and water bottle","summary":"Items needed for the trip","location":null,"dueText":null,"startText":null,"endText":null,"allDay":null,"confidenceScore":0.9,"requiresReview":false,"evidenceText":"bring a hat, lunch, and water bottle"}]}',
-		'Ambiguous optional contribution -> {"candidates":[{"actionability":"action","itemType":"payment","title":"Possible $12 science lab contribution","summary":"Suggested contribution for science lab materials","location":null,"dueText":null,"startText":null,"endText":null,"allDay":null,"confidenceScore":0.6,"requiresReview":true,"evidenceText":"If you are able to contribute around $12 for materials"}]}',
-		'Event with arrival note -> {"candidates":[{"actionability":"action","itemType":"event","title":"Year 3 concert","summary":"School concert on Tuesday, 23 April","location":"school hall","dueText":null,"startText":"Tuesday, 23 April at 7:00 PM","endText":null,"allDay":false,"confidenceScore":0.95,"requiresReview":false,"evidenceText":"Year 3 concert on Tuesday, 23 April at 7:00 PM in the school hall"}]}',
-		'Event with prep note -> {"candidates":[{"actionability":"action","itemType":"event","title":"Tennis practice","summary":"Practice on Wednesday, 9 April at 4:00 PM. Bring sufficient water and wear sports attire.","location":null,"dueText":null,"startText":"9th April at 4pm","endText":null,"allDay":false,"confidenceScore":0.93,"requiresReview":false,"evidenceText":"tennis practice scheduled on 9th April at 4pm"}]}',
-		'Form with due date -> {"candidates":[{"actionability":"action","itemType":"form","title":"Return signed permission slip","summary":"Permission slip due Friday, 12 April","location":null,"dueText":"by Friday, 12 April","startText":null,"endText":null,"allDay":null,"confidenceScore":0.91,"requiresReview":false,"evidenceText":"Please return the signed permission slip by Friday, 12 April"}]}',
-		'Conflicting event timing -> {"candidates":[{"actionability":"action","itemType":"event","title":"Spring choir concert","summary":"Concert on Thursday, April 18 at 6:00 PM","location":null,"dueText":null,"startText":"Thursday, April 18 at 6:00 PM","endText":null,"allDay":false,"confidenceScore":0.78,"requiresReview":true,"evidenceText":"The spring choir concert will be on Thursday, April 18 at 6:00 PM"}]}',
-		'Bad-English event with prep list -> {"candidates":[{"actionability":"action","itemType":"event","title":"Soccer game at east field","summary":"Game is tomorrow morning at east field. Bring shin guards, water bottle, and blue jersey.","location":"east field","dueText":null,"startText":"tmrw at east field 8:15am","endText":null,"allDay":false,"confidenceScore":0.89,"requiresReview":false,"evidenceText":"game tmrw at east field 8:15am"}]}',
-		'Reply-chain pickup update -> {"candidates":[{"actionability":"action","itemType":"pickup","title":"Pick up children at the side gate at 4:15 PM","summary":"Latest pickup instruction changes the location and time","location":"side gate","dueText":null,"startText":"4:15 PM today","endText":null,"allDay":false,"confidenceScore":0.91,"requiresReview":true,"evidenceText":"Please come to the side gate at 4:15 PM today."}]}',
-		'Reply request with due date -> {"candidates":[{"actionability":"action","itemType":"task","title":"Reply if your child can attend orientation","summary":"Reply by Monday to confirm attendance","location":null,"dueText":"by Monday","startText":null,"endText":null,"allDay":null,"confidenceScore":0.86,"requiresReview":false,"evidenceText":"Please reply by Monday if your child can attend orientation"}]}',
-		'Ambiguous pickup shift -> {"candidates":[{"actionability":"action","itemType":"pickup","title":"Possible earlier pickup window","summary":"Pickup timing may move earlier, but the final time is not yet confirmed","location":null,"dueText":null,"startText":"a little earlier","endText":null,"allDay":null,"confidenceScore":0.61,"requiresReview":true,"evidenceText":"We may need to shift the pickup window a little earlier"}]}',
-		'Subject/snippet-only payment -> {"candidates":[{"actionability":"action","itemType":"payment","title":"Invoice due Monday","summary":"Invoice #4821 is due Monday","location":null,"dueText":"due Monday","startText":null,"endText":null,"allDay":null,"confidenceScore":0.73,"requiresReview":true,"evidenceText":"Invoice #4821 is due Monday"}]}',
+		'Non-actionable newsletter -> {"candidates":[],"noCandidateReason":"no_relevance_found"}',
+		'Informational logistics only -> {"candidates":[],"noCandidateReason":"no_actionable_items_found"}',
+		'Grouped packing list -> {"candidates":[{"actionability":"action","itemType":"bring","title":"Bring hat, lunch, and water bottle","summary":"Items needed for the trip","location":null,"dueText":null,"startText":null,"endText":null,"allDay":null,"confidenceScore":0.9,"requiresReview":false,"evidenceText":"bring a hat, lunch, and water bottle"}],"noCandidateReason":null}',
+		'Ambiguous optional contribution -> {"candidates":[{"actionability":"action","itemType":"payment","title":"Possible $12 science lab contribution","summary":"Suggested contribution for science lab materials","location":null,"dueText":null,"startText":null,"endText":null,"allDay":null,"confidenceScore":0.6,"requiresReview":true,"evidenceText":"If you are able to contribute around $12 for materials"}],"noCandidateReason":null}',
+		'Event with arrival note -> {"candidates":[{"actionability":"action","itemType":"event","title":"Year 3 concert","summary":"School concert on Tuesday, 23 April","location":"school hall","dueText":null,"startText":"Tuesday, 23 April at 7:00 PM","endText":null,"allDay":false,"confidenceScore":0.95,"requiresReview":false,"evidenceText":"Year 3 concert on Tuesday, 23 April at 7:00 PM in the school hall"}],"noCandidateReason":null}',
+		'Event with prep note -> {"candidates":[{"actionability":"action","itemType":"event","title":"Tennis practice","summary":"Practice on Wednesday, 9 April at 4:00 PM. Bring sufficient water and wear sports attire.","location":null,"dueText":null,"startText":"9th April at 4pm","endText":null,"allDay":false,"confidenceScore":0.93,"requiresReview":false,"evidenceText":"tennis practice scheduled on 9th April at 4pm"}],"noCandidateReason":null}',
+		'Form with due date -> {"candidates":[{"actionability":"action","itemType":"form","title":"Return signed permission slip","summary":"Permission slip due Friday, 12 April","location":null,"dueText":"by Friday, 12 April","startText":null,"endText":null,"allDay":null,"confidenceScore":0.91,"requiresReview":false,"evidenceText":"Please return the signed permission slip by Friday, 12 April"}],"noCandidateReason":null}',
+		'Conflicting event timing -> {"candidates":[{"actionability":"action","itemType":"event","title":"Spring choir concert","summary":"Concert on Thursday, April 18 at 6:00 PM","location":null,"dueText":null,"startText":"Thursday, April 18 at 6:00 PM","endText":null,"allDay":false,"confidenceScore":0.78,"requiresReview":true,"evidenceText":"The spring choir concert will be on Thursday, April 18 at 6:00 PM"}],"noCandidateReason":null}',
+		'Bad-English event with prep list -> {"candidates":[{"actionability":"action","itemType":"event","title":"Soccer game at east field","summary":"Game is tomorrow morning at east field. Bring shin guards, water bottle, and blue jersey.","location":"east field","dueText":null,"startText":"tmrw at east field 8:15am","endText":null,"allDay":false,"confidenceScore":0.89,"requiresReview":false,"evidenceText":"game tmrw at east field 8:15am"}],"noCandidateReason":null}',
+		'Reply-chain pickup update -> {"candidates":[{"actionability":"action","itemType":"pickup","title":"Pick up children at the side gate at 4:15 PM","summary":"Latest pickup instruction changes the location and time","location":"side gate","dueText":null,"startText":"4:15 PM today","endText":null,"allDay":false,"confidenceScore":0.91,"requiresReview":true,"evidenceText":"Please come to the side gate at 4:15 PM today."}],"noCandidateReason":null}',
+		'Reply request with due date -> {"candidates":[{"actionability":"action","itemType":"task","title":"Reply if your child can attend orientation","summary":"Reply by Monday to confirm attendance","location":null,"dueText":"by Monday","startText":null,"endText":null,"allDay":null,"confidenceScore":0.86,"requiresReview":false,"evidenceText":"Please reply by Monday if your child can attend orientation"}],"noCandidateReason":null}',
+		'Ambiguous pickup shift -> {"candidates":[{"actionability":"action","itemType":"pickup","title":"Possible earlier pickup window","summary":"Pickup timing may move earlier, but the final time is not yet confirmed","location":null,"dueText":null,"startText":"a little earlier","endText":null,"allDay":null,"confidenceScore":0.61,"requiresReview":true,"evidenceText":"We may need to shift the pickup window a little earlier"}],"noCandidateReason":null}',
+		'Subject/snippet-only payment -> {"candidates":[{"actionability":"action","itemType":"payment","title":"Invoice due Monday","summary":"Invoice #4821 is due Monday","location":null,"dueText":"due Monday","startText":null,"endText":null,"allDay":null,"confidenceScore":0.73,"requiresReview":true,"evidenceText":"Invoice #4821 is due Monday"}],"noCandidateReason":null}',
 		"Example output for a single email with multiple facts:",
-		'{"candidates":[{"actionability":"action","itemType":"event","title":"Year 4 science field trip","summary":"Field trip to Botanic Gardens. Pack a sun hat and water bottle.","location":"Botanic Gardens","dueText":null,"startText":"Tuesday, April 16","endText":null,"allDay":true,"confidenceScore":0.84,"requiresReview":true,"evidenceText":"Field trip to Botanic Gardens on Tuesday, April 16"},{"actionability":"action","itemType":"form","title":"Return signed field trip permission slip","summary":"Permission slip required for the Year 4 science field trip","location":null,"dueText":"Friday, April 12","startText":null,"endText":null,"allDay":null,"confidenceScore":0.78,"requiresReview":true,"evidenceText":"Permission slip due Friday, April 12"}]}',
+		'{"candidates":[{"actionability":"action","itemType":"event","title":"Year 4 science field trip","summary":"Field trip to Botanic Gardens. Pack a sun hat and water bottle.","location":"Botanic Gardens","dueText":null,"startText":"Tuesday, April 16","endText":null,"allDay":true,"confidenceScore":0.84,"requiresReview":true,"evidenceText":"Field trip to Botanic Gardens on Tuesday, April 16"},{"actionability":"action","itemType":"form","title":"Return signed field trip permission slip","summary":"Permission slip required for the Year 4 science field trip","location":null,"dueText":"Friday, April 12","startText":null,"endText":null,"allDay":null,"confidenceScore":0.78,"requiresReview":true,"evidenceText":"Permission slip due Friday, April 12"}],"noCandidateReason":null}',
 ].join("\n");
 export function getDefaultExtractionPromptTemplate() {
 	return `${DEFAULT_EXTRACTION_PROMPT_INSTRUCTIONS}\n\nEmail:\n${EXTRACTION_PROMPT_INPUT_PLACEHOLDER}`;
@@ -625,7 +650,7 @@ export function getExtractionResponseSchema() {
 		schema: {
 			type: "object",
 			additionalProperties: false,
-			required: ["candidates"],
+			required: ["candidates", "noCandidateReason"],
 			properties: {
 				candidates: {
 					type: "array",
@@ -667,6 +692,10 @@ export function getExtractionResponseSchema() {
 							evidenceText: { type: ["string", "null"] },
 						},
 					},
+				},
+				noCandidateReason: {
+					type: ["string", "null"],
+					enum: [...NO_CANDIDATE_REASON_VALUES, null],
 				},
 			},
 		},

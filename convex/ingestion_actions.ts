@@ -14,6 +14,7 @@ import {
 	dedupeCandidates,
 	EXTRACTION_PROMPT_VERSION,
 	parseExtractionResponse,
+	parseNoCandidateReason,
 } from "./lib/email_extraction";
 import { canonicalizeMessageForExtractionNode } from "./lib/email_extraction_node";
 import { resolveExtractedCandidateTiming } from "./lib/email_timing";
@@ -29,6 +30,14 @@ type ExtractionProvider = {
 		extractionText: string;
 	}) => Promise<{ rawText: string; payload: unknown }>;
 };
+
+type NoExtractionReason =
+	| "no_relevance_found"
+	| "no_actionable_items_found"
+	| "insufficient_content"
+	| "unclear_or_ambiguous"
+	| "no_candidates_found"
+	| "other";
 
 type ChatCompletionResponse = {
 	choices?: Array<{
@@ -229,7 +238,14 @@ export const processMessageExtraction = internalAction({
 		try {
 			const providerResult =
 				canonicalized.extractionText.length === 0
-					? { rawText: '{"candidates":[]}', payload: { candidates: [] } }
+					? {
+							rawText:
+								'{"candidates":[],"noCandidateReason":"insufficient_content"}',
+							payload: {
+								candidates: [],
+								noCandidateReason: "insufficient_content",
+							},
+						}
 					: await provider.extractCandidates(canonicalized);
 			if (shouldLogRawResponse()) {
 				console.log("[email-extraction] raw llm response", {
@@ -276,16 +292,25 @@ export const processMessageExtraction = internalAction({
 					sourceFingerprint: candidate.sourceFingerprint,
 				};
 			});
+			const noExtractionReason: NoExtractionReason | undefined =
+				resolvedCandidates.length === 0
+					? canonicalized.extractionText.length === 0
+						? "insufficient_content"
+						: (parseNoCandidateReason(providerResult.payload) ??
+							"no_candidates_found")
+					: undefined;
 			console.log("[email-extraction] provider completed", {
 				messageId: message._id,
 				runId,
 				candidateCount: resolvedCandidates.length,
+				noExtractionReason,
 			});
 
 			await ctx.runMutation(internal.ingestion.completeExtractionRun, {
 				runId,
 				messageId: message._id,
 				candidates: resolvedCandidates,
+				...(noExtractionReason ? { noExtractionReason } : {}),
 				finishedAt: Date.now(),
 			});
 			console.log("[email-extraction] run completed", {

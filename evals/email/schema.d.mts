@@ -1,6 +1,7 @@
 import type {
 	Actionability,
 	ItemType,
+	NoCandidateReason,
 	ResolvedExtractionCandidate,
 } from "@solenne/email-extraction-core";
 
@@ -42,4 +43,5 @@ export function normalizeModelResponse(
 	email?: Record<string, unknown> | null,
 ): {
 	candidates: ResolvedExtractionCandidate[];
+	noCandidateReason: NoCandidateReason | null;
 };

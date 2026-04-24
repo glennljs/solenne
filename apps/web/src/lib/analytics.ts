@@ -77,6 +77,7 @@ type AnalyticsEvents = {
 	item_updated: { source: "drawer" };
 	item_dismissed: { source: "drawer" };
 	item_flagged: { source: "drawer" };
+	missed_extraction_feedback_submitted: { hasComment: boolean };
 	calendar_view_changed: { view: "month" | "week" | "day" };
 	calendar_range_navigated: {
 		direction: "next" | "previous";
@@ -84,6 +85,9 @@ type AnalyticsEvents = {
 	};
 	calendar_create_started: { source: "toolbar" | "calendar_cell" };
 	calendar_item_opened: { view: "month" | "week" | "day" };
+	candidate_view_full_email_clicked: {
+		mode: "candidate" | "item" | "create";
+	};
 };
 
 export function trackEvent<T extends keyof AnalyticsEvents>(

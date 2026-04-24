@@ -2,6 +2,7 @@ import {
 	ACTIONABILITY_VALUES,
 	ITEM_TYPES,
 	mergeDependentPrepCandidates,
+	parseNoCandidateReason,
 	parseExtractionResponse,
 	resolveParsedExtractionCandidates,
 } from "@solenne/email-extraction-core";
@@ -212,15 +213,16 @@ function getEvalTimezone(email) {
 }
 
 export function normalizeModelResponse(payload, email = null) {
+	const noCandidateReason = parseNoCandidateReason(payload) ?? null;
 	const parsedCandidates = mergeDependentPrepCandidates(
 		parseExtractionResponse(payload),
 	);
 	if (!isRecord(email)) {
-		return { candidates: parsedCandidates };
+		return { candidates: parsedCandidates, noCandidateReason };
 	}
 	const receivedAt = parseEvalTimestamp(email.receivedAtIso ?? email.receivedAt);
 	if (receivedAt === undefined) {
-		return { candidates: parsedCandidates };
+		return { candidates: parsedCandidates, noCandidateReason };
 	}
 	return {
 		candidates: resolveParsedExtractionCandidates(parsedCandidates, {
@@ -228,5 +230,6 @@ export function normalizeModelResponse(payload, email = null) {
 			receivedAt,
 			timezone: getEvalTimezone(email),
 		}),
+		noCandidateReason,
 	};
 }

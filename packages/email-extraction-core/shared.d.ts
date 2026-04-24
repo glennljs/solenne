@@ -11,11 +11,19 @@ export const ITEM_TYPES: readonly [
 	"bring",
 	"other",
 ];
+export const NO_CANDIDATE_REASON_VALUES: readonly [
+	"no_relevance_found",
+	"no_actionable_items_found",
+	"insufficient_content",
+	"unclear_or_ambiguous",
+	"other",
+];
 export const EXTRACTION_PROMPT_INPUT_PLACEHOLDER: string;
 export const DEFAULT_EXTRACTION_PROMPT_INSTRUCTIONS: string;
 
 export type Actionability = (typeof ACTIONABILITY_VALUES)[number];
 export type ItemType = (typeof ITEM_TYPES)[number];
+export type NoCandidateReason = (typeof NO_CANDIDATE_REASON_VALUES)[number];
 
 export type ExtractionMessageInput = {
 	subject?: string | null;
@@ -57,6 +65,9 @@ export type PersistedExtractionCandidate = ParsedExtractionCandidate & {
 export function stripHtmlToText(value: string): string;
 export function normalizeActionability(value: unknown): Actionability;
 export function isItemType(value: unknown): value is ItemType;
+export function isNoCandidateReason(
+	value: unknown,
+): value is NoCandidateReason;
 export function getDefaultExtractionPromptTemplate(): string;
 export function buildExtractionPrompt(
 	extractionText: string,
@@ -70,6 +81,9 @@ export function getExtractionResponseSchema(): {
 export function parseExtractionResponse(
 	payload: unknown,
 ): ParsedExtractionCandidate[];
+export function parseNoCandidateReason(
+	payload: unknown,
+): NoCandidateReason | undefined;
 export function resolveCandidateTiming(input: {
 	itemType: ItemType;
 	dueText?: string;

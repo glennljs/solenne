@@ -91,7 +91,7 @@ export const InboxSection = ({
 					{children}
 				</div>
 			) : emptyMessage ? (
-				<div className="rounded-xl border border-dashed border-oat px-5 py-4">
+				<div className="rounded-xl border border-dashed border-stone/60 px-5 py-4">
 					<p className="m-0 text-sm text-espresso-50">{emptyMessage}</p>
 				</div>
 			) : null}

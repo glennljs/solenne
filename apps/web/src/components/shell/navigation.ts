@@ -1,18 +1,19 @@
 import type { LucideIcon } from "lucide-react";
-import { Calendar, Inbox, Settings } from "lucide-react";
+import { Calendar, Inbox, Mail, Settings } from "lucide-react";
 
-export type ShellNavId = "inbox" | "calendar" | "settings";
+export type ShellNavId = "inbox" | "calendar" | "emails" | "settings";
 
 export type ShellNavItem = {
 	id: ShellNavId;
 	label: string;
-	to: "/inbox" | "/calendar" | "/settings";
+	to: "/inbox" | "/calendar" | "/emails" | "/settings";
 	icon: LucideIcon;
 };
 
 export const SHELL_NAV_ITEMS: readonly ShellNavItem[] = [
 	{ id: "inbox", label: "Inbox", to: "/inbox", icon: Inbox },
 	{ id: "calendar", label: "Calendar", to: "/calendar", icon: Calendar },
+	{ id: "emails", label: "Emails", to: "/emails", icon: Mail },
 	{ id: "settings", label: "Settings", to: "/settings", icon: Settings },
 ] as const;
 

@@ -187,6 +187,7 @@ export const getById = query({
 			...serializeItem(item),
 			message: message
 				? {
+						_id: message._id,
 						subject: message.subject,
 						fromName: message.fromName,
 						fromAddress: message.fromAddress,

@@ -42,6 +42,14 @@ const extractionRunStatus = v.union(
 	v.literal("completed"),
 	v.literal("failed"),
 );
+const noExtractionReason = v.union(
+	v.literal("no_relevance_found"),
+	v.literal("no_actionable_items_found"),
+	v.literal("insufficient_content"),
+	v.literal("unclear_or_ambiguous"),
+	v.literal("no_candidates_found"),
+	v.literal("other"),
+);
 const extractionCandidateStatus = v.union(
 	v.literal("pendingReview"),
 	v.literal("promoted"),
@@ -182,6 +190,7 @@ export default defineSchema({
 		inputHash: v.string(),
 		status: extractionRunStatus,
 		errorMessage: v.optional(v.string()),
+		noExtractionReason: v.optional(noExtractionReason),
 		startedAt: v.number(),
 		finishedAt: v.optional(v.number()),
 		candidateCount: v.number(),
@@ -229,6 +238,7 @@ export default defineSchema({
 	})
 		.index("by_householdId", ["householdId"])
 		.index("by_householdId_and_status", ["householdId", "status"])
+		.index("by_householdId_and_receivedAt", ["householdId", "receivedAt"])
 		.index("by_sourceId", ["sourceId"])
 		.index("by_sourceId_and_receivedAt", ["sourceId", "receivedAt"])
 		.index("by_sourceId_and_externalThreadId", ["sourceId", "externalThreadId"])
@@ -284,12 +294,19 @@ export default defineSchema({
 
 	extractionFlags: defineTable({
 		householdId: v.id("households"),
-		candidateId: v.id("extractionCandidates"),
+		// Present when the user is flagging a specific extracted candidate.
+		// Absent when the flag is "we missed something" feedback on a run/message
+		// that produced no candidates the user agrees with.
+		candidateId: v.optional(v.id("extractionCandidates")),
+		messageId: v.optional(v.id("messages")),
+		runId: v.optional(v.id("messageExtractionRuns")),
 		category: v.optional(v.string()),
 		comment: v.optional(v.string()),
 		createdAt: v.number(),
 	})
 		.index("by_candidateId", ["candidateId"])
+		.index("by_messageId", ["messageId"])
+		.index("by_runId", ["runId"])
 		.index("by_householdId", ["householdId"]),
 
 	items: defineTable({

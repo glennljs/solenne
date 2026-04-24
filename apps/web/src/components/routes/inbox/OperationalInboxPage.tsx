@@ -1,6 +1,5 @@
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import { Button } from "@solenne/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
@@ -18,7 +17,6 @@ import {
 import { useState } from "react";
 import { PlanningItemDrawer } from "@/components/planning/PlanningItemDrawer";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
-import { HeaderActions } from "@/components/shell/HeaderActions";
 import { trackEvent } from "@/lib/analytics";
 import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { formatItemDateLabel } from "@/lib/itemDates";
@@ -174,14 +172,10 @@ export const OperationalInboxPage = () => {
 
 	return (
 		<div className="mx-auto w-full max-w-6xl space-y-6 pb-24 lg:pb-0">
-			<HeaderActions>
-				<Button onClick={openCreateDrawer} size="sm" className="gap-1.5">
-					<Plus className="h-4 w-4" />
-					Create item
-				</Button>
-			</HeaderActions>
-
-			<InboxForwardingHint householdId={household._id} />
+			<InboxForwardingHint
+				householdId={household._id}
+				onCreateItem={openCreateDrawer}
+			/>
 
 			{candidates.length > 0 ? (
 				<CandidateQueue

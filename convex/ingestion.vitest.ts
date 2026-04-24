@@ -78,7 +78,7 @@ const seedCandidate = async (t: ReturnType<typeof convexTest>, now: number) =>
 			createdAt: now,
 			updatedAt: now,
 		});
-		return { userId, householdId, sourceId, messageId, candidateId };
+		return { userId, householdId, sourceId, messageId, runId, candidateId };
 	});
 
 describe("ingestion candidate editing", () => {
@@ -164,5 +164,64 @@ describe("ingestion candidate editing", () => {
 					allDay: null,
 				}),
 		).rejects.toThrow("Choose either a start date or a due date");
+	});
+
+	test("stores no-extraction reason for completed zero-candidate runs", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_330_000_000;
+		const { messageId, runId } = await seedCandidate(t, now);
+
+		await t.mutation(internal.ingestion.completeExtractionRun, {
+			runId,
+			messageId,
+			candidates: [],
+			noExtractionReason: "no_actionable_items_found",
+			finishedAt: now + 1_000,
+		});
+
+		await t.run(async (ctx) => {
+			const run = await ctx.db.get(runId);
+			expect(run?.candidateCount).toBe(0);
+			expect(run?.noExtractionReason).toBe("no_actionable_items_found");
+		});
+	});
+
+	test("returns latest extraction run summary with message review data", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_340_000_000;
+		const { userId, householdId, sourceId, messageId } = await seedCandidate(
+			t,
+			now,
+		);
+
+		const latestRunId = await t.run(async (ctx) => {
+			return await ctx.db.insert("messageExtractionRuns", {
+				messageId,
+				householdId,
+				sourceId,
+				provider: "test",
+				model: "test-model",
+				promptVersion: "v2",
+				inputHash: "hash-2",
+				status: "completed",
+				startedAt: now + 1_000,
+				finishedAt: now + 2_000,
+				candidateCount: 0,
+				noExtractionReason: "insufficient_content",
+			});
+		});
+
+		const message = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.ingestion.getMessageForReview, { messageId });
+
+		expect(message?.extractionRun).toEqual({
+			status: "completed",
+			candidateCount: 0,
+			noExtractionReason: "insufficient_content",
+		});
+		await t.run(async (ctx) => {
+			expect(await ctx.db.get(latestRunId)).not.toBeNull();
+		});
 	});
 });

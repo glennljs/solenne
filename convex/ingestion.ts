@@ -1,3 +1,4 @@
+import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -30,6 +31,14 @@ const itemType = v.union(
 	v.literal("form"),
 	v.literal("pickup"),
 	v.literal("bring"),
+	v.literal("other"),
+);
+const noExtractionReason = v.union(
+	v.literal("no_relevance_found"),
+	v.literal("no_actionable_items_found"),
+	v.literal("insufficient_content"),
+	v.literal("unclear_or_ambiguous"),
+	v.literal("no_candidates_found"),
 	v.literal("other"),
 );
 const persistedCandidateValidator = v.object({
@@ -224,6 +233,7 @@ export const completeExtractionRun = internalMutation({
 		runId: v.id("messageExtractionRuns"),
 		messageId: v.id("messages"),
 		candidates: v.array(persistedCandidateValidator),
+		noExtractionReason: v.optional(noExtractionReason),
 		finishedAt: v.number(),
 	},
 	returns: v.null(),
@@ -235,6 +245,7 @@ export const completeExtractionRun = internalMutation({
 			status: "completed",
 			finishedAt: args.finishedAt,
 			candidateCount: args.candidates.length,
+			noExtractionReason: args.noExtractionReason,
 		});
 
 		for (const candidate of args.candidates) {
@@ -331,6 +342,7 @@ export const listCandidatesByHousehold = query({
 				actionability: normalizeActionability(candidate.actionability),
 				message: message
 					? {
+							_id: message._id,
 							subject: message.subject,
 							fromName: message.fromName,
 							fromAddress: message.fromAddress,
@@ -340,6 +352,157 @@ export const listCandidatesByHousehold = query({
 					: null,
 			};
 		});
+	},
+});
+
+export const getMessageForReview = query({
+	args: {
+		messageId: v.id("messages"),
+	},
+	handler: async (ctx, args) => {
+		const message = await ctx.db.get(args.messageId);
+		if (!message) return null;
+		await requireHouseholdMember(ctx, message.householdId);
+
+		const candidates = await ctx.db
+			.query("extractionCandidates")
+			.withIndex("by_messageId", (q) => q.eq("messageId", args.messageId))
+			.collect();
+		const latestExtractionRun = (
+			await ctx.db
+				.query("messageExtractionRuns")
+				.withIndex("by_messageId", (q) => q.eq("messageId", args.messageId))
+				.order("desc")
+				.take(1)
+		)[0];
+
+		const messageFlags = await ctx.db
+			.query("extractionFlags")
+			.withIndex("by_messageId", (q) => q.eq("messageId", args.messageId))
+			.collect();
+		const missedFeedbackSubmitted = messageFlags.some(
+			(flag) =>
+				flag.candidateId === undefined &&
+				(latestExtractionRun
+					? flag.runId === latestExtractionRun._id
+					: flag.runId === undefined),
+		);
+
+		return {
+			_id: message._id,
+			_creationTime: message._creationTime,
+			householdId: message.householdId,
+			subject: message.subject,
+			fromName: message.fromName,
+			fromAddress: message.fromAddress,
+			replyToAddress: message.replyToAddress,
+			toAddresses: message.toAddresses,
+			ccAddresses: message.ccAddresses,
+			snippet: message.snippet,
+			normalizedText: message.normalizedText,
+			normalizedHtml: message.normalizedHtml,
+			contentTruncated: message.contentTruncated,
+			hasAttachments: message.hasAttachments,
+			attachmentCount: message.attachmentCount,
+			attachmentDescriptors: message.attachmentDescriptors?.map(
+				(descriptor) => ({
+					filename: descriptor.filename,
+					contentType: descriptor.contentType,
+				}),
+			),
+			sentAt: message.sentAt,
+			receivedAt: message.receivedAt,
+			processedAt: message.processedAt,
+			extractionRun: latestExtractionRun
+				? {
+						status: latestExtractionRun.status,
+						candidateCount: latestExtractionRun.candidateCount,
+						noExtractionReason: latestExtractionRun.noExtractionReason,
+					}
+				: null,
+			missedExtractionFeedbackSubmitted: missedFeedbackSubmitted,
+			candidates: candidates.map((candidate) => ({
+				_id: candidate._id,
+				status: candidate.status,
+				itemType: candidate.itemType,
+				actionability: normalizeActionability(candidate.actionability),
+				title: candidate.title,
+				summary: candidate.summary,
+				evidenceText: candidate.evidenceText,
+				confidenceScore: candidate.confidenceScore,
+				requiresReview: candidate.requiresReview,
+				dueAt: candidate.dueAt,
+				startAt: candidate.startAt,
+				endAt: candidate.endAt,
+				allDay: candidate.allDay,
+				updatedAt: candidate.updatedAt,
+				message: {
+					_id: message._id,
+					subject: message.subject,
+					fromName: message.fromName,
+					fromAddress: message.fromAddress,
+					receivedAt: message.receivedAt,
+					snippet: message.snippet,
+				},
+			})),
+		};
+	},
+});
+
+export const listMessagesByHousehold = query({
+	args: {
+		householdId: v.id("households"),
+		paginationOpts: paginationOptsValidator,
+	},
+	handler: async (ctx, args) => {
+		await requireHouseholdMember(ctx, args.householdId);
+		const page = await ctx.db
+			.query("messages")
+			.withIndex("by_householdId_and_receivedAt", (q) =>
+				q.eq("householdId", args.householdId),
+			)
+			.order("desc")
+			.paginate(args.paginationOpts);
+
+		const rows = await Promise.all(
+			page.page.map(async (message) => {
+				const candidates = await ctx.db
+					.query("extractionCandidates")
+					.withIndex("by_messageId", (q) => q.eq("messageId", message._id))
+					.collect();
+
+				let pendingReview = 0;
+				let promoted = 0;
+				let dismissed = 0;
+				for (const candidate of candidates) {
+					if (candidate.status === "pendingReview") pendingReview += 1;
+					else if (candidate.status === "promoted") promoted += 1;
+					else if (candidate.status === "dismissed") dismissed += 1;
+				}
+
+				return {
+					_id: message._id,
+					subject: message.subject,
+					fromName: message.fromName,
+					fromAddress: message.fromAddress,
+					snippet: message.snippet,
+					receivedAt: message.receivedAt,
+					hasAttachments: message.hasAttachments,
+					attachmentCount: message.attachmentCount,
+					candidateCounts: {
+						pendingReview,
+						promoted,
+						dismissed,
+					},
+				};
+			}),
+		);
+
+		return {
+			page: rows,
+			isDone: page.isDone,
+			continueCursor: page.continueCursor,
+		};
 	},
 });
 
@@ -473,6 +636,8 @@ export const flagCandidate = mutation({
 		const flagId = await ctx.db.insert("extractionFlags", {
 			householdId: candidate.householdId,
 			candidateId: args.candidateId,
+			messageId: candidate.messageId,
+			runId: candidate.runId,
 			category: args.category,
 			comment: args.comment,
 			createdAt: Date.now(),
@@ -484,5 +649,50 @@ export const flagCandidate = mutation({
 		});
 
 		return { candidateId: args.candidateId, flagId };
+	},
+});
+
+export const flagMissedExtraction = mutation({
+	args: {
+		messageId: v.id("messages"),
+		comment: v.optional(v.string()),
+	},
+	handler: async (ctx, args) => {
+		const message = await ctx.db.get(args.messageId);
+		if (!message) throw new ConvexError("Message not found");
+		await requireHouseholdMember(ctx, message.householdId);
+
+		const latestRun = (
+			await ctx.db
+				.query("messageExtractionRuns")
+				.withIndex("by_messageId", (q) => q.eq("messageId", args.messageId))
+				.order("desc")
+				.take(1)
+		)[0];
+
+		const trimmedComment = args.comment?.trim();
+
+		const existing = await ctx.db
+			.query("extractionFlags")
+			.withIndex("by_messageId", (q) => q.eq("messageId", args.messageId))
+			.collect();
+		const duplicate = existing.find(
+			(flag) =>
+				flag.candidateId === undefined &&
+				(latestRun ? flag.runId === latestRun._id : flag.runId === undefined),
+		);
+		if (duplicate) {
+			return { messageId: args.messageId, flagId: duplicate._id };
+		}
+
+		const flagId = await ctx.db.insert("extractionFlags", {
+			householdId: message.householdId,
+			messageId: args.messageId,
+			runId: latestRun?._id,
+			comment: trimmedComment ? trimmedComment : undefined,
+			createdAt: Date.now(),
+		});
+
+		return { messageId: args.messageId, flagId };
 	},
 });

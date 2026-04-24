@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
 	EXTRACTION_PROMPT_VERSION,
+	NO_CANDIDATE_REASON_VALUES,
 	buildExtractionPrompt,
 	buildExtractionText,
 	dedupeCandidates,
 	getExtractionResponseSchema,
 	mergeDependentPrepCandidates,
+	parseNoCandidateReason,
 	parseExtractionResponse,
 	resolveCandidateTiming,
 } from "../index.js";
@@ -43,6 +45,36 @@ test("buildExtractionText keeps forwarded content and strips quoted replies", ()
 	assert.doesNotMatch(text, /Older quoted thread content\./);
 });
 
+test("buildExtractionText keeps Gmail forwarded body after forwarded headers", () => {
+	const text = buildExtractionText({
+		subject: "Fwd: A few school reminders for this week",
+		fromName: "Glenn Lee",
+		fromAddress: "glennljs@gmail.com",
+		normalizedText: [
+			"---------- Forwarded message ---------",
+			"From: Glenn Lee <glennljs@gmail.com>",
+			"Date: Fri, Apr 24, 2026 at 5:40 AM",
+			"Subject: A few school reminders for this week",
+			"To: <lee-i9up5q@inbox.solenne.life>",
+			"",
+			"",
+			"Hi Jordan,",
+			"",
+			"Please make sure your field trip permission form for the museum visit on April 30 is signed and turned in by Monday morning.",
+			"Also, Ms. Patel needs everyone to pick a science fair topic by Tuesday, so send her your choice once you’ve decided.",
+			"",
+			"Thanks,",
+			"Ms. Reynolds",
+		].join("\n"),
+		receivedAt: Date.parse("2026-04-24T12:40:00Z"),
+	});
+
+	assert.match(text, /Forwarded message/);
+	assert.match(text, /field trip permission form/);
+	assert.match(text, /pick a science fair topic by Tuesday/);
+	assert.doesNotMatch(text, /From: Glenn Lee <glennljs@gmail.com>/);
+});
+
 test("parseExtractionResponse normalizes aliases and dedupe keeps first fingerprint", () => {
 	const parsed = parseExtractionResponse({
 		candidates: [
@@ -69,6 +101,46 @@ test("parseExtractionResponse normalizes aliases and dedupe keeps first fingerpr
 	assert.equal(parsed[0]?.dueText, "2026-04-03T15:59:00Z");
 	assert.equal(deduped.length, 1);
 	assert.ok(deduped[0]?.sourceFingerprint);
+});
+
+test("parseNoCandidateReason returns valid zero-candidate reason only", () => {
+	assert.equal(
+		parseNoCandidateReason({
+			candidates: [],
+			noCandidateReason: "no_actionable_items_found",
+		}),
+		"no_actionable_items_found",
+	);
+	assert.equal(
+		parseNoCandidateReason({
+			candidates: [],
+			noCandidateReason: "not_a_known_reason",
+		}),
+		undefined,
+	);
+	assert.equal(
+		parseNoCandidateReason({
+			candidates: [
+				{
+					itemType: "task",
+					title: "Reply to school",
+					requiresReview: false,
+				},
+			],
+			noCandidateReason: null,
+		}),
+		undefined,
+	);
+});
+
+test("schema requires a nullable top-level noCandidateReason", () => {
+	const schema = getExtractionResponseSchema();
+
+	assert.ok(schema.schema.required.includes("noCandidateReason"));
+	assert.deepEqual(schema.schema.properties.noCandidateReason.enum, [
+		...NO_CANDIDATE_REASON_VALUES,
+		null,
+	]);
 });
 
 test("resolveCandidateTiming anchors grounded text spans deterministically", () => {
@@ -219,7 +291,7 @@ test("prompt text changes require version review", () => {
 
 	assert.equal(
 		promptHash,
-		"436647d99027edb415f52c9905bce24a9ec82e38028c299883c437aa0fc1a41f",
+		"f21edecbdcb95ca0be99e6662c8b5e48113ffe73122f7bce74fc026e7c11127b",
 		"Prompt text changed. Review the prompt, update EXTRACTION_PROMPT_VERSION if needed, and refresh this hash snapshot intentionally.",
 	);
 });
@@ -227,7 +299,7 @@ test("prompt text changes require version review", () => {
 test("prompt version changes require prompt snapshot review", () => {
 		assert.equal(
 			EXTRACTION_PROMPT_VERSION,
-			"email-extraction-v8",
+			"email-extraction-v9",
 			"Prompt version changed. Update the prompt snapshot test only if the shared prompt text change was intentional.",
 		);
 	});
@@ -236,6 +308,7 @@ test("response schema remains aligned with actionability and item type requireme
 	const schema = getExtractionResponseSchema();
 	const candidateSchema = schema.schema.properties.candidates.items;
 
+	assert.ok(schema.schema.required.includes("candidates"));
 	assert.ok(candidateSchema.required.includes("actionability"));
 	assert.deepEqual(candidateSchema.properties.itemType.enum, [
 		"task",

@@ -1,0 +1,227 @@
+import type { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
+import { IconButton, TypeBadge } from "@solenne/ui";
+import type { FunctionReturnType } from "convex/server";
+import { Check, Sparkles, X } from "lucide-react";
+import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
+import { getItemType } from "@/lib/itemTypeConfig";
+import { EmailExtractionFeedback } from "./EmailExtractionFeedback";
+
+type MessageForReview = FunctionReturnType<
+	typeof api.ingestion.getMessageForReview
+>;
+type CandidateSummary = NonNullable<MessageForReview>["candidates"][number];
+type ExtractionRunSummary = NonNullable<
+	NonNullable<MessageForReview>["extractionRun"]
+>;
+
+type EmailCandidatesListProps = {
+	messageId: Id<"messages">;
+	candidates: CandidateSummary[];
+	extractionRun: ExtractionRunSummary | null;
+	missedExtractionFeedbackSubmitted: boolean;
+	inflightCandidateId: Id<"extractionCandidates"> | null;
+	onReviewCandidate: (candidate: CandidateReviewItemData) => void;
+	onApproveCandidate: (candidateId: Id<"extractionCandidates">) => void;
+	onDismissCandidate: (candidateId: Id<"extractionCandidates">) => void;
+};
+
+const NO_EXTRACTION_REASON_LABELS = {
+	no_relevance_found: "Email did not look relevant to household planning.",
+	no_actionable_items_found: "No actionable household items found.",
+	insufficient_content: "Not enough email content to extract items.",
+	unclear_or_ambiguous: "No clear household items found.",
+	no_candidates_found: "No extractable items found.",
+	other: "No extractable items found.",
+} as const;
+
+export const getNoExtractionReasonLabel = (
+	reason: ExtractionRunSummary["noExtractionReason"] | undefined,
+) => {
+	if (!reason) return "No extractable items found.";
+	return NO_EXTRACTION_REASON_LABELS[reason] ?? "No extractable items found.";
+};
+
+const STATUS_META: Record<
+	Exclude<CandidateSummary["status"], "pendingReview">,
+	{ label: string; className: string }
+> = {
+	promoted: {
+		label: "Added",
+		className: "bg-sage-light text-sage-dark",
+	},
+	dismissed: {
+		label: "Dismissed",
+		className: "bg-oat-light text-espresso-50",
+	},
+};
+
+const getConfidenceDotClass = (score: number) => {
+	if (score >= 0.9) return "bg-sage";
+	if (score >= 0.7) return "bg-solenne-amber";
+	return "bg-stone";
+};
+
+const toReviewItem = (candidate: CandidateSummary): CandidateReviewItemData => ({
+	_id: candidate._id,
+	updatedAt: candidate.updatedAt,
+	actionability: candidate.actionability,
+	itemType: candidate.itemType,
+	title: candidate.title,
+	summary: candidate.summary,
+	evidenceText: candidate.evidenceText,
+	confidenceScore: candidate.confidenceScore,
+	requiresReview: candidate.requiresReview,
+	dueAt: candidate.dueAt,
+	startAt: candidate.startAt,
+	endAt: candidate.endAt,
+	allDay: candidate.allDay,
+	message: candidate.message,
+});
+
+export const EmailCandidatesList = ({
+	messageId,
+	candidates,
+	extractionRun,
+	missedExtractionFeedbackSubmitted,
+	inflightCandidateId,
+	onReviewCandidate,
+	onApproveCandidate,
+	onDismissCandidate,
+}: EmailCandidatesListProps) => {
+	if (candidates.length === 0) {
+		return (
+			<div className="rounded-xl border border-dashed border-stone/60 px-5 py-6">
+				<p className="m-0 text-sm text-espresso-50">
+					{getNoExtractionReasonLabel(extractionRun?.noExtractionReason)}
+				</p>
+				<EmailExtractionFeedback
+					messageId={messageId}
+					alreadySubmitted={missedExtractionFeedbackSubmitted}
+				/>
+			</div>
+		);
+	}
+
+	return (
+		<section className="space-y-3">
+			<div className="flex items-center gap-2">
+				<Sparkles className="h-3.5 w-3.5 text-sage" />
+				<h2 className="m-0 font-display text-[13px] font-medium uppercase tracking-[0.08em] text-espresso-75">
+					Extracted items
+				</h2>
+				<span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-oat-light px-1.5 text-[11px] font-medium text-espresso-75">
+					{candidates.length}
+				</span>
+			</div>
+			<div className="divide-y divide-oat overflow-hidden rounded-2xl border border-oat bg-surface shadow-sm">
+				{candidates.map((candidate) => {
+					const isReviewable = candidate.status === "pendingReview";
+					const statusMeta =
+						candidate.status === "pendingReview"
+							? null
+							: STATUS_META[candidate.status];
+					const itemType = getItemType(candidate.itemType);
+					const confidencePct =
+						typeof candidate.confidenceScore === "number"
+							? Math.round(candidate.confidenceScore * 100)
+							: null;
+					const isBusy = inflightCandidateId === candidate._id;
+
+					return (
+						<div key={candidate._id} className="group flex items-center gap-3 px-5 py-4">
+							{isReviewable ? (
+								<button
+									type="button"
+									onClick={() => onReviewCandidate(toReviewItem(candidate))}
+									className="min-w-0 flex-1 cursor-pointer border-none bg-transparent p-0 text-left"
+								>
+									<div className="flex items-center gap-2">
+										<TypeBadge className="shrink-0" itemType={itemType} />
+										{confidencePct !== null ? (
+											<span className="inline-flex items-center gap-1 text-[11px] text-espresso-50">
+												<span
+													className={`h-1.5 w-1.5 rounded-full ${getConfidenceDotClass(
+														candidate.confidenceScore ?? 0,
+													)}`}
+													aria-hidden
+												/>
+												{confidencePct}%
+											</span>
+										) : null}
+									</div>
+									<p className="m-0 mt-2 font-display text-[15px] font-medium leading-snug text-espresso">
+										{candidate.title}
+									</p>
+									{candidate.summary ? (
+										<p className="m-0 mt-1 text-sm leading-relaxed text-espresso-75">
+											{candidate.summary}
+										</p>
+									) : null}
+								</button>
+							) : (
+								<div className="min-w-0 flex-1">
+									<div className="flex items-center gap-2">
+										<TypeBadge className="shrink-0" itemType={itemType} />
+										{confidencePct !== null ? (
+											<span className="inline-flex items-center gap-1 text-[11px] text-espresso-50">
+												<span
+													className={`h-1.5 w-1.5 rounded-full ${getConfidenceDotClass(
+														candidate.confidenceScore ?? 0,
+													)}`}
+													aria-hidden
+												/>
+												{confidencePct}%
+											</span>
+										) : null}
+									</div>
+									<p className="m-0 mt-2 font-display text-[15px] font-medium leading-snug text-espresso">
+										{candidate.title}
+									</p>
+									{candidate.summary ? (
+										<p className="m-0 mt-1 text-sm leading-relaxed text-espresso-75">
+											{candidate.summary}
+										</p>
+									) : null}
+								</div>
+							)}
+
+							<div className="flex shrink-0 items-center self-center">
+								{isReviewable ? (
+									<div className="flex items-center gap-1.5 opacity-60 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+										<IconButton
+											disabled={isBusy}
+											onClick={() => onApproveCandidate(candidate._id)}
+											title="Add to calendar"
+											className="h-8 w-8"
+											size="sm"
+											variant="secondary"
+										>
+											<Check className="h-4 w-4" />
+										</IconButton>
+										<IconButton
+											disabled={isBusy}
+											onClick={() => onDismissCandidate(candidate._id)}
+											title="Dismiss"
+											className="h-8 w-8 bg-oat-light text-espresso-50 hover:bg-type-deadline/15 hover:text-type-deadline"
+											size="sm"
+											variant="ghost"
+										>
+											<X className="h-4 w-4" />
+										</IconButton>
+									</div>
+								) : statusMeta ? (
+									<span
+										className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${statusMeta.className}`}
+									>
+										{statusMeta.label}
+									</span>
+								) : null}
+							</div>
+						</div>
+					);
+				})}
+			</div>
+		</section>
+	);
+};

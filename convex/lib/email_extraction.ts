@@ -3,8 +3,10 @@ import {
 	dedupeCandidates as dedupeSharedCandidates,
 	isItemType,
 	mergeDependentPrepCandidates as mergeSharedDependentPrepCandidates,
+	type NoCandidateReason,
 	type ParsedExtractionCandidate,
 	parseExtractionResponse as parseSharedExtractionResponse,
+	parseNoCandidateReason as parseSharedNoCandidateReason,
 	EXTRACTION_PROMPT_VERSION as SHARED_EXTRACTION_PROMPT_VERSION,
 	type ExtractionMessageInput as SharedExtractionMessageInput,
 	type PersistedExtractionCandidate as SharedPersistedExtractionCandidate,
@@ -24,6 +26,12 @@ type RawCandidate = ParsedExtractionCandidate;
 
 export function parseExtractionResponse(payload: unknown): RawCandidate[] {
 	return parseSharedExtractionResponse(payload);
+}
+
+export function parseNoCandidateReason(
+	payload: unknown,
+): NoCandidateReason | undefined {
+	return parseSharedNoCandidateReason(payload);
 }
 
 export function mergeDependentPrepCandidates(

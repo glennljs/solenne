@@ -8,14 +8,17 @@ export {
 	EXTRACTION_PROMPT_VERSION,
 	ITEM_TYPES,
 	MAX_EXTRACTION_INPUT_LENGTH,
+	NO_CANDIDATE_REASON_VALUES,
 	buildCandidateFingerprint,
 	buildExtractionPrompt,
 	dedupeCandidates,
 	getDefaultExtractionPromptTemplate,
 	getExtractionResponseSchema,
 	isItemType,
+	isNoCandidateReason,
 	mergeDependentPrepCandidates,
 	normalizeActionability,
+	parseNoCandidateReason,
 	parseExtractionResponse,
 	resolveCandidateTiming,
 	resolveParsedExtractionCandidates,
@@ -79,12 +82,21 @@ function isHeaderLine(line) {
 	return /^(from|sent|to|subject|cc|bcc|date):\s+/i.test(line.trim());
 }
 
+function isForwardedMarkerLine(line) {
+	const normalized = line.trim().toLowerCase();
+	return FORWARDED_MARKERS.some((marker) => normalized.includes(marker));
+}
+
 function stripQuotedReplies(value) {
 	const lines = value.split("\n");
 	const kept = [];
+	let sawForwardedMarker = false;
 	for (let index = 0; index < lines.length; index += 1) {
 		const line = lines[index] ?? "";
 		const trimmed = line.trim();
+		if (isForwardedMarkerLine(line)) {
+			sawForwardedMarker = true;
+		}
 		if (trimmed.startsWith(">")) break;
 		if (isReplyHeader(line)) break;
 		if (isHeaderLine(line)) {
@@ -92,7 +104,18 @@ function stripQuotedReplies(value) {
 			const headerCount = nextLines.filter((candidate) =>
 				isHeaderLine(candidate),
 			).length;
-			if (headerCount >= 2) break;
+			if (headerCount >= 2) {
+				if (sawForwardedMarker) {
+					while (index < lines.length && isHeaderLine(lines[index] ?? "")) {
+						index += 1;
+					}
+					if ((lines[index] ?? "").trim().length > 0) {
+						index -= 1;
+					}
+					continue;
+				}
+				break;
+			}
 		}
 		kept.push(line);
 	}

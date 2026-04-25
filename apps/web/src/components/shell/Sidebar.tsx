@@ -4,10 +4,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, useMatches } from "@tanstack/react-router";
 import { LogOut, X } from "lucide-react";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
+import { prefetchEmailListQueries } from "@/lib/emailListPrefetch";
 import { prefetchSettingsQueries } from "@/lib/settingsPrefetch";
 import { useSignOut } from "@/lib/useSignOut";
 import { Logo } from "./Logo";
-import { getInitials, SHELL_NAV_ITEMS } from "./navigation";
+import { getInitials, SHELL_NAV_ITEMS, type ShellNavId } from "./navigation";
 
 type SidebarProps = {
 	mobileOpen: boolean;
@@ -17,35 +18,26 @@ type SidebarProps = {
 type ShellNavProps = {
 	currentPath: string;
 	onSelect?: () => void;
-	onSettingsIntent: () => void;
+	onNavIntent: (id: ShellNavId) => void;
 };
 
-const ShellNav = ({
-	currentPath,
-	onSelect,
-	onSettingsIntent,
-}: ShellNavProps) => (
+const ShellNav = ({ currentPath, onSelect, onNavIntent }: ShellNavProps) => (
 	<nav className="flex-1 px-3 py-4">
 		<ul className="m-0 list-none space-y-1 p-0">
 			{SHELL_NAV_ITEMS.map((item) => {
 				const isActive =
 					currentPath === item.to || currentPath.startsWith(`${item.to}/`);
 				const Icon = item.icon;
-				const intentHandlers =
-					item.id === "settings"
-						? {
-								onFocus: onSettingsIntent,
-								onMouseEnter: onSettingsIntent,
-								onTouchStart: onSettingsIntent,
-							}
-						: {};
+				const handleIntent = () => onNavIntent(item.id);
 
 				return (
 					<li key={item.id}>
 						<Link
 							to={item.to}
 							onClick={onSelect}
-							{...intentHandlers}
+							onFocus={handleIntent}
+							onMouseEnter={handleIntent}
+							onTouchStart={handleIntent}
 							className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium no-underline transition-colors ${
 								isActive
 									? "bg-sage-light text-sage-dark"
@@ -80,9 +72,11 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 				: `${members.length} member${members.length === 1 ? "" : "s"}`;
 	const householdInitial = getInitials(householdLabel).slice(0, 1) || "S";
 	const signOut = useSignOut();
-	const handleSettingsIntent = () => {
-		void prefetchSettingsQueries(queryClient);
+	const handleNavIntent = (id: ShellNavId) => {
+		if (id === "emails") void prefetchEmailListQueries(queryClient);
+		if (id === "settings") void prefetchSettingsQueries(queryClient);
 	};
+	const handleSettingsIntent = () => handleNavIntent("settings");
 
 	return (
 		<>
@@ -91,10 +85,7 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 					<Logo size="sm" />
 				</div>
 
-				<ShellNav
-					currentPath={currentPath}
-					onSettingsIntent={handleSettingsIntent}
-				/>
+				<ShellNav currentPath={currentPath} onNavIntent={handleNavIntent} />
 
 				<div className="border-t border-oat p-4">
 					<div className="flex items-center gap-1">
@@ -153,7 +144,7 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 						<ShellNav
 							currentPath={currentPath}
 							onSelect={onMobileClose}
-							onSettingsIntent={handleSettingsIntent}
+							onNavIntent={handleNavIntent}
 						/>
 						<div className="border-t border-oat p-4">
 							<div className="flex items-center gap-1">

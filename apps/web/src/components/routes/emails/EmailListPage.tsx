@@ -1,20 +1,29 @@
 import { api } from "@convex/_generated/api";
+import { useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 import { usePaginatedQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { Mail } from "lucide-react";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
+import {
+	EMAIL_LIST_PAGE_SIZE,
+	getEmailListFirstPageQuery,
+} from "@/lib/emailListPrefetch";
 import { LoadingScreen } from "../../LoadingScreen";
 import { EmailListRow } from "./EmailListRow";
 
-const PAGE_SIZE = 25;
+type EmailListFirstPage = FunctionReturnType<
+	typeof api.ingestion.listMessagesByHousehold
+>;
 
 export const EmailListPage = () => {
+	const queryClient = useQueryClient();
 	const household = useQuery(api.households.getCurrentHousehold);
 
 	const pagination = usePaginatedQuery(
 		api.ingestion.listMessagesByHousehold,
 		household ? { householdId: household._id } : "skip",
-		{ initialNumItems: PAGE_SIZE },
+		{ initialNumItems: EMAIL_LIST_PAGE_SIZE },
 	);
 
 	if (household === undefined) {
@@ -38,7 +47,15 @@ export const EmailListPage = () => {
 
 	const { results, status, loadMore } = pagination;
 	const isLoadingInitial = status === "LoadingFirstPage";
-	const isEmpty = !isLoadingInitial && results.length === 0;
+	const preloadedFirstPage = household
+		? queryClient.getQueryData<EmailListFirstPage>(
+				getEmailListFirstPageQuery(household._id).queryKey,
+			)
+		: undefined;
+	const visibleResults =
+		isLoadingInitial && preloadedFirstPage ? preloadedFirstPage.page : results;
+	const isLoadingList = isLoadingInitial && !preloadedFirstPage;
+	const isEmpty = !isLoadingList && visibleResults.length === 0;
 
 	return (
 		<div className="mx-auto w-full max-w-4xl space-y-4 pb-24 lg:pb-0">
@@ -49,7 +66,7 @@ export const EmailListPage = () => {
 				</h1>
 			</header>
 
-			{isLoadingInitial ? (
+			{isLoadingList ? (
 				<div className="rounded-xl border border-oat bg-surface px-5 py-8 text-center text-sm text-espresso-50">
 					Loading…
 				</div>
@@ -61,7 +78,7 @@ export const EmailListPage = () => {
 				</div>
 			) : (
 				<div className="overflow-hidden divide-y divide-oat rounded-xl border border-oat bg-surface">
-					{results.map((message) => (
+					{visibleResults.map((message) => (
 						<EmailListRow key={message._id} message={message} />
 					))}
 				</div>
@@ -71,7 +88,7 @@ export const EmailListPage = () => {
 				<div className="flex justify-center">
 					<button
 						type="button"
-						onClick={() => loadMore(PAGE_SIZE)}
+						onClick={() => loadMore(EMAIL_LIST_PAGE_SIZE)}
 						className="rounded-lg border border-oat bg-surface px-4 py-2 text-sm font-medium text-espresso-75 transition-colors hover:bg-oat-light hover:text-espresso"
 					>
 						Load more

@@ -3,7 +3,8 @@ const FALLBACK_APP_URL = "https://app.solenne.com";
 function appBaseUrl() {
 	const configured = import.meta.env.VITE_APP_URL?.trim();
 	const base = configured && configured.length > 0 ? configured : FALLBACK_APP_URL;
-	return base.replace(/\/$/, "");
+	const url = base.startsWith("http") ? base : `https://${base}`;
+	return url.replace(/\/$/, "");
 }
 
 export function appSignUpUrl() {

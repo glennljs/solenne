@@ -74,7 +74,7 @@ export function initPostHog() {
 }
 
 type MarketingPage = "home" | "privacy" | "terms";
-type MarketingHrefKind = "anchor" | "route" | "mailto";
+type MarketingHrefKind = "anchor" | "route" | "mailto" | "external";
 
 type MarketingNavigationClick = {
 	page: MarketingPage;
@@ -117,6 +117,10 @@ export function captureMarketingCtaClick({
 		location,
 		target,
 	});
+}
+
+export function captureMarketingPricingViewed() {
+	captureEvent("marketing_pricing_viewed", { page: "home" });
 }
 
 export function captureMarketingFaqToggle({

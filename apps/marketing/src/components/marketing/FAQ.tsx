@@ -29,9 +29,14 @@ const faqs = [
     a: 'We use the data you send to Solenne to run the service, including extracting planning items and supporting your household account. We don\'t sell your personal information, and we don\'t use your family\'s data to train public AI models.',
   },
   {
+    id: 'beta_status',
+    q: 'Is Solenne ready to use day-to-day?',
+    a: 'Yes. The core workflow — forwarding emails, extracting items, reviewing what hits your calendar — is what we\'re polishing during beta. Source emails stay attached to every item, so nothing gets lost in translation, and you stay in control of what becomes part of your plan.',
+  },
+  {
     id: 'pricing',
     q: 'Is it free?',
-    a: 'Solenne will be free during the early access period. We\'re working on fair, simple pricing for when we launch publicly. Join the waitlist to lock in early access.',
+    a: 'Solenne is free during early beta. We\'re working on fair, simple pricing for when we open paid plans — beta households will get advance notice before any billing begins, plus early-user pricing once paid plans launch.',
   },
 ];
 

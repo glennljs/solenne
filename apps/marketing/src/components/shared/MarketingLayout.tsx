@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { appSignInUrl, appSignUpUrl } from "@/lib/appUrl";
 import {
 	captureMarketingNavigationClick,
 	captureMarketingPageView,
@@ -49,6 +50,20 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 							Features
 						</a>
 						<a
+							href="#pricing"
+							onClick={() =>
+								captureMarketingNavigationClick({
+									page: "home",
+									location: "header",
+									target: "pricing",
+									hrefKind: "anchor",
+								})
+							}
+							className="text-sm text-espresso-50 no-underline transition-colors hover:text-espresso"
+						>
+							Pricing
+						</a>
+						<a
 							href="#faq"
 							onClick={() =>
 								captureMarketingNavigationClick({
@@ -65,18 +80,32 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 					</div>
 					<div className="flex items-center gap-3">
 						<a
-							href="#waitlist"
+							href={appSignInUrl()}
 							onClick={() =>
 								captureMarketingNavigationClick({
 									page: "home",
 									location: "header",
-									target: "waitlist",
-									hrefKind: "anchor",
+									target: "sign_in",
+									hrefKind: "external",
+								})
+							}
+							className="hidden text-sm text-espresso-50 no-underline transition-colors hover:text-espresso sm:inline"
+						>
+							Sign in
+						</a>
+						<a
+							href={appSignUpUrl()}
+							onClick={() =>
+								captureMarketingNavigationClick({
+									page: "home",
+									location: "header",
+									target: "sign_up",
+									hrefKind: "external",
 								})
 							}
 							className="inline-flex items-center rounded-lg bg-sage px-4 py-2 text-sm font-medium text-white no-underline transition-colors hover:bg-sage-dark"
 						>
-							Join waitlist
+							Get started free
 						</a>
 					</div>
 				</div>
@@ -124,6 +153,20 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
 								>
 									Features
+								</a>
+								<a
+									href="#pricing"
+									onClick={() =>
+										captureMarketingNavigationClick({
+											page: "home",
+											location: "footer_product",
+											target: "pricing",
+											hrefKind: "anchor",
+										})
+									}
+									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
+								>
+									Pricing
 								</a>
 								<a
 									href="#faq"

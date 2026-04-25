@@ -1,0 +1,122 @@
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { appSignUpUrl } from '../../lib/appUrl';
+import {
+  captureMarketingCtaClick,
+  captureMarketingPricingViewed,
+} from '../../posthog';
+
+const includedItems = [
+  'Forward family emails into Solenne',
+  'Extract dates, deadlines, tasks, forms, payments, and reminders',
+  'Review and edit suggested items before they enter your plan',
+  'Invite your partner into the shared household inbox',
+  'Source-linked details so you can trace where each item came from',
+];
+
+export function Pricing() {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+
+    let fired = false;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && !fired) {
+            fired = true;
+            captureMarketingPricingViewed();
+            observer.disconnect();
+            break;
+          }
+        }
+      },
+      { threshold: 0.4 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <section
+      ref={sectionRef}
+      id="pricing"
+      className="py-24 md:py-32 bg-cream"
+    >
+      <div className="max-w-4xl mx-auto px-6 md:px-8">
+        <div className="max-w-2xl mx-auto text-center">
+          <p className="text-sm font-medium text-sage uppercase tracking-wider mb-3">
+            Pricing
+          </p>
+          <h2 className="font-display text-3xl md:text-4xl font-medium text-espresso tracking-tight">
+            Free during early beta
+          </h2>
+          <p className="text-base text-espresso-50 mt-4 leading-relaxed">
+            Solenne is currently free for early households. We're using this
+            period to improve the core workflow: turning family emails into a
+            shared plan with clear ownership.
+          </p>
+        </div>
+
+        <div className="mt-12 max-w-md mx-auto bg-surface border border-oat rounded-2xl shadow-md p-8">
+          <div className="flex items-center justify-between gap-4">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-sage-light text-sage-dark text-xs font-medium rounded-full">
+              <span className="w-1.5 h-1.5 bg-sage rounded-full" />
+              Early Beta
+            </span>
+            <span className="text-xs text-espresso-50 uppercase tracking-wider">
+              For early households
+            </span>
+          </div>
+
+          <div className="mt-6 flex items-baseline gap-2">
+            <span className="font-display text-5xl md:text-6xl font-medium text-espresso leading-none">
+              $0
+            </span>
+            <span className="text-sm text-espresso-50">/ month</span>
+          </div>
+
+          <div className="mt-6 border-t border-oat pt-6">
+            <p className="text-xs font-medium text-espresso-50 uppercase tracking-wider m-0 mb-4">
+              Included during beta
+            </p>
+            <ul className="space-y-3 list-none p-0 m-0">
+              {includedItems.map((item) => (
+                <li key={item} className="flex items-start gap-3">
+                  <CheckCircle2 className="w-4 h-4 text-sage mt-0.5 shrink-0" />
+                  <span className="text-sm text-espresso-75 leading-relaxed">
+                    {item}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <a
+            href={appSignUpUrl()}
+            onClick={() =>
+              captureMarketingCtaClick({
+                page: 'home',
+                location: 'pricing_card',
+                target: 'sign_up',
+              })
+            }
+            className="mt-8 w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-sage text-white font-medium rounded-xl hover:bg-sage-dark transition-colors no-underline text-base shadow-md hover:shadow-lg"
+          >
+            Get started free
+            <ArrowRight className="w-4 h-4" />
+          </a>
+        </div>
+
+        <p className="mt-10 max-w-2xl mx-auto text-sm text-espresso-50 text-center leading-relaxed">
+          Paid plans are planned for public launch. Solenne will become a paid
+          household subscription once we leave beta — we'll give early users
+          advance notice before any billing begins, and beta households will
+          receive early-user pricing when paid plans launch.
+        </p>
+      </div>
+    </section>
+  );
+}

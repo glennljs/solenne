@@ -1,4 +1,5 @@
 import { ArrowRight, Mail, CheckCircle2, Calendar } from 'lucide-react';
+import { appSignUpUrl } from '../../lib/appUrl';
 import { captureMarketingCtaClick } from '../../posthog';
 
 export function Hero() {
@@ -12,7 +13,7 @@ export function Hero() {
         <div className="animate-fade-in flex items-center justify-center gap-2 mb-3">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-sage-light text-sage-dark text-xs font-medium rounded-full">
             <span className="w-1.5 h-1.5 bg-sage rounded-full" />
-            Now accepting early access signups
+            Now in early beta — free for early households
           </span>
         </div>
 
@@ -30,17 +31,17 @@ export function Hero() {
         {/* CTA */}
         <div className="animate-slide-up flex flex-col sm:flex-row items-center justify-center gap-3 mt-6" style={{ animationDelay: '200ms' }}>
           <a
-            href="#waitlist"
+            href={appSignUpUrl()}
             onClick={() =>
               captureMarketingCtaClick({
                 page: 'home',
                 location: 'hero_primary',
-                target: 'waitlist',
+                target: 'sign_up',
               })
             }
             className="inline-flex items-center gap-2 px-6 py-3 bg-sage text-white font-medium rounded-xl hover:bg-sage-dark transition-colors no-underline text-base shadow-md hover:shadow-lg"
           >
-            Join the waitlist
+            Get started free
             <ArrowRight className="w-4 h-4" />
           </a>
           <a

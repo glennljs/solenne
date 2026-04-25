@@ -10,6 +10,9 @@ const queryRefs = {
 	householdMembers: { name: "householdMembers" },
 	forwardingInbox: { name: "forwardingInbox" },
 	pendingInvites: { name: "pendingInvites" },
+	candidates: { name: "candidates" },
+	items: { name: "items" },
+	itemsByDateRange: { name: "itemsByDateRange" },
 };
 const prefetchQueryCalls: string[] = [];
 
@@ -34,6 +37,13 @@ vi.mock("@convex/_generated/api", () => ({
 		},
 		invites: {
 			listPendingInvites: queryRefs.pendingInvites,
+		},
+		ingestion: {
+			listCandidatesByHousehold: queryRefs.candidates,
+		},
+		items: {
+			listByHousehold: queryRefs.items,
+			listByHouseholdAndDateRange: queryRefs.itemsByDateRange,
 		},
 	},
 }));
@@ -85,6 +95,14 @@ vi.mock("@/lib/convexQuery", () => ({
 			}
 
 			if (reference === queryRefs.pendingInvites) {
+				return [];
+			}
+
+			if (
+				reference === queryRefs.candidates ||
+				reference === queryRefs.items ||
+				reference === queryRefs.itemsByDateRange
+			) {
 				return [];
 			}
 
@@ -157,11 +175,11 @@ const { routeTree } = await import("../routeTree.gen");
 function renderRoute(initialPath: string) {
 	window.history.replaceState({}, "", initialPath);
 
+	const queryClient = new QueryClient();
 	const router = createRouter({
 		routeTree,
-		context: { convex: {} as never },
+		context: { convex: {} as never, queryClient },
 	});
-	const queryClient = new QueryClient();
 
 	render(
 		<QueryClientProvider client={queryClient}>
@@ -203,7 +221,7 @@ describe("signed-in shell routes", () => {
 		expect(router.state.location.pathname).toBe("/inbox");
 	});
 
-	test("prefetches settings data on settings navigation hover", async () => {
+	test("preloads settings data on settings navigation intent", async () => {
 		renderRoute("/inbox");
 
 		const settingsLinks = await screen.findAllByRole("link", {

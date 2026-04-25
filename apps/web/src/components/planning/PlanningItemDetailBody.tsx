@@ -162,6 +162,7 @@ export const PlanningItemDetailBody = ({
 									highlight: content.record.evidenceText,
 									from: "inbox",
 								}}
+								preload="intent"
 								onClick={() =>
 									trackEvent("candidate_view_full_email_clicked", {
 										mode: content.mode,

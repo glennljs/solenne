@@ -10,6 +10,7 @@ import { MonthOverflowCount } from "./MonthOverflowCount";
 
 type MonthDayCellProps = {
 	date: Date;
+	isOutsideMonth?: boolean;
 	items: CalendarItem[];
 	today: Date;
 	onOpenItem: CalendarItemOpenHandler;
@@ -19,6 +20,7 @@ type MonthDayCellProps = {
 
 export const MonthDayCell = ({
 	date,
+	isOutsideMonth = false,
 	items,
 	today,
 	onOpenItem,
@@ -29,11 +31,21 @@ export const MonthDayCell = ({
 	const dateKey = formatDateKey(date);
 	const visibleItems = items.slice(0, 3);
 	const overflowCount = items.length - visibleItems.length;
+	const dayBackground = isToday
+		? "bg-sage-light/30"
+		: isOutsideMonth
+			? "bg-oat-light/20"
+			: "bg-surface";
+	const dayButtonClass = isToday
+		? "bg-sage text-white hover:bg-sage/90"
+		: isOutsideMonth
+			? "bg-transparent text-espresso-50/60 hover:bg-oat-light hover:text-espresso"
+			: "bg-transparent text-espresso-50 hover:bg-oat-light hover:text-espresso";
 
 	return (
 		<div
 			className={`flex min-h-[100px] flex-col border-b border-r border-oat p-1.5 transition-colors hover:bg-surface-hover ${
-				isToday ? "bg-sage-light/30" : "bg-surface"
+				dayBackground
 			}`}
 		>
 			<button
@@ -42,9 +54,7 @@ export const MonthDayCell = ({
 				aria-label={`View ${dateKey} in day view`}
 				aria-current={isToday ? "date" : undefined}
 				className={`mb-1 inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-none text-xs font-medium transition-colors ${
-					isToday
-						? "bg-sage text-white hover:bg-sage/90"
-						: "bg-transparent text-espresso-50 hover:bg-oat-light hover:text-espresso"
+					dayButtonClass
 				}`}
 			>
 				<time dateTime={dateKey}>{date.getDate()}</time>

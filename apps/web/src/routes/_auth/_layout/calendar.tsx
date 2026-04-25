@@ -24,6 +24,34 @@ import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { LoadingScreen } from "../../../components/LoadingScreen";
 
 export const Route = createFileRoute("/_auth/_layout/calendar")({
+	loader: async ({ context: { queryClient } }) => {
+		try {
+			const household = await queryClient.ensureQueryData(
+				convexQuery(api.households.getCurrentHousehold),
+			);
+
+			if (!household) return;
+
+			const today = new Date();
+			const currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+			const { rangeStart, rangeEnd } = getVisibleRange(
+				"month",
+				currentMonth,
+				today,
+				today,
+			);
+
+			await queryClient.prefetchQuery(
+				convexQuery(api.items.listByHouseholdAndDateRange, {
+					householdId: household._id,
+					rangeStart,
+					rangeEnd,
+				}),
+			);
+		} catch {
+			// Prefetching is best-effort. The calendar route will surface query errors.
+		}
+	},
 	component: CalendarPage,
 });
 

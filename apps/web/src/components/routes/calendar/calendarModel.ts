@@ -120,6 +120,26 @@ export const getMondayOffset = (year: number, month: number) =>
 export const getDaysInMonth = (year: number, month: number) =>
 	new Date(year, month + 1, 0).getDate();
 
+export const getMonthGridDays = (monthDate: Date): Date[] => {
+	const year = monthDate.getFullYear();
+	const month = monthDate.getMonth();
+	const leadingDays = getMondayOffset(year, month);
+	const daysInMonth = getDaysInMonth(year, month);
+	const visibleDayCount =
+		leadingDays + daysInMonth + ((7 - ((leadingDays + daysInMonth) % 7)) % 7);
+	const firstVisibleDate = new Date(year, month, 1 - leadingDays);
+
+	return Array.from(
+		{ length: visibleDayCount },
+		(_, index) =>
+			new Date(
+				firstVisibleDate.getFullYear(),
+				firstVisibleDate.getMonth(),
+				firstVisibleDate.getDate() + index,
+			),
+	);
+};
+
 export const getVisibleRange = (
 	view: ViewMode,
 	monthDate: Date,
@@ -148,6 +168,27 @@ export const getVisibleRange = (
 		const days = getWeekDays(weekDate);
 		const first = days[0];
 		const last = days[6];
+		return {
+			rangeStart: new Date(
+				first.getFullYear(),
+				first.getMonth(),
+				first.getDate(),
+			).getTime(),
+			rangeEnd: new Date(
+				last.getFullYear(),
+				last.getMonth(),
+				last.getDate(),
+				23,
+				59,
+				59,
+				999,
+			).getTime(),
+		};
+	}
+	if (view === "month") {
+		const days = getMonthGridDays(monthDate);
+		const first = days[0];
+		const last = days[days.length - 1];
 		return {
 			rangeStart: new Date(
 				first.getFullYear(),

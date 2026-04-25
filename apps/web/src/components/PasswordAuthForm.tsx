@@ -63,12 +63,16 @@ function GoogleIcon() {
 
 function SolenneLogo() {
 	return (
-		<a href="/" className="inline-flex items-center gap-2 no-underline">
+		<Link
+			to="/"
+			preload="intent"
+			className="inline-flex items-center gap-2 no-underline"
+		>
 			<BrandMark className="h-5 w-5" />
 			<span className="font-display font-medium tracking-tight text-espresso text-lg">
 				Solenne
 			</span>
-		</a>
+		</Link>
 	);
 }
 
@@ -430,6 +434,7 @@ export const PasswordAuthForm = ({
 								<Link
 									to={config.alternateActionTo}
 									search={authRedirectState}
+									preload="intent"
 									className="text-sage hover:text-sage-dark font-semibold no-underline"
 								>
 									{config.alternateActionLabel}

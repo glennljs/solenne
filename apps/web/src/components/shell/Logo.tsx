@@ -21,6 +21,7 @@ const iconSizes = {
 export const Logo = ({ className = "", size = "md" }: LogoProps) => (
 	<Link
 		to="/inbox"
+		preload="intent"
 		className={`inline-flex items-center gap-2 no-underline ${className}`}
 	>
 		<BrandMark className={iconSizes[size]} />

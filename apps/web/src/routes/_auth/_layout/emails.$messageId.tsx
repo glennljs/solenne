@@ -1,7 +1,9 @@
+import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { EmailDetailPage } from "../../../components/routes/emails/EmailDetailPage";
+import { convexQuery } from "../../../lib/convexQuery";
 
 const searchSchema = z.object({
 	highlight: z.string().optional(),
@@ -10,6 +12,17 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/_auth/_layout/emails/$messageId")({
 	validateSearch: searchSchema,
+	loader: async ({ context: { queryClient }, params: { messageId } }) => {
+		try {
+			await queryClient.prefetchQuery(
+				convexQuery(api.ingestion.getMessageForReview, {
+					messageId: messageId as Id<"messages">,
+				}),
+			);
+		} catch {
+			// Prefetching is best-effort. The email detail route will surface query errors.
+		}
+	},
 	component: EmailDetailRoute,
 });
 

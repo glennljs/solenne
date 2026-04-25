@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { useState } from "react";
+import { BetaFeedbackToast } from "../../components/BetaFeedbackToast";
 import { HeaderActionsProvider } from "../../components/shell/HeaderActions";
 import { MobileTopBar } from "../../components/shell/MobileTopBar";
 import { Sidebar } from "../../components/shell/Sidebar";
@@ -25,6 +26,7 @@ function AppShellLayout() {
 						<Outlet />
 					</main>
 				</div>
+				<BetaFeedbackToast />
 			</div>
 		</HeaderActionsProvider>
 	);

@@ -35,7 +35,7 @@ if (!convexUrl) {
 	});
 
 	convexQueryClient.connect(queryClient);
-	router.update({ context: { convex } });
+	router.update({ context: { convex, queryClient } });
 
 	createRoot(document.getElementById("root")!).render(
 		<StrictMode>

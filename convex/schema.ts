@@ -120,10 +120,20 @@ export default defineSchema({
 		lastSeenAt: v.optional(v.number()),
 		createdAt: v.optional(v.number()),
 		updatedAt: v.optional(v.number()),
+		betaFeedbackSubmittedAt: v.optional(v.number()),
+		betaFeedbackSnoozedUntil: v.optional(v.number()),
+		betaFeedbackDismissCount: v.optional(v.number()),
 	})
 		.index("email", ["email"])
 		.index("phone", ["phone"])
 		.index("by_tokenIdentifier", ["tokenIdentifier"]),
+
+	betaFeedback: defineTable({
+		userId: v.id("users"),
+		rating: v.number(),
+		comment: v.optional(v.string()),
+		submittedAt: v.number(),
+	}).index("by_userId", ["userId"]),
 
 	...authOnlyTables,
 

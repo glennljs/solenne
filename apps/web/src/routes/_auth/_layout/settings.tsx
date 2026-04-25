@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { SettingsPage } from "../../../components/routes/settings/SettingsPage";
 import type { SettingsTab } from "../../../components/routes/settings/settingsTypes";
 import { trackEvent } from "../../../lib/analytics";
+import { prefetchSettingsQueries } from "../../../lib/settingsPrefetch";
 
 const getSettingsTab = (value: unknown): SettingsTab | undefined => {
 	if (value === "account" || value === "connected" || value === "household") {
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/_auth/_layout/settings")({
 	validateSearch: (search) => ({
 		tab: getSettingsTab(search.tab),
 	}),
+	loader: ({ context: { queryClient } }) => prefetchSettingsQueries(queryClient),
 	component: SettingsRoute,
 });
 

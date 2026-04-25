@@ -13,7 +13,7 @@ import { SetupChooser } from "../../components/routes/onboarding/SetupChooser";
 import { SimpleForwarding } from "../../components/routes/onboarding/SimpleForwarding";
 import { Logo } from "../../components/shell/Logo";
 import { trackEvent } from "../../lib/analytics";
-import { useConvexQuery as useQuery } from "../../lib/convexQuery";
+import { convexQuery, useConvexQuery as useQuery } from "../../lib/convexQuery";
 import { log } from "../../lib/logger";
 
 type OnboardingTab = "create" | "join";
@@ -61,6 +61,15 @@ export const Route = createFileRoute("/_auth/onboarding")({
 		invite: typeof search.invite === "string" ? search.invite : undefined,
 		inviteStatus: getInviteRedirectStatus(search.inviteStatus),
 	}),
+	loader: async ({ context: { queryClient } }) => {
+		try {
+			await queryClient.prefetchQuery(
+				convexQuery(api.onboarding.getForwardingFilterStepState),
+			);
+		} catch {
+			// Prefetching is best-effort. The onboarding route will surface query errors.
+		}
+	},
 	component: OnboardingPage,
 });
 

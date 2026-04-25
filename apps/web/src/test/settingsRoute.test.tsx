@@ -51,7 +51,46 @@ vi.mock("convex/react", () => ({
 vi.mock("@/lib/convexQuery", () => ({
 	convexQuery: (reference: { name: string }, args?: unknown) => ({
 		queryKey: [reference.name, args ?? {}],
-		queryFn: async () => undefined,
+		queryFn: async () => {
+			if (reference === queryRefs.currentUser) {
+				return {
+					_id: "user_1",
+					name: "Glenn Lee",
+					email: "glenn@example.com",
+				};
+			}
+
+			if (reference === queryRefs.currentHousehold) {
+				return {
+					_id: "household_1",
+					name: "Oak House",
+					timezone: "Asia/Singapore",
+				};
+			}
+
+			if (reference === queryRefs.householdMembers) {
+				return [
+					{
+						member: {
+							_id: "member_1",
+							userId: "user_1",
+							role: "owner",
+						},
+						user: {
+							_id: "user_1",
+							name: "Glenn Lee",
+							email: "glenn@example.com",
+						},
+					},
+				];
+			}
+
+			if (reference === queryRefs.pendingInvites) {
+				return [];
+			}
+
+			return null;
+		},
 	}),
 	useConvexQuery: (reference: { name: string }) => {
 		if (reference === queryRefs.currentUser) {
@@ -125,11 +164,11 @@ const { routeTree } = await import("../routeTree.gen");
 function renderRoute(initialPath: string) {
 	window.history.replaceState({}, "", initialPath);
 
+	const queryClient = new QueryClient();
 	const router = createRouter({
 		routeTree,
-		context: { convex: {} as never },
+		context: { convex: {} as never, queryClient },
 	});
-	const queryClient = new QueryClient();
 
 	render(
 		<QueryClientProvider client={queryClient}>
@@ -167,6 +206,6 @@ describe("settings route", () => {
 		fireEvent.click(await screen.findByRole("button", { name: "Household" }));
 
 		expect(await screen.findByText("Household timezone")).toBeInTheDocument();
-		expect(screen.getByText("Asia/Singapore")).toBeInTheDocument();
+		expect(screen.getByText(/Singapore/)).toBeInTheDocument();
 	});
 });

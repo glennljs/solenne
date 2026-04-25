@@ -2,6 +2,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { describe, expect, test } from "vitest";
 import {
 	formatDateKey,
+	getMonthGridDays,
 	getOffsetVisibleRange,
 	getVisibleRange,
 	groupCalendarItemsByDate,
@@ -44,17 +45,26 @@ describe("calendarModel", () => {
 		).toBe("tomorrow");
 	});
 
-	test("returns full month and monday-start week ranges", () => {
+	test("returns calendar-grid month and monday-start week ranges", () => {
 		const monthDate = new Date(2026, 3, 15);
 		const weekDate = new Date(2026, 3, 15);
 
 		const monthRange = getVisibleRange("month", monthDate, weekDate);
 		const weekRange = getVisibleRange("week", monthDate, weekDate);
 
-		expect(formatDateKey(new Date(monthRange.rangeStart))).toBe("2026-04-01");
-		expect(formatDateKey(new Date(monthRange.rangeEnd))).toBe("2026-04-30");
+		expect(formatDateKey(new Date(monthRange.rangeStart))).toBe("2026-03-30");
+		expect(formatDateKey(new Date(monthRange.rangeEnd))).toBe("2026-05-03");
 		expect(formatDateKey(new Date(weekRange.rangeStart))).toBe("2026-04-13");
 		expect(formatDateKey(new Date(weekRange.rangeEnd))).toBe("2026-04-19");
+	});
+
+	test("returns spillover days for a month grid", () => {
+		const days = getMonthGridDays(new Date(2026, 3, 1));
+
+		expect(days).toHaveLength(35);
+		expect(formatDateKey(days[0])).toBe("2026-03-30");
+		expect(formatDateKey(days[2])).toBe("2026-04-01");
+		expect(formatDateKey(days[days.length - 1])).toBe("2026-05-03");
 	});
 
 	test("returns adjacent month and week ranges for prefetching", () => {
@@ -75,7 +85,7 @@ describe("calendarModel", () => {
 		);
 
 		expect(formatDateKey(new Date(nextMonthRange.rangeStart))).toBe(
-			"2026-05-01",
+			"2026-04-27",
 		);
 		expect(formatDateKey(new Date(nextMonthRange.rangeEnd))).toBe("2026-05-31");
 		expect(formatDateKey(new Date(previousWeekRange.rangeStart))).toBe(

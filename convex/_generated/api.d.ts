@@ -9,6 +9,7 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as betaFeedback from "../betaFeedback.js";
 import type * as crons from "../crons.js";
 import type * as debug_ingestion_actions from "../debug_ingestion_actions.js";
 import type * as email from "../email.js";
@@ -51,6 +52,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  betaFeedback: typeof betaFeedback;
   crons: typeof crons;
   debug_ingestion_actions: typeof debug_ingestion_actions;
   email: typeof email;

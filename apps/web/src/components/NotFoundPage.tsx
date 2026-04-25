@@ -27,7 +27,7 @@ export function NotFoundPage() {
 					<Button variant="outline" onClick={() => router.history.back()}>
 						Go back
 					</Button>
-					<Link to={homeTo}>
+					<Link to={homeTo} preload="intent">
 						<Button>Take me home</Button>
 					</Link>
 				</div>

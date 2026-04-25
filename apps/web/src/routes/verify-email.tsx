@@ -180,6 +180,7 @@ function VerifyEmailPage() {
 									invite: search.invite,
 									inviteStatus: search.inviteStatus,
 								}}
+								preload="intent"
 								className="text-sm font-semibold text-[var(--ui-color-espresso)] underline decoration-[color-mix(in_srgb,var(--ui-color-sage)_35%,white)] underline-offset-4"
 							>
 								Back to {fallbackLinkLabel}

@@ -61,7 +61,13 @@ vi.mock("convex/react", () => ({
 vi.mock("@/lib/convexQuery", () => ({
 	convexQuery: (reference: { name: string }, args?: unknown) => ({
 		queryKey: [reference.name, args ?? {}],
-		queryFn: async () => undefined,
+		queryFn: async () => {
+			if (reference === queryRefs.onboardingStep) {
+				return stepState ?? null;
+			}
+
+			return null;
+		},
 	}),
 	useConvexQuery: (reference: { name: string }) => {
 		if (reference === queryRefs.currentUser) {
@@ -113,11 +119,11 @@ const { routeTree } = await import("../routeTree.gen");
 function renderRoute(initialPath: string) {
 	window.history.replaceState({}, "", initialPath);
 
+	const queryClient = new QueryClient();
 	const router = createRouter({
 		routeTree,
-		context: { convex: {} as never },
+		context: { convex: {} as never, queryClient },
 	});
-	const queryClient = new QueryClient();
 
 	render(
 		<QueryClientProvider client={queryClient}>

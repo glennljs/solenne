@@ -88,6 +88,9 @@ type AnalyticsEvents = {
 	candidate_view_full_email_clicked: {
 		mode: "candidate" | "item" | "create";
 	};
+	beta_feedback_prompt_shown: Record<string, never>;
+	beta_feedback_prompt_dismissed: { reason: "snoozed" | "closed" };
+	beta_feedback_submitted: { rating: number; hasComment: boolean };
 };
 
 export function trackEvent<T extends keyof AnalyticsEvents>(

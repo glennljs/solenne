@@ -63,11 +63,11 @@ vi.mock("posthog-js/react", () => ({
 function renderRoute(initialPath: string) {
 	window.history.replaceState({}, "", initialPath);
 
+	const queryClient = new QueryClient();
 	const router = createRouter({
 		routeTree,
-		context: { convex: {} as never },
+		context: { convex: {} as never, queryClient },
 	});
-	const queryClient = new QueryClient();
 
 	render(
 		<QueryClientProvider client={queryClient}>

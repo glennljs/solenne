@@ -46,6 +46,7 @@ export const EmailDetailHeader = ({
 		<div className="space-y-4">
 			<Link
 				to={backTo}
+				preload="intent"
 				className="inline-flex items-center gap-1.5 text-sm text-espresso-50 no-underline transition-colors hover:text-espresso"
 			>
 				<ArrowLeft className="h-4 w-4" />

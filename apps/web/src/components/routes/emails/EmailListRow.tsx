@@ -45,6 +45,7 @@ export const EmailListRow = ({ message }: EmailListRowProps) => {
 			to="/emails/$messageId"
 			params={{ messageId: message._id }}
 			search={{ from: "emails" }}
+			preload="intent"
 			className="flex flex-col gap-1 px-5 py-4 no-underline transition-colors hover:bg-oat-light/60"
 		>
 			<div className="flex items-baseline justify-between gap-3">

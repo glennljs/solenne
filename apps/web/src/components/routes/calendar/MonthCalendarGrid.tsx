@@ -1,16 +1,10 @@
-import {
-	calendarWeekdayLabels,
-	formatDateKey,
-	getDaysInMonth,
-	getMondayOffset,
-} from "./calendarModel";
+import { formatDateKey, getMonthGridDays } from "./calendarModel";
 import type {
 	CalendarDayCreateHandler,
 	CalendarDayZoomHandler,
 	CalendarItemOpenHandler,
 	CalendarItemsByDate,
 } from "./calendarTypes";
-import { MonthCalendarEmptyCell } from "./MonthCalendarEmptyCell";
 import { MonthDayCell } from "./MonthDayCell";
 
 type MonthCalendarGridProps = {
@@ -30,20 +24,12 @@ export const MonthCalendarGrid = ({
 	onCreateItem,
 	onZoomToDay,
 }: MonthCalendarGridProps) => {
-	const monthYear = currentMonth.getFullYear();
-	const monthIndex = currentMonth.getMonth();
-	const startDayOffset = getMondayOffset(monthYear, monthIndex);
-	const daysInMonth = getDaysInMonth(monthYear, monthIndex);
-	const leadingEmptyCells = calendarWeekdayLabels.slice(0, startDayOffset);
+	const days = getMonthGridDays(currentMonth);
+	const currentMonthIndex = currentMonth.getMonth();
 
 	return (
 		<div className="grid grid-cols-7">
-			{leadingEmptyCells.map((day) => (
-				<MonthCalendarEmptyCell key={`empty-${day}`} />
-			))}
-
-			{Array.from({ length: daysInMonth }, (_, index) => {
-				const date = new Date(monthYear, monthIndex, index + 1);
+			{days.map((date) => {
 				const dateKey = formatDateKey(date);
 
 				return (
@@ -51,6 +37,7 @@ export const MonthCalendarGrid = ({
 						key={dateKey}
 						date={date}
 						today={today}
+						isOutsideMonth={date.getMonth() !== currentMonthIndex}
 						items={itemsByDate.get(dateKey) ?? []}
 						onOpenItem={onOpenItem}
 						onCreateItem={onCreateItem}

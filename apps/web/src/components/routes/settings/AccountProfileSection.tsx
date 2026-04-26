@@ -73,7 +73,7 @@ export const AccountProfileSection = () => {
 					/>
 				) : null}
 				<SettingsRow
-					title="Session"
+					title="Sign out"
 					description="End this browser session and return to sign in."
 					action={
 						<Button

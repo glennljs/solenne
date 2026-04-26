@@ -70,7 +70,7 @@ export const EmailListRow = ({ message }: EmailListRowProps) => {
 				) : null}
 				{promoted > 0 ? (
 					<span className="rounded-full bg-sage-light px-2 py-0.5 text-xs font-medium text-sage-dark">
-						{promoted} promoted
+						{promoted} added
 					</span>
 				) : null}
 				{dismissed > 0 ? (

@@ -1,8 +1,8 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Eye, EyeOff, Lock, Mail, MailCheck } from "lucide-react";
-import { type FormEvent, useState } from "react";
-import { BrandMark } from "./BrandMark";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { trackEvent } from "../lib/analytics";
 import { buildEmailVerificationRedirectTo } from "../lib/authEmailVerification";
 import { getGoogleAuthErrorMessage } from "../lib/authErrors";
@@ -11,9 +11,12 @@ import type {
 	AuthRedirectState,
 } from "../lib/authRedirectState";
 import { buildAuthCompletionRedirectTo } from "../lib/authRedirectState";
+import { useAuthSessionPersistence } from "../lib/authSessionPersistence";
 import { log } from "../lib/logger";
+import { marketingPrivacyUrl, marketingTermsUrl } from "../lib/marketingUrl";
 import { useAuthCompletionRedirect } from "../lib/useAuthCompletionRedirect";
 import { useResolvedAuthRedirectState } from "../lib/useResolvedAuthRedirectState";
+import { BrandMark } from "./BrandMark";
 
 type PasswordAuthFlow = "signIn" | "signUp";
 type PasswordAuthEvent = "user_signed_in" | "user_signed_up";
@@ -82,6 +85,9 @@ export const PasswordAuthForm = ({
 }: PasswordAuthFormProps) => {
 	const authRedirectState = useResolvedAuthRedirectState(searchState);
 	const { signIn } = useAuthActions();
+	const signInRef = useRef(signIn);
+	signInRef.current = signIn;
+	const { persistence, setPersistence } = useAuthSessionPersistence();
 	const { isWaitingForRedirect, beginRedirectWait, cancelRedirectWait } =
 		useAuthCompletionRedirect({
 			defaultTo: config.defaultTo,
@@ -90,13 +96,23 @@ export const PasswordAuthForm = ({
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [showPassword, setShowPassword] = useState(false);
-	const [remember, setRemember] = useState(true);
+	const [remember, setRemember] = useState(persistence === "local");
 	const [error, setError] = useState<string | null>(null);
 	const [info, setInfo] = useState<string | null>(null);
 	const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 	const [loading, setLoading] = useState(false);
 
 	const isSignIn = config.flow === "signIn";
+
+	useEffect(() => {
+		setRemember(persistence === "local");
+	}, [persistence]);
+
+	const applySessionPersistence = () => {
+		flushSync(() => {
+			setPersistence(remember ? "local" : "session");
+		});
+	};
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -105,7 +121,8 @@ export const PasswordAuthForm = ({
 		setLoading(true);
 		let shouldKeepSubmitting = false;
 		try {
-			const result = await signIn("password", {
+			applySessionPersistence();
+			const result = await signInRef.current("password", {
 				email,
 				password,
 				flow: config.flow,
@@ -184,10 +201,11 @@ export const PasswordAuthForm = ({
 		setInfo(null);
 		setIsGoogleLoading(true);
 		try {
+			applySessionPersistence();
 			trackEvent("google_auth_started", {
 				flow: isSignIn ? "sign_in" : "sign_up",
 			});
-			await signIn("google", {
+			await signInRef.current("google", {
 				redirectTo: buildAuthCompletionRedirectTo(
 					config.defaultTo,
 					authRedirectState,
@@ -447,14 +465,14 @@ export const PasswordAuthForm = ({
 					<p className="text-center text-xs text-espresso-50 mt-6 leading-relaxed m-0">
 						By continuing, you agree to Solenne's{" "}
 						<a
-							href="#"
+							href={marketingTermsUrl()}
 							className="text-espresso-75 hover:text-espresso no-underline border-b border-oat hover:border-stone transition-colors"
 						>
 							Terms
 						</a>{" "}
 						and{" "}
 						<a
-							href="#"
+							href={marketingPrivacyUrl()}
 							className="text-espresso-75 hover:text-espresso no-underline border-b border-oat hover:border-stone transition-colors"
 						>
 							Privacy Policy

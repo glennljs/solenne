@@ -1,11 +1,19 @@
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 import { PostHogProvider } from "posthog-js/react";
-import { Suspense } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { LoadingScreen } from "../components/LoadingScreen";
 import { NotFoundPage } from "../components/NotFoundPage";
 import { TelemetryBridge } from "../components/TelemetryBridge";
+import {
+	type AuthSessionPersistence,
+	AuthSessionPersistenceContext,
+	getAuthTokenStorage,
+	getConvexAuthStorageNamespace,
+	getStoredAuthSessionPersistence,
+	setStoredAuthSessionPersistence,
+} from "../lib/authSessionPersistence";
 import { posthog } from "../lib/posthog";
 import type { RouterContext } from "../router";
 
@@ -16,22 +24,42 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function RootLayout() {
 	const { convex } = Route.useRouteContext();
+	const storageNamespace = getConvexAuthStorageNamespace(convex);
+	const [persistence, setPersistenceState] = useState(
+		getStoredAuthSessionPersistence,
+	);
+	const setPersistence = useCallback(
+		(nextPersistence: AuthSessionPersistence) => {
+			setStoredAuthSessionPersistence(nextPersistence, storageNamespace);
+			setPersistenceState(nextPersistence);
+		},
+		[storageNamespace],
+	);
+	const persistenceContextValue = useMemo(
+		() => ({ persistence, setPersistence }),
+		[persistence, setPersistence],
+	);
+	const storage = getAuthTokenStorage(persistence);
 	return (
-		<ConvexAuthProvider
-			client={convex}
-			shouldHandleCode={() =>
-				typeof window === "undefined" ||
-				window.location.pathname !== "/verify-email"
-			}
-		>
-			<PostHogProvider client={posthog}>
-				<TelemetryBridge />
-				<ErrorBoundary>
-					<Suspense fallback={<LoadingScreen />}>
-						<Outlet />
-					</Suspense>
-				</ErrorBoundary>
-			</PostHogProvider>
-		</ConvexAuthProvider>
+		<AuthSessionPersistenceContext.Provider value={persistenceContextValue}>
+			<ConvexAuthProvider
+				client={convex}
+				storage={storage}
+				storageNamespace={storageNamespace}
+				shouldHandleCode={() =>
+					typeof window === "undefined" ||
+					window.location.pathname !== "/verify-email"
+				}
+			>
+				<PostHogProvider client={posthog}>
+					<TelemetryBridge />
+					<ErrorBoundary>
+						<Suspense fallback={<LoadingScreen />}>
+							<Outlet />
+						</Suspense>
+					</ErrorBoundary>
+				</PostHogProvider>
+			</ConvexAuthProvider>
+		</AuthSessionPersistenceContext.Provider>
 	);
 }

@@ -16,6 +16,22 @@ type LegalPageLayoutProps = {
 	title: string;
 };
 
+type LegalSectionProps = {
+	children: ReactNode;
+	title: string;
+};
+
+export function LegalSection({ children, title }: LegalSectionProps) {
+	return (
+		<section className="rounded-2xl border border-oat bg-surface p-6 shadow-sm md:p-8">
+			<h2 className="text-2xl font-medium text-espresso">{title}</h2>
+			<div className="mt-3 space-y-3 text-base leading-relaxed text-espresso-75">
+				{children}
+			</div>
+		</section>
+	);
+}
+
 export function LegalPageLayout({
 	children,
 	effectiveDate,

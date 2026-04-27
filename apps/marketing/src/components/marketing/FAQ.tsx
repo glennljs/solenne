@@ -9,6 +9,11 @@ const faqs = [
     a: 'You can either forward emails to your Solenne address yourself, or set up Gmail forwarding so matching emails reach Solenne automatically. You decide which messages are sent into the service.',
   },
   {
+    id: 'email_types',
+    q: 'What kind of emails can Solenne process?',
+    a: 'Solenne is optimized for school emails, but any household task email can be used: activity updates, coach notes, appointment reminders, payment requests, forms, signup links, and other messages that contain something your household needs to track or do.',
+  },
+  {
     id: 'item_types',
     q: 'What types of items does it extract?',
     a: 'Solenne recognizes 8 types: tasks, events, deadlines, payments, forms to sign, items to pick up, things to bring, and general FYIs. Each gets its own color and icon in your calendar.',
@@ -21,17 +26,17 @@ const faqs = [
   {
     id: 'family_access',
     q: 'Can my whole family use it?',
-    a: 'Yes. You create a household and invite other members — your partner, older kids, a nanny. Everyone gets their own login but shares the same calendar and task list.',
+    a: 'Yes. You create a household and invite authorized adult members — your partner, co-parent, caregiver, or nanny. Everyone gets their own login but shares the same calendar and task list.',
   },
   {
     id: 'privacy',
-    q: 'What about privacy?',
-    a: 'We use the data you send to Solenne to run the service, including extracting planning items and supporting your household account. We don\'t sell your personal information, and we don\'t use your family\'s data to train public AI models.',
+    q: 'Is my family\'s data kept private?',
+    a: 'Yes. Privacy is foundational to Solenne. We only use your family\'s data to provide the service: processing the emails you choose to send, extracting planning items, and supporting your household account. We\'ll never sell your personal information or use your family\'s data to train public AI models.',
   },
   {
     id: 'beta_status',
-    q: 'Is Solenne ready to use day-to-day?',
-    a: 'Yes. The core workflow — forwarding emails, extracting items, reviewing what hits your calendar — is what we\'re polishing during beta. Source emails stay attached to every item, so nothing gets lost in translation, and you stay in control of what becomes part of your plan.',
+    q: 'What should I expect during beta?',
+    a: 'Solenne is in early beta. The core workflow is working: forward emails, review extracted items, and keep a shared household plan. Because the product is still evolving, you should review items before relying on them and keep official school, activity, or payment records as the source of truth.',
   },
   {
     id: 'pricing',

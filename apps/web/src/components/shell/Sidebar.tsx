@@ -17,6 +17,10 @@ type ShellNavProps = {
 	onSelect?: () => void;
 };
 
+type LogoutButtonProps = {
+	onClick: () => void;
+};
+
 const ShellNav = ({ currentPath, onSelect }: ShellNavProps) => (
 	<nav className="flex-1 px-3 py-4">
 		<ul className="m-0 list-none space-y-1 p-0">
@@ -45,6 +49,26 @@ const ShellNav = ({ currentPath, onSelect }: ShellNavProps) => (
 			})}
 		</ul>
 	</nav>
+);
+
+const LogoutButton = ({ onClick }: LogoutButtonProps) => (
+	<div className="group relative shrink-0">
+		<IconButton
+			aria-label="Logout"
+			title="Logout"
+			onClick={onClick}
+			className="text-espresso-50 hover:bg-oat-light hover:text-espresso"
+			size="lg"
+		>
+			<LogOut />
+		</IconButton>
+		<span
+			aria-hidden="true"
+			className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 rounded-md bg-espresso px-2 py-1 text-xs font-medium whitespace-nowrap text-surface opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+		>
+			Logout
+		</span>
+	</div>
 );
 
 export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
@@ -94,14 +118,7 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 								</p>
 							</div>
 						</Link>
-						<IconButton
-							aria-label="Sign out"
-							onClick={() => void signOut()}
-							className="shrink-0 text-espresso-50 hover:bg-oat-light hover:text-espresso"
-							size="lg"
-						>
-							<LogOut />
-						</IconButton>
+						<LogoutButton onClick={() => void signOut()} />
 					</div>
 				</div>
 			</aside>
@@ -148,14 +165,7 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 										</p>
 									</div>
 								</Link>
-								<IconButton
-									aria-label="Sign out"
-									onClick={() => void signOut()}
-									className="shrink-0 text-espresso-50 hover:bg-oat-light hover:text-espresso"
-									size="lg"
-								>
-									<LogOut />
-								</IconButton>
+								<LogoutButton onClick={() => void signOut()} />
 							</div>
 						</div>
 					</aside>

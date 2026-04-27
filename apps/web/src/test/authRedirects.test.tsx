@@ -3,6 +3,7 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { AUTH_SESSION_PERSISTENCE_KEY } from "../lib/authSessionPersistence";
 import { routeTree } from "../routeTree.gen";
 
 vi.mock("@convex/_generated/api", () => ({
@@ -24,12 +25,19 @@ const authState = {
 	isAuthenticated: false,
 };
 
-const signInMock = vi.fn();
-const prepareInviteRedirectMock = vi.fn();
+const authMocks = vi.hoisted(() => ({
+	signInMock: vi.fn(),
+	prepareInviteRedirectMock: vi.fn(),
+	convexAuthProviderMock: vi.fn(
+		(props: { children?: unknown }) => props.children,
+	),
+}));
+const { signInMock, prepareInviteRedirectMock, convexAuthProviderMock } =
+	authMocks;
 
 vi.mock("convex/react", () => ({
 	useConvexAuth: () => authState,
-	useMutation: () => prepareInviteRedirectMock,
+	useMutation: () => authMocks.prepareInviteRedirectMock,
 }));
 
 vi.mock("@/lib/convexQuery", () => ({
@@ -41,9 +49,9 @@ vi.mock("@/lib/convexQuery", () => ({
 }));
 
 vi.mock("@convex-dev/auth/react", () => ({
-	ConvexAuthProvider: ({ children }: PropsWithChildren) => <>{children}</>,
+	ConvexAuthProvider: authMocks.convexAuthProviderMock,
 	useAuthActions: () => ({
-		signIn: signInMock,
+		signIn: authMocks.signInMock,
 		signOut: vi.fn(),
 	}),
 }));
@@ -83,6 +91,8 @@ beforeEach(() => {
 	authState.isAuthenticated = false;
 	signInMock.mockReset();
 	prepareInviteRedirectMock.mockReset();
+	convexAuthProviderMock.mockClear();
+	window.localStorage.clear();
 	window.sessionStorage.clear();
 });
 
@@ -189,6 +199,16 @@ describe("auth invite redirects", () => {
 		expect(signInHref).not.toContain("token=");
 	});
 
+	test("links auth legal text to the marketing legal pages", async () => {
+		renderRoute("/sign-in");
+
+		const termsLink = await screen.findByRole("link", { name: "Terms" });
+		const privacyLink = screen.getByRole("link", { name: "Privacy Policy" });
+
+		expect(termsLink).toHaveAttribute("href", "https://solenne.life/terms");
+		expect(privacyLink).toHaveAttribute("href", "https://solenne.life/privacy");
+	});
+
 	test("persists only invite handoff ids in auth redirect state", async () => {
 		renderRoute("/sign-in?postAuth=onboarding&invite=handoff_123");
 
@@ -238,5 +258,37 @@ describe("auth invite redirects", () => {
 				redirectTo: "/onboarding?invite=handoff_123",
 			});
 		});
+	});
+
+	test("uses session storage when keep me signed in is unchecked", async () => {
+		signInMock.mockResolvedValue({ signingIn: true });
+		renderRoute("/sign-in");
+
+		fireEvent.change(await screen.findByLabelText("Email"), {
+			target: { value: "parent@example.com" },
+		});
+		fireEvent.change(screen.getByLabelText("Password"), {
+			target: { value: "password123" },
+		});
+		fireEvent.click(screen.getByLabelText("Keep me signed in on this device"));
+		fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+		await waitFor(() => {
+			expect(signInMock).toHaveBeenCalledWith(
+				"password",
+				expect.objectContaining({
+					email: "parent@example.com",
+					password: "password123",
+					flow: "signIn",
+				}),
+			);
+		});
+		expect(window.localStorage.getItem(AUTH_SESSION_PERSISTENCE_KEY)).toBe(
+			"session",
+		);
+		const lastProviderProps = convexAuthProviderMock.mock.calls.at(-1)?.[0] as
+			| { storage?: Storage }
+			| undefined;
+		expect(lastProviderProps?.storage).toBe(window.sessionStorage);
 	});
 });

@@ -7,5 +7,6 @@ Element.prototype.scrollIntoView = vi.fn();
 
 afterEach(() => {
 	cleanup();
+	window.localStorage.clear();
 	window.sessionStorage.clear();
 });

@@ -13,6 +13,8 @@ const queryRefs = {
 	candidates: { name: "candidates" },
 	items: { name: "items" },
 	itemsByDateRange: { name: "itemsByDateRange" },
+	notificationPrefs: { name: "notificationPrefs" },
+	betaFeedbackPrompt: { name: "betaFeedbackPrompt" },
 };
 const prefetchQueryCalls: string[] = [];
 
@@ -44,6 +46,15 @@ vi.mock("@convex/_generated/api", () => ({
 		items: {
 			listByHousehold: queryRefs.items,
 			listByHouseholdAndDateRange: queryRefs.itemsByDateRange,
+		},
+		notifications: {
+			getCurrentPreferences: queryRefs.notificationPrefs,
+			updateCurrentPreferences: { name: "updateCurrentPreferences" },
+		},
+		betaFeedback: {
+			getBetaFeedbackPrompt: queryRefs.betaFeedbackPrompt,
+			submitBetaFeedback: { name: "submitBetaFeedback" },
+			dismissBetaFeedbackPrompt: { name: "dismissBetaFeedbackPrompt" },
 		},
 	},
 }));
@@ -106,6 +117,22 @@ vi.mock("@/lib/convexQuery", () => ({
 				return [];
 			}
 
+			if (reference === queryRefs.notificationPrefs) {
+				return {
+					emailEnabled: true,
+					digestEnabled: true,
+					dueSoonEnabled: true,
+					changeSummaryEnabled: true,
+					ingestionReceiptEnabled: true,
+					assignmentAlertEnabled: true,
+					pushEnabled: false,
+				};
+			}
+
+			if (reference === queryRefs.betaFeedbackPrompt) {
+				return { shouldShow: false };
+			}
+
 			return undefined;
 		},
 	}),
@@ -136,6 +163,22 @@ vi.mock("@/lib/convexQuery", () => ({
 					},
 				},
 			];
+		}
+
+		if (reference === queryRefs.notificationPrefs) {
+			return {
+				emailEnabled: true,
+				digestEnabled: true,
+				dueSoonEnabled: true,
+				changeSummaryEnabled: true,
+				ingestionReceiptEnabled: true,
+				assignmentAlertEnabled: true,
+				pushEnabled: false,
+			};
+		}
+
+		if (reference === queryRefs.betaFeedbackPrompt) {
+			return { shouldShow: false };
 		}
 
 		return undefined;

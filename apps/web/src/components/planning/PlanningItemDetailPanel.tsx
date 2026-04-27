@@ -41,6 +41,7 @@ interface PlanningItemDetailPanelProps {
 	flagCategory: string | null;
 	flagComment: string;
 	onClose: () => void;
+	onViewFullEmail?: () => void;
 	onInteraction: () => void;
 	onSave: (form: PlanningFormState) => Promise<boolean>;
 	onApprove: (form: PlanningFormState, hasChanges: boolean) => void;
@@ -82,6 +83,7 @@ export const PlanningItemDetailPanel = ({
 	onFlagCommentChange,
 	onShowFlagFormChange,
 	onFlagSubmit,
+	onViewFullEmail,
 }: PlanningItemDetailPanelProps) => {
 	const flagFormRef = useRef<HTMLDivElement>(null);
 	const [showErrors, setShowErrors] = useState(false);
@@ -173,6 +175,7 @@ export const PlanningItemDetailPanel = ({
 						onAllDayChange: handleAllDayChange,
 						onTimingModeChange: updateTimingMode,
 						onInteraction,
+						onViewFullEmail,
 						onFlagCategoryChange,
 						onFlagCommentChange,
 						onShowFlagFormChange,

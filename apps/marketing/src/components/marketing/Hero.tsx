@@ -19,8 +19,8 @@ export function Hero() {
 
         {/* Headline */}
         <h1 className="animate-slide-up text-center font-display text-4xl sm:text-5xl md:text-5xl lg:text-6xl font-medium tracking-tight text-espresso max-w-4xl mx-auto leading-[1.1]">
-          Your family's emails,{' '}
-          <span className="text-sage">finally organized</span>
+          Turn school emails into your{' '}
+          <span className="text-sage">family calendar</span>
         </h1>
 
         {/* Subheadline */}

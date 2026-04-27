@@ -4,8 +4,11 @@ Transactional and lifecycle email templates for Solenne, sent via Resend.
 
 ## Files
 
-- `_layout.html` — copy-paste skeleton for new templates. Includes the brand wordmark, card shell, CTA button, sign-off, and legal footer. Replace `{{TOKENS}}` for the body content.
-- `<purpose>.html` — one file per email (e.g. `welcome.html`, `invite.html`, `digest.html`). Templates are self-contained — do not factor shared markup into partials, since email clients don't support includes and inlining at send time adds complexity we don't need yet.
+The runtime templates live in `convex/lib/notification_email_templates.ts` (`renderNotificationEmail`). It is the source of truth for what users actually receive. The `.html` files in this directory are static design references — useful for previewing in Litmus, pasting into a Resend preview pane, or comparing against renderer output. They are not read at send time.
+
+- `_layout.html` — full design reference for the shared shell (wordmark, card, CTA, sign-off, legal footer). Mirror any changes here when you change `renderShell()` in the renderer.
+- `welcome.html` — full design reference for the welcome email. Mirrors the welcome branch of `renderNotificationEmail`.
+- `<purpose>.html` (e.g. `invite.html`, `due-reminder.html`) — placeholder files that point back to the renderer branch responsible for that email type. Keep one per `notificationType` literal so the directory documents the full email surface.
 
 ## Voice
 
@@ -59,7 +62,7 @@ These are not stylistic choices — email clients break without them.
 - **No external CSS, no JavaScript, no `<form>`, no SVG.** Use raster images if needed.
 - **Hex colors only.** No `hsl()`, no CSS variables.
 - **Hidden preheader** at the top of `<body>` controls the inbox preview line. Always set it — it's the second thing users see after the subject.
-- **Buttons** are `<a>` inside a colored `<td>` — not `<button>`. Always include `display:inline-block` and explicit padding so Outlook renders the hit area.
+- **Buttons** are `<a>` inside a colored `<td>` — not `<button>`. Set `display:inline-block` + padding on the `<a>`, and `mso-padding-alt` + `mso-line-height-rule:exactly` on the `<td>` so Outlook desktop renders the hit area correctly.
 - **`role="presentation"`** on layout tables so screen readers skip them.
 - **Light-mode locked.** We declare `color-scheme: light` and `supported-color-schemes: light` to prevent Gmail/Apple Mail from auto-inverting the cream palette into something muddy. Revisit if/when we design a dark variant.
 
@@ -72,14 +75,25 @@ Common tokens:
 - `{{firstName}}` — fall back to "there" if missing
 - `{{email}}` — recipient email, shown in the footer
 - `{{appUrl}}` — primary CTA destination
-- `{{unsubscribeUrl}}` — required for marketing/lifecycle, optional for hard transactional
-- `{{privacyUrl}}` — `https://solenne.com/privacy`
+- `{{preferencesUrl}}` — account settings page where users manage email toggles
+- `{{privacyUrl}}` — `https://solenne.life/privacy`
 
-When sending, also set the `List-Unsubscribe` header for any non-transactional email.
+For V1 notification emails, point users to account settings so they can manually toggle notification categories.
+
+## Legal footer
+
+Every email rendered by `renderShell()` includes a small muted footer below the sign-off:
+
+- `manage email settings` link (only when `preferencesUrl` is passed — i.e. non-transactional categories)
+- `privacy` link (always; defaults to `https://solenne.life/privacy`, override via the `PRIVACY_URL` env var)
+- `Sent to {{email}}.` line (only when `recipientEmail` is passed)
+
+Lifecycle/transactional emails (`welcome`, `invite`, `inviteAccepted`) intentionally omit the manage-settings link — those categories are not user-suppressible.
 
 ## Adding a new template
 
-1. Copy `_layout.html` to `<purpose>.html`.
-2. Replace the `{{HEADLINE}}`, `{{INTRO_PARAGRAPH}}`, `{{SECTION_CONTENT}}`, `{{CTA_URL}}`, `{{CTA_LABEL}}`, `{{SIGNOFF}}`, and `{{PREHEADER}}` tokens with literal copy.
-3. Keep the wordmark, card shell, and legal footer intact.
-4. Test in Apple Mail (macOS + iOS), Gmail web, and Outlook web before shipping. Litmus or Email on Acid for broader coverage if the change is structural.
+1. Add a new branch to `renderNotificationEmail` in `convex/lib/notification_email_templates.ts`. Pick the right `notificationType` literal in `convex/schema.ts` first.
+2. Reuse `renderShell` for the chrome. Use `renderRowList` for a flat list of titles or `renderSteps` for a numbered onboarding-style block.
+3. Add a placeholder `<purpose>.html` to this directory pointing back at the renderer. If the layout deviates from `_layout.html`, also drop a full static reference (like `welcome.html`).
+4. Add a unit test in `convex/notifications.vitest.ts` asserting subject, preheader, and that no `{{` tokens leak through.
+5. Test in Apple Mail (macOS + iOS), Gmail web, and Outlook web before shipping. Litmus or Email on Acid for broader coverage if the change is structural.

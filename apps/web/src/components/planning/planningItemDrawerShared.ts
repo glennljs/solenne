@@ -107,6 +107,7 @@ export type ItemDrawerData = {
 	title: string;
 	summary?: string;
 	location?: string;
+	evidenceText?: string;
 	ownerUserId?: Id<"users">;
 	dueAt?: number;
 	startAt?: number;
@@ -149,6 +150,7 @@ export interface PlanningItemDrawerProps {
 	mode: DrawerMode;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	onViewFullEmail?: () => void;
 	source?: "calendar" | "inbox";
 	candidate?: CandidateReviewItemData | null;
 	itemId?: Id<"items"> | null;
@@ -220,6 +222,7 @@ export const createRecordFromItem = (
 		title: item.title,
 		summary: item.summary,
 		location: item.location,
+		evidenceText: item.evidenceText,
 		ownerUserId: item.ownerUserId,
 		dueAt: item.dueAt,
 		startAt: item.startAt,

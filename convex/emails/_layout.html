@@ -80,15 +80,16 @@
               </td>
             </tr>
 
-            <!-- CTA. Use sparingly — one primary action per email. -->
+            <!-- CTA. Use sparingly — one primary action per email.
+                 mso-padding-alt + mso-line-height-rule keep Outlook desktop happy. -->
             <tr>
               <td class="px" align="left" style="padding:24px 48px 8px 48px;">
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                   <tr>
-                    <td style="background-color:#1e1b15;border-radius:10px;">
+                    <td style="background-color:#1e1b15;border-radius:10px;mso-padding-alt:14px 24px;mso-line-height-rule:exactly;">
                       <a
                         href="{{CTA_URL}}"
-                        style="display:inline-block;padding:14px 24px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;color:#faf8f3;text-decoration:none;letter-spacing:-0.01em;"
+                        style="display:inline-block;padding:14px 24px;font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:18px;font-weight:600;color:#faf8f3;text-decoration:none;letter-spacing:-0.01em;"
                       >
                         {{CTA_LABEL}}
                       </a>
@@ -98,7 +99,7 @@
               </td>
             </tr>
 
-            <!-- Sign-off -->
+            <!-- Sign-off + legal footer -->
             <tr>
               <td class="px" style="padding:32px 48px 40px 48px;">
                 <p style="margin:0;font-size:14px;line-height:22px;color:#4a4334;">
@@ -106,6 +107,14 @@
                 </p>
                 <p style="margin:16px 0 0 0;font-family:'Fraunces',Georgia,serif;font-size:14px;line-height:22px;color:#4a4334;">
                   — The Solenne team
+                </p>
+                <p style="margin:18px 0 0 0;font-size:12px;line-height:18px;color:#7d7464;">
+                  <a href="{{preferencesUrl}}" style="color:#7d7464;text-decoration:underline;">manage email settings</a>
+                  ·
+                  <a href="{{privacyUrl}}" style="color:#7d7464;text-decoration:underline;">privacy</a>
+                </p>
+                <p style="margin:6px 0 0 0;font-size:12px;line-height:18px;color:#7d7464;">
+                  Sent to {{email}}.
                 </p>
               </td>
             </tr>

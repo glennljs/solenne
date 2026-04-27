@@ -360,3 +360,44 @@ export const upsertForwardedMessage = internalMutation({
 		});
 	},
 });
+
+export const recordInboundEmailSkip = internalMutation({
+	args: {
+		householdId: v.id("households"),
+		sourceId: v.id("sources"),
+		externalMessageId: v.string(),
+		reason: v.literal("solenne_sender"),
+		fromAddress: v.optional(v.string()),
+		replyToAddress: v.optional(v.string()),
+		subject: v.optional(v.string()),
+		receivedAt: v.number(),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const existing = await ctx.db
+			.query("inboundEmailSkips")
+			.withIndex("by_sourceId_and_externalMessageId", (q) =>
+				q
+					.eq("sourceId", args.sourceId)
+					.eq("externalMessageId", args.externalMessageId),
+			)
+			.unique();
+		const record = {
+			householdId: args.householdId,
+			sourceId: args.sourceId,
+			externalMessageId: args.externalMessageId,
+			reason: args.reason,
+			fromAddress: args.fromAddress,
+			replyToAddress: args.replyToAddress,
+			subject: args.subject,
+			receivedAt: args.receivedAt,
+			createdAt: Date.now(),
+		};
+		if (existing) {
+			await ctx.db.patch(existing._id, record);
+			return null;
+		}
+		await ctx.db.insert("inboundEmailSkips", record);
+		return null;
+	},
+});

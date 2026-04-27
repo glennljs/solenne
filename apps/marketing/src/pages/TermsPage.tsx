@@ -249,10 +249,10 @@ export function TermsPage() {
 				<p className="mt-3 text-base leading-relaxed text-espresso-75">
 					Questions about these terms can be sent to{" "}
 					<a
-						href="mailto:solenneapp@gmail.com"
+						href="mailto:support@solenne.life"
 						className="text-sage underline decoration-sage/30 underline-offset-4"
 					>
-						solenneapp@gmail.com
+						support@solenne.life
 					</a>
 					.
 				</p>

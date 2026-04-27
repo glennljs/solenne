@@ -18,6 +18,11 @@ type EmailDetailPageProps = {
 	from?: "inbox" | "emails";
 };
 
+type EmailDetailDrawerState =
+	| { type: "closed" }
+	| { type: "candidate"; candidate: CandidateReviewItemData }
+	| { type: "item"; itemId: Id<"items"> };
+
 export const EmailDetailPage = ({
 	messageId,
 	highlight,
@@ -26,8 +31,9 @@ export const EmailDetailPage = ({
 	const message = useQuery(api.ingestion.getMessageForReview, { messageId });
 	const approveCandidate = useMutation(api.ingestion.approveCandidate);
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
-	const [reviewCandidate, setReviewCandidate] =
-		useState<CandidateReviewItemData | null>(null);
+	const [drawerState, setDrawerState] = useState<EmailDetailDrawerState>({
+		type: "closed",
+	});
 	const [inflightCandidateId, setInflightCandidateId] =
 		useState<Id<"extractionCandidates"> | null>(null);
 
@@ -113,19 +119,35 @@ export const EmailDetailPage = ({
 					message.missedExtractionFeedbackSubmitted
 				}
 				inflightCandidateId={inflightCandidateId}
-				onReviewCandidate={setReviewCandidate}
+				onReviewCandidate={(candidate) =>
+					setDrawerState({ type: "candidate", candidate })
+				}
+				onOpenPromotedItem={(itemId) =>
+					setDrawerState({ type: "item", itemId })
+				}
 				onApproveCandidate={(id) => void handleApprove(id)}
 				onDismissCandidate={(id) => void handleDismiss(id)}
 			/>
 
-			{reviewCandidate ? (
+			{drawerState.type === "candidate" ? (
 				<PlanningItemDrawer
 					source="inbox"
 					mode="candidate"
-					candidate={reviewCandidate}
+					candidate={drawerState.candidate}
+					open
+					onViewFullEmail={() => setDrawerState({ type: "closed" })}
+					onOpenChange={(open) => {
+						if (!open) setDrawerState({ type: "closed" });
+					}}
+				/>
+			) : drawerState.type === "item" ? (
+				<PlanningItemDrawer
+					source="inbox"
+					mode="item"
+					itemId={drawerState.itemId}
 					open
 					onOpenChange={(open) => {
-						if (!open) setReviewCandidate(null);
+						if (!open) setDrawerState({ type: "closed" });
 					}}
 				/>
 			) : null}

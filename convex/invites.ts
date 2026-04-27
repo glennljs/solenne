@@ -193,6 +193,8 @@ export const sendInvite = mutation({
 		const inviter = await ctx.db.get(membership.userId);
 
 		await ctx.runMutation(internal.email.sendInviteEmail, {
+			inviteId,
+			householdId: args.householdId,
 			to: email,
 			householdName: household!.name,
 			inviterName: inviter?.name,
@@ -233,10 +235,13 @@ export const resendPendingInvite = mutation({
 
 		await ctx.db.patch(invite._id, { expiresAt });
 		await ctx.runMutation(internal.email.sendInviteEmail, {
+			inviteId: invite._id,
+			householdId: args.householdId,
 			to: invite.email,
 			householdName: household?.name ?? "Household",
 			inviterName: inviter?.name,
 			token: invite.token,
+			idempotencyKey: `invite:${invite._id}:resend:${expiresAt}`,
 		});
 
 		return { inviteId: invite._id, expiresAt };
@@ -352,6 +357,21 @@ export const acceptInvite = mutation({
 			acceptedAt: Date.now(),
 			acceptedByUserId: userId,
 		});
+		const household = await ctx.db.get(invite.householdId);
+		await ctx.runMutation(internal.notifications.enqueue, {
+			type: "inviteAccepted",
+			idempotencyKey: `inviteAccepted:${invite._id}`,
+			householdId: invite.householdId,
+			userId: invite.createdBy,
+			actorUserId: userId,
+			inviteId: invite._id,
+			metadata: {
+				householdName: household?.name ?? "Household",
+				recipientName:
+					displayName ?? user?.name ?? user?.email ?? "Your invitee",
+			},
+		});
+		await ctx.runMutation(internal.notifications.flushEmailQueue, { limit: 5 });
 		await ctx.db.delete(handoff._id);
 		return invite.householdId;
 	},

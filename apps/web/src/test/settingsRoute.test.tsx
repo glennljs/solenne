@@ -9,6 +9,8 @@ const queryRefs = {
 	currentHousehold: { name: "currentHousehold" },
 	householdMembers: { name: "householdMembers" },
 	pendingInvites: { name: "pendingInvites" },
+	notificationPrefs: { name: "notificationPrefs" },
+	betaFeedbackPrompt: { name: "betaFeedbackPrompt" },
 };
 
 const mutationMock = vi.fn();
@@ -39,6 +41,18 @@ vi.mock("@convex/_generated/api", () => ({
 		},
 		forwarding: {
 			getCurrentHouseholdForwardingInbox: { name: "forwardingInbox" },
+		},
+		notifications: {
+			getCurrentPreferences: queryRefs.notificationPrefs,
+			updateCurrentPreferences: { name: "updateCurrentPreferences" },
+		},
+		test_emails: {
+			sendTestNotificationEmail: { name: "sendTestNotificationEmail" },
+		},
+		betaFeedback: {
+			getBetaFeedbackPrompt: queryRefs.betaFeedbackPrompt,
+			submitBetaFeedback: { name: "submitBetaFeedback" },
+			dismissBetaFeedbackPrompt: { name: "dismissBetaFeedbackPrompt" },
 		},
 	},
 }));
@@ -89,6 +103,22 @@ vi.mock("@/lib/convexQuery", () => ({
 				return [];
 			}
 
+			if (reference === queryRefs.notificationPrefs) {
+				return {
+					emailEnabled: true,
+					digestEnabled: true,
+					dueSoonEnabled: true,
+					changeSummaryEnabled: true,
+					ingestionReceiptEnabled: true,
+					assignmentAlertEnabled: true,
+					pushEnabled: false,
+				};
+			}
+
+			if (reference === queryRefs.betaFeedbackPrompt) {
+				return { shouldShow: false };
+			}
+
 			return null;
 		},
 	}),
@@ -128,6 +158,22 @@ vi.mock("@/lib/convexQuery", () => ({
 
 		if (reference === queryRefs.pendingInvites) {
 			return [];
+		}
+
+		if (reference === queryRefs.notificationPrefs) {
+			return {
+				emailEnabled: true,
+				digestEnabled: true,
+				dueSoonEnabled: true,
+				changeSummaryEnabled: true,
+				ingestionReceiptEnabled: true,
+				assignmentAlertEnabled: true,
+				pushEnabled: false,
+			};
+		}
+
+		if (reference === queryRefs.betaFeedbackPrompt) {
+			return { shouldShow: false };
 		}
 
 		return undefined;
@@ -207,5 +253,13 @@ describe("settings route", () => {
 
 		expect(await screen.findByText("Household timezone")).toBeInTheDocument();
 		expect(screen.getByText(/Singapore/)).toBeInTheDocument();
+	});
+
+	test("opens email notifications from the notifications tab", async () => {
+		renderRoute("/settings?tab=notifications");
+
+		expect(await screen.findByText("Email notifications")).toBeInTheDocument();
+		expect(screen.getByText("Processing receipts")).toBeInTheDocument();
+		expect(screen.getByText("Assignment alerts")).toBeInTheDocument();
 	});
 });

@@ -34,8 +34,6 @@ const formatReceivedAt = (timestamp: number) => {
 
 export const EmailListRow = ({ message }: EmailListRowProps) => {
 	const { pendingReview, promoted, dismissed } = message.candidateCounts;
-	const fromDisplay =
-		message.fromName ?? message.fromAddress ?? "(unknown sender)";
 	const subjectDisplay = message.subject?.trim()
 		? message.subject
 		: "(no subject)";
@@ -50,13 +48,12 @@ export const EmailListRow = ({ message }: EmailListRowProps) => {
 		>
 			<div className="flex items-baseline justify-between gap-3">
 				<span className="truncate font-display text-sm font-medium text-espresso">
-					{fromDisplay}
+					{subjectDisplay}
 				</span>
 				<span className="shrink-0 text-xs text-espresso-50">
 					{formatReceivedAt(message.receivedAt)}
 				</span>
 			</div>
-			<p className="m-0 truncate text-sm text-espresso-75">{subjectDisplay}</p>
 			{message.snippet ? (
 				<p className="m-0 line-clamp-1 text-xs text-espresso-50">
 					{message.snippet}

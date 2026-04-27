@@ -34,6 +34,7 @@ interface PlanningItemDrawerSessionProps {
 	recordIdentity: string;
 	open: boolean;
 	onOpenChange: PlanningItemDrawerProps["onOpenChange"];
+	onViewFullEmail: PlanningItemDrawerProps["onViewFullEmail"];
 }
 
 export const PlanningItemDrawerSession = ({
@@ -47,6 +48,7 @@ export const PlanningItemDrawerSession = ({
 	recordIdentity,
 	open,
 	onOpenChange,
+	onViewFullEmail,
 }: PlanningItemDrawerSessionProps) => {
 	const updateCandidate = useMutation(api.ingestion.updateCandidate);
 	const approveCandidate = useMutation(api.ingestion.approveCandidate);
@@ -234,6 +236,7 @@ export const PlanningItemDrawerSession = ({
 						flagCategory={flagCategory}
 						flagComment={flagComment}
 						onClose={() => onOpenChange(false)}
+						onViewFullEmail={onViewFullEmail}
 						onInteraction={resetMessages}
 						onSave={async (draft) => {
 							let saved = false;

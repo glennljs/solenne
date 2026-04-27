@@ -1,4 +1,5 @@
 import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
@@ -432,6 +433,26 @@ export const assign = mutation({
 			summary: nextOwner ? "Assigned owner" : "Cleared owner",
 			createdAt: now,
 		});
+		if (nextOwner) {
+			const household = await ctx.db.get(item.householdId);
+			await ctx.runMutation(internal.notifications.enqueue, {
+				type: "assignmentAlert",
+				idempotencyKey: `assignment:${args.itemId}:${now}`,
+				householdId: item.householdId,
+				userId: nextOwner,
+				actorUserId: userId,
+				itemId: args.itemId,
+				messageId: item.messageId,
+				metadata: {
+					householdName: household?.name,
+					itemTitle: item.title,
+					appUrl: `${process.env.SITE_URL ?? "https://app.solenne.life"}/inbox`,
+				},
+			});
+			await ctx.runMutation(internal.notifications.flushEmailQueue, {
+				limit: 5,
+			});
+		}
 
 		return { itemId: args.itemId };
 	},

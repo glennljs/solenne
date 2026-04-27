@@ -15,6 +15,7 @@ export const PlanningItemDrawer = ({
 	mode,
 	open,
 	onOpenChange,
+	onViewFullEmail,
 	source = "inbox",
 	candidate = null,
 	itemId = null,
@@ -70,6 +71,7 @@ export const PlanningItemDrawer = ({
 					recordIdentity={recordIdentity}
 					open={open}
 					onOpenChange={onOpenChange}
+					onViewFullEmail={onViewFullEmail}
 				/>
 			) : null}
 		</Sheet>

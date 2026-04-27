@@ -7,6 +7,7 @@ import {
 	internalQuery,
 	type MutationCtx,
 	mutation,
+	type QueryCtx,
 	query,
 } from "./_generated/server";
 import {
@@ -88,6 +89,48 @@ function normalizeEditableCandidatePatch(args: {
 		itemType: args.itemType,
 		...normalized,
 	};
+}
+
+const itemMatchesPromotedCandidate = (
+	item: Doc<"items">,
+	candidate: Doc<"extractionCandidates">,
+) =>
+	item.origin === "ai" &&
+	item.messageId === candidate.messageId &&
+	item.sourceId === candidate.sourceId &&
+	item.createdAt === candidate.updatedAt;
+
+async function getPromotedItemIdByCandidateId(
+	ctx: QueryCtx,
+	messageId: Id<"messages">,
+	candidates: Doc<"extractionCandidates">[],
+) {
+	const promotedCandidates = candidates.filter(
+		(candidate) => candidate.status === "promoted",
+	);
+	if (promotedCandidates.length === 0) {
+		return new Map<Id<"extractionCandidates">, Id<"items">>();
+	}
+
+	const promotedItems = await ctx.db
+		.query("items")
+		.withIndex("by_messageId", (q) => q.eq("messageId", messageId))
+		.collect();
+	const itemIdByCandidateId = new Map<
+		Id<"extractionCandidates">,
+		Id<"items">
+	>();
+
+	for (const candidate of promotedCandidates) {
+		const matchingItem = promotedItems.find((item) =>
+			itemMatchesPromotedCandidate(item, candidate),
+		);
+		if (matchingItem) {
+			itemIdByCandidateId.set(candidate._id, matchingItem._id);
+		}
+	}
+
+	return itemIdByCandidateId;
 }
 
 async function upsertGmailForwardingVerificationRecord(
@@ -248,8 +291,10 @@ export const completeExtractionRun = internalMutation({
 			noExtractionReason: args.noExtractionReason,
 		});
 
+		const candidateIds: Id<"extractionCandidates">[] = [];
+		const candidateTitles: string[] = [];
 		for (const candidate of args.candidates) {
-			await ctx.db.insert("extractionCandidates", {
+			const candidateId = await ctx.db.insert("extractionCandidates", {
 				householdId: run.householdId,
 				sourceId: run.sourceId,
 				messageId: run.messageId,
@@ -271,6 +316,8 @@ export const completeExtractionRun = internalMutation({
 				createdAt: args.finishedAt,
 				updatedAt: args.finishedAt,
 			});
+			candidateIds.push(candidateId);
+			candidateTitles.push(candidate.title);
 		}
 
 		const nextStatus: Doc<"messages">["status"] = args.candidates.some(
@@ -282,6 +329,46 @@ export const completeExtractionRun = internalMutation({
 			status: nextStatus,
 			processedAt: args.finishedAt,
 		});
+		if (candidateIds.length > 0) {
+			const household = await ctx.db.get(run.householdId);
+			const message = await ctx.db.get(args.messageId);
+			const coalesceWindowStart =
+				Math.floor(args.finishedAt / (10 * 60_000)) * (10 * 60_000);
+			if (household) {
+				await ctx.runMutation(internal.notifications.enqueue, {
+					type: "ingestionReceipt",
+					idempotencyKey: `ingestionReceipt:${run.householdId}:${household.createdBy}:${run._id}`,
+					householdId: run.householdId,
+					userId: household.createdBy,
+					messageId: args.messageId,
+					metadata: {
+						householdName: household.name,
+						candidateIds,
+						candidateTitles,
+						messageSubjects: message?.subject ? [message.subject] : [],
+						totalCount: candidateIds.length,
+					},
+				});
+				await ctx.runMutation(internal.notifications.flushEmailQueue, {
+					limit: 5,
+				});
+			}
+			await ctx.runMutation(internal.notifications.enqueue, {
+				type: "reviewAlert",
+				idempotencyKey: `reviewAlert:${run.householdId}:${coalesceWindowStart}`,
+				householdId: run.householdId,
+				messageId: args.messageId,
+				metadata: {
+					householdName: household?.name,
+					candidateIds,
+					candidateTitles,
+					messageSubjects: message?.subject ? [message.subject] : [],
+					reviewCount: candidateIds.length,
+					totalCount: candidateIds.length,
+				},
+				coalesceUntil: args.finishedAt + 10 * 60_000,
+			});
+		}
 		return null;
 	},
 });
@@ -368,6 +455,11 @@ export const getMessageForReview = query({
 			.query("extractionCandidates")
 			.withIndex("by_messageId", (q) => q.eq("messageId", args.messageId))
 			.collect();
+		const promotedItemIdByCandidateId = await getPromotedItemIdByCandidateId(
+			ctx,
+			args.messageId,
+			candidates,
+		);
 		const latestExtractionRun = (
 			await ctx.db
 				.query("messageExtractionRuns")
@@ -435,6 +527,10 @@ export const getMessageForReview = query({
 				startAt: candidate.startAt,
 				endAt: candidate.endAt,
 				allDay: candidate.allDay,
+				promotedItemId:
+					candidate.status === "promoted"
+						? (promotedItemIdByCandidateId.get(candidate._id) ?? null)
+						: null,
 				updatedAt: candidate.updatedAt,
 				message: {
 					_id: message._id,
@@ -535,6 +631,7 @@ export const approveCandidate = mutation({
 			title: candidate.title,
 			summary: candidate.summary,
 			location: candidate.location,
+			evidenceText: candidate.evidenceText,
 			primaryDateAt,
 			visiblePrimaryDateAt: getVisiblePrimaryDateAt({
 				status: "new",

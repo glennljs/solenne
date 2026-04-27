@@ -1,4 +1,4 @@
-const FALLBACK_APP_URL = "https://app.solenne.com";
+const FALLBACK_APP_URL = "https://app.solenne.life";
 
 function appBaseUrl() {
 	const configured = import.meta.env.VITE_APP_URL?.trim();

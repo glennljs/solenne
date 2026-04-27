@@ -1,6 +1,6 @@
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
-import { resend } from "./email";
 import { normalizeEmailAddress } from "./lib/email_addresses";
 import { waitlistAggregate } from "./lib/waitlistAggregate";
 
@@ -49,12 +49,9 @@ export const joinWaitlist = mutation({
 
 		await waitlistAggregate.insertIfDoesNotExist(ctx, entry);
 
-		await resend.sendEmail(ctx, {
-			from: process.env.EMAIL_FROM ?? "Glenn <glenn@solenne.life>",
+		await ctx.runMutation(internal.email.sendWaitlistFollowUp, {
 			to: email,
-			template: {
-				id: WAITLIST_FOLLOW_UP_TEMPLATE_ID,
-			},
+			templateId: WAITLIST_FOLLOW_UP_TEMPLATE_ID,
 		});
 
 		return {

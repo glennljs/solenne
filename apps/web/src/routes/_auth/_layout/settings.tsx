@@ -6,7 +6,12 @@ import { trackEvent } from "../../../lib/analytics";
 import { prefetchSettingsQueries } from "../../../lib/settingsPrefetch";
 
 const getSettingsTab = (value: unknown): SettingsTab | undefined => {
-	if (value === "account" || value === "connected" || value === "household") {
+	if (
+		value === "account" ||
+		value === "notifications" ||
+		value === "connected" ||
+		value === "household"
+	) {
 		return value;
 	}
 
@@ -17,7 +22,8 @@ export const Route = createFileRoute("/_auth/_layout/settings")({
 	validateSearch: (search) => ({
 		tab: getSettingsTab(search.tab),
 	}),
-	loader: ({ context: { queryClient } }) => prefetchSettingsQueries(queryClient),
+	loader: ({ context: { queryClient } }) =>
+		prefetchSettingsQueries(queryClient),
 	component: SettingsRoute,
 });
 

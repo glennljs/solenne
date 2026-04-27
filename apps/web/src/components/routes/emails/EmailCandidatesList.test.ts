@@ -1,5 +1,11 @@
-import { describe, expect, test } from "vitest";
-import { getNoExtractionReasonLabel } from "./EmailCandidatesList";
+import type { Id } from "@convex/_generated/dataModel";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { createElement } from "react";
+import { describe, expect, test, vi } from "vitest";
+import {
+	EmailCandidatesList,
+	getNoExtractionReasonLabel,
+} from "./EmailCandidatesList";
 
 describe("getNoExtractionReasonLabel", () => {
 	test("maps known no-extraction reasons to short labels", () => {
@@ -27,5 +33,45 @@ describe("getNoExtractionReasonLabel", () => {
 		expect(getNoExtractionReasonLabel(undefined)).toBe(
 			"No extractable items found.",
 		);
+	});
+});
+
+describe("EmailCandidatesList", () => {
+	test("opens the promoted item when an added extraction row is clicked", () => {
+		const onOpenPromotedItem = vi.fn();
+		const promotedCandidate = {
+			_id: "candidate1" as Id<"extractionCandidates">,
+			status: "promoted",
+			itemType: "event",
+			actionability: "action",
+			title: "School concert",
+			summary: "Main auditorium",
+			confidenceScore: 0.92,
+			requiresReview: false,
+			updatedAt: 1,
+			promotedItemId: "item1" as Id<"items">,
+			message: {
+				_id: "message1" as Id<"messages">,
+				receivedAt: 1,
+			},
+		} as Parameters<typeof EmailCandidatesList>[0]["candidates"][number];
+
+		render(
+			createElement(EmailCandidatesList, {
+				messageId: "message1" as Id<"messages">,
+				candidates: [promotedCandidate],
+				extractionRun: null,
+				missedExtractionFeedbackSubmitted: false,
+				inflightCandidateId: null,
+				onReviewCandidate: vi.fn(),
+				onOpenPromotedItem,
+				onApproveCandidate: vi.fn(),
+				onDismissCandidate: vi.fn(),
+			}),
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: /School concert/ }));
+
+		expect(onOpenPromotedItem).toHaveBeenCalledWith("item1");
 	});
 });

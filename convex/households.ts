@@ -57,6 +57,17 @@ export const createHousehold = mutation({
 			householdId,
 			householdName: args.name.trim() || args.name,
 		});
+		await ctx.runMutation(internal.notifications.enqueue, {
+			type: "welcome",
+			idempotencyKey: `welcome:${householdId}:${userId}`,
+			householdId,
+			userId,
+			metadata: {
+				firstName: displayName ?? user?.name,
+				householdName: args.name.trim() || args.name,
+			},
+		});
+		await ctx.runMutation(internal.notifications.flushEmailQueue, { limit: 5 });
 		return householdId;
 	},
 });

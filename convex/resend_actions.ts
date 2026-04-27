@@ -5,6 +5,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction } from "./_generated/server";
 import { normalizeEmailAddress } from "./lib/email_addresses";
+import { isSolenneOriginatedInboundEmail } from "./lib/inbound_recursion_guard";
 import { resendInboundEmailEventValidator } from "./lib/resend_inbound_payload";
 
 const RESEND_API_BASE_URL = "https://api.resend.com";
@@ -192,6 +193,17 @@ function normalizeReceivedEmail(email: ResendReceivedEmail): NormalizedEmail {
 	};
 }
 
+function isSolenneOriginatedEmail(
+	email: ResendReceivedEmail,
+	normalized: NormalizedEmail,
+): boolean {
+	return isSolenneOriginatedInboundEmail({
+		from: email.from ?? normalized.fromAddress,
+		replyTo: normalized.replyToAddress,
+		headers: email.headers,
+	});
+}
+
 async function fetchReceivedEmail(
 	emailId: string,
 ): Promise<ResendReceivedEmail> {
@@ -248,6 +260,25 @@ export const processInboundEmailEvent = internalAction({
 		try {
 			const receivedEmail = await fetchReceivedEmail(emailId);
 			const normalized = normalizeReceivedEmail(receivedEmail);
+			if (isSolenneOriginatedEmail(receivedEmail, normalized)) {
+				await ctx.runMutation(internal.forwarding.recordInboundEmailSkip, {
+					householdId: source.householdId,
+					sourceId: source._id,
+					externalMessageId: receivedEmail.id,
+					reason: "solenne_sender",
+					fromAddress: normalized.fromAddress,
+					replyToAddress: normalized.replyToAddress,
+					subject: normalized.subject ?? event.data.subject ?? undefined,
+					receivedAt: normalized.receivedAt,
+				});
+				await ctx.runMutation(internal.forwarding.patchForwardingSourceState, {
+					sourceId: source._id,
+					status: "active",
+					lastReceivedAt: normalized.receivedAt,
+					nowTs,
+				});
+				return { status: "ignored" as const };
+			}
 			const messageId: Id<"messages"> = await ctx.runMutation(
 				internal.forwarding.upsertForwardedMessage,
 				{

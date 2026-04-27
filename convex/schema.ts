@@ -100,6 +100,67 @@ const forwardingFilterOnboardingStatus = v.union(
 	v.literal("confirmed"),
 	v.literal("skipped"),
 );
+const notificationType = v.union(
+	v.literal("invite"),
+	v.literal("welcome"),
+	v.literal("inviteAccepted"),
+	v.literal("reviewAlert"),
+	v.literal("ingestionReceipt"),
+	v.literal("assignmentAlert"),
+	v.literal("dueReminder"),
+	v.literal("weeklyDigest"),
+);
+const notificationStatus = v.union(
+	v.literal("pending"),
+	v.literal("coalescing"),
+	v.literal("ready"),
+	v.literal("sent"),
+	v.literal("canceled"),
+	v.literal("failed"),
+);
+const notificationCanceledReason = v.union(
+	v.literal("actorSuppressed"),
+	v.literal("killSwitch"),
+	v.literal("noEligibleRecipients"),
+	v.literal("emailDisabled"),
+	v.literal("recipientUnsubscribed"),
+	v.literal("renderFailed"),
+	v.literal("sendFailed"),
+);
+const notificationChannel = v.union(v.literal("email"));
+const notificationDeliveryStatus = v.union(
+	v.literal("queued"),
+	v.literal("sent"),
+	v.literal("failed"),
+	v.literal("skipped"),
+);
+const inboundEmailSkipReason = v.union(v.literal("solenne_sender"));
+
+const notificationMetadata = v.object({
+	acceptUrl: v.optional(v.string()),
+	appUrl: v.optional(v.string()),
+	candidateIds: v.optional(v.array(v.id("extractionCandidates"))),
+	candidateTitles: v.optional(v.array(v.string())),
+	dueReminderKind: v.optional(
+		v.union(
+			v.literal("dueTomorrow"),
+			v.literal("dueToday"),
+			v.literal("overdue"),
+			v.literal("summary"),
+		),
+	),
+	email: v.optional(v.string()),
+	firstName: v.optional(v.string()),
+	householdName: v.optional(v.string()),
+	inviterName: v.optional(v.string()),
+	itemIds: v.optional(v.array(v.id("items"))),
+	itemTitle: v.optional(v.string()),
+	itemTitles: v.optional(v.array(v.string())),
+	messageSubjects: v.optional(v.array(v.string())),
+	recipientName: v.optional(v.string()),
+	reviewCount: v.optional(v.number()),
+	totalCount: v.optional(v.number()),
+});
 
 export default defineSchema({
 	users: defineTable({
@@ -334,6 +395,7 @@ export default defineSchema({
 		title: v.string(),
 		summary: v.optional(v.string()),
 		location: v.optional(v.string()),
+		evidenceText: v.optional(v.string()),
 		// Optional because undated items do not have a primary date.
 		primaryDateAt: v.optional(v.number()),
 		// Optional because dismissed items are excluded from the visible-date index.
@@ -416,6 +478,8 @@ export default defineSchema({
 		pushEnabled: v.boolean(),
 		digestEnabled: v.boolean(),
 		dueSoonEnabled: v.boolean(),
+		ingestionReceiptEnabled: v.optional(v.boolean()),
+		assignmentAlertEnabled: v.optional(v.boolean()),
 		changeSummaryEnabled: v.boolean(),
 		quietHoursStart: v.optional(v.string()),
 		quietHoursEnd: v.optional(v.string()),
@@ -425,4 +489,64 @@ export default defineSchema({
 		.index("by_householdId", ["householdId"])
 		.index("by_userId", ["userId"])
 		.index("by_householdId_and_userId", ["householdId", "userId"]),
+
+	notificationEvents: defineTable({
+		type: notificationType,
+		status: notificationStatus,
+		idempotencyKey: v.string(),
+		transactional: v.boolean(),
+		householdId: v.optional(v.id("households")),
+		userId: v.optional(v.id("users")),
+		actorUserId: v.optional(v.id("users")),
+		itemId: v.optional(v.id("items")),
+		messageId: v.optional(v.id("messages")),
+		candidateId: v.optional(v.id("extractionCandidates")),
+		inviteId: v.optional(v.id("invites")),
+		metadata: notificationMetadata,
+		coalesceUntil: v.optional(v.number()),
+		canceledReason: v.optional(notificationCanceledReason),
+		lastError: v.optional(v.string()),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	})
+		.index("by_idempotencyKey", ["idempotencyKey"])
+		.index("by_status", ["status"])
+		.index("by_status_and_coalesceUntil", ["status", "coalesceUntil"])
+		.index("by_householdId", ["householdId"])
+		.index("by_userId", ["userId"])
+		.index("by_type_and_status", ["type", "status"]),
+
+	notificationDeliveries: defineTable({
+		notificationEventId: v.id("notificationEvents"),
+		recipientUserId: v.optional(v.id("users")),
+		recipientEmail: v.string(),
+		channel: notificationChannel,
+		status: notificationDeliveryStatus,
+		providerMessageId: v.optional(v.string()),
+		attemptCount: v.number(),
+		error: v.optional(v.string()),
+		sentAt: v.optional(v.number()),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	})
+		.index("by_notificationEventId", ["notificationEventId"])
+		.index("by_recipientUserId", ["recipientUserId"])
+		.index("by_status", ["status"]),
+
+	inboundEmailSkips: defineTable({
+		householdId: v.id("households"),
+		sourceId: v.id("sources"),
+		externalMessageId: v.string(),
+		reason: inboundEmailSkipReason,
+		fromAddress: v.optional(v.string()),
+		replyToAddress: v.optional(v.string()),
+		subject: v.optional(v.string()),
+		receivedAt: v.number(),
+		createdAt: v.number(),
+	})
+		.index("by_householdId", ["householdId"])
+		.index("by_sourceId_and_externalMessageId", [
+			"sourceId",
+			"externalMessageId",
+		]),
 });

@@ -43,6 +43,7 @@ interface PlanningItemDetailBodyProps {
 		onAllDayChange: (checked: boolean) => void;
 		onTimingModeChange: (timingMode: PlanningTimingMode) => void;
 		onInteraction: () => void;
+		onViewFullEmail?: () => void;
 		onFlagCategoryChange: (value: string) => void;
 		onFlagCommentChange: (value: string) => void;
 		onShowFlagFormChange: (open: boolean) => void;
@@ -86,26 +87,41 @@ export const PlanningItemDetailBody = ({
 					}}
 					error={titleError}
 				/>
-				{isCandidate && content.confidencePercent !== null ? (
-					<div className="flex items-center gap-3">
-						<span className={SECTION_LABEL_CLASS}>Confidence</span>
-						<div className="h-1 flex-1 overflow-hidden rounded-full bg-oat-light">
-							<div
-								className="h-full rounded-full transition-all duration-300"
-								style={{
-									width: `${content.confidencePercent}%`,
-									background:
-										content.confidencePercent >= 65
-											? "var(--solenne-green)"
-											: "var(--solenne-amber)",
-								}}
-							/>
-						</div>
-						<span className="font-mono text-xs font-semibold tabular-nums text-espresso-75">
-							{content.confidencePercent}%
-						</span>
-					</div>
-				) : null}
+				{isCandidate && content.confidencePercent !== null
+					? (() => {
+							const isHigh = content.confidencePercent >= 65;
+							const helper = isHigh
+								? "The email was clear."
+								: "The email was a bit ambiguous.";
+							const color = isHigh
+								? "var(--solenne-green)"
+								: "var(--solenne-amber)";
+							return (
+								<div className="space-y-1">
+									<div className="flex items-center gap-3">
+										<span className="text-xs font-bold uppercase leading-none tracking-wide text-sage">
+											Confidence
+										</span>
+										<div className="h-1 flex-1 overflow-hidden rounded-full bg-oat-light">
+											<div
+												className="h-full rounded-full transition-all duration-300"
+												style={{
+													width: `${content.confidencePercent}%`,
+													background: color,
+												}}
+											/>
+										</div>
+										<span className="font-mono text-xs font-semibold tabular-nums text-espresso-75">
+											{content.confidencePercent}%
+										</span>
+									</div>
+									<p className="text-xs leading-none text-espresso-50">
+										{helper}
+									</p>
+								</div>
+							);
+						})()
+					: null}
 			</section>
 
 			<div className="h-px w-full bg-oat-light" />
@@ -121,7 +137,7 @@ export const PlanningItemDetailBody = ({
 				fieldErrors={fieldErrors}
 			/>
 
-			{sourceLabel || (isCandidate && content.record.evidenceText) ? (
+			{sourceLabel || content.record.evidenceText ? (
 				<>
 					<div className="h-px w-full bg-oat-light" />
 					<section className="space-y-4">
@@ -142,7 +158,7 @@ export const PlanningItemDetailBody = ({
 							</div>
 						) : null}
 
-						{isCandidate && content.record.evidenceText ? (
+						{content.record.evidenceText ? (
 							<div>
 								<span className={SECTION_LABEL_CLASS}>
 									<Quote className="h-3 w-3" />
@@ -163,11 +179,12 @@ export const PlanningItemDetailBody = ({
 									from: "inbox",
 								}}
 								preload="intent"
-								onClick={() =>
+								onClick={() => {
 									trackEvent("candidate_view_full_email_clicked", {
 										mode: content.mode,
-									})
-								}
+									});
+									callbacks.onViewFullEmail?.();
+								}}
 								className="inline-flex items-center gap-1.5 text-sm font-medium text-sage-dark no-underline transition-colors hover:text-sage"
 							>
 								View full email

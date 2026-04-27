@@ -210,10 +210,10 @@ export function PrivacyPolicyPage() {
 				<p className="mt-3 text-base leading-relaxed text-espresso-75">
 					To make a privacy request, email{" "}
 					<a
-						href="mailto:solenneapp@gmail.com"
+						href="mailto:support@solenne.life"
 						className="text-sage underline decoration-sage/30 underline-offset-4"
 					>
-						solenneapp@gmail.com
+						support@solenne.life
 					</a>
 					.
 				</p>
@@ -260,10 +260,10 @@ export function PrivacyPolicyPage() {
 					If you have questions about this Privacy Policy or want to submit a
 					privacy request, contact{" "}
 					<a
-						href="mailto:solenneapp@gmail.com"
+						href="mailto:support@solenne.life"
 						className="text-sage underline decoration-sage/30 underline-offset-4"
 					>
-						solenneapp@gmail.com
+						support@solenne.life
 					</a>
 					.
 				</p>

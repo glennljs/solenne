@@ -1,7 +1,15 @@
 import type { Id } from "@convex/_generated/dataModel";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ComponentPropsWithoutRef } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { PlanningItemDrawer } from "./PlanningItemDrawer";
+
+type MockLinkProps = ComponentPropsWithoutRef<"a"> & {
+	to?: string;
+	params?: unknown;
+	search?: unknown;
+	preload?: unknown;
+};
 
 const mockedApi = vi.hoisted(() => ({
 	ingestion: {
@@ -45,7 +53,15 @@ let selectedItem:
 			startAt?: number;
 			endAt?: number;
 			allDay?: boolean;
-			message: null;
+			evidenceText?: string;
+			message: {
+				_id: Id<"messages">;
+				subject?: string;
+				fromName?: string;
+				fromAddress?: string;
+				receivedAt: number;
+				snippet?: string;
+			} | null;
 	  }
 	| null
 	| undefined;
@@ -63,6 +79,37 @@ const mutationSpies = vi.hoisted(() => ({
 
 vi.mock("@convex/_generated/api", () => ({
 	api: mockedApi,
+}));
+
+vi.mock("@tanstack/react-router", () => ({
+	Link: ({
+		children,
+		onClick,
+		to,
+		params,
+		search,
+		preload,
+		...props
+	}: MockLinkProps) => {
+		void to;
+		void params;
+		void search;
+		void preload;
+
+		return (
+			<a
+				href="#"
+				data-search={search ? JSON.stringify(search) : undefined}
+				onClick={(event) => {
+					event.preventDefault();
+					onClick?.(event);
+				}}
+				{...props}
+			>
+				{children}
+			</a>
+		);
+	},
 }));
 
 vi.mock("convex/react", () => ({
@@ -166,6 +213,38 @@ describe("PlanningItemDrawer", () => {
 		).toBeLessThan(mutationSpies.approveCandidate.mock.invocationCallOrder[0]);
 	});
 
+	test("runs the full email callback from candidate details", () => {
+		const onViewFullEmail = vi.fn();
+		const candidate = {
+			_id: "candidate1" as Id<"extractionCandidates">,
+			updatedAt: 1,
+			actionability: "action" as const,
+			itemType: "event",
+			title: "School concert",
+			summary: "Original summary",
+			evidenceText: "Concert starts at 6pm",
+			requiresReview: true,
+			message: {
+				_id: "message1" as Id<"messages">,
+				receivedAt: 1,
+			},
+		};
+
+		render(
+			<PlanningItemDrawer
+				mode="candidate"
+				candidate={candidate}
+				open
+				onOpenChange={() => undefined}
+				onViewFullEmail={onViewFullEmail}
+			/>,
+		);
+
+		fireEvent.click(screen.getByRole("link", { name: /View full email/ }));
+
+		expect(onViewFullEmail).toHaveBeenCalledTimes(1);
+	});
+
 	test("dismisses approved items and closes the drawer", async () => {
 		const onOpenChange = vi.fn();
 		selectedItem = {
@@ -196,6 +275,47 @@ describe("PlanningItemDrawer", () => {
 			});
 		});
 		expect(onOpenChange).toHaveBeenCalledWith(false);
+	});
+
+	test("shows approved item evidence and keeps full email highlighting", () => {
+		selectedItem = {
+			_id: "item1" as Id<"items">,
+			householdId: "household1" as Id<"households">,
+			updatedAt: 1,
+			actionability: "action",
+			type: "event",
+			title: "School concert",
+			startAt: 1,
+			evidenceText: "Concert starts at 6pm",
+			message: {
+				_id: "message1" as Id<"messages">,
+				subject: "Weekly school newsletter",
+				fromAddress: "school@example.com",
+				receivedAt: 1,
+			},
+		};
+
+		render(
+			<PlanningItemDrawer
+				mode="item"
+				itemId={"item1" as Id<"items">}
+				open
+				onOpenChange={() => undefined}
+			/>,
+		);
+
+		expect(screen.getByText("Extracted from")).toBeInTheDocument();
+		expect(screen.getByText("Extracted text")).toBeInTheDocument();
+		expect(screen.getByText(/Concert starts at 6pm/)).toBeInTheDocument();
+		expect(
+			screen.getByRole("link", { name: /View full email/ }),
+		).toHaveAttribute(
+			"data-search",
+			JSON.stringify({
+				highlight: "Concert starts at 6pm",
+				from: "inbox",
+			}),
+		);
 	});
 
 	test("creates a manual item and closes the drawer", async () => {

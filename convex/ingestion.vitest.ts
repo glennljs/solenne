@@ -73,6 +73,7 @@ const seedCandidate = async (t: ReturnType<typeof convexTest>, now: number) =>
 			itemType: "event",
 			title: "School concert",
 			summary: "Original summary",
+			evidenceText: "Concert starts at 6pm",
 			requiresReview: true,
 			sourceFingerprint: "fingerprint",
 			createdAt: now,
@@ -134,6 +135,7 @@ describe("ingestion candidate editing", () => {
 			expect(item?.title).toBe("Updated concert title");
 			expect(item?.summary).toBe("Bring snacks");
 			expect(item?.location).toBe("Auditorium");
+			expect(item?.evidenceText).toBe("Concert starts at 6pm");
 			expect(item?.actionability).toBe("fyi");
 			expect(item?.type).toBe("event");
 			expect(item?.startAt).toBe(editedStartAt);
@@ -141,6 +143,21 @@ describe("ingestion candidate editing", () => {
 			expect(item?.dueAt).toBeUndefined();
 			expect(item?.primaryDateAt).toBe(editedStartAt);
 		});
+
+		const message = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.ingestion.getMessageForReview, { messageId });
+		const promotedCandidate = message?.candidates.find(
+			(candidate) => candidate._id === candidateId,
+		);
+		const promotedItem = await t.run(async (ctx) => {
+			return await ctx.db
+				.query("items")
+				.withIndex("by_messageId", (q) => q.eq("messageId", messageId))
+				.unique();
+		});
+
+		expect(promotedCandidate?.promotedItemId).toBe(promotedItem?._id);
 	});
 
 	test("rejects candidate updates with conflicting start and due dates", async () => {

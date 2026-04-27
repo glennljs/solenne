@@ -7,12 +7,16 @@ export const deleteAccountSteps = [
 	"memberships",
 	"authAccounts",
 	"authSessions",
+	"userNotificationDeliveries",
+	"userNotificationEvents",
 	"userNotificationPrefs",
 	"deleteUser",
 ] as const;
 export type DeleteAccountStep = (typeof deleteAccountSteps)[number];
 
 export const deleteHouseholdSteps = [
+	"householdNotificationEvents",
+	"householdInboundEmailSkips",
 	"householdNotificationPrefs",
 	"householdInvites",
 	"householdItemEvents",
@@ -157,6 +161,38 @@ export async function deleteUserNotificationPrefsBatch(
 	);
 }
 
+export async function deleteUserNotificationDeliveriesBatch(
+	ctx: MutationCtx,
+	userId: Id<"users">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("notificationDeliveries")
+				.withIndex("by_recipientUserId", (q) => q.eq("recipientUserId", userId))
+				.take(DELETE_BATCH_SIZE),
+		async (delivery) => {
+			await ctx.db.delete(delivery._id);
+		},
+	);
+}
+
+export async function deleteUserNotificationEventsBatch(
+	ctx: MutationCtx,
+	userId: Id<"users">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("notificationEvents")
+				.withIndex("by_userId", (q) => q.eq("userId", userId))
+				.take(DELETE_BATCH_SIZE),
+		async (event) => {
+			await ctx.db.delete(event._id);
+		},
+	);
+}
+
 async function deleteAuthVerificationCodesBatchForAccount(
 	ctx: MutationCtx,
 	accountId: Id<"authAccounts">,
@@ -263,6 +299,62 @@ export async function deleteHouseholdNotificationPrefsBatch(
 				.take(DELETE_BATCH_SIZE),
 		async (preference) => {
 			await ctx.db.delete(preference._id);
+		},
+	);
+}
+
+async function deleteNotificationDeliveriesForEventBatch(
+	ctx: MutationCtx,
+	eventId: Id<"notificationEvents">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("notificationDeliveries")
+				.withIndex("by_notificationEventId", (q) =>
+					q.eq("notificationEventId", eventId),
+				)
+				.take(DELETE_BATCH_SIZE),
+		async (delivery) => {
+			await ctx.db.delete(delivery._id);
+		},
+	);
+}
+
+export async function deleteHouseholdNotificationEventsBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	const [event] = await ctx.db
+		.query("notificationEvents")
+		.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
+		.take(1);
+	if (!event) {
+		return false;
+	}
+	const deletedDeliveries = await deleteNotificationDeliveriesForEventBatch(
+		ctx,
+		event._id,
+	);
+	if (deletedDeliveries) {
+		return true;
+	}
+	await ctx.db.delete(event._id);
+	return true;
+}
+
+export async function deleteHouseholdInboundEmailSkipsBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("inboundEmailSkips")
+				.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
+				.take(DELETE_BATCH_SIZE),
+		async (skip) => {
+			await ctx.db.delete(skip._id);
 		},
 	);
 }
@@ -454,9 +546,25 @@ const accountCleanupPlan = [
 	},
 	{
 		step: "authSessions",
-		nextStep: "userNotificationPrefs",
+		nextStep: "userNotificationDeliveries",
 		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
 			(await deleteFirstAuthSessionBatch(ctx, userId)) ? "repeat" : "advance",
+	},
+	{
+		step: "userNotificationDeliveries",
+		nextStep: "userNotificationEvents",
+		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
+			(await deleteUserNotificationDeliveriesBatch(ctx, userId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "userNotificationEvents",
+		nextStep: "userNotificationPrefs",
+		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
+			(await deleteUserNotificationEventsBatch(ctx, userId))
+				? "repeat"
+				: "advance",
 	},
 	{
 		step: "userNotificationPrefs",
@@ -479,6 +587,22 @@ const accountCleanupPlan = [
 >[];
 
 const householdCleanupPlan = [
+	{
+		step: "householdNotificationEvents",
+		nextStep: "householdInboundEmailSkips",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdNotificationEventsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdInboundEmailSkips",
+		nextStep: "householdNotificationPrefs",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdInboundEmailSkipsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
 	{
 		step: "householdNotificationPrefs",
 		nextStep: "householdInvites",

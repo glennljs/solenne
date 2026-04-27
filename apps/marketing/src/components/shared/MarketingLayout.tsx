@@ -214,7 +214,7 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 									Terms
 								</a>
 								<a
-									href="mailto:solenneapp@gmail.com"
+									href="mailto:support@solenne.life"
 									onClick={() =>
 										captureMarketingNavigationClick({
 											page: "home",

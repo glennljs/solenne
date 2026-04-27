@@ -22,6 +22,7 @@ type EmailCandidatesListProps = {
 	missedExtractionFeedbackSubmitted: boolean;
 	inflightCandidateId: Id<"extractionCandidates"> | null;
 	onReviewCandidate: (candidate: CandidateReviewItemData) => void;
+	onOpenPromotedItem: (itemId: Id<"items">) => void;
 	onApproveCandidate: (candidateId: Id<"extractionCandidates">) => void;
 	onDismissCandidate: (candidateId: Id<"extractionCandidates">) => void;
 };
@@ -62,7 +63,9 @@ const getConfidenceDotClass = (score: number) => {
 	return "bg-stone";
 };
 
-const toReviewItem = (candidate: CandidateSummary): CandidateReviewItemData => ({
+const toReviewItem = (
+	candidate: CandidateSummary,
+): CandidateReviewItemData => ({
 	_id: candidate._id,
 	updatedAt: candidate.updatedAt,
 	actionability: candidate.actionability,
@@ -86,6 +89,7 @@ export const EmailCandidatesList = ({
 	missedExtractionFeedbackSubmitted,
 	inflightCandidateId,
 	onReviewCandidate,
+	onOpenPromotedItem,
 	onApproveCandidate,
 	onDismissCandidate,
 }: EmailCandidatesListProps) => {
@@ -127,63 +131,74 @@ export const EmailCandidatesList = ({
 							? Math.round(candidate.confidenceScore * 100)
 							: null;
 					const isBusy = inflightCandidateId === candidate._id;
+					const promotedItemId =
+						candidate.status === "promoted" ? candidate.promotedItemId : null;
+					const candidateContent = (
+						<>
+							<div className="flex items-center gap-2">
+								<TypeBadge className="shrink-0" itemType={itemType} />
+								{confidencePct !== null ? (
+									<span className="inline-flex items-center gap-1 text-[11px] text-espresso-50">
+										<span
+											className={`h-1.5 w-1.5 rounded-full ${getConfidenceDotClass(
+												candidate.confidenceScore ?? 0,
+											)}`}
+											aria-hidden
+										/>
+										{confidencePct}%
+									</span>
+								) : null}
+							</div>
+							<p className="m-0 mt-2 font-display text-[15px] font-medium leading-snug text-espresso">
+								{candidate.title}
+							</p>
+							{candidate.summary ? (
+								<p className="m-0 mt-1 text-sm leading-relaxed text-espresso-75">
+									{candidate.summary}
+								</p>
+							) : null}
+						</>
+					);
+
+					if (promotedItemId) {
+						return (
+							<div
+								key={candidate._id}
+								className="group flex items-center gap-3 px-5 py-4"
+							>
+								<button
+									type="button"
+									onClick={() => onOpenPromotedItem(promotedItemId)}
+									className="min-w-0 flex-1 cursor-pointer border-none bg-transparent p-0 text-left"
+								>
+									{candidateContent}
+								</button>
+								{statusMeta ? (
+									<span
+										className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${statusMeta.className}`}
+									>
+										{statusMeta.label}
+									</span>
+								) : null}
+							</div>
+						);
+					}
 
 					return (
-						<div key={candidate._id} className="group flex items-center gap-3 px-5 py-4">
+						<div
+							key={candidate._id}
+							className="group flex items-center gap-3 px-5 py-4"
+						>
 							{isReviewable ? (
 								<button
 									type="button"
 									onClick={() => onReviewCandidate(toReviewItem(candidate))}
 									className="min-w-0 flex-1 cursor-pointer border-none bg-transparent p-0 text-left"
 								>
-									<div className="flex items-center gap-2">
-										<TypeBadge className="shrink-0" itemType={itemType} />
-										{confidencePct !== null ? (
-											<span className="inline-flex items-center gap-1 text-[11px] text-espresso-50">
-												<span
-													className={`h-1.5 w-1.5 rounded-full ${getConfidenceDotClass(
-														candidate.confidenceScore ?? 0,
-													)}`}
-													aria-hidden
-												/>
-												{confidencePct}%
-											</span>
-										) : null}
-									</div>
-									<p className="m-0 mt-2 font-display text-[15px] font-medium leading-snug text-espresso">
-										{candidate.title}
-									</p>
-									{candidate.summary ? (
-										<p className="m-0 mt-1 text-sm leading-relaxed text-espresso-75">
-											{candidate.summary}
-										</p>
-									) : null}
+									{candidateContent}
 								</button>
 							) : (
-								<div className="min-w-0 flex-1">
-									<div className="flex items-center gap-2">
-										<TypeBadge className="shrink-0" itemType={itemType} />
-										{confidencePct !== null ? (
-											<span className="inline-flex items-center gap-1 text-[11px] text-espresso-50">
-												<span
-													className={`h-1.5 w-1.5 rounded-full ${getConfidenceDotClass(
-														candidate.confidenceScore ?? 0,
-													)}`}
-													aria-hidden
-												/>
-												{confidencePct}%
-											</span>
-										) : null}
-									</div>
-									<p className="m-0 mt-2 font-display text-[15px] font-medium leading-snug text-espresso">
-										{candidate.title}
-									</p>
-									{candidate.summary ? (
-										<p className="m-0 mt-1 text-sm leading-relaxed text-espresso-75">
-											{candidate.summary}
-										</p>
-									) : null}
-								</div>
+								<div className="min-w-0 flex-1">{candidateContent}</div>
 							)}
 
 							<div className="flex shrink-0 items-center self-center">

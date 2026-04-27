@@ -50,11 +50,7 @@ type AnalyticsEvents = {
 	};
 	forwarding_address_copied: {
 		kind: "address" | "confirmation_code";
-		source:
-			| "onboarding_advanced"
-			| "onboarding_simple"
-			| "settings"
-			| "inbox";
+		source: "onboarding_advanced" | "onboarding_simple" | "settings" | "inbox";
 	};
 	gmail_setup_opened: { source: "onboarding_advanced" | "settings" };
 	gmail_verification_check_requested: Record<string, never>;
@@ -62,7 +58,9 @@ type AnalyticsEvents = {
 	member_removed: { householdId: string };
 	profile_updated: Record<string, never>;
 	account_deleted: Record<string, never>;
-	settings_viewed: { tab: "account" | "connected" | "household" };
+	settings_viewed: {
+		tab: "account" | "notifications" | "connected" | "household";
+	};
 	page_viewed: { path: string; title?: string };
 	inbox_candidate_filter_changed: { filter: string };
 	inbox_candidate_opened: { itemType: string };

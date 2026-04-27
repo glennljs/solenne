@@ -24,6 +24,9 @@
 
 - Treat `convex/schema.ts` as the backend schema source of truth.
 - Keep public versus internal function boundaries explicit.
+- Route outbound product email through the notification pipeline in `notifications.ts`.
+  Direct `resend.sendEmail` calls should stay limited to auth, `email.ts` low-level
+  helpers, and the notifications module.
 - Do not add manual `AGENTS.md` files under `_generated/`.
 
 ## When To Read

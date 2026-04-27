@@ -10,11 +10,11 @@ import { Resend } from "@convex-dev/resend";
 import { components } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { normalizeEmailAddress } from "./lib/email_addresses";
+import { getNoreplyFromAddress } from "./lib/email_config";
 import { buildGoogleAuthProfile } from "./lib/googleAuth";
 import { syncHouseholdMemberProfilesForUser } from "./lib/householdMemberProfiles";
 import { escapeHtml } from "./lib/html";
 
-const DEFAULT_AUTH_EMAIL_FROM = "Solenne <noreply@solenne.life>";
 const isTestEnv =
 	process.env.VITEST === "true" || process.env.NODE_ENV === "test";
 
@@ -45,10 +45,7 @@ const sendPasswordVerificationRequest = (async (...args: unknown[]) => {
 	}
 	const safeUrl = escapeHtml(url);
 	await resend.sendEmail(ctx, {
-		from:
-			process.env.AUTH_EMAIL_FROM ??
-			process.env.INVITE_EMAIL_FROM ??
-			DEFAULT_AUTH_EMAIL_FROM,
+		from: getNoreplyFromAddress(),
 		to: identifier,
 		subject: "Verify your email for Solenne",
 		html: `<p>Verify your email to continue with Solenne.</p><p><a href="${safeUrl}">Verify email</a></p><p>If the button does not work, paste this URL into your browser:</p><p>${safeUrl}</p>`,

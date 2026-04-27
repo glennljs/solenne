@@ -108,6 +108,7 @@ export function Pricing() {
             Get started free
             <ArrowRight className="w-4 h-4" />
           </a>
+          <p className="text-xs text-espresso-50 text-center mt-3 mb-0">No credit card required</p>
         </div>
 
         <p className="mt-10 max-w-2xl mx-auto text-sm text-espresso-50 text-center leading-relaxed">

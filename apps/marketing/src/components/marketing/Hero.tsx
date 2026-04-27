@@ -29,34 +29,37 @@ export function Hero() {
         </p>
 
         {/* CTA */}
-        <div className="animate-slide-up flex flex-col sm:flex-row items-center justify-center gap-3 mt-6" style={{ animationDelay: '200ms' }}>
-          <a
-            href={appSignUpUrl()}
-            onClick={() =>
-              captureMarketingCtaClick({
-                page: 'home',
-                location: 'hero_primary',
-                target: 'sign_up',
-              })
-            }
-            className="inline-flex items-center gap-2 px-6 py-3 bg-sage text-white font-medium rounded-xl hover:bg-sage-dark transition-colors no-underline text-base shadow-md hover:shadow-lg"
-          >
-            Get started free
-            <ArrowRight className="w-4 h-4" />
-          </a>
-          <a
-            href="#how-it-works"
-            onClick={() =>
-              captureMarketingCtaClick({
-                page: 'home',
-                location: 'hero_secondary',
-                target: 'how_it_works',
-              })
-            }
-            className="inline-flex items-center gap-2 px-6 py-3 bg-transparent text-espresso-75 font-medium rounded-xl hover:bg-oat-light transition-colors no-underline text-base"
-          >
-            See how it works
-          </a>
+        <div className="animate-slide-up flex flex-col items-center gap-3 mt-6" style={{ animationDelay: '200ms' }}>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <a
+              href={appSignUpUrl()}
+              onClick={() =>
+                captureMarketingCtaClick({
+                  page: 'home',
+                  location: 'hero_primary',
+                  target: 'sign_up',
+                })
+              }
+              className="inline-flex items-center gap-2 px-6 py-3 bg-sage text-white font-medium rounded-xl hover:bg-sage-dark transition-colors no-underline text-base shadow-md hover:shadow-lg"
+            >
+              Get started free
+              <ArrowRight className="w-4 h-4" />
+            </a>
+            <a
+              href="#how-it-works"
+              onClick={() =>
+                captureMarketingCtaClick({
+                  page: 'home',
+                  location: 'hero_secondary',
+                  target: 'how_it_works',
+                })
+              }
+              className="inline-flex items-center gap-2 px-6 py-3 bg-transparent text-espresso-75 font-medium rounded-xl hover:bg-oat-light transition-colors no-underline text-base"
+            >
+              See how it works
+            </a>
+          </div>
+          <p className="text-xs text-espresso-50 m-0">No credit card required</p>
         </div>
 
         {/* Product preview — email → extracted items visual */}

@@ -10,6 +10,12 @@ import {
 	query,
 } from "./_generated/server";
 import { normalizeActionability } from "./lib/actionability";
+import {
+	getGlennEmail,
+	getGlennFromAddress,
+	getNoreplyFromAddress,
+	getSupportEmail,
+} from "./lib/email_config";
 import { requireUser } from "./lib/helpers";
 import {
 	type EmailItemRow,
@@ -21,14 +27,11 @@ const resend = new Resend(components.resend, { testMode: false });
 const DAY_MS = 86_400_000;
 const MAX_QUEUE_BATCH = 20;
 const MAX_METADATA_ITEMS = 25;
-const DEFAULT_EMAIL_FROM = "Solenne <noreply@solenne.life>";
-const DEFAULT_UPDATES_EMAIL_FROM = "Solenne <updates@solenne.life>";
 
 const notificationType = v.union(
 	v.literal("invite"),
 	v.literal("welcome"),
 	v.literal("inviteAccepted"),
-	v.literal("reviewAlert"),
 	v.literal("ingestionReceipt"),
 	v.literal("assignmentAlert"),
 	v.literal("dueReminder"),
@@ -49,6 +52,7 @@ const notificationMetadata = v.object({
 	),
 	email: v.optional(v.string()),
 	firstName: v.optional(v.string()),
+	forwardingAddress: v.optional(v.string()),
 	householdName: v.optional(v.string()),
 	inviterName: v.optional(v.string()),
 	itemIds: v.optional(v.array(v.id("items"))),
@@ -92,17 +96,23 @@ function getAppUrl(path = "/") {
 	return new URL(path, getSiteUrl()).toString();
 }
 
-function getTransactionalFrom() {
-	return (
-		process.env.TRANSACTIONAL_EMAIL_FROM ??
-		process.env.INVITE_EMAIL_FROM ??
-		process.env.EMAIL_FROM ??
-		DEFAULT_EMAIL_FROM
-	);
+function getWelcomeFromAddress() {
+	return getGlennFromAddress();
 }
 
-function getNonTransactionalFrom() {
-	return process.env.UPDATES_EMAIL_FROM ?? DEFAULT_UPDATES_EMAIL_FROM;
+function getDefaultFromAddress() {
+	return getNoreplyFromAddress();
+}
+
+function fromAddressFor(type: NotificationType) {
+	return type === "welcome" ? getWelcomeFromAddress() : getDefaultFromAddress();
+}
+
+function getReplyTo(type: NotificationType): string[] {
+	if (type === "welcome") {
+		return [getGlennEmail()];
+	}
+	return [getSupportEmail()];
 }
 
 function isTransactional(type: NotificationType) {
@@ -480,8 +490,7 @@ async function enqueueNotification(
 	const now = Date.now();
 	if (existing) {
 		if (
-			(existing.type === "reviewAlert" ||
-				existing.type === "ingestionReceipt") &&
+			existing.type === "ingestionReceipt" &&
 			existing.status === "coalescing"
 		) {
 			await ctx.db.patch(existing._id, {
@@ -558,6 +567,10 @@ async function sendEvent(ctx: MutationCtx, eventId: Id<"notificationEvents">) {
 		return;
 	}
 	const now = Date.now();
+	if (event.type === "reviewAlert") {
+		await markEventCanceled(ctx, event, "killSwitch");
+		return;
+	}
 	if (
 		event.status === "coalescing" &&
 		event.coalesceUntil !== undefined &&
@@ -611,7 +624,8 @@ async function sendEvent(ctx: MutationCtx, eventId: Id<"notificationEvents">) {
 			continue;
 		}
 		const preferencesUrl = `${getAppUrl("/settings")}?tab=notifications`;
-		const privacyUrl = process.env.PRIVACY_URL ?? "https://solenne.life/privacy";
+		const privacyUrl =
+			process.env.PRIVACY_URL ?? "https://solenne.life/privacy";
 		const itemRows = await buildItemRows(ctx, event);
 		const rendered = renderNotificationEmail({
 			event: {
@@ -638,13 +652,12 @@ async function sendEvent(ctx: MutationCtx, eventId: Id<"notificationEvents">) {
 		});
 		try {
 			const providerMessageId = await resend.sendEmail(ctx, {
-				from: event.transactional
-					? getTransactionalFrom()
-					: getNonTransactionalFrom(),
+				from: fromAddressFor(event.type),
 				to: recipient.email,
 				subject: rendered.subject,
 				html: rendered.html,
 				text: rendered.text,
+				replyTo: getReplyTo(event.type),
 			});
 			sentCount += 1;
 			await insertDelivery(ctx, {

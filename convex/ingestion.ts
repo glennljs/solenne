@@ -332,8 +332,6 @@ export const completeExtractionRun = internalMutation({
 		if (candidateIds.length > 0) {
 			const household = await ctx.db.get(run.householdId);
 			const message = await ctx.db.get(args.messageId);
-			const coalesceWindowStart =
-				Math.floor(args.finishedAt / (10 * 60_000)) * (10 * 60_000);
 			if (household) {
 				await ctx.runMutation(internal.notifications.enqueue, {
 					type: "ingestionReceipt",
@@ -353,21 +351,6 @@ export const completeExtractionRun = internalMutation({
 					limit: 5,
 				});
 			}
-			await ctx.runMutation(internal.notifications.enqueue, {
-				type: "reviewAlert",
-				idempotencyKey: `reviewAlert:${run.householdId}:${coalesceWindowStart}`,
-				householdId: run.householdId,
-				messageId: args.messageId,
-				metadata: {
-					householdName: household?.name,
-					candidateIds,
-					candidateTitles,
-					messageSubjects: message?.subject ? [message.subject] : [],
-					reviewCount: candidateIds.length,
-					totalCount: candidateIds.length,
-				},
-				coalesceUntil: args.finishedAt + 10 * 60_000,
-			});
 		}
 		return null;
 	},

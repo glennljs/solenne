@@ -2,6 +2,7 @@ import { Resend } from "@convex-dev/resend";
 import { v } from "convex/values";
 import { components, internal } from "./_generated/api";
 import { internalMutation } from "./_generated/server";
+import { getGlennFromAddress } from "./lib/email_config";
 
 export const resend = new Resend(components.resend, { testMode: false });
 
@@ -43,7 +44,7 @@ export const sendWaitlistFollowUp = internalMutation({
 	},
 	handler: async (ctx, args) => {
 		await resend.sendEmail(ctx, {
-			from: process.env.EMAIL_FROM ?? "Glenn <glenn@solenne.life>",
+			from: getGlennFromAddress(),
 			to: args.to,
 			template: {
 				id: args.templateId,

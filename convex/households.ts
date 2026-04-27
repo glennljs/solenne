@@ -53,10 +53,13 @@ export const createHousehold = mutation({
 			role: "owner",
 		});
 
-		await ensureForwardingSourceForHousehold(ctx, {
-			householdId,
-			householdName: args.name.trim() || args.name,
-		});
+		const { forwardingAddress } = await ensureForwardingSourceForHousehold(
+			ctx,
+			{
+				householdId,
+				householdName: args.name.trim() || args.name,
+			},
+		);
 		await ctx.runMutation(internal.notifications.enqueue, {
 			type: "welcome",
 			idempotencyKey: `welcome:${householdId}:${userId}`,
@@ -65,6 +68,7 @@ export const createHousehold = mutation({
 			metadata: {
 				firstName: displayName ?? user?.name,
 				householdName: args.name.trim() || args.name,
+				forwardingAddress,
 			},
 		});
 		await ctx.runMutation(internal.notifications.flushEmailQueue, { limit: 5 });

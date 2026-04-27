@@ -25,6 +25,7 @@ import type * as lib_account_deletion from "../lib/account_deletion.js";
 import type * as lib_actionability from "../lib/actionability.js";
 import type * as lib_editable_planning_record from "../lib/editable_planning_record.js";
 import type * as lib_email_addresses from "../lib/email_addresses.js";
+import type * as lib_email_config from "../lib/email_config.js";
 import type * as lib_email_extraction from "../lib/email_extraction.js";
 import type * as lib_email_extraction_node from "../lib/email_extraction_node.js";
 import type * as lib_email_timing from "../lib/email_timing.js";
@@ -44,7 +45,6 @@ import type * as notifications from "../notifications.js";
 import type * as onboarding from "../onboarding.js";
 import type * as resend_actions from "../resend_actions.js";
 import type * as resend_http from "../resend_http.js";
-import type * as test_emails from "../test_emails.js";
 import type * as users from "../users.js";
 import type * as waitlist from "../waitlist.js";
 
@@ -72,6 +72,7 @@ declare const fullApi: ApiFromModules<{
   "lib/actionability": typeof lib_actionability;
   "lib/editable_planning_record": typeof lib_editable_planning_record;
   "lib/email_addresses": typeof lib_email_addresses;
+  "lib/email_config": typeof lib_email_config;
   "lib/email_extraction": typeof lib_email_extraction;
   "lib/email_extraction_node": typeof lib_email_extraction_node;
   "lib/email_timing": typeof lib_email_timing;
@@ -91,7 +92,6 @@ declare const fullApi: ApiFromModules<{
   onboarding: typeof onboarding;
   resend_actions: typeof resend_actions;
   resend_http: typeof resend_http;
-  test_emails: typeof test_emails;
   users: typeof users;
   waitlist: typeof waitlist;
 }>;

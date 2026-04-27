@@ -46,9 +46,6 @@ vi.mock("@convex/_generated/api", () => ({
 			getCurrentPreferences: queryRefs.notificationPrefs,
 			updateCurrentPreferences: { name: "updateCurrentPreferences" },
 		},
-		test_emails: {
-			sendTestNotificationEmail: { name: "sendTestNotificationEmail" },
-		},
 		betaFeedback: {
 			getBetaFeedbackPrompt: queryRefs.betaFeedbackPrompt,
 			submitBetaFeedback: { name: "submitBetaFeedback" },

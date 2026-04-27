@@ -27,6 +27,7 @@ export function FinalCTA() {
           Get started free
           <ArrowRight className="w-4 h-4" />
         </a>
+        <p className="text-xs text-espresso-50 mt-3 m-0">No credit card required</p>
       </div>
     </section>
   );

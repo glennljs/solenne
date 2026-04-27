@@ -104,6 +104,7 @@ const notificationType = v.union(
 	v.literal("invite"),
 	v.literal("welcome"),
 	v.literal("inviteAccepted"),
+	// Legacy only. New review-alert emails are disabled in notifications.ts.
 	v.literal("reviewAlert"),
 	v.literal("ingestionReceipt"),
 	v.literal("assignmentAlert"),
@@ -151,6 +152,7 @@ const notificationMetadata = v.object({
 	),
 	email: v.optional(v.string()),
 	firstName: v.optional(v.string()),
+	forwardingAddress: v.optional(v.string()),
 	householdName: v.optional(v.string()),
 	inviterName: v.optional(v.string()),
 	itemIds: v.optional(v.array(v.id("items"))),

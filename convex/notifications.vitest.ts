@@ -61,7 +61,7 @@ describe("notifications", () => {
 
 		await expect(
 			t.mutation(internal.notifications.enqueue, {
-				type: "reviewAlert",
+				type: "ingestionReceipt",
 				idempotencyKey: "",
 				householdId,
 				metadata: {},
@@ -69,15 +69,15 @@ describe("notifications", () => {
 		).rejects.toThrow("Notification idempotencyKey is required");
 
 		const firstId = await t.mutation(internal.notifications.enqueue, {
-			type: "reviewAlert",
-			idempotencyKey: `reviewAlert:${householdId}:${now}`,
+			type: "ingestionReceipt",
+			idempotencyKey: `ingestionReceipt:${householdId}:${now}`,
 			householdId,
 			metadata: { candidateTitles: ["Permission slip"], reviewCount: 1 },
 			coalesceUntil: Date.now() + 600_000,
 		});
 		const secondId = await t.mutation(internal.notifications.enqueue, {
-			type: "reviewAlert",
-			idempotencyKey: `reviewAlert:${householdId}:${now}`,
+			type: "ingestionReceipt",
+			idempotencyKey: `ingestionReceipt:${householdId}:${now}`,
 			householdId,
 			metadata: { candidateTitles: ["Lunch form"], reviewCount: 1 },
 			coalesceUntil: Date.now() + 600_000,
@@ -96,6 +96,39 @@ describe("notifications", () => {
 				"Lunch form",
 			]);
 			expect(events[0].metadata.reviewCount).toBe(2);
+		});
+	});
+
+	test("cancels retired review alert events before delivery", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_711_050_000_000;
+		const { householdId } = await seedHousehold(t, now);
+
+		const eventId = await t.run(async (ctx) =>
+			ctx.db.insert("notificationEvents", {
+				type: "reviewAlert",
+				status: "pending",
+				idempotencyKey: `reviewAlert:${householdId}:${now}`,
+				transactional: false,
+				householdId,
+				metadata: { candidateTitles: ["Permission slip"], reviewCount: 1 },
+				createdAt: now,
+				updatedAt: now,
+			}),
+		);
+		await t.mutation(internal.notifications.flushEmailQueue, { limit: 5 });
+
+		await t.run(async (ctx) => {
+			const event = await ctx.db.get(eventId);
+			expect(event?.status).toBe("canceled");
+			expect(event?.canceledReason).toBe("killSwitch");
+			const deliveries = await ctx.db
+				.query("notificationDeliveries")
+				.withIndex("by_notificationEventId", (q) =>
+					q.eq("notificationEventId", eventId),
+				)
+				.take(10);
+			expect(deliveries).toHaveLength(0);
 		});
 	});
 

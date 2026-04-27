@@ -4,7 +4,6 @@ type InboundRecursionGuardInput = {
 	from?: string;
 	replyTo?: string;
 	headers?: Record<string, string>;
-	env?: Record<string, string | undefined>;
 };
 
 function parseAddress(value: string): string | undefined {
@@ -27,35 +26,10 @@ function getHeader(
 	return undefined;
 }
 
-function configuredSolenneAddresses(env: Record<string, string | undefined>) {
-	return new Set(
-		[
-			"noreply@solenne.life",
-			"updates@solenne.life",
-			"glenn@solenne.life",
-			env.EMAIL_FROM,
-			env.AUTH_EMAIL_FROM,
-			env.INVITE_EMAIL_FROM,
-			env.TRANSACTIONAL_EMAIL_FROM,
-			env.UPDATES_EMAIL_FROM,
-		]
-			.flatMap((value) => {
-				if (!value) return [];
-				const parsed = parseAddress(value);
-				return parsed ? [parsed] : [];
-			})
-			.map((value) => normalizeEmailAddress(value)),
-	);
-}
-
-export function isSolenneAddress(
-	value: string | undefined,
-	env: Record<string, string | undefined> = process.env,
-): boolean {
+export function isSolenneAddress(value: string | undefined): boolean {
 	if (!value) return false;
 	const address = parseAddress(value);
 	if (!address) return false;
-	if (configuredSolenneAddresses(env).has(address)) return true;
 	return address.endsWith("@solenne.life");
 }
 
@@ -63,7 +37,6 @@ export function isSolenneOriginatedInboundEmail({
 	from,
 	replyTo,
 	headers,
-	env = process.env,
 }: InboundRecursionGuardInput): boolean {
 	const candidates = [
 		from,
@@ -74,5 +47,5 @@ export function isSolenneOriginatedInboundEmail({
 		getHeader(headers, "return-path"),
 		getHeader(headers, "x-original-sender"),
 	];
-	return candidates.some((candidate) => isSolenneAddress(candidate, env));
+	return candidates.some((candidate) => isSolenneAddress(candidate));
 }

@@ -344,7 +344,7 @@ function defaultPrefs() {
 		digestEnabled: true,
 		dueSoonEnabled: true,
 		ingestionReceiptEnabled: true,
-		assignmentAlertEnabled: true,
+		assignmentAlertEnabled: false,
 		changeSummaryEnabled: true,
 	};
 }
@@ -358,7 +358,7 @@ function normalizePrefs(
 		digestEnabled: prefs.digestEnabled,
 		dueSoonEnabled: prefs.dueSoonEnabled,
 		ingestionReceiptEnabled: prefs.ingestionReceiptEnabled ?? true,
-		assignmentAlertEnabled: prefs.assignmentAlertEnabled ?? true,
+		assignmentAlertEnabled: prefs.assignmentAlertEnabled ?? false,
 		changeSummaryEnabled: prefs.changeSummaryEnabled,
 	};
 }
@@ -379,7 +379,7 @@ async function emailAllowedByPrefs(
 		return prefs.ingestionReceiptEnabled ?? true;
 	}
 	if (event.type === "assignmentAlert") {
-		return prefs.assignmentAlertEnabled ?? true;
+		return prefs.assignmentAlertEnabled ?? false;
 	}
 	return true;
 }
@@ -834,7 +834,9 @@ export const updateCurrentPreferences = mutation({
 				existing?.ingestionReceiptEnabled ??
 				true,
 			assignmentAlertEnabled:
-				args.assignmentAlertEnabled ?? existing?.assignmentAlertEnabled ?? true,
+				args.assignmentAlertEnabled ??
+				existing?.assignmentAlertEnabled ??
+				false,
 			changeSummaryEnabled:
 				args.changeSummaryEnabled ?? existing?.changeSummaryEnabled ?? true,
 			updatedAt: now,

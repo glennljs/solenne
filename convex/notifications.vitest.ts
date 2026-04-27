@@ -338,6 +338,42 @@ describe("notifications", () => {
 		});
 	});
 
+	test("defaults assignment alerts off when no preference is saved", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_711_226_000_000;
+		const { householdId, ownerId, memberId } = await seedHousehold(t, now);
+
+		const eventId = await t.mutation(internal.notifications.enqueue, {
+			type: "assignmentAlert",
+			idempotencyKey: `assignment:item:${now}`,
+			householdId,
+			userId: memberId,
+			actorUserId: ownerId,
+			metadata: { itemTitle: "Bring library book" },
+		});
+		await t.mutation(internal.notifications.flushEmailQueue, { limit: 5 });
+
+		await t.run(async (ctx) => {
+			const event = await ctx.db.get(eventId);
+			expect(event?.status).toBe("canceled");
+			expect(event?.canceledReason).toBe("emailDisabled");
+			const deliveries = await ctx.db
+				.query("notificationDeliveries")
+				.withIndex("by_notificationEventId", (q) =>
+					q.eq("notificationEventId", eventId),
+				)
+				.take(10);
+			expect(deliveries).toMatchObject([
+				{
+					recipientUserId: memberId,
+					recipientEmail: "member@example.com",
+					status: "skipped",
+					error: "emailDisabled",
+				},
+			]);
+		});
+	});
+
 	test("renders non-transactional email with text and settings footer", () => {
 		const event = {
 			_id: "event1",

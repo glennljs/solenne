@@ -65,7 +65,9 @@ export const NotificationSettingsSection = () => {
 								disabled={
 									childrenDisabled || savingKey === "ingestionReceiptEnabled"
 								}
-								onChange={(next) => void update("ingestionReceiptEnabled", next)}
+								onChange={(next) =>
+									void update("ingestionReceiptEnabled", next)
+								}
 							/>
 						}
 					/>
@@ -87,7 +89,7 @@ export const NotificationSettingsSection = () => {
 						action={
 							<SettingsToggle
 								ariaLabel="Assignment alerts"
-								checked={prefs.assignmentAlertEnabled ?? true}
+								checked={prefs.assignmentAlertEnabled ?? false}
 								disabled={
 									childrenDisabled || savingKey === "assignmentAlertEnabled"
 								}

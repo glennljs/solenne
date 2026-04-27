@@ -24,7 +24,10 @@ export const SimpleForwarding = ({
 		subtitle="Forward emails to Solenne when you need to"
 	>
 		<div className="rounded-xl border border-oat bg-surface p-5">
-			<ForwardingAddressCard address={forwardingAddress} source="onboarding_simple" />
+			<ForwardingAddressCard
+				address={forwardingAddress}
+				source="onboarding_simple"
+			/>
 		</div>
 
 		<div className="mt-6">

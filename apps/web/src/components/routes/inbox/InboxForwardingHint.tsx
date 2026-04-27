@@ -74,11 +74,7 @@ export const InboxForwardingHint = ({
 			</button>
 
 			{onCreateItem ? (
-				<Button
-					onClick={onCreateItem}
-					size="sm"
-					className="shrink-0 gap-1.5"
-				>
+				<Button onClick={onCreateItem} size="sm" className="shrink-0 gap-1.5">
 					<Plus className="h-3.5 w-3.5 shrink-0" />
 					<span className="hidden sm:inline">Create manually</span>
 					<span className="sm:hidden">Create</span>

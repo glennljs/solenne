@@ -89,8 +89,8 @@ export function BetaFeedbackToast() {
 						How's your beta experience so far?
 					</p>
 					<p className="m-0 mt-1 text-xs text-espresso-50">
-						A quick rating + anything you'd like to share. I read every
-						response personally.
+						A quick rating + anything you'd like to share. I read every response
+						personally.
 					</p>
 				</div>
 				<button
@@ -102,8 +102,9 @@ export function BetaFeedbackToast() {
 					<X className="h-4 w-4" aria-hidden />
 				</button>
 			</div>
-			<div
-				className="mt-3 flex items-center gap-1"
+			<fieldset
+				aria-label="Beta experience rating"
+				className="m-0 mt-3 flex items-center gap-1 border-0 p-0"
 				onMouseLeave={() => setHoverRating(null)}
 			>
 				{[1, 2, 3, 4, 5].map((value) => {
@@ -124,7 +125,7 @@ export function BetaFeedbackToast() {
 						</button>
 					);
 				})}
-			</div>
+			</fieldset>
 			<textarea
 				value={comment}
 				onChange={(event) => setComment(event.target.value)}

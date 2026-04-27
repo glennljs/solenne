@@ -126,10 +126,7 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 								<X />
 							</IconButton>
 						</div>
-						<ShellNav
-							currentPath={currentPath}
-							onSelect={onMobileClose}
-						/>
+						<ShellNav currentPath={currentPath} onSelect={onMobileClose} />
 						<div className="border-t border-oat p-4">
 							<div className="flex items-center gap-1">
 								<Link

@@ -1,11 +1,26 @@
 import { HomePage } from "./pages/HomePage";
 import { PrivacyPolicyPage } from "./pages/PrivacyPolicyPage";
 import { TermsPage } from "./pages/TermsPage";
+import { normalizeMarketingPath } from "./seo";
 
-export default function App() {
-	const normalizedPath = decodeURIComponent(window.location.pathname)
-		.trim()
-		.replace(/\/+$/, "");
+type AppProps = {
+	pathname?: string;
+};
+
+function safeDecodePathname(pathname: string) {
+	try {
+		return decodeURIComponent(pathname);
+	} catch {
+		return pathname;
+	}
+}
+
+export default function App({ pathname }: AppProps) {
+	const currentPathname =
+		pathname ?? (typeof window === "undefined" ? "/" : window.location.pathname);
+	const normalizedPath = normalizeMarketingPath(
+		safeDecodePathname(currentPathname),
+	);
 
 	if (normalizedPath === "/privacy") {
 		return <PrivacyPolicyPage />;

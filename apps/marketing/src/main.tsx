@@ -1,15 +1,24 @@
 import { ConvexProvider, ConvexReactClient } from "convex/react";
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { StrictMode, type ReactNode } from "react";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import App from "./App.tsx";
 import { initPostHog } from "./posthog.ts";
 import "./styles.css";
 
 const convexUrl = import.meta.env.VITE_CONVEX_URL;
-const root = createRoot(document.getElementById("root")!);
+const rootElement = document.getElementById("root")!;
 
 if (import.meta.env.PROD) {
 	initPostHog();
+}
+
+function renderApp(app: ReactNode) {
+	if (rootElement.hasChildNodes()) {
+		hydrateRoot(rootElement, app);
+		return;
+	}
+
+	createRoot(rootElement).render(app);
 }
 
 if (!convexUrl) {
@@ -17,7 +26,7 @@ if (!convexUrl) {
 		"Missing VITE_CONVEX_URL. Rendering without Convex so the landing page stays available.",
 	);
 
-	root.render(
+	renderApp(
 		<StrictMode>
 			<App />
 		</StrictMode>,
@@ -25,7 +34,7 @@ if (!convexUrl) {
 } else {
 	const convex = new ConvexReactClient(convexUrl);
 
-	root.render(
+	renderApp(
 		<StrictMode>
 			<ConvexProvider client={convex}>
 				<App />

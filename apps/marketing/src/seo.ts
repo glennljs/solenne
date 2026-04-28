@@ -1,8 +1,16 @@
+import { marketingFaqs } from "./content/marketingFaqs";
+
 export const SITE_URL = "https://solenne.life";
 export const SITE_NAME = "Solenne";
 export const DEFAULT_OG_IMAGE_PATH = "/og-image.png";
 
 export type MarketingRoutePath = "/" | "/privacy" | "/terms";
+
+export const marketingRoutePaths: MarketingRoutePath[] = [
+	"/",
+	"/privacy",
+	"/terms",
+];
 
 export type SeoMetadata = {
 	canonicalPath: MarketingRoutePath;
@@ -47,6 +55,72 @@ export function absoluteUrl(path: string) {
 export function getSeoMetadata(pathname: string) {
 	const normalizedPath = normalizeMarketingPath(pathname);
 	return seoByPath[normalizedPath] ?? seoByPath["/"];
+}
+
+export function getStructuredData(pathname: string) {
+	const normalizedPath = normalizeMarketingPath(pathname);
+	const canonicalUrl = absoluteUrl(normalizedPath);
+	const organization = {
+		"@context": "https://schema.org",
+		"@type": "Organization",
+		name: SITE_NAME,
+		url: SITE_URL,
+		logo: absoluteUrl(DEFAULT_OG_IMAGE_PATH),
+	};
+	const webPage = {
+		"@context": "https://schema.org",
+		"@type": "WebPage",
+		name: getSeoMetadata(normalizedPath).title,
+		description: getSeoMetadata(normalizedPath).description,
+		url: canonicalUrl,
+		isPartOf: {
+			"@type": "WebSite",
+			name: SITE_NAME,
+			url: SITE_URL,
+		},
+	};
+
+	if (normalizedPath !== "/") {
+		return [organization, webPage];
+	}
+
+	return [
+		organization,
+		{
+			"@context": "https://schema.org",
+			"@type": "WebSite",
+			name: SITE_NAME,
+			url: SITE_URL,
+		},
+		{
+			"@context": "https://schema.org",
+			"@type": "SoftwareApplication",
+			name: SITE_NAME,
+			applicationCategory: "LifestyleApplication",
+			operatingSystem: "Web",
+			url: canonicalUrl,
+			description: seoByPath["/"].description,
+			image: absoluteUrl(DEFAULT_OG_IMAGE_PATH),
+			offers: {
+				"@type": "Offer",
+				price: "0",
+				priceCurrency: "USD",
+				description: "Free during early beta.",
+			},
+		},
+		{
+			"@context": "https://schema.org",
+			"@type": "FAQPage",
+			mainEntity: marketingFaqs.map((faq) => ({
+				"@type": "Question",
+				name: faq.question,
+				acceptedAnswer: {
+					"@type": "Answer",
+					text: faq.answer,
+				},
+			})),
+		},
+	];
 }
 
 export function normalizeMarketingPath(pathname: string): MarketingRoutePath {

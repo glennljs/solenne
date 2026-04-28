@@ -47,7 +47,7 @@ Common values handled by the renderer:
 - `preferencesUrl` — account settings page where users manage email toggles
 - `privacyUrl` — `https://solenne.life/privacy` (override via `PRIVACY_URL`)
 
-Non-transactional emails include a `manage email settings` link and a `Manage email settings: <url>` line in the plain-text body. Transactional emails (`welcome`, `invite`, `inviteAccepted`) intentionally omit it — those categories are not user-suppressible.
+Non-transactional emails include a `Manage email settings` link and a `Manage email settings: <url>` line in the plain-text body. Transactional emails (`welcome`, `invite`, `inviteAccepted`) intentionally omit it — those categories are not user-suppressible.
 
 ## Adding a new template
 

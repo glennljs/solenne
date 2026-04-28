@@ -41,13 +41,13 @@ export const AccountDangerZone = () => {
 
 	return (
 		<SettingsSection title="Danger zone">
-			<div className="rounded-xl border border-type-deadline/30 bg-surface p-5">
-				<div className="flex items-center justify-between gap-4">
-					<div>
+			<div className="rounded-xl border border-type-deadline/30 bg-surface p-4 sm:p-5">
+				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+					<div className="min-w-0">
 						<p className="m-0 text-sm font-medium text-espresso">
 							Delete account
 						</p>
-						<p className="m-0 mt-0.5 text-xs text-espresso-50">
+						<p className="m-0 mt-0.5 text-xs leading-snug text-espresso-50">
 							Permanently remove your account and all data. This cannot be
 							undone.
 						</p>
@@ -55,7 +55,7 @@ export const AccountDangerZone = () => {
 					<Button
 						disabled={deleting}
 						onClick={() => setConfirmOpen(true)}
-						className={settingsSmallButtonClass}
+						className={`${settingsSmallButtonClass} !whitespace-nowrap self-start sm:self-auto`}
 						size="sm"
 						variant="danger"
 					>

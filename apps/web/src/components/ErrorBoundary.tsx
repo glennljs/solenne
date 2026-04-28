@@ -35,7 +35,7 @@ export class ErrorBoundary extends Component<Props, State> {
 								<p className="text-sm leading-6 text-[var(--ui-color-espresso-50)]">
 									We ran into a problem loading this page. Try again, or
 									refresh if it keeps happening. If the problem persists, please
-									reach out to support@solenne.life.
+									reach out to <a href="mailto:support@solenne.life">support@solenne.life</a>.
 								</p>
 							<Button
 								variant="outline"

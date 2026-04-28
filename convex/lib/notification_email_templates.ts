@@ -105,7 +105,7 @@ function renderHtml(blocks: Block[]): string {
 			parts.push("<div><br></div>");
 		} else if (block.kind === "settings") {
 			const safe = escapeHtml(block.url);
-			parts.push(`<div><a href="${safe}">manage email settings</a></div>`);
+			parts.push(`<div><a href="${safe}">Manage email settings</a></div>`);
 			parts.push("<div><br></div>");
 		}
 	}

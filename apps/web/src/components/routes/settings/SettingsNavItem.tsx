@@ -33,7 +33,7 @@ export const SettingsNavItem = ({
 			<Icon className="h-5 w-5 shrink-0 self-center" />
 			<span className="min-w-0 flex-1 truncate text-left">{tab.label}</span>
 			<ChevronRight
-				className={`ml-auto hidden h-3.5 w-3.5 shrink-0 self-center md:block ${
+				className={`ml-auto h-3.5 w-3.5 shrink-0 self-center ${
 					active ? "text-sage" : "text-stone"
 				}`}
 			/>

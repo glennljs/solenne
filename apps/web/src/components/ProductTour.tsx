@@ -24,6 +24,7 @@ import { useMobileNav } from "./shell/MobileNavContext";
 
 type TourContextValue = {
 	start: () => void;
+	isDemoPreviewActive: boolean;
 };
 
 const TourContext = createContext<TourContextValue | null>(null);
@@ -37,6 +38,7 @@ export function useProductTour(): TourContextValue {
 }
 
 const STEP_IDS = [
+	"welcome",
 	"forwarding",
 	"candidates",
 	"sections",
@@ -57,17 +59,24 @@ const TOUR_STYLES = {
 	tooltip: {
 		borderRadius: 12,
 		fontFamily: "inherit",
-		padding: 20,
+		padding: 22,
+	},
+	tooltipContainer: {
+		textAlign: "left" as const,
 	},
 	tooltipTitle: {
 		fontSize: 16,
 		fontWeight: 600,
-		marginBottom: 8,
+		margin: 0,
 	},
 	tooltipContent: {
 		fontSize: 14,
-		lineHeight: 1.5,
-		padding: 0,
+		lineHeight: 1.55,
+		paddingTop: 10,
+		paddingBottom: 18,
+	},
+	tooltipFooter: {
+		marginTop: 4,
 	},
 	buttonNext: {
 		borderRadius: 8,
@@ -78,6 +87,7 @@ const TOUR_STYLES = {
 	buttonBack: {
 		fontSize: 14,
 		color: "hsl(40 12% 45%)",
+		marginRight: 8,
 	},
 	buttonSkip: {
 		fontSize: 13,
@@ -133,6 +143,7 @@ export function ProductTourProvider({ children }: ProductTourProviderProps) {
 	const [run, setRun] = useState(false);
 	const [stepIndex, setStepIndex] = useState(0);
 	const [hasAutoStarted, setHasAutoStarted] = useState(false);
+	const [isDemoPreviewActive, setIsDemoPreviewActive] = useState(false);
 
 	const closeMobileDrawerIfOpen = useCallback(() => {
 		if (mobileNav.open) mobileNav.setOpen(false);
@@ -150,6 +161,15 @@ export function ProductTourProvider({ children }: ProductTourProviderProps) {
 		() => [
 			{
 				id: STEP_IDS[0],
+				target: "body",
+				title: "Welcome to Solenne!",
+				content:
+					"Solenne turns school emails into a clear plan for your week — deadlines, events, and to-dos in one place. Here's a quick tour, under a minute.",
+				placement: "center",
+				disableBeacon: true,
+			},
+			{
+				id: STEP_IDS[1],
 				target: '[data-tour-id="tour-forwarding"]',
 				title: "Your Solenne address",
 				content:
@@ -157,7 +177,7 @@ export function ProductTourProvider({ children }: ProductTourProviderProps) {
 				placement: "bottom",
 			},
 			{
-				id: STEP_IDS[1],
+				id: STEP_IDS[2],
 				target: '[data-tour-id="tour-candidate-queue"]',
 				title: "Suggestions to review",
 				content:
@@ -165,7 +185,7 @@ export function ProductTourProvider({ children }: ProductTourProviderProps) {
 				placement: "bottom",
 			},
 			{
-				id: STEP_IDS[2],
+				id: STEP_IDS[3],
 				target: '[data-tour-id="tour-inbox-sections"]',
 				title: "Sorted by what's next",
 				content:
@@ -173,7 +193,7 @@ export function ProductTourProvider({ children }: ProductTourProviderProps) {
 				placement: "top",
 			},
 			{
-				id: STEP_IDS[3],
+				id: STEP_IDS[4],
 				target: () => findVariantElement("tour-nav-calendar"),
 				title: "Calendar view",
 				content:
@@ -182,7 +202,7 @@ export function ProductTourProvider({ children }: ProductTourProviderProps) {
 				before: openMobileDrawerForStep,
 			},
 			{
-				id: STEP_IDS[4],
+				id: STEP_IDS[5],
 				target: () => findVariantElement("tour-household-settings"),
 				title: "Invite your household",
 				content:
@@ -207,6 +227,7 @@ export function ProductTourProvider({ children }: ProductTourProviderProps) {
 		if (!eligibleForAutoStart) return;
 		const id = window.setTimeout(() => {
 			setStepIndex(0);
+			setIsDemoPreviewActive(true);
 			setRun(true);
 			setHasAutoStarted(true);
 			trackEvent("product_tour_started", { trigger: "auto" });
@@ -220,6 +241,7 @@ export function ProductTourProvider({ children }: ProductTourProviderProps) {
 
 	const start = useCallback(() => {
 		setStepIndex(0);
+		setIsDemoPreviewActive(true);
 		setRun(true);
 		trackEvent("product_tour_started", { trigger: "manual" });
 		trackEvent("product_tour_step_viewed", {
@@ -238,6 +260,7 @@ export function ProductTourProvider({ children }: ProductTourProviderProps) {
 				action === ACTIONS.COMPLETE
 			) {
 				setRun(false);
+				setIsDemoPreviewActive(false);
 				closeMobileDrawerIfOpen();
 				trackEvent("product_tour_completed");
 				void completeTour({});
@@ -250,6 +273,7 @@ export function ProductTourProvider({ children }: ProductTourProviderProps) {
 				action === ACTIONS.CLOSE
 			) {
 				setRun(false);
+				setIsDemoPreviewActive(false);
 				closeMobileDrawerIfOpen();
 				trackEvent("product_tour_skipped", { atStepIndex: index });
 				void skipTour({});
@@ -259,6 +283,7 @@ export function ProductTourProvider({ children }: ProductTourProviderProps) {
 			if (type === EVENTS.STEP_AFTER) {
 				if (action === ACTIONS.NEXT && index >= steps.length - 1) {
 					setRun(false);
+					setIsDemoPreviewActive(false);
 					setStepIndex(0);
 					closeMobileDrawerIfOpen();
 					trackEvent("product_tour_completed");
@@ -279,13 +304,17 @@ export function ProductTourProvider({ children }: ProductTourProviderProps) {
 
 			if (type === EVENTS.TARGET_NOT_FOUND) {
 				setRun(false);
+				setIsDemoPreviewActive(false);
 				closeMobileDrawerIfOpen();
 			}
 		},
 		[closeMobileDrawerIfOpen, completeTour, skipTour, steps.length],
 	);
 
-	const value = useMemo<TourContextValue>(() => ({ start }), [start]);
+	const value = useMemo<TourContextValue>(
+		() => ({ start, isDemoPreviewActive }),
+		[start, isDemoPreviewActive],
+	);
 
 	return (
 		<TourContext.Provider value={value}>

@@ -51,11 +51,11 @@ export const InboxItemRow = ({
 				<div
 					className={`h-2 w-2 shrink-0 rounded-full ${getDotClass(item.type)}`}
 				/>
-				<div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-4">
-					<p className="m-0 truncate text-sm font-medium text-espresso sm:min-w-0 sm:flex-1">
+				<div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
+					<p className="m-0 line-clamp-2 min-w-0 text-sm font-medium break-words text-espresso sm:line-clamp-1 sm:flex-1">
 						{item.title}
 					</p>
-					<div className="shrink-0 sm:text-right">{children}</div>
+					<div className="min-w-0 sm:shrink-0 sm:text-right">{children}</div>
 				</div>
 			</button>
 			{assigneeLabel ? (

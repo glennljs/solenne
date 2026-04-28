@@ -20,22 +20,26 @@ export const CandidateQueueHeader = ({
 				Review queue
 			</h2>
 			<p className="m-0 mt-0.5 text-xs text-espresso-50">
-				{candidateCount} items need your review
+				{candidateCount === 0
+					? "Nothing waiting to review."
+					: `${candidateCount} ${candidateCount === 1 ? "item needs" : "items need"} your review`}
 			</p>
 		</div>
 
-		<div className="flex flex-wrap items-center gap-1.5">
-			{types.map((type) => (
-				<Button
-					key={type}
-					onClick={() => onFilterChange(type)}
-					className="rounded-full px-2.5 text-xs"
-					size="sm"
-					variant={filter === type ? "primary" : "muted"}
-				>
-					{type === "all" ? "All" : getConfig(type).label}
-				</Button>
-			))}
-		</div>
+		{candidateCount > 0 ? (
+			<div className="flex flex-wrap items-center gap-1.5">
+				{types.map((type) => (
+					<Button
+						key={type}
+						onClick={() => onFilterChange(type)}
+						className="rounded-full px-2.5 text-xs"
+						size="sm"
+						variant={filter === type ? "primary" : "muted"}
+					>
+						{type === "all" ? "All" : getConfig(type).label}
+					</Button>
+				))}
+			</div>
+		) : null}
 	</div>
 );

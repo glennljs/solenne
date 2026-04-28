@@ -93,6 +93,9 @@ type AnalyticsEvents = {
 	product_tour_step_viewed: { stepId: string; stepIndex: number };
 	product_tour_completed: Record<string, never>;
 	product_tour_skipped: { atStepIndex: number };
+	inbox_empty_state_viewed: Record<string, never>;
+	inbox_first_candidate_banner_shown: Record<string, never>;
+	inbox_first_candidate_banner_dismissed: Record<string, never>;
 };
 
 export function trackEvent<T extends keyof AnalyticsEvents>(

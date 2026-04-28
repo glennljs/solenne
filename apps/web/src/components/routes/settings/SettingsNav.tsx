@@ -8,8 +8,8 @@ type SettingsNavProps = {
 };
 
 export const SettingsNav = ({ activeTab, onTabChange }: SettingsNavProps) => (
-	<nav aria-label="Settings sections" className="shrink-0 md:w-52">
-		<ul className="m-0 flex list-none gap-1 overflow-x-auto p-0 pb-2 md:flex-col md:overflow-x-visible md:pb-0">
+	<nav aria-label="Settings sections" className="shrink-0 w-52">
+		<ul className="m-0 flex list-none flex-col gap-1 p-0">
 			{SETTINGS_TABS.map((tab) => (
 				<li key={tab.id}>
 					<SettingsNavItem

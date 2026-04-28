@@ -399,7 +399,7 @@ describe("notifications", () => {
 		expect(rendered.html).not.toContain("{{");
 		expect(rendered.text).not.toContain("{{");
 		expect(rendered.text).toContain("Manage email settings:");
-		expect(rendered.html).toContain("manage email settings");
+		expect(rendered.html).toContain("Manage email settings");
 		expect(rendered.preheader.length).toBeGreaterThan(0);
 	});
 

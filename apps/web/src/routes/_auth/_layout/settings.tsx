@@ -30,22 +30,20 @@ export const Route = createFileRoute("/_auth/_layout/settings")({
 function SettingsRoute() {
 	const navigate = useNavigate({ from: Route.fullPath });
 	const { tab } = Route.useSearch();
-	const activeTab = tab ?? "account";
 
 	useEffect(() => {
-		trackEvent("settings_viewed", { tab: activeTab });
-	}, [activeTab]);
+		if (tab) trackEvent("settings_viewed", { tab });
+	}, [tab]);
 
 	return (
 		<SettingsPage
-			activeTab={activeTab}
+			activeTab={tab}
 			onTabChange={(nextTab) => {
 				void navigate({
 					search: (currentSearch) => ({
 						...currentSearch,
-						tab: nextTab === "account" ? undefined : nextTab,
+						tab: nextTab,
 					}),
-					replace: true,
 				});
 			}}
 		/>

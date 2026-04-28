@@ -7,6 +7,7 @@
 ## Active Docs And Responsibilities
 
 - `old/`: archived planning docs kept for historical reference only.
+- `product-tour-flow.md`: current signed-in web product tour contract, including entry points, step order, required anchors, demo data behavior, analytics, and regression checks.
 
 ## Boundaries
 

@@ -9,21 +9,22 @@ import {
 	CalendarClock,
 	Check,
 	CheckCircle2,
-	Clock,
 	PauseCircle,
 	Plus,
 	RotateCcw,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useProductTour } from "@/components/ProductTour";
 import { PlanningItemDrawer } from "@/components/planning/PlanningItemDrawer";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
-import { useProductTour } from "@/components/ProductTour";
 import { trackEvent } from "@/lib/analytics";
 import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { formatItemDateLabel } from "@/lib/itemDates";
 import { log } from "@/lib/logger";
 import { LoadingScreen } from "../../LoadingScreen";
 import { CandidateQueue } from "./CandidateQueue";
+import { FirstCandidateBanner } from "./FirstCandidateBanner";
+import { InboxEmptyState } from "./InboxEmptyState";
 import { InboxForwardingHint } from "./InboxForwardingHint";
 import { InboxItemRow, type InboxRowQuickAction } from "./InboxItemRow";
 import { InboxSection } from "./InboxSection";
@@ -34,6 +35,12 @@ import {
 	groupItemsIntoSections,
 } from "./inboxSections";
 import type { InboxItem } from "./inboxTypes";
+import {
+	buildTourDemoCandidates,
+	buildTourDemoItems,
+	getTourPreviewRows,
+} from "./tourDemoData";
+import { UpcomingEventMeta } from "./UpcomingEventMeta";
 
 type DrawerState =
 	| { type: "closed" }
@@ -46,7 +53,6 @@ type StatusChange = "done" | "waiting" | "active";
 export const OperationalInboxPage = () => {
 	const queryClient = useQueryClient();
 	const setItemStatus = useMutation(api.items.setStatus);
-	const resetTour = useMutation(api.users.resetProductTour);
 	const tour = useProductTour();
 	const household = useQuery(api.households.getCurrentHousehold);
 	const members = useQuery(
@@ -66,6 +72,12 @@ export const OperationalInboxPage = () => {
 	});
 	const [pendingStatusItemId, setPendingStatusItemId] =
 		useState<Id<"items"> | null>(null);
+	const demoOwnerUserId = members?.[0]?.user._id;
+	const demoCandidates = useMemo(() => buildTourDemoCandidates(), []);
+	const demoItems = useMemo(
+		() => buildTourDemoItems(demoOwnerUserId),
+		[demoOwnerUserId],
+	);
 
 	if (household === undefined) {
 		return <LoadingScreen />;
@@ -100,6 +112,21 @@ export const OperationalInboxPage = () => {
 			user.name?.split(/\s+/)[0] ?? user.email ?? "Member",
 		]),
 	);
+	const realSections = groupItemsIntoSections(items as InboxItem[]);
+	const hasVisibleTourSectionItems =
+		realSections.overdue.length > 0 ||
+		realSections.dueSoon.length > 0 ||
+		realSections.upcomingEvents.length > 0 ||
+		realSections.waitingOn.length > 0;
+	const { candidates: visibleCandidates, items: visibleItems } =
+		getTourPreviewRows({
+			isDemoPreviewActive: tour.isDemoPreviewActive,
+			candidates,
+			items,
+			demoCandidates,
+			demoItems,
+			hasVisibleItems: hasVisibleTourSectionItems,
+		});
 	const getAssigneeLabel = (item: InboxItem) =>
 		item.ownerUserId
 			? (assigneeNameByUserId.get(item.ownerUserId) ?? null)
@@ -109,7 +136,10 @@ export const OperationalInboxPage = () => {
 			? (assigneeNameByUserId.get(item.ownerUserId) ?? null)
 			: null;
 
-	const sections = groupItemsIntoSections(items as InboxItem[]);
+	const sections =
+		visibleItems === items
+			? realSections
+			: groupItemsIntoSections(visibleItems as InboxItem[]);
 
 	const prefetchItem = (itemId: Id<"items">) => {
 		void queryClient.prefetchQuery(convexQuery(api.items.getById, { itemId }));
@@ -173,72 +203,71 @@ export const OperationalInboxPage = () => {
 		},
 	];
 
+	const hasVisibleSectionItems =
+		sections.overdue.length > 0 ||
+		sections.dueSoon.length > 0 ||
+		sections.upcomingEvents.length > 0 ||
+		sections.waitingOn.length > 0 ||
+		sections.done.length > 0;
+	const isInboxEmpty =
+		!tour.isDemoPreviewActive &&
+		candidates.length === 0 &&
+		!hasVisibleSectionItems;
+	const showFirstCandidateBanner =
+		!tour.isDemoPreviewActive && candidates.length > 0;
+
 	return (
 		<div className="mx-auto w-full max-w-6xl space-y-6 pb-24 lg:pb-0">
-			<div className="flex justify-end">
-				<button
-					type="button"
-					onClick={() => {
-						void resetTour({}).then(() => tour.start());
-					}}
-					className="rounded-md border border-dashed border-oat px-2 py-1 text-xs text-espresso-50 hover:bg-oat-light"
-				>
-					Reset tour (dev)
-				</button>
-			</div>
-
 			<InboxForwardingHint
 				householdId={household._id}
 				onCreateItem={openCreateDrawer}
 			/>
 
-			{candidates.length > 0 ? (
-				<div data-tour-id="tour-candidate-queue">
+			{isInboxEmpty ? null : (
+				<div data-tour-id="tour-candidate-queue" className="space-y-3">
+					{showFirstCandidateBanner ? (
+						<FirstCandidateBanner householdId={household._id} />
+					) : null}
 					<CandidateQueue
-						candidates={candidates}
+						candidates={visibleCandidates}
 						onOpenCandidate={(candidate) =>
 							setDrawerState({ type: "candidate", candidate })
 						}
 					/>
 				</div>
-			) : (
-				<div
-					data-tour-id="tour-candidate-queue"
-					aria-hidden="true"
-					className="h-px"
-				/>
 			)}
 
-			<InboxSection
-				title="Overdue"
-				count={sections.overdue.length}
-				tone="alert"
-				icon={<AlertTriangle className="h-4 w-4" />}
-				emptyMessage="Nothing overdue."
-			>
-				{sections.overdue.map((item) => (
-					<InboxItemRow
-						key={item._id}
-						item={item}
-						assigneeLabel={getAssigneeLabel(item)}
-						onOpenItem={openItem}
-						onPrefetchItem={prefetchItem}
-						quickActions={buildOpenActions(item)}
-					>
-						<div className="flex items-center gap-2">
-							<span className="flex items-center gap-1 text-xs text-type-deadline">
-								<Calendar className="h-3 w-3" />
-								{formatItemDateLabel(item) ?? "Past due"}
-							</span>
-							<span className="text-xs text-type-deadline/70">
-								{getDaysOverdue(item)}d overdue
-							</span>
-						</div>
-					</InboxItemRow>
-				))}
-			</InboxSection>
+			<div data-tour-id="tour-inbox-sections" className="space-y-6">
+				{isInboxEmpty ? <InboxEmptyState /> : null}
+				<InboxSection
+					title="Overdue"
+					count={sections.overdue.length}
+					tone="alert"
+					icon={<AlertTriangle className="h-4 w-4" />}
+					emptyMessage="Nothing overdue."
+				>
+					{sections.overdue.map((item) => (
+						<InboxItemRow
+							key={item._id}
+							item={item}
+							assigneeLabel={getAssigneeLabel(item)}
+							onOpenItem={openItem}
+							onPrefetchItem={prefetchItem}
+							quickActions={buildOpenActions(item)}
+						>
+							<div className="flex items-center gap-2">
+								<span className="flex items-center gap-1 text-xs text-type-deadline">
+									<Calendar className="h-3 w-3" />
+									{formatItemDateLabel(item) ?? "Past due"}
+								</span>
+								<span className="text-xs text-type-deadline/70">
+									{getDaysOverdue(item)}d overdue
+								</span>
+							</div>
+						</InboxItemRow>
+					))}
+				</InboxSection>
 
-			<div data-tour-id="tour-inbox-sections">
 				<InboxSection
 					title="Due soon"
 					count={sections.dueSoon.length}
@@ -271,76 +300,62 @@ export const OperationalInboxPage = () => {
 						);
 					})}
 				</InboxSection>
-			</div>
 
-			<InboxSection
-				title="Upcoming events"
-				count={sections.upcomingEvents.length}
-				tone="neutral"
-				icon={<Calendar className="h-4 w-4" />}
-				emptyMessage="No events coming up."
-			>
-				{sections.upcomingEvents.map((item) => (
-					<InboxItemRow
-						key={item._id}
-						item={item}
-						assigneeLabel={getAssigneeLabel(item)}
-						onOpenItem={openItem}
-						onPrefetchItem={prefetchItem}
-					>
-						<div className="flex items-center gap-2">
-							<span className="flex items-center gap-1 text-xs text-espresso-50">
-								<Calendar className="h-3 w-3" />
-								{formatItemDateLabel(item) ?? "Any time"}
-							</span>
-							{item.startAt && !item.allDay ? (
-								<span className="flex items-center gap-1 text-xs text-espresso-50">
-									<Clock className="h-3 w-3" />
-									{new Date(item.startAt).toLocaleTimeString("en-US", {
-										hour: "numeric",
-										minute: "2-digit",
-									})}
-								</span>
-							) : null}
-						</div>
-					</InboxItemRow>
-				))}
-			</InboxSection>
-
-			<InboxSection
-				title="Waiting on"
-				count={sections.waitingOn.length}
-				tone="muted"
-				icon={<PauseCircle className="h-4 w-4" />}
-				emptyMessage="Nothing blocked right now."
-			>
-				{sections.waitingOn.map((item) => {
-					const waitingOnName = getWaitingOnLabel(item);
-					const originalDate = formatItemDateLabel(item);
-					return (
+				<InboxSection
+					title="Upcoming events"
+					count={sections.upcomingEvents.length}
+					tone="neutral"
+					icon={<Calendar className="h-4 w-4" />}
+					emptyMessage="No events coming up."
+				>
+					{sections.upcomingEvents.map((item) => (
 						<InboxItemRow
 							key={item._id}
 							item={item}
-							assigneeLabel={null}
+							assigneeLabel={getAssigneeLabel(item)}
 							onOpenItem={openItem}
 							onPrefetchItem={prefetchItem}
-							quickActions={buildReopenActions(item)}
 						>
-							<div className="flex items-center gap-2">
-								<span className="flex items-center gap-1 text-xs text-espresso-50">
-									<PauseCircle className="h-3 w-3" />
-									{waitingOnName ? `Waiting on ${waitingOnName}` : "Blocked"}
-								</span>
-								{originalDate ? (
-									<span className="text-xs text-espresso-50">
-										· {originalDate}
-									</span>
-								) : null}
-							</div>
+							<UpcomingEventMeta item={item} />
 						</InboxItemRow>
-					);
-				})}
-			</InboxSection>
+					))}
+				</InboxSection>
+
+				<InboxSection
+					title="Waiting on"
+					count={sections.waitingOn.length}
+					tone="muted"
+					icon={<PauseCircle className="h-4 w-4" />}
+					emptyMessage="Nothing blocked right now."
+				>
+					{sections.waitingOn.map((item) => {
+						const waitingOnName = getWaitingOnLabel(item);
+						const originalDate = formatItemDateLabel(item);
+						return (
+							<InboxItemRow
+								key={item._id}
+								item={item}
+								assigneeLabel={null}
+								onOpenItem={openItem}
+								onPrefetchItem={prefetchItem}
+								quickActions={buildReopenActions(item)}
+							>
+								<div className="flex items-center gap-2">
+									<span className="flex items-center gap-1 text-xs text-espresso-50">
+										<PauseCircle className="h-3 w-3" />
+										{waitingOnName ? `Waiting on ${waitingOnName}` : "Blocked"}
+									</span>
+									{originalDate ? (
+										<span className="text-xs text-espresso-50">
+											· {originalDate}
+										</span>
+									) : null}
+								</div>
+							</InboxItemRow>
+						);
+					})}
+				</InboxSection>
+			</div>
 
 			{sections.done.length > 0 ? (
 				<InboxSection

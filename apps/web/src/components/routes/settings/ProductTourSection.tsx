@@ -7,11 +7,13 @@ import { SettingsList } from "./SettingsList";
 import { SettingsRow } from "./SettingsRow";
 import { SettingsSection } from "./SettingsSection";
 import { settingsTextActionClass } from "./settingsStyles";
+import { useNavigate } from "@tanstack/react-router";
 
 export const ProductTourSection = () => {
 	const resetTour = useMutation(api.users.resetProductTour);
 	const tour = useProductTour();
 	const [pending, setPending] = useState(false);
+	const navigate = useNavigate();
 
 	const handleReplay = async () => {
 		if (pending) return;
@@ -19,6 +21,7 @@ export const ProductTourSection = () => {
 		try {
 			await resetTour({});
 			tour.start();
+			void navigate({ to: "/inbox"});
 		} finally {
 			setPending(false);
 		}
@@ -40,6 +43,20 @@ export const ProductTourSection = () => {
 						>
 							{pending ? "Starting…" : "Replay tour"}
 						</Button>
+					}
+				/>
+				<SettingsRow
+					title="Contact support"
+					description="Email support@solenne.life with any issues, questions, or feedback."
+					action={
+						<a
+							href="mailto:support@solenne.life"
+							className={`su-button ${settingsTextActionClass}`}
+							data-size="sm"
+							data-variant="accent"
+						>
+							Email us
+						</a>
 					}
 				/>
 			</SettingsList>

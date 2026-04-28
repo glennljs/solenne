@@ -51,6 +51,9 @@ Every component should live with it's own file and should only be colocated with
 Do not add shadcn components or recreate `apps/web/src/components/ui`.
 Use the shared branded primitives and recipes from `@solenne/ui`, and only add new UI building blocks there.
 
+### 11. Product tour safety
+Before changing signed-in frontend UI that touches the inbox, sidebar, settings, onboarding completion, or shell navigation, read `docs/product-tour-flow.md` and preserve its entry points, step order, required `data-tour-id` anchors, empty-inbox demo behavior, analytics, and regression checks unless the tour is intentionally redesigned.
+
 ---
 
 ## When To Update

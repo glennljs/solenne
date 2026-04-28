@@ -89,6 +89,10 @@ type AnalyticsEvents = {
 	beta_feedback_prompt_shown: Record<string, never>;
 	beta_feedback_prompt_dismissed: { reason: "snoozed" | "closed" };
 	beta_feedback_submitted: { rating: number; hasComment: boolean };
+	product_tour_started: { trigger: "auto" | "manual" };
+	product_tour_step_viewed: { stepId: string; stepIndex: number };
+	product_tour_completed: Record<string, never>;
+	product_tour_skipped: { atStepIndex: number };
 };
 
 export function trackEvent<T extends keyof AnalyticsEvents>(

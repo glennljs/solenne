@@ -64,6 +64,39 @@ export const getCurrentUser = query({
 	},
 });
 
+export const completeProductTour = mutation({
+	args: {},
+	returns: v.null(),
+	handler: async (ctx) => {
+		const { userId } = await requireUser(ctx);
+		await ctx.db.patch(userId, { productTourCompletedAt: Date.now() });
+		return null;
+	},
+});
+
+export const skipProductTour = mutation({
+	args: {},
+	returns: v.null(),
+	handler: async (ctx) => {
+		const { userId } = await requireUser(ctx);
+		await ctx.db.patch(userId, { productTourSkippedAt: Date.now() });
+		return null;
+	},
+});
+
+export const resetProductTour = mutation({
+	args: {},
+	returns: v.null(),
+	handler: async (ctx) => {
+		const { userId } = await requireUser(ctx);
+		await ctx.db.patch(userId, {
+			productTourCompletedAt: undefined,
+			productTourSkippedAt: undefined,
+		});
+		return null;
+	},
+});
+
 export const updateProfile = mutation({
 	args: {
 		name: v.optional(v.string()),

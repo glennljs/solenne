@@ -48,6 +48,7 @@ export const InboxForwardingHint = ({
 				type="button"
 				onClick={handleCopy}
 				aria-label={`Copy forwarding address ${forwardingAddress}`}
+				data-tour-id="tour-forwarding"
 				className="group flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg border border-oat bg-surface px-3 py-2 text-left transition-colors hover:border-oat-dark hover:bg-oat-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage/40"
 			>
 				<Forward className="h-3.5 w-3.5 shrink-0 text-espresso-50" />

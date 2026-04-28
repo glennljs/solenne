@@ -12,8 +12,11 @@ type SidebarProps = {
 	onMobileClose: () => void;
 };
 
+type ShellNavVariant = "desktop" | "mobile";
+
 type ShellNavProps = {
 	currentPath: string;
+	variant: ShellNavVariant;
 	onSelect?: () => void;
 };
 
@@ -21,7 +24,7 @@ type LogoutButtonProps = {
 	onClick: () => void;
 };
 
-const ShellNav = ({ currentPath, onSelect }: ShellNavProps) => (
+const ShellNav = ({ currentPath, variant, onSelect }: ShellNavProps) => (
 	<nav className="flex-1 px-3 py-4">
 		<ul className="m-0 list-none space-y-1 p-0">
 			{SHELL_NAV_ITEMS.map((item) => {
@@ -35,6 +38,11 @@ const ShellNav = ({ currentPath, onSelect }: ShellNavProps) => (
 							to={item.to}
 							preload="intent"
 							onClick={onSelect}
+							data-tour-id={
+								item.id === "calendar"
+									? `tour-nav-calendar-${variant}`
+									: undefined
+							}
 							className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium no-underline transition-colors ${
 								isActive
 									? "bg-sage-light text-sage-dark"
@@ -96,7 +104,7 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 					<Logo size="sm" />
 				</div>
 
-				<ShellNav currentPath={currentPath} />
+				<ShellNav currentPath={currentPath} variant="desktop" />
 
 				<div className="border-t border-oat p-4">
 					<div className="flex items-center gap-1">
@@ -104,6 +112,7 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 							to="/settings"
 							search={{ tab: "household" }}
 							preload="intent"
+							data-tour-id="tour-household-settings-desktop"
 							className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-sm no-underline transition-colors hover:bg-oat-light"
 						>
 							<div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sage-light text-xs font-semibold text-sage-dark">
@@ -143,7 +152,11 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 								<X />
 							</IconButton>
 						</div>
-						<ShellNav currentPath={currentPath} onSelect={onMobileClose} />
+						<ShellNav
+							currentPath={currentPath}
+							variant="mobile"
+							onSelect={onMobileClose}
+						/>
 						<div className="border-t border-oat p-4">
 							<div className="flex items-center gap-1">
 								<Link
@@ -151,6 +164,7 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 									search={{ tab: "household" }}
 									preload="intent"
 									onClick={onMobileClose}
+									data-tour-id="tour-household-settings-mobile"
 									className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-sm no-underline transition-colors hover:bg-oat-light"
 								>
 									<div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sage-light text-xs font-semibold text-sage-dark">

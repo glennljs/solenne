@@ -186,6 +186,8 @@ export default defineSchema({
 		betaFeedbackSubmittedAt: v.optional(v.number()),
 		betaFeedbackSnoozedUntil: v.optional(v.number()),
 		betaFeedbackDismissCount: v.optional(v.number()),
+		productTourCompletedAt: v.optional(v.number()),
+		productTourSkippedAt: v.optional(v.number()),
 	})
 		.index("email", ["email"])
 		.index("phone", ["phone"])

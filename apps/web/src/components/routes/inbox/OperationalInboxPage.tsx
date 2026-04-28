@@ -17,6 +17,7 @@ import {
 import { useState } from "react";
 import { PlanningItemDrawer } from "@/components/planning/PlanningItemDrawer";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
+import { useProductTour } from "@/components/ProductTour";
 import { trackEvent } from "@/lib/analytics";
 import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { formatItemDateLabel } from "@/lib/itemDates";
@@ -45,6 +46,8 @@ type StatusChange = "done" | "waiting" | "active";
 export const OperationalInboxPage = () => {
 	const queryClient = useQueryClient();
 	const setItemStatus = useMutation(api.items.setStatus);
+	const resetTour = useMutation(api.users.resetProductTour);
+	const tour = useProductTour();
 	const household = useQuery(api.households.getCurrentHousehold);
 	const members = useQuery(
 		api.household_members.getMembersWithUsers,
@@ -172,19 +175,39 @@ export const OperationalInboxPage = () => {
 
 	return (
 		<div className="mx-auto w-full max-w-6xl space-y-6 pb-24 lg:pb-0">
+			<div className="flex justify-end">
+				<button
+					type="button"
+					onClick={() => {
+						void resetTour({}).then(() => tour.start());
+					}}
+					className="rounded-md border border-dashed border-oat px-2 py-1 text-xs text-espresso-50 hover:bg-oat-light"
+				>
+					Reset tour (dev)
+				</button>
+			</div>
+
 			<InboxForwardingHint
 				householdId={household._id}
 				onCreateItem={openCreateDrawer}
 			/>
 
 			{candidates.length > 0 ? (
-				<CandidateQueue
-					candidates={candidates}
-					onOpenCandidate={(candidate) =>
-						setDrawerState({ type: "candidate", candidate })
-					}
+				<div data-tour-id="tour-candidate-queue">
+					<CandidateQueue
+						candidates={candidates}
+						onOpenCandidate={(candidate) =>
+							setDrawerState({ type: "candidate", candidate })
+						}
+					/>
+				</div>
+			) : (
+				<div
+					data-tour-id="tour-candidate-queue"
+					aria-hidden="true"
+					className="h-px"
 				/>
-			) : null}
+			)}
 
 			<InboxSection
 				title="Overdue"
@@ -215,38 +238,40 @@ export const OperationalInboxPage = () => {
 				))}
 			</InboxSection>
 
-			<InboxSection
-				title="Due soon"
-				count={sections.dueSoon.length}
-				tone="neutral"
-				icon={<CalendarClock className="h-4 w-4" />}
-				emptyMessage="No deadlines coming up."
-			>
-				{sections.dueSoon.map((item) => {
-					const relative = getDueSoonRelativeLabel(item);
-					return (
-						<InboxItemRow
-							key={item._id}
-							item={item}
-							assigneeLabel={getAssigneeLabel(item)}
-							onOpenItem={openItem}
-							onPrefetchItem={prefetchItem}
-							quickActions={buildOpenActions(item)}
-						>
-							<div className="flex items-center gap-2">
-								<span
-									className={`flex items-center gap-1 text-xs ${
-										relative ? "text-solenne-amber" : "text-espresso-50"
-									}`}
-								>
-									<Calendar className="h-3 w-3" />
-									{relative ?? formatItemDateLabel(item) ?? "Any time"}
-								</span>
-							</div>
-						</InboxItemRow>
-					);
-				})}
-			</InboxSection>
+			<div data-tour-id="tour-inbox-sections">
+				<InboxSection
+					title="Due soon"
+					count={sections.dueSoon.length}
+					tone="neutral"
+					icon={<CalendarClock className="h-4 w-4" />}
+					emptyMessage="No deadlines coming up."
+				>
+					{sections.dueSoon.map((item) => {
+						const relative = getDueSoonRelativeLabel(item);
+						return (
+							<InboxItemRow
+								key={item._id}
+								item={item}
+								assigneeLabel={getAssigneeLabel(item)}
+								onOpenItem={openItem}
+								onPrefetchItem={prefetchItem}
+								quickActions={buildOpenActions(item)}
+							>
+								<div className="flex items-center gap-2">
+									<span
+										className={`flex items-center gap-1 text-xs ${
+											relative ? "text-solenne-amber" : "text-espresso-50"
+										}`}
+									>
+										<Calendar className="h-3 w-3" />
+										{relative ?? formatItemDateLabel(item) ?? "Any time"}
+									</span>
+								</div>
+							</InboxItemRow>
+						);
+					})}
+				</InboxSection>
+			</div>
 
 			<InboxSection
 				title="Upcoming events"

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://solenne.life/sitemap.xml

@@ -36,15 +36,15 @@ export const marketingFaqs = [
 			"Yes. Privacy is foundational to Solenne. We only use your family's data to provide the service: processing the emails you choose to send, extracting planning items, and supporting your household account. We'll never sell your personal information or use your family's data to train public AI models.",
 	},
 	{
-		id: "beta_status",
-		question: "What should I expect during beta?",
+		id: "extraction_accuracy",
+		question: "How accurate is the extraction?",
 		answer:
-			"Solenne is in early beta. The core workflow is working: forward emails, review extracted items, and keep a shared household plan. Because the product is still evolving, you should review items before relying on them and keep official school, activity, or payment records as the source of truth.",
+			"Extracted items always land in your review queue first — you approve, edit, or dismiss each one before it joins the shared calendar, so nothing gets added without you seeing it. We still recommend keeping official school, activity, or payment records as the source of truth.",
 	},
 	{
 		id: "pricing",
 		question: "Is it free?",
 		answer:
-			"Solenne is free during early beta. We're working on fair, simple pricing for when we open paid plans. Beta households will get advance notice before any billing begins, plus early-user pricing once paid plans launch.",
+			"Solenne is currently free for early households. We're working on fair, simple pricing for when we open paid plans. Early-access households will get advance notice before any billing begins, plus early-user pricing once paid plans launch.",
 	},
 ] as const;

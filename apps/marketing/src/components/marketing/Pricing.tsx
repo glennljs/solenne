@@ -51,12 +51,12 @@ export function Pricing() {
             Pricing
           </p>
           <h2 className="font-display text-3xl md:text-4xl font-medium text-espresso tracking-tight">
-            Free during early beta
+            Free for early households
           </h2>
           <p className="text-base text-espresso-50 mt-4 leading-relaxed">
-            Solenne is currently free for early households. We're using this
-            period to improve the core workflow: turning family emails into a
-            shared plan with clear ownership.
+            Solenne is currently free for early households. We're focused on
+            the core workflow: turning family emails into a shared plan with
+            clear ownership.
           </p>
         </div>
 
@@ -64,7 +64,7 @@ export function Pricing() {
           <div className="flex items-center justify-between gap-4">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-sage-light text-sage-dark text-xs font-medium rounded-full">
               <span className="w-1.5 h-1.5 bg-sage rounded-full" />
-              Early Beta
+              Early access
             </span>
             <span className="text-xs text-espresso-50 uppercase tracking-wider">
               For early households
@@ -80,7 +80,7 @@ export function Pricing() {
 
           <div className="mt-6 border-t border-oat pt-6">
             <p className="text-xs font-medium text-espresso-50 uppercase tracking-wider m-0 mb-4">
-              Included during beta
+              What's included
             </p>
             <ul className="space-y-3 list-none p-0 m-0">
               {includedItems.map((item) => (
@@ -112,10 +112,10 @@ export function Pricing() {
         </div>
 
         <p className="mt-10 max-w-2xl mx-auto text-sm text-espresso-50 text-center leading-relaxed">
-          Paid plans are planned for public launch. Solenne will become a paid
-          household subscription once we leave beta — we'll give early users
-          advance notice before any billing begins, and beta households will
-          receive early-user pricing when paid plans launch.
+          Solenne will become a paid household subscription once we open paid
+          plans — we'll give early users advance notice before any billing
+          begins, and early-access households will receive early-user pricing
+          when paid plans launch.
         </p>
       </div>
     </section>

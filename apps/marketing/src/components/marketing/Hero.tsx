@@ -13,7 +13,7 @@ export function Hero() {
         <div className="animate-fade-in flex items-center justify-center gap-2 mb-3">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-sage-light text-sage-dark text-xs font-medium rounded-full">
             <span className="w-1.5 h-1.5 bg-sage rounded-full" />
-            Now in early beta — free for early households
+            Free for early households
           </span>
         </div>
 

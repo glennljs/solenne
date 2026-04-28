@@ -4,7 +4,7 @@ import { captureMarketingFaqToggle } from '../../posthog';
 
 export function FAQ() {
   return (
-    <section id="faq" className="py-24 md:py-32">
+    <section id="faq" className="py-24 md:py-32 bg-oat-light/50">
       <div className="max-w-3xl mx-auto px-6 md:px-8">
         <div className="text-center mb-16">
           <p className="text-sm font-medium text-sage uppercase tracking-wider mb-3">FAQ</p>

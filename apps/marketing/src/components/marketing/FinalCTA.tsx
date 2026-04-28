@@ -4,13 +4,13 @@ import { captureMarketingCtaClick } from '../../posthog';
 
 export function FinalCTA() {
   return (
-    <section id="get-started" className="py-24 md:py-32 bg-oat-light/50">
+    <section id="get-started" className="py-24 md:py-32">
       <div className="max-w-2xl mx-auto px-6 md:px-8 text-center">
         <h2 className="font-display text-3xl md:text-4xl font-medium text-espresso tracking-tight mb-4">
           Ready to stop manually copying dates to your calendar?
         </h2>
         <p className="text-base text-espresso-50 mb-8 max-w-lg mx-auto">
-          Solenne is free during early beta. Set up takes a few minutes.
+          Solenne is free for early households. Set up takes a few minutes.
         </p>
 
         <a

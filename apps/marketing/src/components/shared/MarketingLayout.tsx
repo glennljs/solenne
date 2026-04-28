@@ -18,8 +18,10 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 	return (
 		<div className="min-h-screen bg-cream">
 			<nav className="fixed top-0 left-0 right-0 z-50 border-b border-oat bg-cream/80 backdrop-blur-md">
-				<div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 md:px-8">
-					<Logo size="md" />
+				<div className="mx-auto grid h-16 max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-6 md:px-8">
+					<div className="justify-self-start">
+						<Logo size="md" />
+					</div>
 					<div className="hidden items-center gap-8 md:flex">
 						<a
 							href="#how-it-works"
@@ -78,7 +80,7 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 							FAQ
 						</a>
 					</div>
-					<div className="flex items-center gap-3">
+					<div className="flex items-center gap-3 justify-self-end">
 						<a
 							href={appSignInUrl()}
 							onClick={() =>

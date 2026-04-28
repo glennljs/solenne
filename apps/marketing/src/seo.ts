@@ -25,7 +25,7 @@ export const seoByPath: Record<MarketingRoutePath, SeoMetadata> = {
 	"/": {
 		canonicalPath: "/",
 		description:
-			"Solenne reads school newsletters, coach emails, and family messages, then extracts dates, deadlines, payments, forms, and to-dos into one shared family calendar.",
+			"Solenne turns school emails, coach updates, and family messages into dates, deadlines, tasks, and reminders in one shared calendar.",
 		imagePath: DEFAULT_OG_IMAGE_PATH,
 		title: "Solenne | Turn School Emails Into a Shared Family Calendar",
 		type: "website",
@@ -105,7 +105,7 @@ export function getStructuredData(pathname: string) {
 				"@type": "Offer",
 				price: "0",
 				priceCurrency: "USD",
-				description: "Free during early beta.",
+				description: "Free for early households.",
 			},
 		},
 		{

@@ -16,6 +16,8 @@ Convex agent skills for common tasks can be installed by running `npx convex ai-
 
 From here on out, treat Solenne as a launched app. As such we must always prioritise uptime, backward compatibility and 0 regressions. When implementing a feature, if there is ambiguity on what to do for existing customers/screens etc. to maintain backward compatibility, ALWAYS ask for guidance instead of assuming.
 
+Do not run dev servers to test implementations, I am always running dev servers on the background.
+
 ## Monorepo Structure
 
 - `apps/`: deployable frontends.

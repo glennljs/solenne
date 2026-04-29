@@ -1,0 +1,320 @@
+# Expo Mobile Migration Checklist
+
+This checklist is the source of truth for the 0-to-1 Expo migration of the signed-in Solenne web app into `apps/mobile`. The target is a 1:1 functionality port from `apps/web`, with visual parity to the Solenne design language and native adaptations where appropriate, such as a bottom tab bar, native sheets, native date/time pickers, native dialogs, secure storage, and deep links.
+
+## Agent Instructions
+
+Before working on any checklist item:
+
+1. Read `apps/mobile/AGENTS.md`.
+2. If the task touches shared backend or Convex APIs, read `convex/AGENTS.md` and `convex/_generated/ai/guidelines.md` before editing Convex code.
+3. Inspect the current web implementation in `apps/web` for the matching feature. Treat web behavior as the product contract unless this checklist explicitly says otherwise.
+4. Clarify ambiguity before implementation when a decision could affect existing customers, uptime, backward compatibility, data contracts, or user-visible behavior.
+5. Do not run dev servers. The project owner keeps dev servers running in the background.
+
+When completing a checklist item:
+
+1. Keep the implementation scoped to the item.
+2. Preserve web behavior, analytics event names, Convex API usage, and permission gates unless a deliberate native/mobile exception is documented.
+3. Add or update focused tests where the item touches shared logic, data contracts, auth, navigation, mutations, or important user workflows.
+4. Run the smallest relevant verification commands available, such as typecheck, unit tests, or targeted test files.
+5. Update this checklist in the same change:
+   - Change the checkbox from `[ ]` to `[x]` only when the acceptance criteria are met.
+   - Add a `Completed:` note with date, summary, and verification command.
+   - Add a `Left out:` note for any intentionally deferred behavior.
+   - Add a `Follow-up:` note for new issues discovered during implementation.
+   - If the item is partially done, leave it unchecked and add a `Progress:` note instead.
+
+Status note format:
+
+```md
+Completed: YYYY-MM-DD - Summary. Verified with `command`.
+Left out: None.
+Follow-up: None.
+```
+
+## Global Parity Requirements
+
+- The mobile app must use the same Convex backend and preserve existing backend contracts.
+- Existing users must not lose access or need to recreate accounts, households, invites, items, emails, or preferences.
+- Visual design should match the web app's Solenne theme: Fraunces display typography, DM Sans body typography, cream/oat/sage/espresso palette, item type colors, compact cards, and restrained product UI.
+- Native adaptations are expected for navigation, modals, sheets, date/time inputs, alerts, deep links, secure storage, keyboard avoidance, and safe areas.
+- Public acquisition flows remain in `apps/marketing`.
+- Web-specific browser concerns remain in `apps/web`.
+- Shared runtime-neutral logic should move to shared packages only when it avoids duplicating important domain behavior.
+
+## Migration Checklist
+
+### M00: Mobile App Foundation
+
+- [ ] Bootstrap `apps/mobile` as an Expo TypeScript app.
+- [ ] Add scripts for development, typecheck, lint/test where appropriate.
+- [ ] Configure TypeScript, workspace package metadata, and path aliases for shared imports.
+- [ ] Add Expo app entrypoint, root layout, safe area setup, and base error/loading states.
+- [ ] Add mobile environment documentation for Convex URL, auth redirect scheme, and analytics keys.
+
+Acceptance criteria:
+
+- `@solenne/mobile` can be installed and typechecked from the monorepo.
+- The blank app renders a stable root shell without depending on browser APIs.
+- Missing required env vars fail with a clear user-facing message.
+
+### M01: Native Design System Parity
+
+- [ ] Extract or mirror Solenne tokens from `packages/ui/src/tokens.css` into a runtime-neutral source consumable by React Native.
+- [ ] Add native primitives for button, icon button, input, textarea, card, badge, status pill, type badge, avatar, separator, sheet, alert dialog, select, and date/time picker.
+- [ ] Configure native font loading for Fraunces, DM Sans, and IBM Plex Mono or documented closest acceptable fallbacks.
+- [ ] Build a temporary native design gallery for visual QA during migration.
+
+Acceptance criteria:
+
+- Core native primitives visually match web equivalents within native constraints.
+- Item type colors, spacing, radii, and typography are consistent with the signed-in web app.
+
+### M02: Navigation Shell
+
+- [ ] Choose and configure Expo Router or React Navigation for signed-out stack, onboarding stack, signed-in tab shell, and nested detail screens.
+- [ ] Implement native bottom tabs for Inbox, Calendar, Emails, and Settings.
+- [ ] Implement authenticated route gating equivalent to web `_auth`.
+- [ ] Implement no-household redirect behavior to onboarding.
+- [ ] Preserve deep-linkable paths for invite acceptance, email verification, email detail, and onboarding targets.
+
+Acceptance criteria:
+
+- Authenticated users land on Inbox.
+- Unauthenticated users land on Sign In.
+- Signed-in users without a household land on Onboarding.
+- The native tab bar replaces the web sidebar/mobile drawer while preserving destinations.
+
+### M03: Convex And Auth Runtime
+
+- [ ] Wire `ConvexReactClient` and Convex auth for React Native.
+- [ ] Store auth tokens with native secure/encrypted storage rather than browser local/session storage.
+- [ ] Port password sign in and sign up.
+- [ ] Port email verification and resend verification.
+- [ ] Port Google auth with native redirect handling.
+- [ ] Port invite handoff from `/accept-invite`.
+- [ ] Port sign out and analytics reset behavior.
+
+Acceptance criteria:
+
+- Password auth, email verification, Google auth, invite redirect, and sign out work on iOS and Android.
+- Existing Convex auth/session behavior remains compatible with web.
+
+### M04: Analytics And Logging
+
+- [ ] Port the typed analytics event surface from `apps/web/src/lib/analytics.ts`.
+- [ ] Replace `posthog-js` with the native PostHog SDK.
+- [ ] Add platform, app version, and build number to mobile events.
+- [ ] Port user identification/reset behavior from the web telemetry bridge.
+- [ ] Add a mobile logger abstraction that avoids browser-only APIs.
+
+Acceptance criteria:
+
+- Existing event names and payload shapes remain compatible with web analytics.
+- Mobile events are distinguishable by platform/build metadata.
+
+### M05: Onboarding Port
+
+- [ ] Port create household flow.
+- [ ] Port join household by invite flow, including pending/accepted/expired/missing/revoked states.
+- [ ] Port onboarding tab/choice behavior for create versus join.
+- [ ] Port forwarding setup chooser.
+- [ ] Port simple forwarding setup.
+- [ ] Port advanced Gmail filter setup and forwarding completion state.
+- [ ] Replace browser clipboard/link handling with native clipboard and linking APIs.
+
+Acceptance criteria:
+
+- A new user can create a household and reach Inbox.
+- An invited user can accept an invite and reach Inbox.
+- Forwarding setup status is persisted through the same Convex mutations as web.
+
+### M06: Inbox Screen
+
+- [ ] Port household forwarding hint.
+- [ ] Port empty inbox state.
+- [ ] Port first candidate banner behavior.
+- [ ] Port candidate queue with type filtering.
+- [ ] Port candidate approve, dismiss, and open actions.
+- [ ] Port grouped item sections: overdue, due soon, upcoming events, waiting on, and done.
+- [ ] Port quick actions: mark done, move to waiting, reopen.
+- [ ] Port create item entrypoint.
+- [ ] Preserve product tour anchors or native equivalents for forwarding, candidate queue, and sections.
+
+Acceptance criteria:
+
+- Inbox data comes from the same Convex queries as web.
+- Candidate and item mutations match web behavior and analytics.
+- Empty households can still show the tour demo rows when required.
+
+### M07: Planning Item Native Sheet
+
+- [ ] Port candidate, item, and create modes into a native bottom sheet or full-height modal.
+- [ ] Port title editing.
+- [ ] Port item type selection.
+- [ ] Port actionability/category selection.
+- [ ] Port timing mode selection: no date, starts, starts and ends, due.
+- [ ] Port all-day behavior.
+- [ ] Port start/end/due native date/time inputs.
+- [ ] Port assignee selection.
+- [ ] Port location and summary fields.
+- [ ] Port confidence display for candidates.
+- [ ] Port extracted source/evidence display.
+- [ ] Port view full email behavior.
+- [ ] Port save, approve, dismiss candidate, flag candidate, create item, dismiss item, mark done, move waiting, and reopen actions.
+- [ ] Port planning validation from the web shared logic.
+
+Acceptance criteria:
+
+- Every Convex mutation currently reachable from the web planning drawer is reachable from mobile where the same mode applies.
+- Validation, analytics, and close/reset behavior match web.
+
+### M08: Calendar
+
+- [ ] Move reusable calendar model helpers into a shared runtime-neutral module if needed.
+- [ ] Port month view.
+- [ ] Port week view.
+- [ ] Port day view.
+- [ ] Port range previous/next behavior.
+- [ ] Port view toggle behavior.
+- [ ] Port refresh/loading behavior with cached visible items where applicable.
+- [ ] Port item open behavior.
+- [ ] Port create-from-toolbar behavior.
+- [ ] Port create-from-day/cell behavior.
+- [ ] Port legend and item type indicators.
+
+Acceptance criteria:
+
+- Month, week, and day views show the same items as web for the same household/date range.
+- Calendar create/open flows use the shared planning sheet.
+
+### M09: Emails
+
+- [ ] Port paginated ingested email list.
+- [ ] Port email list row metadata.
+- [ ] Port email detail header.
+- [ ] Port normalized email body rendering.
+- [ ] Decide and document whether mobile uses a constrained WebView, sanitized text fallback, or both for HTML email bodies.
+- [ ] Port candidate review from email detail.
+- [ ] Port promoted item open behavior.
+- [ ] Port missed extraction feedback.
+- [ ] Preserve highlight support when opening an email from a planning item.
+
+Acceptance criteria:
+
+- Email pagination, detail loading, candidate actions, promoted item opening, and missed extraction feedback match web.
+- HTML rendering is safe and legible on mobile.
+
+### M10: Settings
+
+- [ ] Port native settings index.
+- [ ] Port Account settings: profile, email display, sign out.
+- [ ] Port Product tour reset/replay.
+- [ ] Port account deletion confirmation.
+- [ ] Port Notification settings: email master toggle, processing receipts, due reminders, assignment alerts, weekly digest.
+- [ ] Port Connected settings: forwarding address and Gmail setup entrypoint.
+- [ ] Port Household settings: member list, owner gate, remove member.
+- [ ] Port pending invitations: invite composer, resend, revoke, duplicate invite messaging.
+- [ ] Port household name editing.
+- [ ] Port household timezone editing.
+
+Acceptance criteria:
+
+- All current settings queries and mutations remain available from mobile.
+- Owner-only controls are hidden or disabled for non-owners as on web.
+
+### M11: Product Tour And Beta Feedback
+
+- [ ] Replace Joyride with a native tour implementation or custom overlay.
+- [ ] Preserve the documented tour sequence from `docs/product-tour-flow.md`.
+- [ ] Preserve auto-start eligibility.
+- [ ] Preserve manual replay from Settings.
+- [ ] Preserve complete, skip, and reset mutations.
+- [ ] Preserve demo candidate/item behavior for empty inboxes.
+- [ ] Port beta feedback prompt as a native toast/modal.
+- [ ] Port beta feedback rating, comment, dismiss, snooze, and submit behavior.
+
+Acceptance criteria:
+
+- Product tour and beta feedback emit the same analytics events as web.
+- New households with no real items can complete the tour.
+
+### M12: Native Platform Integrations
+
+- [ ] Add clipboard support for forwarding addresses and relevant setup values.
+- [ ] Add linking support for Gmail confirmation URLs and external legal/marketing URLs.
+- [ ] Add keyboard avoidance across auth, onboarding, planning, email feedback, and settings forms.
+- [ ] Add safe-area handling across all screens and modals.
+- [ ] Add native haptics for high-value actions where appropriate.
+- [ ] Decide whether push notifications are in scope for 1.0 or deferred after email notification parity.
+
+Acceptance criteria:
+
+- No shipped mobile workflow depends on browser-only APIs.
+- Platform-specific behavior is documented when it differs from web.
+
+### M13: Shared Logic Refactor
+
+- [ ] Identify web logic that should be shared instead of duplicated.
+- [ ] Move calendar model/date range helpers to a runtime-neutral package or module.
+- [ ] Move inbox grouping/display helpers to a runtime-neutral package or module.
+- [ ] Move item date labels to a runtime-neutral package or module.
+- [ ] Move item type config to a runtime-neutral package or module.
+- [ ] Move invite/auth error mapping to a runtime-neutral package or module.
+- [ ] Move planning payload validation to a runtime-neutral package or module.
+- [ ] Keep DOM, Tailwind, and React DOM-specific code out of shared modules.
+
+Acceptance criteria:
+
+- Web tests continue to pass after extraction.
+- Mobile can import shared logic without pulling browser-only dependencies.
+
+### M14: Testing
+
+- [ ] Add unit tests for shared calendar helpers.
+- [ ] Add unit tests for inbox grouping helpers.
+- [ ] Add unit tests for auth redirect and invite parsing.
+- [ ] Add unit tests for planning validation.
+- [ ] Add native component/screen tests where practical.
+- [ ] Add an E2E smoke path using Detox, Maestro, or a documented equivalent.
+- [ ] Cover sign in, onboarding, inbox candidate approval, item create/edit, calendar open, email detail, and settings toggle in smoke tests.
+
+Acceptance criteria:
+
+- CI can run mobile typecheck and unit tests.
+- A documented local smoke command exists for the critical mobile flow.
+
+### M15: Release Readiness
+
+- [ ] Configure Expo app identifiers.
+- [ ] Add app icon and splash screen matching Solenne branding.
+- [ ] Configure fonts and startup loading behavior.
+- [ ] Configure EAS build profiles and update channels.
+- [ ] Add App Store and Play Store internal testing metadata checklist.
+- [ ] Add privacy and terms links to existing marketing URLs.
+- [ ] Add crash/error reporting path.
+- [ ] Document release, rollback, and update procedures.
+
+Acceptance criteria:
+
+- Internal iOS and Android builds can be installed.
+- The complete parity smoke flow passes on internal builds.
+
+## Recommended Build Order
+
+1. Foundation: M00, M01, M02, M03, M04.
+2. Household access: M05.
+3. Core value loop: M06, M07, M08.
+4. Review/history/admin: M09, M10.
+5. Polish and release systems: M11, M12, M13, M14, M15.
+
+## Known High-Risk Areas
+
+- Auth redirects and deep links across email verification, Google auth, and invite acceptance.
+- Secure token persistence compatibility with Convex Auth.
+- HTML email rendering in React Native.
+- Native date/time editing parity with web date semantics.
+- Product tour parity without DOM anchors.
+- Shared logic extraction without introducing browser dependencies into mobile.
+

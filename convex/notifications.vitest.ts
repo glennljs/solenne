@@ -465,8 +465,14 @@ describe("notifications", () => {
 
 		expect(rendered.html).toContain("Field trip permission slip");
 		expect(rendered.html).toContain("Due Fri, May 8 · Sam");
+		expect(rendered.html).toContain(
+			'<a href="https://app.solenne.life/inbox">Open Solenne</a>',
+		);
 		expect(rendered.text).toContain(
-			"Field trip permission slip — Due Fri, May 8 · Sam",
+			"Open Solenne: https://app.solenne.life/inbox",
+		);
+		expect(rendered.text).toContain(
+			"Field trip permission slip, Due Fri, May 8 · Sam",
 		);
 	});
 });

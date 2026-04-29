@@ -12,6 +12,10 @@ When working on Convex code, **always read `convex/_generated/ai/guidelines.md` 
 Convex agent skills for common tasks can be installed by running `npx convex ai-files install`.
 <!-- convex-ai-end -->
 
+## Constituional Instructions
+
+From here on out, treat Solenne as a launched app. As such we must always prioritise uptime, backward compatibility and 0 regressions. When implementing a feature, if there is ambiguity on what to do for existing customers/screens etc. to maintain backward compatibility, ALWAYS ask for guidance instead of assuming.
+
 ## Monorepo Structure
 
 - `apps/`: deployable frontends.

@@ -66,7 +66,7 @@ function cleanRows(
 }
 
 function bulletText(row: EmailItemRow) {
-	return row.meta ? `${row.title} — ${row.meta}` : row.title;
+	return row.meta ? `${row.title}, ${row.meta}` : row.title;
 }
 
 function rowsToTextLines(rows: EmailItemRow[]): string {
@@ -86,6 +86,7 @@ function escapeWithLinks(text: string): string {
 
 type Block =
 	| { kind: "p"; text: string }
+	| { kind: "link"; label: string; url: string }
 	| { kind: "list"; rows: EmailItemRow[] }
 	| { kind: "settings"; url: string };
 
@@ -95,6 +96,11 @@ function renderHtml(blocks: Block[]): string {
 		if (block.kind === "p") {
 			if (block.text.trim().length === 0) continue;
 			parts.push(`<div>${escapeWithLinks(block.text)}</div>`);
+			parts.push("<div><br></div>");
+		} else if (block.kind === "link") {
+			const safeUrl = escapeHtml(block.url);
+			const safeLabel = escapeHtml(block.label);
+			parts.push(`<div><a href="${safeUrl}">${safeLabel}</a></div>`);
 			parts.push("<div><br></div>");
 		} else if (block.kind === "list") {
 			const rows = cleanRows(block.rows);
@@ -118,6 +124,8 @@ function renderText(blocks: Block[]): string {
 		if (block.kind === "p") {
 			if (block.text.trim().length === 0) continue;
 			parts.push(block.text);
+		} else if (block.kind === "link") {
+			parts.push(`${block.label}: ${block.url}`);
 		} else if (block.kind === "list") {
 			const rows = cleanRows(block.rows);
 			if (rows.length === 0) continue;
@@ -153,8 +161,8 @@ export function renderNotificationEmail(
 	const preferencesUrl =
 		args.preferencesUrl ?? `${appUrl}/settings?tab=notifications`;
 
-	const greeting = `Hi ${recipient} —`;
-	const signoff = "— The Solenne team";
+	const greeting = `Hi ${recipient},`;
+	const signoff = "The Solenne team";
 
 	if (args.event.type === "welcome") {
 		const subject = "Welcome to Solenne";
@@ -162,23 +170,23 @@ export function renderNotificationEmail(
 		const forwardingParagraph = forwardingAddress
 			? `The quickest way in: forward an email to ${forwardingAddress} and watch it land as a real item in ${householdName}. That's the whole loop.`
 			: `The quickest way in: open Solenne, set up email forwarding for ${householdName}, then forward something and watch it land as a real item. That's the whole loop.`;
-		const paragraphs = [
-			`Hi ${recipient} —`,
-			`I'm Glenn, the person building Solenne. Thanks for trying it this early — it really does mean a lot.`,
-			forwardingParagraph,
-			`If anything is broken, weird, or just confusing, please reply to this email — it goes straight to me.`,
-			`Open Solenne: ${appUrl}`,
-			`— Glenn`,
+		const intro = `I'm Glenn, the person building Solenne. Thanks for trying it this early — it really does mean a lot.`;
+		const blocks: Block[] = [
+			{ kind: "p", text: `Hi ${recipient} —` },
+			{ kind: "p", text: intro },
+			{ kind: "p", text: forwardingParagraph },
+			{
+				kind: "p",
+				text: `If anything is broken, weird, or just confusing, please reply to this email — it goes straight to me.`,
+			},
+			{ kind: "link", label: "Open Solenne", url: appUrl },
+			{ kind: "p", text: `— Glenn` },
 		];
-		const blocks: Block[] = paragraphs.map((text) => ({
-			kind: "p",
-			text,
-		}));
 		return {
 			subject,
-			preheader: paragraphs[1],
+			preheader: intro,
 			html: renderHtml(blocks),
-			text: paragraphs.join("\n\n"),
+			text: renderText(blocks),
 		};
 	}
 
@@ -198,11 +206,11 @@ export function renderNotificationEmail(
 					kind: "p",
 					text: "Solenne is a calm shared space for the small logistics of running a household — appointments, school stuff, things that need a decision.",
 				},
-				{ kind: "p", text: `Accept invitation: ${acceptUrl}` },
+				{ kind: "link", label: "Accept invitation", url: acceptUrl },
 				{ kind: "p", text: "This invite link is private to you." },
 				{
 					kind: "p",
-					text: `Questions before you join? Reply here or email ${getSupportEmail()} — we read every message.`,
+					text: `Questions before you join? Reply to this email or email ${getSupportEmail()}.`,
 				},
 				{ kind: "p", text: signoff },
 			],
@@ -223,10 +231,10 @@ export function renderNotificationEmail(
 					kind: "p",
 					text: "They can see the shared plan, items, and any forwarded email going forward.",
 				},
-				{ kind: "p", text: `Open household: ${appUrl}` },
+				{ kind: "link", label: "Open household", url: appUrl },
 				{
 					kind: "p",
-					text: `Wasn't expecting this? Reply here or email ${getSupportEmail()} — we read every message.`,
+					text: `If this invite looks unexpected, reply to this email or email ${getSupportEmail()}.`,
 				},
 				{ kind: "p", text: signoff },
 			],
@@ -253,10 +261,10 @@ export function renderNotificationEmail(
 				{ kind: "p", text: greeting },
 				{ kind: "p", text: intro },
 				{ kind: "list", rows },
-				{ kind: "p", text: `Review in Solenne: ${appUrl}` },
+				{ kind: "link", label: "Review in Solenne", url: appUrl },
 				{
 					kind: "p",
-					text: `Did Solenne miss something or get one wrong? Reply here or email ${getSupportEmail()} — we read every message.`,
+					text: `If Solenne missed something or got one wrong, reply to this email or email ${getSupportEmail()}.`,
 				},
 				{ kind: "p", text: signoff },
 				{ kind: "settings", url: preferencesUrl },
@@ -277,10 +285,10 @@ export function renderNotificationEmail(
 		if (primary?.meta) {
 			blocks.push({ kind: "p", text: primary.meta });
 		}
-		blocks.push({ kind: "p", text: `Open item: ${appUrl}` });
+		blocks.push({ kind: "link", label: "Open item", url: appUrl });
 		blocks.push({
 			kind: "p",
-			text: `Wrong person, or shouldn't be assigned at all? Reply here or email ${getSupportEmail()} — we read every message.`,
+			text: `If this was assigned to the wrong person, reply to this email or email ${getSupportEmail()}.`,
 		});
 		blocks.push({ kind: "p", text: signoff });
 		blocks.push({ kind: "settings", url: preferencesUrl });
@@ -314,10 +322,10 @@ export function renderNotificationEmail(
 				{ kind: "p", text: greeting },
 				{ kind: "p", text: intro },
 				{ kind: "list", rows },
-				{ kind: "p", text: `Open Solenne: ${appUrl}` },
+				{ kind: "link", label: "Open Solenne", url: appUrl },
 				{
 					kind: "p",
-					text: `Reminder off, or not actually useful? Reply here or email ${getSupportEmail()} — we read every message.`,
+					text: `If this reminder looks wrong or is not useful, reply to this email or email ${getSupportEmail()}.`,
 				},
 				{ kind: "p", text: signoff },
 				{ kind: "settings", url: preferencesUrl },
@@ -344,10 +352,10 @@ export function renderNotificationEmail(
 			{ kind: "p", text: greeting },
 			{ kind: "p", text: intro },
 			{ kind: "list", rows },
-			{ kind: "p", text: `Open Solenne: ${appUrl}` },
+			{ kind: "link", label: "Open Solenne", url: appUrl },
 			{
 				kind: "p",
-				text: `Anything looking wrong, or want to change what shows up here? Reply here or email ${getSupportEmail()} — we read every message.`,
+				text: `If this recap looks wrong or you want to change what appears here, reply to this email or email ${getSupportEmail()}.`,
 			},
 			{ kind: "p", text: signoff },
 			{ kind: "settings", url: preferencesUrl },

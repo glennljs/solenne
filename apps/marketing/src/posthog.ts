@@ -64,9 +64,9 @@ export function initPostHog() {
 	posthog.init(posthogKey!, {
 		api_host: posthogHost,
 		ui_host: getUiHost(posthogHost),
-		person_profiles: "identified_only",
-		autocapture: false,
-		capture_pageview: false,
+		person_profiles: "always",
+		autocapture: true,
+		capture_pageview: true,
 		defaults: '2026-01-30',
 	});
 

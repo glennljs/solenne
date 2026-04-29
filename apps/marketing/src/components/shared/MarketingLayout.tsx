@@ -105,7 +105,7 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 									hrefKind: "external",
 								})
 							}
-							className="inline-flex items-center rounded-lg bg-sage px-4 py-2 text-sm font-medium text-white no-underline transition-colors hover:bg-sage-dark"
+							className="hidden items-center rounded-lg bg-sage px-4 py-2 text-sm font-medium text-white no-underline transition-colors hover:bg-sage-dark sm:inline-flex"
 						>
 							Get started free
 						</a>

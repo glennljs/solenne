@@ -13,7 +13,7 @@ import {
 	Plus,
 	RotateCcw,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AssigneeFilterToggle } from "@/components/AssigneeFilterToggle";
 import { useProductTour } from "@/components/ProductTour";
 import { PlanningItemDrawer } from "@/components/planning/PlanningItemDrawer";
@@ -23,6 +23,7 @@ import {
 	type AssigneeFilterValue,
 	getAssigneeFilterAnalyticsValue,
 	matchesAssigneeFilter,
+	normalizeAssigneeFilter,
 	readPersistedAssigneeFilter,
 	writePersistedAssigneeFilter,
 } from "@/lib/assigneeFilter";
@@ -91,6 +92,22 @@ export const OperationalInboxPage = () => {
 		() => buildTourDemoItems(demoOwnerUserId),
 		[demoOwnerUserId],
 	);
+	const currentUserId = currentUser?._id;
+	const memberUserIds = useMemo(
+		() => members?.map(({ user }) => user._id) ?? [],
+		[members],
+	);
+	const effectiveAssigneeFilter =
+		members === undefined
+			? assigneeFilter
+			: normalizeAssigneeFilter(assigneeFilter, memberUserIds);
+	useEffect(() => {
+		if (members === undefined || effectiveAssigneeFilter === assigneeFilter) {
+			return;
+		}
+		setAssigneeFilter(effectiveAssigneeFilter);
+		writePersistedAssigneeFilter(effectiveAssigneeFilter);
+	}, [members, effectiveAssigneeFilter, assigneeFilter]);
 
 	if (household === undefined) {
 		return <LoadingScreen />;
@@ -149,7 +166,6 @@ export const OperationalInboxPage = () => {
 			? (assigneeNameByUserId.get(item.ownerUserId) ?? null)
 			: null;
 
-	const currentUserId = currentUser?._id;
 	const showAssigneeFilter = members.length > 1;
 	const otherMembers = members
 		.filter(({ user }) => user._id !== currentUserId)
@@ -159,11 +175,15 @@ export const OperationalInboxPage = () => {
 		}));
 	const filterIsActive =
 		showAssigneeFilter &&
-		assigneeFilter !== "everyone" &&
+		effectiveAssigneeFilter !== "everyone" &&
 		!tour.isDemoPreviewActive;
 	const filteredItems = filterIsActive
 		? (visibleItems as InboxItem[]).filter((item) =>
-				matchesAssigneeFilter(item.ownerUserId, assigneeFilter, currentUserId),
+				matchesAssigneeFilter(
+					item.ownerUserId,
+					effectiveAssigneeFilter,
+					currentUserId,
+				),
 			)
 		: (visibleItems as InboxItem[]);
 
@@ -258,11 +278,12 @@ export const OperationalInboxPage = () => {
 	const showFilterEmptyNotice =
 		filterIsActive && hasAnyUnfilteredItems && !hasVisibleSectionItems;
 	const filterEmptyLabel =
-		assigneeFilter === "mine"
+		effectiveAssigneeFilter === "mine"
 			? "Nothing assigned to you."
 			: `Nothing assigned to ${
-					otherMembers.find((member) => member.userId === assigneeFilter)
-						?.label ?? "this person"
+					otherMembers.find(
+						(member) => member.userId === effectiveAssigneeFilter,
+					)?.label ?? "this person"
 				}.`;
 	const showFirstCandidateBanner =
 		!tour.isDemoPreviewActive && candidates.length > 0;
@@ -293,7 +314,7 @@ export const OperationalInboxPage = () => {
 				{showAssigneeFilter && !isInboxEmpty ? (
 					<div className="flex items-center justify-end px-1">
 						<AssigneeFilterToggle
-							value={assigneeFilter}
+							value={effectiveAssigneeFilter}
 							otherMembers={otherMembers}
 							onChange={handleAssigneeFilterChange}
 							ariaLabel="Filter inbox by assignee"

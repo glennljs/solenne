@@ -27,6 +27,7 @@ import {
 	type AssigneeFilterValue,
 	getAssigneeFilterAnalyticsValue,
 	matchesAssigneeFilter,
+	normalizeAssigneeFilter,
 	readPersistedAssigneeFilter,
 	writePersistedAssigneeFilter,
 } from "@/lib/assigneeFilter";
@@ -112,18 +113,33 @@ function CalendarPage() {
 	const isRefreshingItems =
 		household !== null && items === undefined && hasLoadedItemsRef.current;
 	const currentUserId = currentUser?._id;
+	const memberUserIds = useMemo(
+		() => members?.map(({ user }) => user._id) ?? [],
+		[members],
+	);
+	const effectiveAssigneeFilter =
+		members === undefined
+			? assigneeFilter
+			: normalizeAssigneeFilter(assigneeFilter, memberUserIds);
+	useEffect(() => {
+		if (members === undefined || effectiveAssigneeFilter === assigneeFilter) {
+			return;
+		}
+		setAssigneeFilter(effectiveAssigneeFilter);
+		writePersistedAssigneeFilter(effectiveAssigneeFilter);
+	}, [members, effectiveAssigneeFilter, assigneeFilter]);
 	const filteredItems = useMemo(
 		() =>
-			assigneeFilter === "everyone"
+			effectiveAssigneeFilter === "everyone"
 				? visibleItems
 				: visibleItems.filter((item) =>
 						matchesAssigneeFilter(
 							item.ownerUserId,
-							assigneeFilter,
+							effectiveAssigneeFilter,
 							currentUserId,
 						),
 					),
-		[visibleItems, assigneeFilter, currentUserId],
+		[visibleItems, effectiveAssigneeFilter, currentUserId],
 	);
 	const itemsByDate = useMemo(
 		() => groupCalendarItemsByDate(filteredItems),
@@ -343,7 +359,7 @@ function CalendarPage() {
 				<CalendarLegend />
 				{showAssigneeFilter ? (
 					<AssigneeFilterToggle
-						value={assigneeFilter}
+						value={effectiveAssigneeFilter}
 						otherMembers={otherMembers}
 						onChange={handleAssigneeFilterChange}
 						ariaLabel="Filter calendar by assignee"

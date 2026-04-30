@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { solenneColors, solenneFonts } from "@/design/tokens";
+import { fontFamilies } from "@/design/fonts";
+import { mixColor, solenneColors } from "@/design/tokens";
 
 export type TypeBadgeItemType =
 	| "task"
@@ -21,8 +22,13 @@ export const TypeBadge = ({ itemType }: TypeBadgeProps) => {
 	const type = itemTypeConfig[itemType];
 
 	return (
-		<View style={[styles.badge, { backgroundColor: type.color }]}>
-			<Text style={styles.text}>{type.label}</Text>
+		<View
+			style={[
+				styles.badge,
+				{ backgroundColor: type.background, borderColor: type.ring }
+			]}
+		>
+			<Text style={[styles.text, { color: type.text }]}>{type.label}</Text>
 		</View>
 	);
 };
@@ -31,26 +37,32 @@ const styles = StyleSheet.create({
 	badge: {
 		alignSelf: "flex-start",
 		borderRadius: 999,
+		borderWidth: 1,
 		paddingHorizontal: 10,
-		paddingVertical: 5
+		paddingVertical: 3
 	},
 	text: {
-		color: solenneColors.surface,
-		fontFamily: solenneFonts.body,
+		fontFamily: fontFamilies.bodyBold,
 		fontSize: 12,
-		fontWeight: "700",
 		lineHeight: 16
 	}
 });
 
+const buildTone = (color: string, label: string) => ({
+	label,
+	background: mixColor(color, 0.26, "#ffffff"),
+	ring: mixColor(color, 0.42, "#ffffff"),
+	text: mixColor(color, 0.74, "#000000")
+});
+
 const itemTypeConfig = {
-	task: { label: "Task", color: solenneColors.typeTask },
-	event: { label: "Event", color: solenneColors.typeEvent },
-	deadline: { label: "Deadline", color: solenneColors.typeDeadline },
-	payment: { label: "Payment", color: solenneColors.typePayment },
-	form: { label: "Form", color: solenneColors.typeForm },
-	pickup: { label: "Pickup", color: solenneColors.typePickup },
-	bring: { label: "Bring", color: solenneColors.typeBring },
-	fyi: { label: "FYI", color: solenneColors.typeFyi },
-	other: { label: "Other", color: solenneColors.espresso50 }
+	task: buildTone(solenneColors.typeTask, "Task"),
+	event: buildTone(solenneColors.typeEvent, "Event"),
+	deadline: buildTone(solenneColors.typeDeadline, "Deadline"),
+	payment: buildTone(solenneColors.typePayment, "Payment"),
+	form: buildTone(solenneColors.typeForm, "Form"),
+	pickup: buildTone(solenneColors.typePickup, "Pickup"),
+	bring: buildTone(solenneColors.typeBring, "Bring"),
+	fyi: buildTone(solenneColors.typeFyi, "FYI"),
+	other: buildTone(solenneColors.stone, "Other")
 } as const;

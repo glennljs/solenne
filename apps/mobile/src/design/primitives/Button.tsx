@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
 	ActivityIndicator,
 	Pressable,
@@ -9,7 +9,8 @@ import {
 	type ViewStyle
 } from "react-native";
 
-import { solenneColors, solenneFonts, solenneRadii } from "@/design/tokens";
+import { fontFamilies } from "@/design/fonts";
+import { mixColor, solenneColors, solenneRadii } from "@/design/tokens";
 
 export type ButtonVariant =
 	| "primary"
@@ -36,35 +37,47 @@ export const Button = ({
 	disabled,
 	isLoading = false,
 	leadingIcon,
+	onPressIn,
+	onPressOut,
 	size = "md",
 	style,
 	trailingIcon,
 	variant = "primary",
 	...pressableProps
 }: ButtonProps) => {
+	const [isPressed, setIsPressed] = useState(false);
 	const isDisabled = disabled || isLoading;
-	const variantStyle = buttonVariants[variant];
+	const containerStyle = buttonVariantContainers[variant];
+	const textStyle = buttonVariantText[variant];
 
 	return (
 		<Pressable
+			{...pressableProps}
 			accessibilityRole="button"
 			disabled={isDisabled}
-			style={({ pressed }) => [
+			style={[
 				styles.base,
 				buttonSizes[size],
-				variantStyle.container,
-				pressed && !isDisabled ? styles.pressed : null,
+				containerStyle,
+				isPressed && !isDisabled ? styles.pressed : null,
 				isDisabled ? styles.disabled : null,
 				style
 			]}
-			{...pressableProps}
+			onPressIn={(event) => {
+				setIsPressed(true);
+				onPressIn?.(event);
+			}}
+			onPressOut={(event) => {
+				setIsPressed(false);
+				onPressOut?.(event);
+			}}
 		>
 			{isLoading ? (
-				<ActivityIndicator color={variantStyle.text.color} />
+				<ActivityIndicator color={textStyle.color} />
 			) : (
 				<>
 					{leadingIcon}
-					<Text style={[styles.label, buttonTextSizes[size], variantStyle.text]}>
+					<Text style={[styles.label, buttonTextSizes[size], textStyle]}>
 						{children}
 					</Text>
 					{trailingIcon}
@@ -77,30 +90,29 @@ export const Button = ({
 const styles = StyleSheet.create({
 	base: {
 		alignItems: "center",
-		borderRadius: solenneRadii.md,
+		borderRadius: solenneRadii.lg,
 		borderWidth: 1,
 		flexDirection: "row",
 		gap: 8,
 		justifyContent: "center"
 	},
 	label: {
-		fontFamily: solenneFonts.body,
-		fontWeight: "700",
-		letterSpacing: 0,
+		fontFamily: fontFamilies.bodyMedium,
+		letterSpacing: 0.1,
 		textAlign: "center"
 	},
 	pressed: {
-		opacity: 0.72
+		opacity: 0.7
 	},
 	disabled: {
-		opacity: 0.48
+		opacity: 0.55
 	}
 });
 
 const buttonSizes = StyleSheet.create({
-	sm: { minHeight: 34, paddingHorizontal: 12, paddingVertical: 7 },
-	md: { minHeight: 42, paddingHorizontal: 16, paddingVertical: 10 },
-	lg: { minHeight: 50, paddingHorizontal: 20, paddingVertical: 13 }
+	sm: { minHeight: 32, paddingHorizontal: 14, paddingVertical: 6 },
+	md: { minHeight: 40, paddingHorizontal: 16, paddingVertical: 9 },
+	lg: { minHeight: 48, paddingHorizontal: 20, paddingVertical: 12 }
 });
 
 const buttonTextSizes = StyleSheet.create({
@@ -109,61 +121,50 @@ const buttonTextSizes = StyleSheet.create({
 	lg: { fontSize: 16, lineHeight: 22 }
 });
 
-const buttonVariants = {
+const dangerTint = mixColor(solenneColors.typeDeadline, 0.12);
+
+const buttonVariantContainers = StyleSheet.create({
 	primary: {
-		container: {
-			backgroundColor: solenneColors.espresso,
-			borderColor: solenneColors.espresso
-		},
-		text: { color: solenneColors.cream }
+		backgroundColor: solenneColors.sage,
+		borderColor: solenneColors.sage
 	},
 	secondary: {
-		container: {
-			backgroundColor: solenneColors.sage,
-			borderColor: solenneColors.sage
-		},
-		text: { color: solenneColors.surface }
+		backgroundColor: solenneColors.sageLight,
+		borderColor: solenneColors.sageLight
 	},
 	outline: {
-		container: {
-			backgroundColor: solenneColors.surface,
-			borderColor: solenneColors.oat
-		},
-		text: { color: solenneColors.espresso }
+		backgroundColor: "transparent",
+		borderColor: solenneColors.oat
 	},
 	ghost: {
-		container: {
-			backgroundColor: "transparent",
-			borderColor: "transparent"
-		},
-		text: { color: solenneColors.espresso75 }
+		backgroundColor: "transparent",
+		borderColor: "transparent"
 	},
 	muted: {
-		container: {
-			backgroundColor: solenneColors.oatLight,
-			borderColor: solenneColors.oatLight
-		},
-		text: { color: solenneColors.espresso75 }
+		backgroundColor: solenneColors.oatLight,
+		borderColor: solenneColors.oatLight
 	},
 	accent: {
-		container: {
-			backgroundColor: solenneColors.sageLight,
-			borderColor: solenneColors.sageLight
-		},
-		text: { color: solenneColors.sageDark }
+		backgroundColor: "transparent",
+		borderColor: "transparent"
 	},
 	danger: {
-		container: {
-			backgroundColor: solenneColors.typeDeadline,
-			borderColor: solenneColors.typeDeadline
-		},
-		text: { color: solenneColors.surface }
+		backgroundColor: dangerTint,
+		borderColor: dangerTint
 	},
 	dangerGhost: {
-		container: {
-			backgroundColor: "transparent",
-			borderColor: "transparent"
-		},
-		text: { color: solenneColors.typeDeadline }
+		backgroundColor: "transparent",
+		borderColor: "transparent"
 	}
-} as const;
+});
+
+const buttonVariantText = StyleSheet.create({
+	primary: { color: solenneColors.surface },
+	secondary: { color: solenneColors.sageDark },
+	outline: { color: solenneColors.espresso },
+	ghost: { color: solenneColors.espresso50 },
+	muted: { color: solenneColors.espresso50 },
+	accent: { color: solenneColors.sage },
+	danger: { color: solenneColors.typeDeadline },
+	dangerGhost: { color: solenneColors.typeDeadline }
+});

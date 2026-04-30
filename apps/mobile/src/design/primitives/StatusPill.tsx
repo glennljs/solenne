@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { solenneColors, solenneFonts } from "@/design/tokens";
+import { fontFamilies } from "@/design/fonts";
+import { mixColor, solenneColors } from "@/design/tokens";
 
 type StatusPillProps = {
 	children: ReactNode;
@@ -23,17 +24,16 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		gap: 6,
 		paddingHorizontal: 10,
-		paddingVertical: 5
+		paddingVertical: 4
 	},
 	dot: {
 		borderRadius: 999,
-		height: 7,
-		width: 7
+		height: 6,
+		width: 6
 	},
 	text: {
-		fontFamily: solenneFonts.body,
+		fontFamily: fontFamilies.bodyMedium,
 		fontSize: 12,
-		fontWeight: "700",
 		lineHeight: 16
 	}
 });
@@ -42,7 +42,7 @@ const tones = {
 	neutral: {
 		container: { backgroundColor: solenneColors.oatLight },
 		dot: { backgroundColor: solenneColors.espresso50 },
-		text: { color: solenneColors.espresso75 }
+		text: { color: solenneColors.espresso50 }
 	},
 	success: {
 		container: { backgroundColor: solenneColors.sageLight },
@@ -50,12 +50,12 @@ const tones = {
 		text: { color: solenneColors.sageDark }
 	},
 	warning: {
-		container: { backgroundColor: "#f4ead2" },
+		container: { backgroundColor: mixColor(solenneColors.typePayment, 0.12) },
 		dot: { backgroundColor: solenneColors.typePayment },
 		text: { color: solenneColors.typePayment }
 	},
 	danger: {
-		container: { backgroundColor: "#f5e2df" },
+		container: { backgroundColor: mixColor(solenneColors.typeDeadline, 0.12) },
 		dot: { backgroundColor: solenneColors.typeDeadline },
 		text: { color: solenneColors.typeDeadline }
 	}

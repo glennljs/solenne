@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { fontFamilies } from "@/design/fonts";
+import { Label } from "@/design/primitives/Label";
 import { Sheet } from "@/design/primitives/Sheet";
-import { solenneColors, solenneFonts, solenneRadii, solenneSpacing } from "@/design/tokens";
+import { solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
 
 type SelectOption = {
 	label: string;
@@ -25,20 +27,23 @@ export const Select = ({
 	value
 }: SelectProps) => {
 	const [open, setOpen] = useState(false);
+	const [isTriggerPressed, setIsTriggerPressed] = useState(false);
 	const selectedOption = options.find((option) => option.value === value);
 
 	return (
 		<View style={styles.root}>
-			{label ? <Text style={styles.label}>{label}</Text> : null}
+			{label ? <Label>{label}</Label> : null}
 			<Pressable
 				accessibilityRole="button"
-				style={({ pressed }) => [styles.trigger, pressed ? styles.pressed : null]}
+				style={[styles.trigger, isTriggerPressed ? styles.pressed : null]}
+				onPressIn={() => setIsTriggerPressed(true)}
+				onPressOut={() => setIsTriggerPressed(false)}
 				onPress={() => setOpen(true)}
 			>
 				<Text style={[styles.value, selectedOption ? null : styles.placeholder]}>
 					{selectedOption?.label ?? placeholder}
 				</Text>
-				<Text style={styles.chevron}>⌄</Text>
+				<View style={styles.chevron} />
 			</Pressable>
 			<Sheet open={open} title={label ?? placeholder} onOpenChange={setOpen}>
 				<View style={styles.options}>
@@ -55,7 +60,9 @@ export const Select = ({
 									setOpen(false);
 								}}
 							>
-								<Text style={[styles.optionText, selected ? styles.selectedOptionText : null]}>
+								<Text
+									style={[styles.optionText, selected ? styles.selectedOptionText : null]}
+								>
 									{option.label}
 								</Text>
 							</Pressable>
@@ -71,21 +78,17 @@ const styles = StyleSheet.create({
 	root: {
 		gap: solenneSpacing[2]
 	},
-	label: {
-		color: solenneColors.espresso75,
-		fontFamily: solenneFonts.body,
-		fontSize: 13,
-		fontWeight: "700"
-	},
 	trigger: {
 		alignItems: "center",
 		backgroundColor: solenneColors.surface,
 		borderColor: solenneColors.oat,
-		borderRadius: solenneRadii.md,
+		borderRadius: solenneRadii.lg,
 		borderWidth: 1,
 		flexDirection: "row",
-		minHeight: 46,
-		paddingHorizontal: 14
+		justifyContent: "space-between",
+		minHeight: 44,
+		paddingHorizontal: 14,
+		paddingVertical: 10
 	},
 	pressed: {
 		backgroundColor: solenneColors.surfaceHover
@@ -93,16 +96,23 @@ const styles = StyleSheet.create({
 	value: {
 		color: solenneColors.espresso,
 		flex: 1,
-		fontFamily: solenneFonts.body,
+		fontFamily: fontFamilies.bodyRegular,
 		fontSize: 16
 	},
 	placeholder: {
 		color: solenneColors.espresso50
 	},
 	chevron: {
-		color: solenneColors.espresso50,
-		fontFamily: solenneFonts.body,
-		fontSize: 18
+		borderLeftColor: "transparent",
+		borderLeftWidth: 5,
+		borderRightColor: "transparent",
+		borderRightWidth: 5,
+		borderStyle: "solid",
+		borderTopColor: solenneColors.espresso50,
+		borderTopWidth: 6,
+		height: 0,
+		marginLeft: solenneSpacing[2],
+		width: 0
 	},
 	options: {
 		gap: solenneSpacing[2]
@@ -117,11 +127,11 @@ const styles = StyleSheet.create({
 	},
 	optionText: {
 		color: solenneColors.espresso,
-		fontFamily: solenneFonts.body,
+		fontFamily: fontFamilies.bodyRegular,
 		fontSize: 16
 	},
 	selectedOptionText: {
 		color: solenneColors.sageDark,
-		fontWeight: "700"
+		fontFamily: fontFamilies.bodyBold
 	}
 });

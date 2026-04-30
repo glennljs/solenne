@@ -6,6 +6,7 @@ export { Card } from "@/design/primitives/Card";
 export { NativeDateTimePicker } from "@/design/primitives/DateTimePicker";
 export { IconButton } from "@/design/primitives/IconButton";
 export { Input } from "@/design/primitives/Input";
+export { Label } from "@/design/primitives/Label";
 export { Select } from "@/design/primitives/Select";
 export { Separator } from "@/design/primitives/Separator";
 export { Sheet } from "@/design/primitives/Sheet";

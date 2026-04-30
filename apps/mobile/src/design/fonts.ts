@@ -7,15 +7,25 @@ import { IBMPlexMono_400Regular } from "@expo-google-fonts/ibm-plex-mono/400Regu
 import { IBMPlexMono_500Medium } from "@expo-google-fonts/ibm-plex-mono/500Medium";
 import { useFonts } from "expo-font";
 
+export const fontFamilies = {
+	bodyRegular: "DM Sans",
+	bodyMedium: "DM Sans Medium",
+	bodyBold: "DM Sans Bold",
+	displaySemiBold: "Fraunces SemiBold",
+	displayBold: "Fraunces",
+	monoRegular: "IBM Plex Mono",
+	monoMedium: "IBM Plex Mono Medium"
+} as const;
+
 export const useSolenneFonts = () => {
 	const [loaded, error] = useFonts({
-		Fraunces: Fraunces_700Bold,
-		"Fraunces SemiBold": Fraunces_600SemiBold,
-		"DM Sans": DMSans_400Regular,
-		"DM Sans Medium": DMSans_500Medium,
-		"DM Sans Bold": DMSans_700Bold,
-		"IBM Plex Mono": IBMPlexMono_400Regular,
-		"IBM Plex Mono Medium": IBMPlexMono_500Medium
+		[fontFamilies.displayBold]: Fraunces_700Bold,
+		[fontFamilies.displaySemiBold]: Fraunces_600SemiBold,
+		[fontFamilies.bodyRegular]: DMSans_400Regular,
+		[fontFamilies.bodyMedium]: DMSans_500Medium,
+		[fontFamilies.bodyBold]: DMSans_700Bold,
+		[fontFamilies.monoRegular]: IBMPlexMono_400Regular,
+		[fontFamilies.monoMedium]: IBMPlexMono_500Medium
 	});
 
 	return {

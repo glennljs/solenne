@@ -9,6 +9,7 @@ import {
 	Card,
 	IconButton,
 	Input,
+	Label,
 	NativeDateTimePicker,
 	Select,
 	Separator,
@@ -17,6 +18,7 @@ import {
 	Textarea,
 	TypeBadge
 } from "@/design/primitives";
+import { fontFamilies } from "@/design/fonts";
 import { solenneColors, solenneSpacing } from "@/design/tokens";
 import { typography } from "@/design/typography";
 
@@ -28,42 +30,63 @@ export const DesignGallery = () => {
 
 	return (
 		<ScrollView
-			className="bg-cream"
 			contentContainerStyle={styles.content}
 			showsVerticalScrollIndicator={false}
+			style={styles.scroll}
 		>
-			<View style={styles.header}>
-				<Text style={typography.eyebrow}>Design System</Text>
-				<Text style={typography.title}>Native UI Foundation</Text>
-				<Text style={typography.body}>
-					Temporary migration gallery for core Solenne primitives.
-				</Text>
-			</View>
+			<GalleryHeader />
 
 			<Card padding="lg" style={styles.section}>
 				<Text style={typography.sectionTitle}>Buttons</Text>
-				<View style={styles.wrap}>
-					<Button>Primary</Button>
-					<Button variant="secondary">Secondary</Button>
-					<Button variant="outline">Outline</Button>
-					<Button variant="ghost">Ghost</Button>
-					<Button variant="muted">Muted</Button>
-					<Button variant="accent">Accent</Button>
-					<Button variant="danger">Danger</Button>
-					<Button variant="dangerGhost">Danger Ghost</Button>
-					<IconButton
-						accessibilityLabel="Open sheet"
-						onPress={() => setSheetOpen(true)}
-					>
-						<Text style={styles.iconText}>+</Text>
-					</IconButton>
+				<View style={styles.subSection}>
+					<Text style={styles.subLabel}>Filled</Text>
+					<View style={styles.row}>
+						<Button>Primary</Button>
+						<Button variant="secondary">Secondary</Button>
+						<Button variant="muted">Muted</Button>
+					</View>
+				</View>
+				<View style={styles.subSection}>
+					<Text style={styles.subLabel}>Quiet</Text>
+					<View style={styles.row}>
+						<Button variant="outline">Outline</Button>
+						<Button variant="ghost">Ghost</Button>
+						<Button variant="accent">Accent</Button>
+					</View>
+				</View>
+				<View style={styles.subSection}>
+					<Text style={styles.subLabel}>Destructive</Text>
+					<View style={styles.row}>
+						<Button variant="danger">Danger</Button>
+						<Button variant="dangerGhost">Danger ghost</Button>
+					</View>
+				</View>
+				<View style={styles.subSection}>
+					<Text style={styles.subLabel}>Icon</Text>
+					<View style={styles.row}>
+						<IconButton accessibilityLabel="Open sheet" onPress={() => setSheetOpen(true)}>
+							<Text style={styles.iconGlyph}>+</Text>
+						</IconButton>
+						<IconButton accessibilityLabel="Filled icon" variant="solid">
+							<Text style={[styles.iconGlyph, styles.iconGlyphInverse]}>+</Text>
+						</IconButton>
+						<IconButton accessibilityLabel="Ghost icon" variant="ghost">
+							<Text style={styles.iconGlyph}>+</Text>
+						</IconButton>
+					</View>
 				</View>
 			</Card>
 
 			<Card padding="lg" style={styles.section}>
-				<Text style={typography.sectionTitle}>Inputs</Text>
-				<Input placeholder="household@example.com" />
-				<Textarea placeholder="Notes for the school pickup email." />
+				<Text style={typography.sectionTitle}>Form fields</Text>
+				<View style={styles.field}>
+					<Label>Email</Label>
+					<Input placeholder="household@example.com" />
+				</View>
+				<View style={styles.field}>
+					<Label>Notes</Label>
+					<Textarea placeholder="Notes for the school pickup email." />
+				</View>
 				<Select
 					label="Item type"
 					options={[
@@ -74,54 +97,64 @@ export const DesignGallery = () => {
 					value={selectedType}
 					onValueChange={setSelectedType}
 				/>
-				<NativeDateTimePicker
-					label="Due date"
-					value={date}
-					onValueChange={setDate}
-				/>
+				<NativeDateTimePicker label="Due date" value={date} onValueChange={setDate} />
 			</Card>
 
 			<Card padding="lg" style={styles.section}>
-				<Text style={typography.sectionTitle}>Badges and Status</Text>
-				<View style={styles.wrap}>
-					<Badge>Neutral</Badge>
-					<Badge tone="success">Success</Badge>
-					<Badge tone="warning">Warning</Badge>
-					<Badge tone="danger">Danger</Badge>
+				<Text style={typography.sectionTitle}>Badges & status</Text>
+				<View style={styles.subSection}>
+					<Text style={styles.subLabel}>Tone</Text>
+					<View style={styles.row}>
+						<Badge>Neutral</Badge>
+						<Badge tone="success">Success</Badge>
+						<Badge tone="warning">Warning</Badge>
+						<Badge tone="danger">Danger</Badge>
+					</View>
 				</View>
-				<View style={styles.wrap}>
-					<StatusPill>Neutral</StatusPill>
-					<StatusPill tone="success">Ready</StatusPill>
-					<StatusPill tone="warning">Review</StatusPill>
-					<StatusPill tone="danger">Blocked</StatusPill>
+				<View style={styles.subSection}>
+					<Text style={styles.subLabel}>Status pills</Text>
+					<View style={styles.row}>
+						<StatusPill>Neutral</StatusPill>
+						<StatusPill tone="success">Ready</StatusPill>
+						<StatusPill tone="warning">Review</StatusPill>
+						<StatusPill tone="danger">Blocked</StatusPill>
+					</View>
 				</View>
-				<View style={styles.wrap}>
-					<TypeBadge itemType="task" />
-					<TypeBadge itemType="event" />
-					<TypeBadge itemType="deadline" />
-					<TypeBadge itemType="payment" />
-					<TypeBadge itemType="form" />
-					<TypeBadge itemType="pickup" />
-					<TypeBadge itemType="bring" />
-					<TypeBadge itemType="fyi" />
-					<TypeBadge itemType="other" />
+				<View style={styles.subSection}>
+					<Text style={styles.subLabel}>Item types</Text>
+					<View style={styles.row}>
+						<TypeBadge itemType="task" />
+						<TypeBadge itemType="event" />
+						<TypeBadge itemType="deadline" />
+						<TypeBadge itemType="payment" />
+						<TypeBadge itemType="form" />
+						<TypeBadge itemType="pickup" />
+						<TypeBadge itemType="bring" />
+						<TypeBadge itemType="fyi" />
+						<TypeBadge itemType="other" />
+					</View>
 				</View>
 			</Card>
 
 			<Card padding="lg" style={styles.section}>
-				<Text style={typography.sectionTitle}>Composed Row</Text>
-				<View style={styles.row}>
+				<Text style={typography.sectionTitle}>Composed row</Text>
+				<View style={styles.composedRow}>
 					<Avatar initials="SL" />
-					<View style={styles.rowCopy}>
-						<Text style={styles.rowTitle}>Permission form due</Text>
+					<View style={styles.composedCopy}>
+						<Text style={styles.composedTitle}>Permission form due</Text>
 						<Text style={typography.meta}>Reviewed from forwarded school email.</Text>
 					</View>
-					<TypeBadge itemType={selectedType === "deadline" ? "deadline" : "task"} />
+					<TypeBadge itemType="deadline" />
 				</View>
 				<Separator />
-				<Button variant="outline" onPress={() => setAlertOpen(true)}>
-					Open Alert
-				</Button>
+				<View style={styles.composedActions}>
+					<Button variant="outline" onPress={() => setAlertOpen(true)}>
+						Open alert
+					</Button>
+					<Button variant="ghost" onPress={() => setSheetOpen(true)}>
+						Open sheet
+					</Button>
+				</View>
 			</Card>
 
 			<Sheet open={sheetOpen} title="Native sheet" onOpenChange={setSheetOpen}>
@@ -143,39 +176,77 @@ export const DesignGallery = () => {
 	);
 };
 
+const GalleryHeader = () => (
+	<View style={styles.header}>
+		<Text style={typography.eyebrow}>Design system</Text>
+		<Text style={typography.title}>Native UI foundation</Text>
+		<Text style={typography.body}>Temporary migration gallery for core Solenne primitives.</Text>
+	</View>
+);
+
 const styles = StyleSheet.create({
+	scroll: {
+		backgroundColor: solenneColors.cream
+	},
 	content: {
 		gap: solenneSpacing[4],
-		padding: solenneSpacing[5],
-		paddingBottom: solenneSpacing[8]
+		paddingBottom: solenneSpacing[10],
+		paddingHorizontal: solenneSpacing[5],
+		paddingTop: solenneSpacing[3]
 	},
 	header: {
-		gap: solenneSpacing[3],
-		paddingVertical: solenneSpacing[4]
+		gap: solenneSpacing[2],
+		paddingBottom: solenneSpacing[2],
+		paddingTop: solenneSpacing[2]
 	},
 	section: {
 		gap: solenneSpacing[4]
 	},
-	wrap: {
-		flexDirection: "row",
-		flexWrap: "wrap",
+	subSection: {
 		gap: solenneSpacing[2]
 	},
-	iconText: {
-		color: solenneColors.espresso,
-		fontSize: 24,
-		fontWeight: "700"
+	subLabel: {
+		color: solenneColors.espresso50,
+		fontFamily: fontFamilies.bodyMedium,
+		fontSize: 11,
+		letterSpacing: 0.6,
+		textTransform: "uppercase"
 	},
 	row: {
 		alignItems: "center",
 		flexDirection: "row",
+		flexWrap: "wrap",
+		gap: solenneSpacing[2]
+	},
+	field: {
+		gap: solenneSpacing[2]
+	},
+	iconGlyph: {
+		color: solenneColors.espresso,
+		fontFamily: fontFamilies.bodyBold,
+		fontSize: 20,
+		lineHeight: 20
+	},
+	iconGlyphInverse: {
+		color: solenneColors.surface
+	},
+	composedRow: {
+		alignItems: "center",
+		flexDirection: "row",
 		gap: solenneSpacing[3]
 	},
-	rowCopy: {
-		flex: 1
+	composedCopy: {
+		flex: 1,
+		gap: 2
 	},
-	rowTitle: {
-		...typography.sectionTitle,
-		fontSize: 15
+	composedTitle: {
+		color: solenneColors.espresso,
+		fontFamily: fontFamilies.bodyBold,
+		fontSize: 15,
+		lineHeight: 20
+	},
+	composedActions: {
+		flexDirection: "row",
+		gap: solenneSpacing[2]
 	}
 });

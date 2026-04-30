@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { solenneColors, solenneFonts } from "@/design/tokens";
+import { fontFamilies } from "@/design/fonts";
+import { solenneColors } from "@/design/tokens";
 
 type AvatarProps = {
 	initials: string;
@@ -17,26 +18,23 @@ const styles = StyleSheet.create({
 	avatar: {
 		alignItems: "center",
 		backgroundColor: solenneColors.sageLight,
-		borderColor: solenneColors.oat,
 		borderRadius: 999,
-		borderWidth: 1,
 		justifyContent: "center"
 	},
 	initials: {
 		color: solenneColors.sageDark,
-		fontFamily: solenneFonts.body,
-		fontWeight: "700"
+		fontFamily: fontFamilies.bodyBold
 	}
 });
 
 const sizes = StyleSheet.create({
-	sm: { height: 28, width: 28 },
-	md: { height: 36, width: 36 },
-	lg: { height: 48, width: 48 }
+	sm: { height: 24, width: 24 },
+	md: { height: 32, width: 32 },
+	lg: { height: 44, width: 44 }
 });
 
 const textSizes = StyleSheet.create({
 	sm: { fontSize: 11 },
-	md: { fontSize: 13 },
+	md: { fontSize: 12 },
 	lg: { fontSize: 16 }
 });

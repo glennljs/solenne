@@ -22,7 +22,7 @@ const styles = StyleSheet.create({
 	card: {
 		backgroundColor: solenneColors.surface,
 		borderColor: solenneColors.oat,
-		borderRadius: solenneRadii.lg,
+		borderRadius: solenneRadii.xl,
 		borderWidth: 1,
 		...solenneShadows.sm
 	}

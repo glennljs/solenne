@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { solenneColors, solenneFonts, solenneRadii } from "@/design/tokens";
+import { fontFamilies } from "@/design/fonts";
+import { mixColor, solenneColors } from "@/design/tokens";
 
 type BadgeTone = "neutral" | "success" | "warning" | "danger";
 
@@ -19,46 +20,32 @@ export const Badge = ({ children, tone = "neutral" }: BadgeProps) => (
 const styles = StyleSheet.create({
 	badge: {
 		alignSelf: "flex-start",
-		borderRadius: solenneRadii.sm,
-		borderWidth: 1,
-		paddingHorizontal: 8,
+		borderRadius: 999,
+		paddingHorizontal: 10,
 		paddingVertical: 4
 	},
 	text: {
-		fontFamily: solenneFonts.body,
+		fontFamily: fontFamilies.bodyMedium,
 		fontSize: 12,
-		fontWeight: "700",
 		lineHeight: 16
 	}
 });
 
 const badgeTones = {
 	neutral: {
-		container: {
-			backgroundColor: solenneColors.oatLight,
-			borderColor: solenneColors.oat
-		},
-		text: { color: solenneColors.espresso75 }
+		container: { backgroundColor: solenneColors.oatLight },
+		text: { color: solenneColors.espresso50 }
 	},
 	success: {
-		container: {
-			backgroundColor: solenneColors.sageLight,
-			borderColor: solenneColors.sageLight
-		},
+		container: { backgroundColor: solenneColors.sageLight },
 		text: { color: solenneColors.sageDark }
 	},
 	warning: {
-		container: {
-			backgroundColor: "#f4ead2",
-			borderColor: "#ead8ad"
-		},
+		container: { backgroundColor: mixColor(solenneColors.typePayment, 0.12) },
 		text: { color: solenneColors.typePayment }
 	},
 	danger: {
-		container: {
-			backgroundColor: "#f5e2df",
-			borderColor: "#ebc7c1"
-		},
+		container: { backgroundColor: mixColor(solenneColors.typeDeadline, 0.12) },
 		text: { color: solenneColors.typeDeadline }
 	}
 } as const;

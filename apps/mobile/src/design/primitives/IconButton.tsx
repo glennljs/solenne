@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
 	Pressable,
 	StyleSheet,
@@ -19,56 +19,68 @@ type IconButtonProps = Omit<PressableProps, "children" | "style"> & {
 export const IconButton = ({
 	children,
 	disabled,
+	onPressIn,
+	onPressOut,
 	size = "md",
 	style,
 	variant = "outline",
 	...pressableProps
-}: IconButtonProps) => (
-	<Pressable
-		accessibilityRole="button"
-		disabled={disabled}
-		style={({ pressed }) => [
-			styles.base,
-			sizes[size],
-			variants[variant],
-			pressed && !disabled ? styles.pressed : null,
-			disabled ? styles.disabled : null,
-			style
-		]}
-		{...pressableProps}
-	>
-		{children}
-	</Pressable>
-);
+}: IconButtonProps) => {
+	const [isPressed, setIsPressed] = useState(false);
+
+	return (
+		<Pressable
+			{...pressableProps}
+			accessibilityRole="button"
+			disabled={disabled}
+			style={[
+				styles.base,
+				sizes[size],
+				variants[variant],
+				isPressed && !disabled ? styles.pressed : null,
+				disabled ? styles.disabled : null,
+				style
+			]}
+			onPressIn={(event) => {
+				setIsPressed(true);
+				onPressIn?.(event);
+			}}
+			onPressOut={(event) => {
+				setIsPressed(false);
+				onPressOut?.(event);
+			}}
+		>
+			{children}
+		</Pressable>
+	);
+};
 
 const styles = StyleSheet.create({
 	base: {
 		alignItems: "center",
-		borderRadius: solenneRadii.md,
-		borderWidth: 1,
+		borderRadius: solenneRadii.lg,
 		justifyContent: "center"
 	},
-	pressed: { opacity: 0.72 },
-	disabled: { opacity: 0.48 }
+	pressed: { opacity: 0.7 },
+	disabled: { opacity: 0.55 }
 });
 
 const sizes = StyleSheet.create({
-	sm: { height: 34, width: 34 },
-	md: { height: 42, width: 42 },
-	lg: { height: 50, width: 50 }
+	sm: { height: 32, width: 32 },
+	md: { height: 40, width: 40 },
+	lg: { height: 48, width: 48 }
 });
 
 const variants = StyleSheet.create({
 	solid: {
-		backgroundColor: solenneColors.espresso,
-		borderColor: solenneColors.espresso
+		backgroundColor: solenneColors.sage
 	},
 	outline: {
 		backgroundColor: solenneColors.surface,
-		borderColor: solenneColors.oat
+		borderColor: solenneColors.oat,
+		borderWidth: 1
 	},
 	ghost: {
-		backgroundColor: "transparent",
-		borderColor: "transparent"
+		backgroundColor: "transparent"
 	}
 });

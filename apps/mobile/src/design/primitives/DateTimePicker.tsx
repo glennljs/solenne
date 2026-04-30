@@ -2,13 +2,10 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { fontFamilies } from "@/design/fonts";
+import { Label } from "@/design/primitives/Label";
 import { Sheet } from "@/design/primitives/Sheet";
-import {
-	solenneColors,
-	solenneFonts,
-	solenneRadii,
-	solenneSpacing
-} from "@/design/tokens";
+import { solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
 
 type NativeDateTimePickerProps = {
 	label?: string;
@@ -24,6 +21,7 @@ export const NativeDateTimePicker = ({
 	value
 }: NativeDateTimePickerProps) => {
 	const [open, setOpen] = useState(false);
+	const [isTriggerPressed, setIsTriggerPressed] = useState(false);
 	const formattedValue =
 		mode === "date"
 			? value.toLocaleDateString(undefined, {
@@ -38,8 +36,13 @@ export const NativeDateTimePicker = ({
 
 	return (
 		<View style={styles.root}>
-			{label ? <Text style={styles.label}>{label}</Text> : null}
-			<Pressable style={styles.trigger} onPress={() => setOpen(true)}>
+			{label ? <Label>{label}</Label> : null}
+			<Pressable
+				style={[styles.trigger, isTriggerPressed ? styles.pressed : null]}
+				onPressIn={() => setIsTriggerPressed(true)}
+				onPressOut={() => setIsTriggerPressed(false)}
+				onPress={() => setOpen(true)}
+			>
 				<Text style={styles.value}>{formattedValue}</Text>
 			</Pressable>
 			{Platform.OS === "ios" ? (
@@ -75,24 +78,22 @@ const styles = StyleSheet.create({
 	root: {
 		gap: solenneSpacing[2]
 	},
-	label: {
-		color: solenneColors.espresso75,
-		fontFamily: solenneFonts.body,
-		fontSize: 13,
-		fontWeight: "700"
-	},
 	trigger: {
 		backgroundColor: solenneColors.surface,
 		borderColor: solenneColors.oat,
-		borderRadius: solenneRadii.md,
+		borderRadius: solenneRadii.lg,
 		borderWidth: 1,
 		justifyContent: "center",
-		minHeight: 46,
-		paddingHorizontal: 14
+		minHeight: 44,
+		paddingHorizontal: 14,
+		paddingVertical: 10
+	},
+	pressed: {
+		backgroundColor: solenneColors.surfaceHover
 	},
 	value: {
 		color: solenneColors.espresso,
-		fontFamily: solenneFonts.body,
+		fontFamily: fontFamilies.bodyRegular,
 		fontSize: 16
 	}
 });

@@ -8,8 +8,8 @@ import {
 } from "react-native-safe-area-context";
 
 import { DesignGallery } from "@/design/DesignGallery";
-import { useSolenneFonts } from "@/design/fonts";
-import { solenneColors, solenneFonts } from "@/design/tokens";
+import { fontFamilies, useSolenneFonts } from "@/design/fonts";
+import { solenneColors } from "@/design/tokens";
 import { getMobileEnv } from "@/env";
 
 export const App = () => {
@@ -70,26 +70,25 @@ const styles = StyleSheet.create({
 	},
 	eyebrow: {
 		color: solenneColors.sageDark,
-		fontFamily: solenneFonts.mono,
-		fontSize: 13,
-		fontWeight: "700",
-		letterSpacing: 0,
+		fontFamily: fontFamilies.monoMedium,
+		fontSize: 12,
+		letterSpacing: 1.6,
 		marginBottom: 14,
 		textTransform: "uppercase"
 	},
 	title: {
 		color: solenneColors.espresso,
-		fontFamily: solenneFonts.display,
-		fontSize: 34,
-		fontWeight: "700",
-		lineHeight: 40,
+		fontFamily: fontFamilies.displayBold,
+		fontSize: 32,
+		letterSpacing: -0.4,
+		lineHeight: 38,
 		marginBottom: 16
 	},
 	body: {
 		color: solenneColors.espresso75,
-		fontFamily: solenneFonts.body,
-		fontSize: 17,
-		lineHeight: 25,
+		fontFamily: fontFamilies.bodyRegular,
+		fontSize: 16,
+		lineHeight: 24,
 		maxWidth: 360
 	}
 });

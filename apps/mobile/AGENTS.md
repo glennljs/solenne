@@ -6,8 +6,8 @@
 
 ## Current Status
 
-- This directory is a scaffold and does not yet contain the Expo implementation.
-- It should remain focused on mobile-native concerns once built.
+- This directory contains the Expo TypeScript foundation for the Solenne mobile client.
+- It should remain focused on mobile-native concerns as the signed-in app is migrated from `apps/web`.
 
 ## Boundaries
 
@@ -19,10 +19,11 @@
 
 - Favor patterns that work well for Expo and mobile navigation.
 - Do not assume web-only APIs or layouts belong here.
+- Do not start Expo/dev servers from automation; the project owner keeps dev servers running.
 
 ## When To Read
 
-- Read this file before bootstrapping the Expo app or moving mobile-specific functionality into this directory.
+- Read this file before changing the Expo app foundation or moving mobile-specific functionality into this directory.
 
 ## When To Update
 

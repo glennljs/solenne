@@ -47,11 +47,15 @@ Follow-up: None.
 
 ### M00: Mobile App Foundation
 
-- [ ] Bootstrap `apps/mobile` as an Expo TypeScript app.
-- [ ] Add scripts for development, typecheck, lint/test where appropriate.
-- [ ] Configure TypeScript, workspace package metadata, and path aliases for shared imports.
-- [ ] Add Expo app entrypoint, root layout, safe area setup, and base error/loading states.
-- [ ] Add mobile environment documentation for Convex URL, auth redirect scheme, and analytics keys.
+- [x] Bootstrap `apps/mobile` as an Expo TypeScript app.
+- [x] Add scripts for development, typecheck, lint/test where appropriate.
+- [x] Configure TypeScript, workspace package metadata, and path aliases for shared imports.
+- [x] Add Expo app entrypoint, root layout, safe area setup, and base error/loading states.
+- [x] Add mobile environment documentation for Convex URL, auth redirect scheme, and analytics keys.
+
+Completed: 2026-05-01 - Added the Expo TypeScript app foundation with native entrypoint, app config, safe-area root shell, required Convex env validation, mobile env docs, workspace scripts, and root typecheck coverage. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/web typecheck`, `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-export`, and `pnpm typecheck`.
+Left out: Native auth, analytics runtime wiring, fonts, navigation, and feature screens are deferred to later migration items.
+Follow-up: None.
 
 Acceptance criteria:
 
@@ -317,4 +321,3 @@ Acceptance criteria:
 - Native date/time editing parity with web date semantics.
 - Product tour parity without DOM anchors.
 - Shared logic extraction without introducing browser dependencies into mobile.
-

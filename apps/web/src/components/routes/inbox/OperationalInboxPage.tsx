@@ -14,10 +14,18 @@ import {
 	RotateCcw,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { AssigneeFilterToggle } from "@/components/AssigneeFilterToggle";
 import { useProductTour } from "@/components/ProductTour";
 import { PlanningItemDrawer } from "@/components/planning/PlanningItemDrawer";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
 import { trackEvent } from "@/lib/analytics";
+import {
+	type AssigneeFilterValue,
+	getAssigneeFilterAnalyticsValue,
+	matchesAssigneeFilter,
+	readPersistedAssigneeFilter,
+	writePersistedAssigneeFilter,
+} from "@/lib/assigneeFilter";
 import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { formatItemDateLabel } from "@/lib/itemDates";
 import { log } from "@/lib/logger";
@@ -54,6 +62,7 @@ export const OperationalInboxPage = () => {
 	const queryClient = useQueryClient();
 	const setItemStatus = useMutation(api.items.setStatus);
 	const tour = useProductTour();
+	const currentUser = useQuery(api.users.getCurrentUser);
 	const household = useQuery(api.households.getCurrentHousehold);
 	const members = useQuery(
 		api.household_members.getMembersWithUsers,
@@ -72,6 +81,10 @@ export const OperationalInboxPage = () => {
 	});
 	const [pendingStatusItemId, setPendingStatusItemId] =
 		useState<Id<"items"> | null>(null);
+	const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilterValue>(
+		readPersistedAssigneeFilter,
+	);
+
 	const demoOwnerUserId = members?.[0]?.user._id;
 	const demoCandidates = useMemo(() => buildTourDemoCandidates(), []);
 	const demoItems = useMemo(
@@ -136,10 +149,31 @@ export const OperationalInboxPage = () => {
 			? (assigneeNameByUserId.get(item.ownerUserId) ?? null)
 			: null;
 
+	const currentUserId = currentUser?._id;
+	const showAssigneeFilter = members.length > 1;
+	const otherMembers = members
+		.filter(({ user }) => user._id !== currentUserId)
+		.map(({ user }) => ({
+			userId: user._id,
+			label: user.name?.split(/\s+/)[0] ?? user.email ?? "Member",
+		}));
+	const filterIsActive =
+		showAssigneeFilter &&
+		assigneeFilter !== "everyone" &&
+		!tour.isDemoPreviewActive;
+	const filteredItems = filterIsActive
+		? (visibleItems as InboxItem[]).filter((item) =>
+				matchesAssigneeFilter(item.ownerUserId, assigneeFilter, currentUserId),
+			)
+		: (visibleItems as InboxItem[]);
+
 	const sections =
-		visibleItems === items
+		filteredItems === items
 			? realSections
-			: groupItemsIntoSections(visibleItems as InboxItem[]);
+			: groupItemsIntoSections(filteredItems);
+
+	const getIsMine = (item: InboxItem) =>
+		currentUserId !== undefined && item.ownerUserId === currentUserId;
 
 	const prefetchItem = (itemId: Id<"items">) => {
 		void queryClient.prefetchQuery(convexQuery(api.items.getById, { itemId }));
@@ -148,6 +182,13 @@ export const OperationalInboxPage = () => {
 	const openItem = (itemId: Id<"items">) => {
 		trackEvent("inbox_item_opened", { source: "inbox" });
 		setDrawerState({ type: "item", itemId });
+	};
+	const handleAssigneeFilterChange = (value: AssigneeFilterValue) => {
+		setAssigneeFilter(value);
+		writePersistedAssigneeFilter(value);
+		trackEvent("inbox_assignee_filter_changed", {
+			value: getAssigneeFilterAnalyticsValue(value),
+		});
 	};
 
 	const handleStatusChange = async (
@@ -203,6 +244,7 @@ export const OperationalInboxPage = () => {
 		},
 	];
 
+	const hasAnyUnfilteredItems = (visibleItems as InboxItem[]).length > 0;
 	const hasVisibleSectionItems =
 		sections.overdue.length > 0 ||
 		sections.dueSoon.length > 0 ||
@@ -212,7 +254,16 @@ export const OperationalInboxPage = () => {
 	const isInboxEmpty =
 		!tour.isDemoPreviewActive &&
 		candidates.length === 0 &&
-		!hasVisibleSectionItems;
+		!hasAnyUnfilteredItems;
+	const showFilterEmptyNotice =
+		filterIsActive && hasAnyUnfilteredItems && !hasVisibleSectionItems;
+	const filterEmptyLabel =
+		assigneeFilter === "mine"
+			? "Nothing assigned to you."
+			: `Nothing assigned to ${
+					otherMembers.find((member) => member.userId === assigneeFilter)
+						?.label ?? "this person"
+				}.`;
 	const showFirstCandidateBanner =
 		!tour.isDemoPreviewActive && candidates.length > 0;
 
@@ -239,6 +290,31 @@ export const OperationalInboxPage = () => {
 
 			<div data-tour-id="tour-inbox-sections" className="space-y-6">
 				{isInboxEmpty ? <InboxEmptyState /> : null}
+				{showAssigneeFilter && !isInboxEmpty ? (
+					<div className="flex items-center justify-end px-1">
+						<AssigneeFilterToggle
+							value={assigneeFilter}
+							otherMembers={otherMembers}
+							onChange={handleAssigneeFilterChange}
+							ariaLabel="Filter inbox by assignee"
+						/>
+					</div>
+				) : null}
+				{showFilterEmptyNotice ? (
+					<div className="rounded-xl border border-dashed border-stone/60 px-5 py-4 text-center">
+						<p className="m-0 text-sm text-espresso-50">
+							{filterEmptyLabel} Switch to{" "}
+							<button
+								type="button"
+								onClick={() => handleAssigneeFilterChange("everyone")}
+								className="cursor-pointer border-none bg-transparent p-0 text-sm font-medium text-sage-dark underline"
+							>
+								Everyone
+							</button>{" "}
+							to see all items.
+						</p>
+					</div>
+				) : null}
 				<InboxSection
 					title="Overdue"
 					count={sections.overdue.length}
@@ -251,6 +327,7 @@ export const OperationalInboxPage = () => {
 							key={item._id}
 							item={item}
 							assigneeLabel={getAssigneeLabel(item)}
+							isMine={getIsMine(item)}
 							onOpenItem={openItem}
 							onPrefetchItem={prefetchItem}
 							quickActions={buildOpenActions(item)}
@@ -282,6 +359,7 @@ export const OperationalInboxPage = () => {
 								key={item._id}
 								item={item}
 								assigneeLabel={getAssigneeLabel(item)}
+								isMine={getIsMine(item)}
 								onOpenItem={openItem}
 								onPrefetchItem={prefetchItem}
 								quickActions={buildOpenActions(item)}
@@ -313,6 +391,7 @@ export const OperationalInboxPage = () => {
 							key={item._id}
 							item={item}
 							assigneeLabel={getAssigneeLabel(item)}
+							isMine={getIsMine(item)}
 							onOpenItem={openItem}
 							onPrefetchItem={prefetchItem}
 						>
@@ -371,6 +450,7 @@ export const OperationalInboxPage = () => {
 							key={item._id}
 							item={item}
 							assigneeLabel={getAssigneeLabel(item)}
+							isMine={getIsMine(item)}
 							onOpenItem={openItem}
 							onPrefetchItem={prefetchItem}
 							quickActions={buildReopenActions(item)}

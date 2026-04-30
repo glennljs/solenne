@@ -114,6 +114,20 @@ export const getCalendarRangeLabel = (
 	return getDayLabel(dayDate);
 };
 
+const getShortMonthLabel = (date: Date): string =>
+	date.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+
+export const getCalendarShortRangeLabel = (
+	view: ViewMode,
+	monthDate: Date,
+	weekDate: Date,
+	dayDate: Date,
+): string => {
+	if (view === "month") return getShortMonthLabel(monthDate);
+	if (view === "day") return getShortMonthLabel(dayDate);
+	return getShortMonthLabel(getWeekDays(weekDate)[0]);
+};
+
 export const getMondayOffset = (year: number, month: number) =>
 	(new Date(year, month, 1).getDay() + 6) % 7;
 

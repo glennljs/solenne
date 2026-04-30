@@ -6,6 +6,7 @@ import type { ViewMode } from "./calendarTypes";
 
 type CalendarToolbarProps = {
 	label: string;
+	shortLabel?: string;
 	view: ViewMode;
 	isRefreshing: boolean;
 	onPrevious: () => void;
@@ -18,6 +19,7 @@ type CalendarToolbarProps = {
 
 export const CalendarToolbar = ({
 	label,
+	shortLabel,
 	view,
 	isRefreshing,
 	onPrevious,
@@ -27,21 +29,24 @@ export const CalendarToolbar = ({
 	onViewChange,
 	onCreateItem,
 }: CalendarToolbarProps) => (
-	<div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+	<div className="flex flex-nowrap items-center gap-2 sm:justify-between sm:gap-4">
 		<CalendarRangeControls
 			label={label}
+			shortLabel={shortLabel}
 			isRefreshing={isRefreshing}
 			onPrevious={onPrevious}
 			onNext={onNext}
 			onPrefetchPrevious={onPrefetchPrevious}
 			onPrefetchNext={onPrefetchNext}
 		/>
-		<div className="flex items-center justify-between gap-2 sm:justify-end">
+		<div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">
 			<CalendarViewToggle view={view} onViewChange={onViewChange} />
-			<Button onClick={onCreateItem} size="sm" className="gap-1.5">
-				<Plus className="h-4 w-4" />
-				Create item
-			</Button>
+			<div className="hidden sm:block">
+				<Button onClick={onCreateItem} size="sm" className="gap-1.5">
+					<Plus className="h-4 w-4" />
+					Create item
+				</Button>
+			</div>
 		</div>
 	</div>
 );

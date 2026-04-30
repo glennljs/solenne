@@ -16,6 +16,7 @@ export type InboxRowQuickAction = {
 type InboxItemRowProps = {
 	item: InboxItem;
 	assigneeLabel: string | null;
+	isMine?: boolean;
 	children: ReactNode;
 	onOpenItem: (itemId: Id<"items">) => void;
 	onPrefetchItem?: (itemId: Id<"items">) => void;
@@ -31,12 +32,18 @@ const ACTION_TONE: Record<NonNullable<InboxRowQuickAction["tone"]>, string> = {
 export const InboxItemRow = ({
 	item,
 	assigneeLabel,
+	isMine,
 	children,
 	onOpenItem,
 	onPrefetchItem,
 	quickActions,
 }: InboxItemRowProps) => {
 	const handlePrefetch = () => onPrefetchItem?.(item._id);
+	const showAssigneePill = isMine || assigneeLabel !== null;
+	const assigneePillClass = isMine
+		? "bg-sage/15 text-sage-dark"
+		: "bg-oat-light text-espresso-50";
+	const assigneePillText = isMine ? "You" : assigneeLabel;
 
 	return (
 		<div className="group flex items-center gap-2 px-5 py-3 transition-colors hover:bg-surface-hover focus-within:bg-surface-hover">
@@ -58,9 +65,11 @@ export const InboxItemRow = ({
 					<div className="min-w-0 sm:shrink-0 sm:text-right">{children}</div>
 				</div>
 			</button>
-			{assigneeLabel ? (
-				<span className="shrink-0 rounded-full bg-oat-light px-2 py-0.5 text-xs text-espresso-50">
-					{assigneeLabel}
+			{showAssigneePill ? (
+				<span
+					className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${assigneePillClass}`}
+				>
+					{assigneePillText}
 				</span>
 			) : null}
 			{quickActions && quickActions.length > 0 ? (

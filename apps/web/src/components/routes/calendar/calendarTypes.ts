@@ -18,6 +18,7 @@ export type CalendarItem = {
 	endAt?: number;
 	allDay?: boolean;
 	status: string;
+	ownerUserId?: Id<"users">;
 };
 
 export type CalendarItemType = TypeBadgeItemType;

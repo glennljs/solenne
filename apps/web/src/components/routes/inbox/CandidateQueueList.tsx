@@ -1,6 +1,5 @@
 import type { Id } from "@convex/_generated/dataModel";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
-import { CandidateQueueEmptyState } from "./CandidateQueueEmptyState";
 import { CandidateQueueRow } from "./CandidateQueueRow";
 
 type CandidateQueueListProps = {
@@ -17,12 +16,11 @@ export const CandidateQueueList = ({
 	onOpenCandidate,
 	onApprove,
 	onDismiss,
-}: CandidateQueueListProps) => (
-	<div className="divide-y divide-oat">
-		{items.length === 0 ? (
-			<CandidateQueueEmptyState />
-		) : (
-			items.map((item) => (
+}: CandidateQueueListProps) => {
+	if (items.length === 0) return null;
+	return (
+		<div className="divide-y divide-oat">
+			{items.map((item) => (
 				<CandidateQueueRow
 					key={item._id}
 					item={item}
@@ -31,7 +29,7 @@ export const CandidateQueueList = ({
 					onApprove={onApprove}
 					onDismiss={onDismiss}
 				/>
-			))
-		)}
-	</div>
-);
+			))}
+		</div>
+	);
+};

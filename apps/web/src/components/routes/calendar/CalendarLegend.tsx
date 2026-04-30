@@ -1,13 +1,15 @@
+import { Popover, PopoverContent, PopoverTrigger } from "@solenne/ui";
 import { CalendarLegendItem } from "./CalendarLegendItem";
 import {
 	calendarLegendItemTypes,
+	getCalendarItemDotClass,
 	getCalendarItemTypeLabel,
 } from "./calendarModel";
 
-export const CalendarLegend = () => (
+const LegendList = ({ className }: { className?: string }) => (
 	<ul
 		aria-label="Calendar item types"
-		className="m-0 mb-4 flex list-none flex-wrap items-center gap-3 p-0"
+		className={`m-0 flex list-none flex-wrap items-center gap-3 p-0 ${className ?? ""}`}
 	>
 		{calendarLegendItemTypes.map((itemType) => (
 			<CalendarLegendItem
@@ -17,4 +19,34 @@ export const CalendarLegend = () => (
 			/>
 		))}
 	</ul>
+);
+
+const swatchTypes = ["task", "event", "deadline"] as const;
+
+export const CalendarLegend = () => (
+	<>
+		<LegendList className="hidden sm:flex" />
+		<Popover>
+			<PopoverTrigger asChild>
+				<button
+					type="button"
+					aria-label="Show item type legend"
+					className="sm:hidden inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border border-oat bg-surface px-3 py-1 text-xs font-medium text-espresso-50 transition-colors hover:bg-oat-light"
+				>
+					<span aria-hidden="true" className="flex items-center -space-x-1">
+						{swatchTypes.map((type) => (
+							<span
+								key={type}
+								className={`h-2.5 w-2.5 rounded-full ring-2 ring-surface ${getCalendarItemDotClass(type)}`}
+							/>
+						))}
+					</span>
+					<span>Legend</span>
+				</button>
+			</PopoverTrigger>
+			<PopoverContent align="start" className="w-56">
+				<LegendList className="flex-col items-start" />
+			</PopoverContent>
+		</Popover>
+	</>
 );

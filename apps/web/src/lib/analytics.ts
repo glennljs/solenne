@@ -71,6 +71,8 @@ type AnalyticsEvents = {
 		source: "drawer" | "quick_action";
 		status: "active" | "done" | "waiting";
 	};
+	inbox_assignee_filter_changed: { value: "mine" | "everyone" | "user" };
+	calendar_assignee_filter_changed: { value: "mine" | "everyone" | "user" };
 	item_created: { source: "calendar" | "inbox" };
 	item_updated: { source: "drawer" };
 	item_dismissed: { source: "drawer" };
@@ -81,7 +83,7 @@ type AnalyticsEvents = {
 		direction: "next" | "previous";
 		view: "month" | "week" | "day";
 	};
-	calendar_create_started: { source: "toolbar" | "calendar_cell" };
+	calendar_create_started: { source: "toolbar" | "calendar_cell" | "fab" };
 	calendar_item_opened: { view: "month" | "week" | "day" };
 	candidate_view_full_email_clicked: {
 		mode: "candidate" | "item" | "create";

@@ -4,6 +4,7 @@ import { CalendarRefreshIndicator } from "./CalendarRefreshIndicator";
 
 type CalendarRangeControlsProps = {
 	label: string;
+	shortLabel?: string;
 	isRefreshing: boolean;
 	onPrevious: () => void;
 	onNext: () => void;
@@ -13,13 +14,14 @@ type CalendarRangeControlsProps = {
 
 export const CalendarRangeControls = ({
 	label,
+	shortLabel,
 	isRefreshing,
 	onPrevious,
 	onNext,
 	onPrefetchPrevious,
 	onPrefetchNext,
 }: CalendarRangeControlsProps) => (
-	<div className="flex min-w-0 items-center gap-3">
+	<div className="flex min-w-0 shrink items-center gap-2 sm:gap-3">
 		<IconButton
 			aria-label="Previous calendar range"
 			onClick={onPrevious}
@@ -34,8 +36,15 @@ export const CalendarRangeControls = ({
 		</IconButton>
 
 		<div className="flex min-w-0 items-center gap-2">
-			<h2 className="m-0 truncate font-display text-xl font-medium text-espresso">
-				{label}
+			<h2 className="m-0 truncate font-display text-base font-medium text-espresso sm:text-xl">
+				{shortLabel ? (
+					<>
+						<span className="sm:hidden">{shortLabel}</span>
+						<span className="hidden sm:inline">{label}</span>
+					</>
+				) : (
+					label
+				)}
 			</h2>
 			{isRefreshing ? <CalendarRefreshIndicator /> : null}
 		</div>

@@ -1,12 +1,15 @@
 import { api } from "@convex/_generated/api";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AssigneeFilterToggle } from "@/components/AssigneeFilterToggle";
 import { CalendarLegend } from "@/components/routes/calendar/CalendarLegend";
 import { CalendarPlanningDrawer } from "@/components/routes/calendar/CalendarPlanningDrawer";
 import { CalendarToolbar } from "@/components/routes/calendar/CalendarToolbar";
 import {
 	getCalendarRangeLabel,
+	getCalendarShortRangeLabel,
 	getOffsetVisibleRange,
 	getVisibleRange,
 	groupCalendarItemsByDate,
@@ -20,6 +23,13 @@ import { DayCalendar } from "@/components/routes/calendar/DayCalendar";
 import { MonthCalendar } from "@/components/routes/calendar/MonthCalendar";
 import { WeekCalendar } from "@/components/routes/calendar/WeekCalendar";
 import { trackEvent } from "@/lib/analytics";
+import {
+	type AssigneeFilterValue,
+	getAssigneeFilterAnalyticsValue,
+	matchesAssigneeFilter,
+	readPersistedAssigneeFilter,
+	writePersistedAssigneeFilter,
+} from "@/lib/assigneeFilter";
 import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { LoadingScreen } from "../../../components/LoadingScreen";
 
@@ -57,7 +67,12 @@ export const Route = createFileRoute("/_auth/_layout/calendar")({
 
 function CalendarPage() {
 	const queryClient = useQueryClient();
+	const currentUser = useQuery(api.users.getCurrentUser);
 	const household = useQuery(api.households.getCurrentHousehold);
+	const members = useQuery(
+		api.household_members.getMembersWithUsers,
+		household ? { householdId: household._id } : "skip",
+	);
 	const today = useMemo(() => new Date(), []);
 	const [view, setView] = useState<ViewMode>("month");
 	const [currentMonth, setCurrentMonth] = useState(
@@ -69,6 +84,9 @@ function CalendarPage() {
 	const [drawerState, setDrawerState] = useState<DrawerState>({
 		type: "closed",
 	});
+	const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilterValue>(
+		readPersistedAssigneeFilter,
+	);
 
 	const { rangeStart, rangeEnd } = useMemo(
 		() => getVisibleRange(view, currentMonth, currentWeekDate, currentDayDate),
@@ -93,9 +111,23 @@ function CalendarPage() {
 		household !== null && items === undefined && !hasLoadedItemsRef.current;
 	const isRefreshingItems =
 		household !== null && items === undefined && hasLoadedItemsRef.current;
+	const currentUserId = currentUser?._id;
+	const filteredItems = useMemo(
+		() =>
+			assigneeFilter === "everyone"
+				? visibleItems
+				: visibleItems.filter((item) =>
+						matchesAssigneeFilter(
+							item.ownerUserId,
+							assigneeFilter,
+							currentUserId,
+						),
+					),
+		[visibleItems, assigneeFilter, currentUserId],
+	);
 	const itemsByDate = useMemo(
-		() => groupCalendarItemsByDate(visibleItems),
-		[visibleItems],
+		() => groupCalendarItemsByDate(filteredItems),
+		[filteredItems],
 	);
 
 	if (household === undefined || isInitialItemsLoading) {
@@ -123,6 +155,19 @@ function CalendarPage() {
 		currentWeekDate,
 		currentDayDate,
 	);
+	const shortLabel = getCalendarShortRangeLabel(
+		view,
+		currentMonth,
+		currentWeekDate,
+		currentDayDate,
+	);
+	const showAssigneeFilter = (members?.length ?? 0) > 1;
+	const otherMembers = (members ?? [])
+		.filter(({ user }) => user._id !== currentUserId)
+		.map(({ user }) => ({
+			userId: user._id,
+			label: user.name?.split(/\s+/)[0] ?? user.email ?? "Member",
+		}));
 	const prefetchRange = (offset: number) => {
 		if (!household) return;
 		const adjacentRange = getOffsetVisibleRange(
@@ -253,11 +298,36 @@ function CalendarPage() {
 		});
 	};
 
+	const openCreateDrawer = (source: "toolbar" | "fab") => {
+		trackEvent("calendar_create_started", { source });
+		setDrawerState(
+			view === "day"
+				? {
+						type: "create",
+						initialDay: new Date(
+							currentDayDate.getFullYear(),
+							currentDayDate.getMonth(),
+							currentDayDate.getDate(),
+						).getTime(),
+					}
+				: { type: "create" },
+		);
+	};
+
+	const handleAssigneeFilterChange = (value: AssigneeFilterValue) => {
+		setAssigneeFilter(value);
+		writePersistedAssigneeFilter(value);
+		trackEvent("calendar_assignee_filter_changed", {
+			value: getAssigneeFilterAnalyticsValue(value),
+		});
+	};
+
 	return (
 		<div>
 			<div className="mb-6">
 				<CalendarToolbar
 					label={label}
+					shortLabel={shortLabel}
 					view={view}
 					isRefreshing={isRefreshingItems}
 					onPrevious={handlePreviousRange}
@@ -265,25 +335,21 @@ function CalendarPage() {
 					onPrefetchPrevious={() => prefetchRange(-1)}
 					onPrefetchNext={() => prefetchRange(1)}
 					onViewChange={handleViewChange}
-					onCreateItem={() => {
-						trackEvent("calendar_create_started", { source: "toolbar" });
-						setDrawerState(
-							view === "day"
-								? {
-										type: "create",
-										initialDay: new Date(
-											currentDayDate.getFullYear(),
-											currentDayDate.getMonth(),
-											currentDayDate.getDate(),
-										).getTime(),
-									}
-								: { type: "create" },
-						);
-					}}
+					onCreateItem={() => openCreateDrawer("toolbar")}
 				/>
 			</div>
 
-			<CalendarLegend />
+			<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+				<CalendarLegend />
+				{showAssigneeFilter ? (
+					<AssigneeFilterToggle
+						value={assigneeFilter}
+						otherMembers={otherMembers}
+						onChange={handleAssigneeFilterChange}
+						ariaLabel="Filter calendar by assignee"
+					/>
+				) : null}
+			</div>
 
 			{view === "month" ? (
 				<MonthCalendar
@@ -324,6 +390,15 @@ function CalendarPage() {
 					onCreateItem={handleCreateItem}
 				/>
 			)}
+
+			<button
+				type="button"
+				aria-label="Create item"
+				onClick={() => openCreateDrawer("fab")}
+				className="fixed bottom-5 right-5 z-20 flex h-14 w-14 items-center justify-center rounded-full border-none bg-sage text-surface shadow-lg transition-colors hover:bg-sage-dark sm:hidden"
+			>
+				<Plus className="h-6 w-6" />
+			</button>
 
 			<CalendarPlanningDrawer
 				drawerState={drawerState}

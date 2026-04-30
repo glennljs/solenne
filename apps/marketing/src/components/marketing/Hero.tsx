@@ -1,8 +1,80 @@
-import { ArrowRight, Mail, CheckCircle2, Calendar } from 'lucide-react';
+import { ArrowRight, Mail, CheckCircle2, Calendar, User } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { appSignUpUrl } from '../../lib/appUrl';
-import { captureMarketingCtaClick } from '../../posthog';
+import { captureMarketingCtaClick, type MarketingPage } from '../../posthog';
 
-export function Hero() {
+type ExtractedItem = {
+  type: 'event' | 'form' | 'deadline' | 'payment' | 'task';
+  label: string;
+  text: string;
+  date?: string;
+  color: string;
+  assignedTo?: 'mom' | 'dad' | 'both';
+  highlight?: boolean;
+};
+
+const defaultItems: ExtractedItem[] = [
+  { type: 'event', label: 'Event', text: 'Picture Day', date: 'Oct 17', color: 'bg-type-event/12 text-type-event' },
+  { type: 'form', label: 'Form', text: 'Permission form due', date: 'Oct 16', color: 'bg-type-form/12 text-type-form' },
+  { type: 'event', label: 'Event', text: 'Fall Festival', date: 'Oct 25', color: 'bg-type-event/12 text-type-event' },
+  { type: 'deadline', label: 'Deadline', text: 'Volunteer signup', date: 'This Friday', color: 'bg-type-deadline/12 text-type-deadline' },
+  { type: 'payment', label: 'Payment', text: '$10 for supplies', color: 'bg-type-payment/12 text-type-payment' },
+];
+
+const deadlineItems: ExtractedItem[] = [
+  { type: 'form', label: 'Form', text: 'Permission form due', date: 'Tomorrow', color: 'bg-type-form/12 text-type-form', highlight: true },
+  { type: 'deadline', label: 'Deadline', text: 'Volunteer signup', date: 'This Friday', color: 'bg-type-deadline/12 text-type-deadline', highlight: true },
+  { type: 'payment', label: 'Payment', text: '$10 for supplies', date: 'Oct 17', color: 'bg-type-payment/12 text-type-payment', highlight: true },
+  { type: 'event', label: 'Event', text: 'Picture Day', date: 'Oct 17', color: 'bg-type-event/12 text-type-event' },
+  { type: 'event', label: 'Event', text: 'Fall Festival', date: 'Oct 25', color: 'bg-type-event/12 text-type-event' },
+];
+
+const coparentItems: ExtractedItem[] = [
+  { type: 'form', label: 'Form', text: 'Permission form due', date: 'Oct 16', color: 'bg-type-form/12 text-type-form', assignedTo: 'mom' },
+  { type: 'payment', label: 'Payment', text: '$10 supply fee', date: 'Oct 17', color: 'bg-type-payment/12 text-type-payment', assignedTo: 'dad' },
+  { type: 'event', label: 'Event', text: 'Picture Day', date: 'Oct 17', color: 'bg-type-event/12 text-type-event', assignedTo: 'both' },
+  { type: 'deadline', label: 'Deadline', text: 'Volunteer signup', date: 'This Friday', color: 'bg-type-deadline/12 text-type-deadline', assignedTo: 'mom' },
+  { type: 'event', label: 'Event', text: 'Fall Festival', date: 'Oct 25', color: 'bg-type-event/12 text-type-event', assignedTo: 'both' },
+];
+
+const assigneeStyles: Record<NonNullable<ExtractedItem['assignedTo']>, { label: string; chip: string }> = {
+  mom: { label: 'Mom', chip: 'bg-sage-light text-sage-dark' },
+  dad: { label: 'Dad', chip: 'bg-type-event/15 text-type-event' },
+  both: { label: 'Both', chip: 'bg-oat text-espresso-75' },
+};
+
+type HeroProps = {
+  page?: MarketingPage;
+  eyebrow?: string;
+  headline?: ReactNode;
+  subhead?: ReactNode;
+  primaryCtaLabel?: string;
+  secondaryCtaLabel?: string;
+  previewVariant?: 'default' | 'deadline' | 'coparent';
+};
+
+export function Hero({
+  page = 'home',
+  eyebrow = 'Free for early households',
+  headline = (
+    <>
+      Turn school emails into your <span className="text-sage">family calendar</span>
+    </>
+  ),
+  subhead = 'Solenne reads your school newsletters, coach emails, and group messages — then extracts every date, deadline, and to-do into one shared family calendar.',
+  primaryCtaLabel = 'Get started free',
+  secondaryCtaLabel = 'See how it works',
+  previewVariant = 'default',
+}: HeroProps = {}) {
+  const items =
+    previewVariant === 'deadline'
+      ? deadlineItems
+      : previewVariant === 'coparent'
+        ? coparentItems
+        : defaultItems;
+
+  const showAssignees = previewVariant === 'coparent';
+
   return (
     <section className="relative overflow-hidden">
       {/* Subtle background texture */}
@@ -13,19 +85,18 @@ export function Hero() {
         <div className="animate-fade-in flex items-center justify-center gap-2 mb-3">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-sage-light text-sage-dark text-xs font-medium rounded-full">
             <span className="w-1.5 h-1.5 bg-sage rounded-full" />
-            Free for early households
+            {eyebrow}
           </span>
         </div>
 
         {/* Headline */}
         <h1 className="animate-slide-up text-center font-display text-4xl sm:text-5xl md:text-5xl lg:text-6xl font-medium tracking-tight text-espresso max-w-4xl mx-auto leading-[1.1]">
-          Turn school emails into your{' '}
-          <span className="text-sage">family calendar</span>
+          {headline}
         </h1>
 
         {/* Subheadline */}
         <p className="animate-slide-up text-center text-base md:text-lg text-espresso-50 max-w-2xl mx-auto mt-4 leading-relaxed" style={{ animationDelay: '100ms' }}>
-          Solenne reads your school newsletters, coach emails, and group messages — then extracts every date, deadline, and to-do into one shared family calendar.
+          {subhead}
         </p>
 
         {/* CTA */}
@@ -35,28 +106,28 @@ export function Hero() {
               href={appSignUpUrl()}
               onClick={() =>
                 captureMarketingCtaClick({
-                  page: 'home',
+                  page,
                   location: 'hero_primary',
                   target: 'sign_up',
                 })
               }
               className="inline-flex items-center gap-2 px-6 py-3 bg-sage text-white font-medium rounded-xl hover:bg-sage-dark transition-colors no-underline text-base shadow-md hover:shadow-lg"
             >
-              Get started free
+              {primaryCtaLabel}
               <ArrowRight className="w-4 h-4" />
             </a>
             <a
               href="#how-it-works"
               onClick={() =>
                 captureMarketingCtaClick({
-                  page: 'home',
+                  page,
                   location: 'hero_secondary',
                   target: 'how_it_works',
                 })
               }
               className="inline-flex items-center gap-2 px-6 py-3 bg-transparent text-espresso-75 font-medium rounded-xl hover:bg-oat-light transition-colors no-underline text-base"
             >
-              See how it works
+              {secondaryCtaLabel}
             </a>
           </div>
           <p className="text-xs text-espresso-50 m-0">No credit card required</p>
@@ -104,33 +175,42 @@ export function Hero() {
                   <div className="flex items-center gap-2">
                     <p className="text-xs font-medium text-espresso-50 uppercase tracking-wider m-0">Solenne extracted</p>
                     <span className="inline-flex items-center gap-1 text-xs text-sage font-medium">
-                      <CheckCircle2 className="w-3 h-3" /> 5 items
+                      <CheckCircle2 className="w-3 h-3" /> {items.length} items
                     </span>
                   </div>
                   <div className="space-y-2">
-                    {[
-                      { type: 'event', label: 'Event', text: 'Picture Day', date: 'Oct 17', color: 'bg-type-event/12 text-type-event' },
-                      { type: 'form', label: 'Form', text: 'Permission form due', date: 'Oct 16', color: 'bg-type-form/12 text-type-form' },
-                      { type: 'event', label: 'Event', text: 'Fall Festival', date: 'Oct 25', color: 'bg-type-event/12 text-type-event' },
-                      { type: 'deadline', label: 'Deadline', text: 'Volunteer signup', date: 'This Friday', color: 'bg-type-deadline/12 text-type-deadline' },
-                      { type: 'payment', label: 'Payment', text: '$10 for supplies', date: '', color: 'bg-type-payment/12 text-type-payment' },
-                    ].map((item, i) => (
-                      <div
-                        key={i}
-                        className="flex items-center gap-3 bg-surface border border-oat rounded-lg px-3.5 py-2.5 hover:border-stone transition-colors"
-                      >
-                        <span className={`inline-flex px-2 py-0.5 text-[11px] font-medium rounded-full ${item.color}`}>
-                          {item.label}
-                        </span>
-                        <span className="flex-1 text-sm text-espresso font-medium">{item.text}</span>
-                        {item.date && (
-                          <span className="text-xs text-espresso-50 flex items-center gap-1">
-                            <Calendar className="w-3 h-3" />
-                            {item.date}
+                    {items.map((item, i) => {
+                      const dimmed = previewVariant === 'deadline' && !item.highlight;
+                      return (
+                        <div
+                          key={i}
+                          className={`flex items-center gap-3 bg-surface border rounded-lg px-3.5 py-2.5 transition-colors ${
+                            dimmed
+                              ? 'border-oat opacity-50'
+                              : item.highlight
+                                ? 'border-sage shadow-sm'
+                                : 'border-oat hover:border-stone'
+                          }`}
+                        >
+                          <span className={`inline-flex px-2 py-0.5 text-[11px] font-medium rounded-full ${item.color}`}>
+                            {item.label}
                           </span>
-                        )}
-                      </div>
-                    ))}
+                          <span className="flex-1 text-sm text-espresso font-medium truncate">{item.text}</span>
+                          {showAssignees && item.assignedTo && (
+                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full ${assigneeStyles[item.assignedTo].chip}`}>
+                              <User className="w-3 h-3" />
+                              {assigneeStyles[item.assignedTo].label}
+                            </span>
+                          )}
+                          {item.date && (
+                            <span className={`text-xs flex items-center gap-1 ${item.highlight ? 'text-sage-dark font-medium' : 'text-espresso-50'}`}>
+                              <Calendar className="w-3 h-3" />
+                              {item.date}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>

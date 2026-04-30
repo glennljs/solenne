@@ -4,12 +4,19 @@ export const SITE_URL = "https://solenne.life";
 export const SITE_NAME = "Solenne";
 export const DEFAULT_OG_IMAGE_PATH = "/og-image.png";
 
-export type MarketingRoutePath = "/" | "/privacy" | "/terms";
+export type MarketingRoutePath =
+	| "/"
+	| "/privacy"
+	| "/terms"
+	| "/forgot-permission-slip"
+	| "/coparenting-school-emails";
 
 export const marketingRoutePaths: MarketingRoutePath[] = [
 	"/",
 	"/privacy",
 	"/terms",
+	"/forgot-permission-slip",
+	"/coparenting-school-emails",
 ];
 
 export type SeoMetadata = {
@@ -44,6 +51,22 @@ export const seoByPath: Record<MarketingRoutePath, SeoMetadata> = {
 			"Review the terms that govern access to the Solenne website, waitlist, and early-access family planning product.",
 		imagePath: DEFAULT_OG_IMAGE_PATH,
 		title: "Terms & Conditions | Solenne",
+		type: "website",
+	},
+	"/forgot-permission-slip": {
+		canonicalPath: "/forgot-permission-slip",
+		description:
+			"Stop missing permission slips, picture day, and field-trip deadlines. Solenne reads school emails and turns them into reminders before things slip past you.",
+		imagePath: DEFAULT_OG_IMAGE_PATH,
+		title: "Forgot the Permission Slip Again? | Solenne",
+		type: "website",
+	},
+	"/coparenting-school-emails": {
+		canonicalPath: "/coparenting-school-emails",
+		description:
+			"Stop the \"I thought you handled it\" texts. Solenne turns school emails into a shared task list so coparents stop missing handoffs.",
+		imagePath: DEFAULT_OG_IMAGE_PATH,
+		title: "Coparenting School Emails Without Missed Handoffs | Solenne",
 		type: "website",
 	},
 };
@@ -126,7 +149,12 @@ export function getStructuredData(pathname: string) {
 export function normalizeMarketingPath(pathname: string): MarketingRoutePath {
 	const normalizedPath = pathname.trim().replace(/\/+$/, "") || "/";
 
-	if (normalizedPath === "/privacy" || normalizedPath === "/terms") {
+	if (
+		normalizedPath === "/privacy" ||
+		normalizedPath === "/terms" ||
+		normalizedPath === "/forgot-permission-slip" ||
+		normalizedPath === "/coparenting-school-emails"
+	) {
 		return normalizedPath;
 	}
 

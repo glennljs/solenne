@@ -4,6 +4,7 @@ import { appSignUpUrl } from '../../lib/appUrl';
 import {
   captureMarketingCtaClick,
   captureMarketingPricingViewed,
+  type MarketingPage,
 } from '../../posthog';
 
 const includedItems = [
@@ -14,7 +15,11 @@ const includedItems = [
   'Source-linked details so you can trace where each item came from',
 ];
 
-export function Pricing() {
+type PricingProps = {
+  page?: MarketingPage;
+};
+
+export function Pricing({ page = 'home' }: PricingProps = {}) {
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -27,7 +32,7 @@ export function Pricing() {
         for (const entry of entries) {
           if (entry.isIntersecting && !fired) {
             fired = true;
-            captureMarketingPricingViewed();
+            captureMarketingPricingViewed(page);
             observer.disconnect();
             break;
           }
@@ -37,7 +42,7 @@ export function Pricing() {
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [page]);
 
   return (
     <section
@@ -98,7 +103,7 @@ export function Pricing() {
             href={appSignUpUrl()}
             onClick={() =>
               captureMarketingCtaClick({
-                page: 'home',
+                page,
                 location: 'pricing_card',
                 target: 'sign_up',
               })

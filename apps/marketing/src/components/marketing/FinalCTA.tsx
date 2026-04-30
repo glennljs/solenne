@@ -1,30 +1,43 @@
 import { ArrowRight } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { appSignUpUrl } from '../../lib/appUrl';
-import { captureMarketingCtaClick } from '../../posthog';
+import { captureMarketingCtaClick, type MarketingPage } from '../../posthog';
 
-export function FinalCTA() {
+type FinalCTAProps = {
+  page?: MarketingPage;
+  heading?: ReactNode;
+  subhead?: ReactNode;
+  ctaLabel?: string;
+};
+
+export function FinalCTA({
+  page = 'home',
+  heading = 'Ready to stop manually copying dates to your calendar?',
+  subhead = 'Solenne is free for early households. Set up takes a few minutes.',
+  ctaLabel = 'Get started free',
+}: FinalCTAProps = {}) {
   return (
     <section id="get-started" className="py-24 md:py-32">
       <div className="max-w-2xl mx-auto px-6 md:px-8 text-center">
         <h2 className="font-display text-3xl md:text-4xl font-medium text-espresso tracking-tight mb-4">
-          Ready to stop manually copying dates to your calendar?
+          {heading}
         </h2>
         <p className="text-base text-espresso-50 mb-8 max-w-lg mx-auto">
-          Solenne is free for early households. Set up takes a few minutes.
+          {subhead}
         </p>
 
         <a
           href={appSignUpUrl()}
           onClick={() =>
             captureMarketingCtaClick({
-              page: 'home',
+              page,
               location: 'final_cta',
               target: 'sign_up',
             })
           }
           className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-sage text-white font-medium rounded-xl hover:bg-sage-dark transition-colors no-underline text-base shadow-md hover:shadow-lg"
         >
-          Get started free
+          {ctaLabel}
           <ArrowRight className="w-4 h-4" />
         </a>
         <p className="text-xs text-espresso-50 mt-3 m-0">No credit card required</p>

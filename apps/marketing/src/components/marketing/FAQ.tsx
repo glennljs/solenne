@@ -1,8 +1,12 @@
 import { ChevronDown } from 'lucide-react';
 import { marketingFaqs } from '../../content/marketingFaqs';
-import { captureMarketingFaqToggle } from '../../posthog';
+import { captureMarketingFaqToggle, type MarketingPage } from '../../posthog';
 
-export function FAQ() {
+type FAQProps = {
+  page?: MarketingPage;
+};
+
+export function FAQ({ page = 'home' }: FAQProps = {}) {
   return (
     <section id="faq" className="py-24 md:py-32 bg-oat-light/50">
       <div className="max-w-3xl mx-auto px-6 md:px-8">
@@ -20,6 +24,7 @@ export function FAQ() {
               className="group bg-surface border border-oat rounded-xl overflow-hidden"
               onToggle={(event) => {
                 captureMarketingFaqToggle({
+                  page,
                   faqId: faq.id,
                   action: event.currentTarget.open ? 'opened' : 'closed',
                 });

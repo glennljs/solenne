@@ -1,3 +1,5 @@
+import { CoparentingPage } from "./pages/CoparentingPage";
+import { ForgotPermissionSlipPage } from "./pages/ForgotPermissionSlipPage";
 import { HomePage } from "./pages/HomePage";
 import { PrivacyPolicyPage } from "./pages/PrivacyPolicyPage";
 import { TermsPage } from "./pages/TermsPage";
@@ -28,6 +30,14 @@ export default function App({ pathname }: AppProps) {
 
 	if (normalizedPath === "/terms") {
 		return <TermsPage />;
+	}
+
+	if (normalizedPath === "/forgot-permission-slip") {
+		return <ForgotPermissionSlipPage />;
+	}
+
+	if (normalizedPath === "/coparenting-school-emails") {
+		return <CoparentingPage />;
 	}
 
 	return <HomePage />;

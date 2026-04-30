@@ -5,50 +5,82 @@ import {
   Shield,
   Zap,
   Filter,
+  Bell,
+  type LucideIcon,
 } from 'lucide-react';
+import type { ReactNode } from 'react';
 
-const features = [
-  {
-    icon: Mail,
-    title: 'Manual or automatic forwarding',
-    description: 'Forward emails yourself when needed, or set up Gmail forwarding so selected messages arrive automatically.',
-  },
-  {
-    icon: Filter,
-    title: '8 item types',
-    description: 'Tasks, events, deadlines, payments, forms, pickup items, things to bring, and FYIs. All extracted automatically.',
-  },
-  {
-    icon: CalendarDays,
-    title: 'Shared family calendar',
-    description: 'Month and week views, color-coded by type or family member. Everyone sees the same picture.',
-  },
-  {
-    icon: Users,
-    title: 'Household accounts',
-    description: 'Invite your partner, older kids, or a nanny. Everyone has their own login but shares one view.',
-  },
-  {
-    icon: Zap,
-    title: 'Smart extraction',
-    description: 'AI understands context. "Next Thursday" becomes a real date. "$15 for the field trip" becomes a payment due.',
-  },
-  {
-    icon: Shield,
-    title: 'Private & secure',
-    description: 'You choose what reaches Solenne. We keep the account, message, and planning data needed to operate the service and never sell your personal information.',
-  },
-];
+export type Feature = {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+};
 
-export function Features() {
+const forwarding: Feature = {
+  icon: Mail,
+  title: 'Manual or automatic forwarding',
+  description: 'Forward emails yourself when needed, or set up Gmail forwarding so selected messages arrive automatically.',
+};
+const itemTypes: Feature = {
+  icon: Filter,
+  title: '8 item types',
+  description: 'Tasks, events, deadlines, payments, forms, pickup items, things to bring, and FYIs. All extracted automatically.',
+};
+const calendar: Feature = {
+  icon: CalendarDays,
+  title: 'Shared family calendar',
+  description: 'Month and week views, color-coded by type or family member. Everyone sees the same picture.',
+};
+const accounts: Feature = {
+  icon: Users,
+  title: 'Household accounts',
+  description: 'Invite your partner, older kids, or a nanny. Everyone has their own login but shares one view.',
+};
+const extraction: Feature = {
+  icon: Zap,
+  title: 'Smart extraction',
+  description: 'AI understands context. "Next Thursday" becomes a real date. "$15 for the field trip" becomes a payment due.',
+};
+const privacy: Feature = {
+  icon: Shield,
+  title: 'Private & secure',
+  description: 'You choose what reaches Solenne. We keep the account, message, and planning data needed to operate the service and never sell your personal information.',
+};
+const reminders: Feature = {
+  icon: Bell,
+  title: 'Reminders before deadlines',
+  description: 'Solenne nudges you the day before — and the morning of — anything that\'s due. The forms you used to forget land back in front of you in time.',
+};
+
+export const homeFeatures: Feature[] = [forwarding, itemTypes, calendar, accounts, extraction, privacy];
+
+export const deadlineFeatures: Feature[] = [extraction, reminders, itemTypes, forwarding, calendar, privacy];
+
+export const coparentFeatures: Feature[] = [accounts, calendar, extraction, itemTypes, forwarding, privacy];
+
+type FeaturesProps = {
+  eyebrow?: string;
+  heading?: ReactNode;
+  features?: Feature[];
+};
+
+export function Features({
+  eyebrow = 'Features',
+  heading = (
+    <>
+      Everything you need,<br />
+      <span className="text-espresso-50">nothing you don't</span>
+    </>
+  ),
+  features = homeFeatures,
+}: FeaturesProps = {}) {
   return (
     <section id="features" className="py-24 md:py-32 bg-oat-light/50">
       <div className="max-w-6xl mx-auto px-6 md:px-8">
         <div className="max-w-2xl mx-auto text-center mb-16">
-          <p className="text-sm font-medium text-sage uppercase tracking-wider mb-3">Features</p>
+          <p className="text-sm font-medium text-sage uppercase tracking-wider mb-3">{eyebrow}</p>
           <h2 className="font-display text-3xl md:text-4xl font-medium text-espresso tracking-tight">
-            Everything you need,<br />
-            <span className="text-espresso-50">nothing you don't</span>
+            {heading}
           </h2>
         </div>
 

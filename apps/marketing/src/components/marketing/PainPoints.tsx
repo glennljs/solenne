@@ -1,6 +1,13 @@
-import { AlertTriangle, Clock, Users, Search } from 'lucide-react';
+import { AlertTriangle, Clock, Users, Search, type LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 
-const pains = [
+export type PainPoint = {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+};
+
+const defaultPains: PainPoint[] = [
   {
     icon: AlertTriangle,
     title: 'Buried in email',
@@ -23,15 +30,29 @@ const pains = [
   },
 ];
 
-export function PainPoints() {
+type PainPointsProps = {
+  eyebrow?: string;
+  heading?: ReactNode;
+  pains?: PainPoint[];
+};
+
+export function PainPoints({
+  eyebrow = 'The problem',
+  heading = (
+    <>
+      Your family isn't disorganized.<br />
+      <span className="text-espresso-50">Your tools are.</span>
+    </>
+  ),
+  pains = defaultPains,
+}: PainPointsProps = {}) {
   return (
     <section className="py-24 md:py-32 bg-oat-light/50">
       <div className="max-w-6xl mx-auto px-6 md:px-8">
         <div className="max-w-2xl mx-auto text-center mb-16">
-          <p className="text-sm font-medium text-sage uppercase tracking-wider mb-3">The problem</p>
+          <p className="text-sm font-medium text-sage uppercase tracking-wider mb-3">{eyebrow}</p>
           <h2 className="font-display text-3xl md:text-4xl font-medium text-espresso tracking-tight">
-            Your family isn't disorganized.<br />
-            <span className="text-espresso-50">Your tools are.</span>
+            {heading}
           </h2>
         </div>
 
@@ -53,3 +74,10 @@ export function PainPoints() {
     </section>
   );
 }
+
+export {
+  AlertTriangle as PainIconAlert,
+  Clock as PainIconClock,
+  Users as PainIconUsers,
+  Search as PainIconSearch,
+};

@@ -73,7 +73,12 @@ export function initPostHog() {
 	initialized = true;
 }
 
-type MarketingPage = "home" | "privacy" | "terms";
+export type MarketingPage =
+	| "home"
+	| "privacy"
+	| "terms"
+	| "forgot_permission_slip"
+	| "coparenting_school_emails";
 type MarketingHrefKind = "anchor" | "route" | "mailto" | "external";
 
 type MarketingNavigationClick = {
@@ -119,19 +124,21 @@ export function captureMarketingCtaClick({
 	});
 }
 
-export function captureMarketingPricingViewed() {
-	captureEvent("marketing_pricing_viewed", { page: "home" });
+export function captureMarketingPricingViewed(page: MarketingPage = "home") {
+	captureEvent("marketing_pricing_viewed", { page });
 }
 
 export function captureMarketingFaqToggle({
+	page = "home",
 	faqId,
 	action,
 }: {
+	page?: MarketingPage;
 	faqId: string;
 	action: "opened" | "closed";
 }) {
 	captureEvent("marketing_faq_toggled", {
-		page: "home",
+		page,
 		faq_id: faqId,
 		action,
 	});

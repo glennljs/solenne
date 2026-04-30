@@ -3,17 +3,27 @@ import { appSignInUrl, appSignUpUrl } from "@/lib/appUrl";
 import {
 	captureMarketingNavigationClick,
 	captureMarketingPageView,
+	type MarketingPage,
 } from "@/posthog";
 import { Logo } from "./Logo";
 
 interface MarketingLayoutProps {
 	children: ReactNode;
+	page?: MarketingPage;
 }
 
-export function MarketingLayout({ children }: MarketingLayoutProps) {
+export function MarketingLayout({
+	children,
+	page = "home",
+}: MarketingLayoutProps) {
 	useEffect(() => {
-		captureMarketingPageView("home");
-	}, []);
+		captureMarketingPageView(page);
+	}, [page]);
+
+	const onHomePage = page === "home";
+
+	const sectionAnchor = (anchor: string) =>
+		onHomePage ? `#${anchor}` : `/#${anchor}`;
 
 	return (
 		<div className="min-h-screen bg-cream">
@@ -24,13 +34,13 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 					</div>
 					<div className="hidden items-center gap-8 md:flex">
 						<a
-							href="#how-it-works"
+							href={sectionAnchor("how-it-works")}
 							onClick={() =>
 								captureMarketingNavigationClick({
-									page: "home",
+									page,
 									location: "header",
 									target: "how_it_works",
-									hrefKind: "anchor",
+									hrefKind: onHomePage ? "anchor" : "route",
 								})
 							}
 							className="text-sm text-espresso-50 no-underline transition-colors hover:text-espresso"
@@ -38,13 +48,13 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 							How It Works
 						</a>
 						<a
-							href="#features"
+							href={sectionAnchor("features")}
 							onClick={() =>
 								captureMarketingNavigationClick({
-									page: "home",
+									page,
 									location: "header",
 									target: "features",
-									hrefKind: "anchor",
+									hrefKind: onHomePage ? "anchor" : "route",
 								})
 							}
 							className="text-sm text-espresso-50 no-underline transition-colors hover:text-espresso"
@@ -52,13 +62,13 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 							Features
 						</a>
 						<a
-							href="#pricing"
+							href={sectionAnchor("pricing")}
 							onClick={() =>
 								captureMarketingNavigationClick({
-									page: "home",
+									page,
 									location: "header",
 									target: "pricing",
-									hrefKind: "anchor",
+									hrefKind: onHomePage ? "anchor" : "route",
 								})
 							}
 							className="text-sm text-espresso-50 no-underline transition-colors hover:text-espresso"
@@ -66,13 +76,13 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 							Pricing
 						</a>
 						<a
-							href="#faq"
+							href={sectionAnchor("faq")}
 							onClick={() =>
 								captureMarketingNavigationClick({
-									page: "home",
+									page,
 									location: "header",
 									target: "faq",
-									hrefKind: "anchor",
+									hrefKind: onHomePage ? "anchor" : "route",
 								})
 							}
 							className="text-sm text-espresso-50 no-underline transition-colors hover:text-espresso"
@@ -85,7 +95,7 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 							href={appSignInUrl()}
 							onClick={() =>
 								captureMarketingNavigationClick({
-									page: "home",
+									page,
 									location: "header",
 									target: "sign_in",
 									hrefKind: "external",
@@ -99,7 +109,7 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 							href={appSignUpUrl()}
 							onClick={() =>
 								captureMarketingNavigationClick({
-									page: "home",
+									page,
 									location: "header",
 									target: "sign_up",
 									hrefKind: "external",
@@ -125,17 +135,17 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 								that matters.
 							</p>
 						</div>
-						<div className="flex gap-12 text-sm">
+						<div className="flex flex-wrap gap-12 text-sm">
 							<div className="flex flex-col gap-2">
 								<span className="font-medium text-espresso">Product</span>
 								<a
-									href="#how-it-works"
+									href={sectionAnchor("how-it-works")}
 									onClick={() =>
 										captureMarketingNavigationClick({
-											page: "home",
+											page,
 											location: "footer_product",
 											target: "how_it_works",
-											hrefKind: "anchor",
+											hrefKind: onHomePage ? "anchor" : "route",
 										})
 									}
 									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
@@ -143,13 +153,13 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 									How It Works
 								</a>
 								<a
-									href="#features"
+									href={sectionAnchor("features")}
 									onClick={() =>
 										captureMarketingNavigationClick({
-											page: "home",
+											page,
 											location: "footer_product",
 											target: "features",
-											hrefKind: "anchor",
+											hrefKind: onHomePage ? "anchor" : "route",
 										})
 									}
 									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
@@ -157,13 +167,13 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 									Features
 								</a>
 								<a
-									href="#pricing"
+									href={sectionAnchor("pricing")}
 									onClick={() =>
 										captureMarketingNavigationClick({
-											page: "home",
+											page,
 											location: "footer_product",
 											target: "pricing",
-											hrefKind: "anchor",
+											hrefKind: onHomePage ? "anchor" : "route",
 										})
 									}
 									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
@@ -171,13 +181,13 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 									Pricing
 								</a>
 								<a
-									href="#faq"
+									href={sectionAnchor("faq")}
 									onClick={() =>
 										captureMarketingNavigationClick({
-											page: "home",
+											page,
 											location: "footer_product",
 											target: "faq",
-											hrefKind: "anchor",
+											hrefKind: onHomePage ? "anchor" : "route",
 										})
 									}
 									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
@@ -186,12 +196,43 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 								</a>
 							</div>
 							<div className="flex flex-col gap-2">
+								<span className="font-medium text-espresso">For families</span>
+								<a
+									href="/forgot-permission-slip"
+									onClick={() =>
+										captureMarketingNavigationClick({
+											page,
+											location: "footer_for_families",
+											target: "forgot_permission_slip",
+											hrefKind: "route",
+										})
+									}
+									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
+								>
+									Never miss a deadline
+								</a>
+								<a
+									href="/coparenting-school-emails"
+									onClick={() =>
+										captureMarketingNavigationClick({
+											page,
+											location: "footer_for_families",
+											target: "coparenting_school_emails",
+											hrefKind: "route",
+										})
+									}
+									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
+								>
+									Share with a coparent
+								</a>
+							</div>
+							<div className="flex flex-col gap-2">
 								<span className="font-medium text-espresso">Company</span>
 								<a
 									href="/privacy"
 									onClick={() =>
 										captureMarketingNavigationClick({
-											page: "home",
+											page,
 											location: "footer_company",
 											target: "privacy",
 											hrefKind: "route",
@@ -205,7 +246,7 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 									href="/terms"
 									onClick={() =>
 										captureMarketingNavigationClick({
-											page: "home",
+											page,
 											location: "footer_company",
 											target: "terms",
 											hrefKind: "route",
@@ -219,7 +260,7 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
 									href="mailto:support@solenne.life"
 									onClick={() =>
 										captureMarketingNavigationClick({
-											page: "home",
+											page,
 											location: "footer_company",
 											target: "contact",
 											hrefKind: "mailto",

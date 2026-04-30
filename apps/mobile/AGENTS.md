@@ -21,6 +21,20 @@
 - Do not assume web-only APIs or layouts belong here.
 - Do not start Expo/dev servers from automation; the project owner keeps dev servers running.
 
+## Frontend Code Guidelines
+
+- Components should read at a single level of abstraction; extract named subcomponents when JSX becomes deeply nested.
+- Extract reusable primitives when a pattern appears twice or when it makes the caller easier to read.
+- Keep colors, spacing, radii, typography, and brand values in shared design tokens or mobile-local design constants, not scattered hardcoded values.
+- Use Nativewind and token-backed styles for layout and presentation. Avoid arbitrary one-off values unless the native control requires them.
+- Colocate prop types with the component that owns them. Extract types only when multiple files consume them.
+- Prefer composition over prop sprawl; split components when props exceed the natural mobile surface area.
+- Use PascalCase component filenames that match their named export. Avoid barrel files except for small design-system indexes.
+- Use named arrow function exports for components. Do not use default component exports.
+- Keep each reusable component in its own file with only colocated types/helpers.
+- Mobile primitives should mirror `@solenne/ui` behavior and tokens where possible while using native affordances for sheets, dialogs, pickers, safe areas, and keyboard behavior.
+- Before changing signed-in UI that touches inbox, settings, onboarding completion, or shell navigation, read `docs/product-tour-flow.md` and preserve tour anchors or document a deliberate native equivalent.
+
 ## When To Read
 
 - Read this file before changing the Expo app foundation or moving mobile-specific functionality into this directory.

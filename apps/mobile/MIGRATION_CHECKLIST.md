@@ -65,10 +65,16 @@ Acceptance criteria:
 
 ### M01: Native Design System Parity
 
-- [ ] Extract or mirror Solenne tokens from `packages/ui/src/tokens.css` into a runtime-neutral source consumable by React Native.
-- [ ] Add native primitives for button, icon button, input, textarea, card, badge, status pill, type badge, avatar, separator, sheet, alert dialog, select, and date/time picker.
-- [ ] Configure native font loading for Fraunces, DM Sans, and IBM Plex Mono or documented closest acceptable fallbacks.
-- [ ] Build a temporary native design gallery for visual QA during migration.
+- [x] Add relevant frontend guidelines from ../apps/web/AGENTS.md to AGENTS.md
+- [x] Implement Nativewind for styling
+- [x] Extract or mirror Solenne tokens from `packages/ui/src/tokens.css` into a runtime-neutral source consumable by React Native.
+- [x] Add native primitives for button, icon button, input, textarea, card, badge, status pill, type badge, avatar, separator, sheet, alert dialog, select, and date/time picker.
+- [x] Configure native font loading for Fraunces, DM Sans, and IBM Plex Mono or documented closest acceptable fallbacks.
+- [x] Build a temporary native design gallery for visual QA during migration.
+
+Completed: 2026-05-01 - Added mobile frontend conventions, Nativewind/Metro/Tailwind setup, runtime-neutral Solenne tokens, native typography/font loading, core mobile primitives, and a temporary design gallery wired into the current mobile shell. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-m01-export`, and `pnpm typecheck`.
+Left out: Visual screenshot QA on device/simulator is deferred because the project owner keeps mobile dev servers running and this item only required a temporary gallery anchor.
+Follow-up: Root Biome is currently scoped to `apps/web/src` and `convex/**`, so mobile files are not processed by `pnpm exec biome check apps/mobile ...`.
 
 Acceptance criteria:
 

@@ -1,3 +1,5 @@
+import "@/global.css";
+
 import { StatusBar } from "expo-status-bar";
 import { StyleSheet, Text, View } from "react-native";
 import {
@@ -5,10 +7,14 @@ import {
 	SafeAreaView
 } from "react-native-safe-area-context";
 
+import { DesignGallery } from "@/design/DesignGallery";
+import { useSolenneFonts } from "@/design/fonts";
+import { solenneColors, solenneFonts } from "@/design/tokens";
 import { getMobileEnv } from "@/env";
 
 export const App = () => {
 	const env = getMobileEnv();
+	const fonts = useSolenneFonts();
 
 	return (
 		<SafeAreaProvider>
@@ -16,6 +22,8 @@ export const App = () => {
 			<SafeAreaView style={styles.safeArea}>
 				{env.status === "missing" ? (
 					<MissingConfig missingKeys={env.missingKeys} />
+				) : !fonts.loaded && !fonts.error ? (
+					<LoadingFonts />
 				) : (
 					<RootShell />
 				)}
@@ -38,20 +46,22 @@ const MissingConfig = ({ missingKeys }: MissingConfigProps) => (
 	</View>
 );
 
-const RootShell = () => (
+const LoadingFonts = () => (
 	<View style={styles.centeredContent}>
 		<Text style={styles.eyebrow}>Solenne mobile</Text>
-		<Text style={styles.title}>Native app foundation ready.</Text>
+		<Text style={styles.title}>Loading Solenne typography.</Text>
 		<Text style={styles.body}>
-			The signed-in mobile experience will be added in the next migration steps.
+			Preparing Fraunces, DM Sans, and IBM Plex Mono.
 		</Text>
 	</View>
 );
 
+const RootShell = () => <DesignGallery />;
+
 const styles = StyleSheet.create({
 	safeArea: {
 		flex: 1,
-		backgroundColor: "#f7f1e8"
+		backgroundColor: solenneColors.cream
 	},
 	centeredContent: {
 		flex: 1,
@@ -59,22 +69,25 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 28
 	},
 	eyebrow: {
-		color: "#6f7f62",
+		color: solenneColors.sageDark,
+		fontFamily: solenneFonts.mono,
 		fontSize: 13,
 		fontWeight: "700",
-		letterSpacing: 1.2,
+		letterSpacing: 0,
 		marginBottom: 14,
 		textTransform: "uppercase"
 	},
 	title: {
-		color: "#33251c",
+		color: solenneColors.espresso,
+		fontFamily: solenneFonts.display,
 		fontSize: 34,
 		fontWeight: "700",
 		lineHeight: 40,
 		marginBottom: 16
 	},
 	body: {
-		color: "#67584d",
+		color: solenneColors.espresso75,
+		fontFamily: solenneFonts.body,
 		fontSize: 17,
 		lineHeight: 25,
 		maxWidth: 360

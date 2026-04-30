@@ -5,6 +5,10 @@
 	"types": "./src/index.ts",
 	"exports": {
 		".": "./src/index.ts",
+		"./tokens": {
+			"import": "./src/tokens.ts",
+			"require": "./src/tokens.cjs"
+		},
 		"./tokens.css": "./src/tokens.css",
 		"./styles.css": "./src/styles.css"
 	},

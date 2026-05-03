@@ -1,0 +1,57 @@
+import forgotPermissionSlipAgain from "./posts/forgot-the-permission-slip-again.json";
+import shareSchoolEmailsWithYourPartner from "./posts/how-to-share-school-emails-with-your-partner.json";
+import trackSchoolEmails from "./posts/the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines.json";
+import type { BlogPost } from "./types";
+
+export const blogPosts: BlogPost[] = [
+	trackSchoolEmails,
+	forgotPermissionSlipAgain,
+	shareSchoolEmailsWithYourPartner,
+] as BlogPost[];
+
+export const blogRoutePaths = blogPosts.map(
+	(post) => `/blog/${post.slug}` as const,
+);
+
+export function getBlogPostBySlug(slug: string) {
+	return blogPosts.find((post) => post.slug === slug);
+}
+
+export function getRelatedBlogPosts(post: BlogPost, limit = 2) {
+	const selected = new Set<string>();
+	const relatedPosts: BlogPost[] = [];
+
+	function addPost(candidate: BlogPost | undefined) {
+		if (!candidate || candidate.slug === post.slug || selected.has(candidate.slug)) {
+			return;
+		}
+
+		selected.add(candidate.slug);
+		relatedPosts.push(candidate);
+	}
+
+	for (const slug of post.relatedPostSlugs ?? []) {
+		addPost(getBlogPostBySlug(slug));
+
+		if (relatedPosts.length >= limit) {
+			return relatedPosts;
+		}
+	}
+
+	for (const candidate of blogPosts) {
+		addPost(candidate);
+
+		if (relatedPosts.length >= limit) {
+			return relatedPosts;
+		}
+	}
+
+	return relatedPosts;
+}
+
+export function getBlogPostByPath(pathname: string) {
+	const slug = pathname.replace(/^\/blog\//, "").replace(/\/+$/, "");
+	return getBlogPostBySlug(slug);
+}
+
+export type { BlogBlock, BlogCta, BlogFaq, BlogPost, BlogSection } from "./types";

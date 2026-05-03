@@ -1,3 +1,5 @@
+import { BlogIndexPage } from "./pages/BlogIndexPage";
+import { BlogPostPage } from "./pages/BlogPostPage";
 import { CoparentingPage } from "./pages/CoparentingPage";
 import { ForgotPermissionSlipPage } from "./pages/ForgotPermissionSlipPage";
 import { HomePage } from "./pages/HomePage";
@@ -38,6 +40,14 @@ export default function App({ pathname }: AppProps) {
 
 	if (normalizedPath === "/coparenting-school-emails") {
 		return <CoparentingPage />;
+	}
+
+	if (normalizedPath === "/blog") {
+		return <BlogIndexPage />;
+	}
+
+	if (normalizedPath.startsWith("/blog/")) {
+		return <BlogPostPage slug={normalizedPath.replace(/^\/blog\//, "")} />;
 	}
 
 	return <HomePage />;

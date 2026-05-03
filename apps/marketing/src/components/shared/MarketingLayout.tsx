@@ -76,6 +76,20 @@ export function MarketingLayout({
 							Pricing
 						</a>
 						<a
+							href="/blog"
+							onClick={() =>
+								captureMarketingNavigationClick({
+									page,
+									location: "header",
+									target: "blog",
+									hrefKind: "route",
+								})
+							}
+							className="text-sm text-espresso-50 no-underline transition-colors hover:text-espresso"
+						>
+							Blog
+						</a>
+						<a
 							href={sectionAnchor("faq")}
 							onClick={() =>
 								captureMarketingNavigationClick({
@@ -179,6 +193,20 @@ export function MarketingLayout({
 									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
 								>
 									Pricing
+								</a>
+								<a
+									href="/blog"
+									onClick={() =>
+										captureMarketingNavigationClick({
+											page,
+											location: "footer_product",
+											target: "blog",
+											hrefKind: "route",
+										})
+									}
+									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
+								>
+									Blog
 								</a>
 								<a
 									href={sectionAnchor("faq")}

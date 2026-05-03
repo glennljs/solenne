@@ -1,15 +1,26 @@
+import {
+	blogPosts,
+	blogRoutePaths,
+	getBlogPostByPath,
+	type BlogPost,
+} from "./content/blog";
 import { marketingFaqs } from "./content/marketingFaqs";
 
 export const SITE_URL = "https://solenne.life";
 export const SITE_NAME = "Solenne";
 export const DEFAULT_OG_IMAGE_PATH = "/og-image.png";
 
-export type MarketingRoutePath =
+export type StaticMarketingRoutePath =
 	| "/"
 	| "/privacy"
 	| "/terms"
 	| "/forgot-permission-slip"
 	| "/coparenting-school-emails";
+
+export type MarketingRoutePath =
+	| StaticMarketingRoutePath
+	| "/blog"
+	| `/blog/${string}`;
 
 export const marketingRoutePaths: MarketingRoutePath[] = [
 	"/",
@@ -17,18 +28,20 @@ export const marketingRoutePaths: MarketingRoutePath[] = [
 	"/terms",
 	"/forgot-permission-slip",
 	"/coparenting-school-emails",
+	"/blog",
+	...blogRoutePaths,
 ];
 
 export type SeoMetadata = {
-	canonicalPath: MarketingRoutePath;
+	canonicalPath: MarketingRoutePath | string;
 	description: string;
 	imagePath: string;
 	noindex?: boolean;
 	title: string;
-	type: "website";
+	type: "article" | "website";
 };
 
-export const seoByPath: Record<MarketingRoutePath, SeoMetadata> = {
+export const seoByPath: Record<StaticMarketingRoutePath, SeoMetadata> = {
 	"/": {
 		canonicalPath: "/",
 		description:
@@ -71,13 +84,36 @@ export const seoByPath: Record<MarketingRoutePath, SeoMetadata> = {
 	},
 };
 
+const blogIndexSeo: SeoMetadata = {
+	canonicalPath: "/blog",
+	description:
+		"Practical systems for school emails, permission slips, co-parent handoffs, deadlines, and household logistics from Solenne.",
+	imagePath: DEFAULT_OG_IMAGE_PATH,
+	title: "Solenne Blog | School Email and Family Logistics Systems",
+	type: "website",
+};
+
 export function absoluteUrl(path: string) {
 	return new URL(path, SITE_URL).toString();
 }
 
 export function getSeoMetadata(pathname: string) {
 	const normalizedPath = normalizeMarketingPath(pathname);
-	return seoByPath[normalizedPath] ?? seoByPath["/"];
+	const blogPost = getBlogPostByPath(normalizedPath);
+
+	if (blogPost) {
+		return getBlogPostSeo(blogPost);
+	}
+
+	if (normalizedPath === "/blog") {
+		return blogIndexSeo;
+	}
+
+	if (isStaticMarketingRoutePath(normalizedPath)) {
+		return seoByPath[normalizedPath];
+	}
+
+	return seoByPath["/"];
 }
 
 export function getStructuredData(pathname: string) {
@@ -102,6 +138,52 @@ export function getStructuredData(pathname: string) {
 			url: SITE_URL,
 		},
 	};
+
+	const blogPost = getBlogPostByPath(normalizedPath);
+
+	if (blogPost) {
+		const article = {
+			"@context": "https://schema.org",
+			"@type": "BlogPosting",
+			headline: blogPost.title,
+			description: blogPost.description,
+			url: canonicalUrl,
+			datePublished: blogPost.publishedAt,
+			dateModified: blogPost.updatedAt ?? blogPost.publishedAt,
+			author: {
+				"@type": "Organization",
+				name: SITE_NAME,
+				url: SITE_URL,
+			},
+			publisher: {
+				"@type": "Organization",
+				name: SITE_NAME,
+				logo: {
+					"@type": "ImageObject",
+					url: absoluteUrl(DEFAULT_OG_IMAGE_PATH),
+				},
+			},
+			image: absoluteUrl(DEFAULT_OG_IMAGE_PATH),
+			mainEntityOfPage: canonicalUrl,
+			keywords: [blogPost.primaryKeyword, ...blogPost.secondaryKeywords],
+		};
+		const faq = blogPost.faq?.length
+			? {
+					"@context": "https://schema.org",
+					"@type": "FAQPage",
+					mainEntity: blogPost.faq.map((item) => ({
+						"@type": "Question",
+						name: item.question,
+						acceptedAnswer: {
+							"@type": "Answer",
+							text: item.answer,
+						},
+					})),
+				}
+			: null;
+
+		return faq ? [organization, webPage, article, faq] : [organization, webPage, article];
+	}
 
 	if (normalizedPath !== "/") {
 		return [organization, webPage];
@@ -153,10 +235,37 @@ export function normalizeMarketingPath(pathname: string): MarketingRoutePath {
 		normalizedPath === "/privacy" ||
 		normalizedPath === "/terms" ||
 		normalizedPath === "/forgot-permission-slip" ||
-		normalizedPath === "/coparenting-school-emails"
+		normalizedPath === "/coparenting-school-emails" ||
+		normalizedPath === "/blog"
 	) {
 		return normalizedPath;
 	}
 
+	if (blogPosts.some((post) => normalizedPath === `/blog/${post.slug}`)) {
+		return normalizedPath as `/blog/${string}`;
+	}
+
 	return "/";
+}
+
+function getBlogPostSeo(post: BlogPost): SeoMetadata {
+	return {
+		canonicalPath: `/blog/${post.slug}`,
+		description: post.description,
+		imagePath: DEFAULT_OG_IMAGE_PATH,
+		title: `${post.metaTitle} | Solenne`,
+		type: "article",
+	};
+}
+
+function isStaticMarketingRoutePath(
+	pathname: MarketingRoutePath,
+): pathname is StaticMarketingRoutePath {
+	return (
+		pathname === "/" ||
+		pathname === "/privacy" ||
+		pathname === "/terms" ||
+		pathname === "/forgot-permission-slip" ||
+		pathname === "/coparenting-school-emails"
+	);
 }

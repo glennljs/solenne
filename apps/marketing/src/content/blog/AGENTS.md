@@ -1,0 +1,154 @@
+# Blog Content Instructions
+
+## Purpose
+
+`apps/marketing/src/content/blog` owns the structured source content for Solenne blog posts. Blog pages are public, SEO-sensitive marketing surfaces that are pre-rendered at build time.
+
+## Current Posts
+
+| Title | Slug | Supports | Related Slugs |
+| --- | --- | --- | --- |
+| The Best Way to Keep Track of School Emails, Permission Slips, and Deadlines | `the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines` | `/` | `forgot-the-permission-slip-again`, `how-to-share-school-emails-with-your-partner` |
+| Forgot the Permission Slip Again? A Parent's System for Not Missing School Deadlines | `forgot-the-permission-slip-again` | `/forgot-permission-slip` | `the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines`, `how-to-share-school-emails-with-your-partner` |
+| How to Share School Emails With Your Partner Without Forwarding Everything Manually | `how-to-share-school-emails-with-your-partner` | `/coparenting-school-emails` | `the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines`, `forgot-the-permission-slip-again` |
+
+## Planned Posts
+
+Use this backlog for future SEO posts unless product direction changes. Add posts in an order that keeps topic clusters coherent, not just in the order listed.
+
+| Planned Title | Suggested Slug | Primary Cluster | Likely Supports |
+| --- | --- | --- | --- |
+| Family Calendar vs Family Action Inbox: What Parents Actually Need | `family-calendar-vs-family-action-inbox` | Household operations | `/` |
+| How Busy Parents Can Reduce Invisible Household Labor | `reduce-invisible-household-labor-busy-parents` | Household operations | `/` |
+| A Better System for School Newsletters | `better-system-for-school-newsletters` | School emails | `/` |
+| How to Stop Missing Kids' Sports Schedule Changes | `stop-missing-kids-sports-schedule-changes` | School and activity logistics | `/` |
+| The Co-Parenting School Calendar Setup That Actually Works | `coparenting-school-calendar-setup` | Co-parenting | `/coparenting-school-emails` |
+| How to Build a Weekly Family Logistics Review in 15 Minutes | `weekly-family-logistics-review` | Household operations | `/` |
+| Best Apps for Managing Family Schedules: What to Look For | `best-apps-for-managing-family-schedules` | Tool comparisons | `/` |
+| How to Turn Emails Into Calendar Events and Tasks | `turn-emails-into-calendar-events-and-tasks` | Email-to-action | `/` |
+| The Default Parent Problem: Why One Person Ends Up Managing Everything | `default-parent-problem-household-logistics` | Household labor | `/` |
+
+## File Layout
+
+- `index.ts`: typed registry for all posts and route lookup helpers.
+- `types.ts`: shared content schema used by the blog renderer and SEO metadata.
+- `posts/*.json`: one JSON file per article. The filename should match the post `slug`.
+
+## Adding a New Blog Post
+
+1. Create `posts/<slug>.json`.
+2. Match the `BlogPost` shape in `types.ts` exactly.
+3. Import the JSON file in `index.ts`.
+4. Add the imported post to the `blogPosts` array in the desired publishing order.
+5. Add the article URL to `apps/marketing/public/sitemap.xml`.
+6. Revisit `relatedPostSlugs` on every post after adding the new article. Update related slugs using the latest full post list, including the new post where relevant.
+7. Ensure there are no ghost slugs: every `relatedPostSlugs` entry must match a real post `slug`, must not point to itself, and should not be duplicated.
+8. Update the Current Posts table in this file, including the new post and all changed related slug lists.
+9. If the post came from the Planned Posts table, keep the table accurate by removing it or marking the plan as completed in the Current Posts table only.
+10. Run `pnpm --filter @solenne/marketing typecheck`.
+11. Run `pnpm --filter @solenne/marketing build`.
+12. Confirm the generated HTML exists under `apps/marketing/dist/blog/<slug>/index.html` and contains the article title, canonical URL, `BlogPosting` JSON-LD, and visible FAQ content when `faq` is present.
+
+## Blog Post Generation Prompt
+
+Use this prompt when drafting a new post. Fill in the bracketed fields before generating.
+
+```text
+You are writing a long-form SEO blog article for Solenne, a household operations product for parents and caregivers.
+
+Solenne turns messy family communication, especially school emails, coach updates, newsletters, forms, deadlines, fees, and schedule changes, into a shared household plan with dates, tasks, reminders, and clear ownership.
+
+Article to write:
+- Title: [ARTICLE TITLE]
+- Target slug: [SLUG]
+- Primary keyword: [PRIMARY KEYWORD]
+- Supporting Solenne page: [SUPPORT PATH]
+- Existing post base: [PASTE THE CURRENT POSTS TABLE OR A LIST OF EXISTING SLUGS, TITLES, TAGS, AND SUPPORT PATHS]
+
+Your job:
+- Write an article that is useful even if the reader never signs up.
+- Teach a practical manual system before introducing Solenne.
+- Introduce Solenne as the automated version of the intake, extraction, ownership, and reminder process.
+- Find 2-4 related post slugs from the existing post base and include them as `relatedPostSlugs`.
+- Do not invent related slugs. Use only slugs from the existing post base.
+- Do not include the current article's own slug in `relatedPostSlugs`.
+- Add 2-4 `internalLinks` with descriptive labels. These can include product pages, `/blog`, and especially relevant existing blog posts.
+
+Voice:
+- Professional, warm, specific, and human.
+- Plain English.
+- Founder/operator tone, not content-farm tone.
+- Use concrete parent-life examples.
+- Avoid hype, jargon, fake statistics, fake quotes, unsupported claims, and keyword stuffing.
+
+Avoid common AI identifiers:
+- Do not use "in today's fast-paced world."
+- Do not use "game-changer", "seamlessly", "leverage", "unlock", "empower", "revolutionize", "delve", "robust", "comprehensive guide", "navigate the complexities", or similar filler.
+- Avoid em dashes. Use commas, periods, colons, or parentheses.
+- Do not rely on "it is not X, it is Y."
+- Do not rely on "not just X, but Y."
+- Do not end every section with a product pitch.
+- Do not write generic summary paragraphs that could apply to any app.
+
+Required article structure:
+1. Open with a concrete, recognizable situation.
+2. Name the real failure pattern.
+3. Give a manual system the reader can use immediately.
+4. Mention what to watch out for or when the manual system breaks.
+5. Introduce Solenne as the automated intake, extraction, ownership, and reminder workflow.
+6. End with a practical takeaway and soft CTA.
+
+Solenne positioning:
+- Solenne helps turn school emails into dates, deadlines, forms, fees, bring lists, reminders, and assigned household tasks.
+- Solenne should be reviewable and traceable, not full autopilot.
+- Do not position Solenne as a generic AI assistant, custody/legal tool, social network, or replacement for every family app.
+
+Output a JSON object matching the `BlogPost` type:
+- `slug`
+- `title`
+- `metaTitle` under 60 characters when possible
+- `description` under 155 characters when possible
+- `publishedAt` as YYYY-MM-DD
+- optional `updatedAt` as YYYY-MM-DD
+- `primaryKeyword`
+- `secondaryKeywords`
+- `summary`
+- `supportPath`
+- `tags`
+- `relatedPostSlugs`
+- `internalLinks`
+- `cta`
+- `sections` with `paragraph`, `checklist`, and `callout` blocks only
+- optional `faq`, only when genuinely useful
+```
+
+## Content Rules
+
+- Write for a real parent workflow first. The reader should leave with a useful manual system even if they never sign up.
+- Introduce Solenne only after the manual workflow is clear. Position it as the automated intake, extraction, ownership, and reminder layer.
+- Keep Solenne reviewable and traceable. Do not describe it as full autopilot.
+- Do not position Solenne as a generic AI assistant, custody/legal tool, social network, or replacement for every family app.
+- Avoid common AI identifiers: no "in today's fast-paced world", "game-changer", "seamlessly", "leverage", "unlock", "empower", "revolutionize", "delve", "robust", "comprehensive guide", or similar filler.
+- Avoid em dashes in article copy. Use commas, periods, colons, or parentheses instead.
+- Avoid repeated contrast formulas such as "it is not X, it is Y" and "not just X, but Y".
+- Do not use fake statistics, fake quotes, or unsupported claims.
+
+## JSON Schema Notes
+
+- `slug`: stable URL slug without `/blog/`.
+- `title`: visible article H1.
+- `metaTitle`: SEO title before `| Solenne`; keep under 60 characters when possible.
+- `description`: meta description; keep under 155 characters when possible.
+- `publishedAt` and `updatedAt`: use `YYYY-MM-DD`. Do not backdate posts.
+- `supportPath`: the primary Solenne page this article supports.
+- `relatedPostSlugs`: related article slugs copied from the canonical Current Posts table above. Invalid, duplicate, or self-referential slugs are ignored by the renderer.
+- `sections`: ordered article body. Each section has `heading` and `blocks`.
+- Supported block kinds are `paragraph`, `checklist`, and `callout`.
+- `faq`: optional, but if present it is rendered visibly and used for FAQ JSON-LD.
+- `internalLinks`: use descriptive labels, not "click here".
+- `cta`: keep product mentions soft and honest.
+
+## When To Update This File
+
+- Update the Current Posts table whenever a post is added, removed, renamed, or re-slugged.
+- Update the instructions when the blog content schema, publishing workflow, or SEO requirements change.

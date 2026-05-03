@@ -1,0 +1,197 @@
+{
+  "cta": {
+    "body": "Solenne helps parents turn school communication into shared dates, tasks, reminders, and clear ownership.",
+    "href": "/coparenting-school-emails",
+    "label": "Learn more about Solenne",
+    "title": "Make school emails easier to act on"
+  },
+  "description": "A practical system for turning school emails into shared tasks, dates, reminders, and clear parent ownership.",
+  "faq": [
+    {
+      "answer": "Sometimes, but it is often more useful for both parents to share the resulting plan. Keep original emails accessible, then turn the important details into tasks, dates, and reminders.",
+      "question": "Should both parents receive every school email?"
+    },
+    {
+      "answer": "The best starting point is the one both parents will actually check: a shared calendar, task list, or note. Solenne is designed for families that want school emails and updates converted into shared household actions with ownership and reminders.",
+      "question": "What is the best app for sharing school emails?"
+    },
+    {
+      "answer": "Assign ownership task by task. One parent may receive more emails, but the work should be split once the actions are clear.",
+      "question": "How do we avoid one parent becoming the school manager?"
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/coparenting-school-emails",
+      "label": "Coparenting school emails"
+    },
+    {
+      "href": "/blog/the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines",
+      "label": "A system for school emails and deadlines"
+    },
+    {
+      "href": "/blog",
+      "label": "More household operations articles"
+    }
+  ],
+  "metaTitle": "Share School Emails With Your Partner",
+  "primaryKeyword": "share school emails with partner",
+  "relatedPostSlugs": [
+    "the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines",
+    "forgot-the-permission-slip-again"
+  ],
+  "publishedAt": "2026-05-04",
+  "secondaryKeywords": [
+    "coparenting school emails",
+    "school email organization",
+    "family school communication",
+    "share school updates with spouse",
+    "school reminders for parents"
+  ],
+  "sections": [
+    {
+      "blocks": [
+        {
+          "body": "A school email lands at 9:14 p.m. The subject line says Important reminders for Friday. Inside are five different things: wear sneakers for field day, bring a labeled water bottle, return the permission slip, send $8 for pizza, and note that pickup will be at a different gate.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "If one parent receives the email and forwards it with FYI, the work is still unfinished. Someone has to decide what matters, add the dates, assign the errands, set reminders, and make sure the other parent actually saw the update.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Email Arrives, Then the Work Begins"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The common failure pattern is treating school email forwarding as communication. Forwarding moves the message, but it does not turn the message into a plan.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "That creates familiar household friction: one parent becomes the default school inbox, the other parent feels looped in too late, and details get buried under newsletters, reminders, signup links, and reply-all threads.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Copying every email to both adults creates noise. The better target is a short shared plan where important parts are visible, owned, and remembered.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Failure Pattern"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Start by creating one shared place for school operations. This can be a shared note, shared task list, shared calendar, or a simple weekly document. The tool matters less than the rule: school emails get converted into dates, tasks, and decisions.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "When an email arrives, do a quick triage. Ask: Is there a date? Is there something to bring, sign, pay, book, or reply to? Does one parent need to know because it affects pickup, bedtime, meals, uniforms, or childcare?",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Then rewrite the email into plain household language. For example: Friday, field day. Pack sneakers and water bottle. Permission slip due Thursday. $8 pizza money due Friday. Pickup at north gate.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Assign each action to a person. Maya signs and returns permission slip. Jon sends pizza money. Both note pickup change. If nobody owns it, it will rely on memory.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "A Manual System That Actually Works"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Pick one time each week to clear school communications. Sunday evening or Monday morning often works because it catches the week before logistics start moving.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "During that review, scan the school inbox, class app, coach updates, and any parent group messages. Pull out only the actionable items. Put dates on the calendar, tasks in the shared list, and reminders where they will be seen.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "For time-sensitive updates, do not wait for the weekly review. A pickup change, same-day costume request, or form due tomorrow should become a direct task or message immediately.",
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            "Is there a deadline?",
+            "Is there a calendar date or schedule change?",
+            "Does something need to be signed, paid, packed, booked, or returned?",
+            "Does one parent need to handle it?",
+            "Does the child need a reminder?",
+            "Should this be saved for later reference?"
+          ],
+          "kind": "checklist",
+          "title": "School email triage checklist"
+        }
+      ],
+      "heading": "A Simple Weekly Rhythm"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Do not forward everything. Too much forwarded email teaches everyone to ignore the thread. Share the decision or action, and keep the original message available if someone needs the source.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Do not rely only on verbal handoffs. I told you about picture day is hard to track when both parents are tired and the week is full.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Do not make one parent the permanent translator of school life. If one adult receives most of the emails, the system should still make the plan visible to both adults.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Be careful with sensitive information. Health details, learning support updates, disciplinary notes, and financial information may need a smaller audience than general school logistics.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Forward the source when needed, but always extract the action. A school email is reference material. The household plan should be shorter, clearer, and owned.",
+          "kind": "callout",
+          "title": "Useful rule"
+        }
+      ],
+      "heading": "What to Watch Out For"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Solenne is built for this kind of household work. Instead of asking one parent to manually read every school email and translate it into tasks, Solenne can act as an intake layer for family communication.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "It helps extract the useful parts from school emails, coach updates, newsletters, forms, fees, deadlines, and schedule changes. Those details can become shared dates, tasks, reminders, and ownership between parents or caregivers.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "The important part is that the plan stays reviewable. Parents can see where an item came from, confirm what matters, adjust ownership, and keep the household aligned without turning the original inbox into a second job.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Solenne Fits"
+    },
+    {
+      "blocks": [
+        {
+          "body": "If school emails are causing friction at home, start with a manual system this week. Pick one shared place, extract actions instead of forwarding everything, assign ownership, and review the week ahead on a predictable schedule.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Once that pattern is clear, automation becomes much more useful. Solenne can help reduce the repeated sorting, copying, and reminder-setting so parents can spend less time managing school logistics and more time handling the parts that need judgment.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Practical Takeaway"
+    }
+  ],
+  "slug": "how-to-share-school-emails-with-your-partner",
+  "summary": "A practical manual workflow for turning school emails into a shared household plan, with ownership and reminders.",
+  "supportPath": "/coparenting-school-emails",
+  "tags": [
+    "Coparenting",
+    "School emails"
+  ],
+  "title": "How to Share School Emails With Your Partner Without Forwarding Everything Manually"
+}

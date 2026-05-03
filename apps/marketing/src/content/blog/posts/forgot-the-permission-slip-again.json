@@ -1,0 +1,193 @@
+{
+  "cta": {
+    "body": "Solenne helps turn school emails, forms, fees, and schedule changes into reviewable tasks, reminders, and shared household ownership.",
+    "href": "/forgot-permission-slip",
+    "label": "See how Solenne helps",
+    "title": "Make school deadlines easier to catch"
+  },
+  "description": "A practical parent system for tracking permission slips, school deadlines, fees, forms, and reminders before they become last-minute stress.",
+  "faq": [
+    {
+      "answer": "Create one daily intake routine for school messages and backpack papers. For every item, capture the action, child, due date, and responsible adult, then add the task or calendar event immediately.",
+      "question": "What is the best way to stop forgetting permission slips?"
+    },
+    {
+      "answer": "The event goes on the calendar. The action, such as signing the form, paying the fee, or packing lunch, belongs on a task list with an owner and reminder.",
+      "question": "Should permission slips go on the calendar or a task list?"
+    },
+    {
+      "answer": "Use one shared place for school tasks and assign each item to one adult. Shared visibility matters, but clear ownership is what prevents duplicate work or missed deadlines.",
+      "question": "How can two parents track school deadlines together?"
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/forgot-permission-slip",
+      "label": "Never miss a deadline"
+    },
+    {
+      "href": "/blog/the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines",
+      "label": "A full system for school emails and deadlines"
+    },
+    {
+      "href": "/blog",
+      "label": "More household operations articles"
+    }
+  ],
+  "metaTitle": "Forgot the Permission Slip Again?",
+  "primaryKeyword": "forgot permission slip",
+  "relatedPostSlugs": [
+    "the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines",
+    "how-to-share-school-emails-with-your-partner"
+  ],
+  "publishedAt": "2026-05-04",
+  "secondaryKeywords": [
+    "school deadline reminders",
+    "permission slip system",
+    "parent school organization",
+    "school forms checklist",
+    "family task reminders"
+  ],
+  "sections": [
+    {
+      "blocks": [
+        {
+          "body": "It usually happens at the worst time. Dinner is half-cleared, one child needs help finding shin guards, another remembers there is a spelling test tomorrow, and then someone says, \"I need my permission slip signed.\"",
+          "kind": "paragraph"
+        },
+        {
+          "body": "You check the backpack. Then the school portal. Then your email. The form was sent eight days ago, attached to a newsletter with a subject line about the spring field trip. There was also a payment link, a lunch choice, and a deadline that passed this morning.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Most parents do not miss these things because they do not care. They miss them because school information arrives in too many places, mixed with too much other information, and often without a clear owner at home.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Thursday Night Backpack Search"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The permission slip is rarely the real problem. The real problem is intake.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "A school sends an email. A teacher adds a note in an app. A coach texts a schedule change. A paper form comes home in a folder. Each item asks for a small action, but no single place captures the action, the due date, the child, and the parent responsible.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "When that capture step does not happen, the family depends on memory. Memory works until the week includes a sick day, a late meeting, a birthday party, a sports practice, and three different school messages.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Name the Failure Pattern"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Before adding any tool, build a simple household workflow. The goal is to turn every school message into one of four outcomes: calendar event, task, reminder, or archive.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Set one daily intake time. Ten minutes after dinner or after school pickup is enough. Open email, school apps, backpack folders, and text threads. Do not try to solve everything while standing in the hallway.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "For each item, write down four facts: what is required, who it is for, when it is due, and who owns it. Field trip form for Maya, due Friday, Sam signs and pays is much better than field trip stuff.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Put dates on the calendar only when someone needs to be somewhere. Put actions on a task list when someone needs to do something. A museum trip goes on the calendar. Returning the permission slip goes on the task list.",
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            "Is there a date or deadline?",
+            "Is there a form to sign or upload?",
+            "Is there a fee, lunch choice, clothing requirement, or supply request?",
+            "Which child does it apply to?",
+            "Which adult is responsible?",
+            "Does it need a reminder before the deadline?",
+            "Can the original message be saved somewhere traceable?"
+          ],
+          "kind": "checklist",
+          "title": "Permission slip triage checklist"
+        },
+        {
+          "body": "If a message has more than one action, split it into separate tasks. Pay $18 and return signed form are two different jobs.",
+          "kind": "callout",
+          "title": "Split the work"
+        }
+      ],
+      "heading": "A Manual System That Works"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Long newsletters hide important details. Scan for dates, money, forms, links, and phrases like please return, required, deadline, and bring.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Paper forms need a physical landing place. Use one tray, folder, or clipboard near the door. If forms move between the kitchen counter, car, backpack, and desk, they will disappear.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Shared responsibility needs explicit ownership. Can someone handle this often means nobody handles it. Assign the task to one adult, even if another adult helps later.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Reminders should come before the panic point. A reminder the night before may be too late if the form needs printing, a check, or a pediatrician signature.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "What to Watch Out For"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Once the manual system is clear, Solenne can take over much of the intake work.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Solenne is built for household operations: school emails, coach updates, newsletters, forms, fees, deadlines, schedule changes, and the small follow-ups that keep family life moving. It helps extract the date, task, child, and likely owner from messy communication, then turns that into a reviewable household plan.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "For a permission slip email, Solenne can help identify that there is a form due Friday, a payment link, and a reminder needed before Thursday night. A parent can review it, adjust ownership, and keep the original source traceable.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Parents stay in the loop, with fewer important details depending on someone remembering to reread a crowded inbox.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Solenne Fits"
+    },
+    {
+      "blocks": [
+        {
+          "body": "If permission slips keep getting missed, do not start by blaming yourself or buying a prettier planner. Start by fixing the intake step.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Choose one daily review time. Capture the action, child, due date, and owner. Separate calendar events from tasks. Add reminders early enough to be useful. Keep the original message where you can find it.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "That system works on paper, in a notes app, or on a shared task list. Solenne exists for families who want that same workflow with less manual sorting and fewer last-minute surprises.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "A Practical Takeaway"
+    }
+  ],
+  "slug": "forgot-the-permission-slip-again",
+  "summary": "A practical workflow for parents who keep missing permission slips, school forms, fees, and deadline emails.",
+  "supportPath": "/forgot-permission-slip",
+  "tags": [
+    "Permission slips",
+    "School deadlines"
+  ],
+  "title": "Forgot the Permission Slip Again? A Parent's System for Not Missing School Deadlines"
+}

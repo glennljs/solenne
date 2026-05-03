@@ -1,0 +1,185 @@
+{
+  "cta": {
+    "body": "Solenne helps turn school emails, forms, fees, dates, and reminders into a shared household plan with clear ownership.",
+    "href": "/",
+    "label": "See how Solenne works",
+    "title": "Make school logistics easier to review"
+  },
+  "description": "A practical system for managing school emails, permission slips, fees, forms, deadlines, and reminders across a busy household.",
+  "faq": [
+    {
+      "answer": "Use one shared task list or calendar note for all school actions. For each message, record the child, action, deadline, and owner. The inbox should hold the original message, but the shared plan should hold the work.",
+      "question": "What is the simplest way to organize school emails?"
+    },
+    {
+      "answer": "A short weekly review is usually enough for most households, plus same-day processing for anything urgent. Sunday evening or Monday morning works well because it catches forms, clothing needs, fees, and schedule changes before the week starts.",
+      "question": "How often should parents review school deadlines?"
+    },
+    {
+      "answer": "No. Only messages that require action, decision, payment, attendance, packing, signing, replying, or remembering a date need to become tasks.",
+      "question": "Should every school email become a task?"
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/",
+      "label": "How Solenne turns family email into a plan"
+    },
+    {
+      "href": "/forgot-permission-slip",
+      "label": "Catch permission slips before the deadline"
+    },
+    {
+      "href": "/blog",
+      "label": "More household operations articles"
+    }
+  ],
+  "metaTitle": "Track School Emails, Forms, and Deadlines",
+  "primaryKeyword": "keep track of school emails",
+  "relatedPostSlugs": [
+    "forgot-the-permission-slip-again",
+    "how-to-share-school-emails-with-your-partner"
+  ],
+  "publishedAt": "2026-05-04",
+  "secondaryKeywords": [
+    "school email organization",
+    "permission slip reminders",
+    "family deadline tracking",
+    "school forms checklist",
+    "parent task management"
+  ],
+  "sections": [
+    {
+      "blocks": [
+        {
+          "body": "You are making dinner when a school email comes in about tomorrow's spirit day. Ten minutes later, a coach sends a schedule change. After bedtime, another message asks for a permission slip, a lunch order, and a $12 fee by Wednesday.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "None of these messages are hard on their own. The problem is that they arrive in different places, at different times, with different levels of urgency. One parent reads the email. Another parent assumes it is handled. The form sits in a backpack. The deadline passes quietly.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Friday Folder Problem Has Moved to Email"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Most school communication breaks down after the first read. A parent opens the email, understands it, and mentally files it away. That feels like progress, but nothing has actually been assigned, scheduled, or confirmed.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "A useful household system has to separate information from action. The useful question is what needs to happen, by when, and who owns it.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Failure Pattern: Reading Is Not Tracking"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Start with one shared place where school obligations become tasks. This can be a shared note, a spreadsheet, a family calendar with task notes, or a simple task app. The tool matters less than the habit.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "For every school message, pull out four things: the child, the action, the due date, and the owner. For example: Maya, return zoo trip permission slip by Tuesday, owner Daniel. Or: Leo, bring black shirt for concert on Friday, owner Priya.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Then add the reminder at the moment you process the message. Do not wait until later. A useful reminder is usually one or two days before the deadline, plus an earlier reminder if the task requires a purchase, signature, payment, or coordination with another adult.",
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            "Is there a deadline or event date?",
+            "Does anything need to be signed, paid, printed, packed, worn, submitted, or replied to?",
+            "Which child does it apply to?",
+            "Who is responsible for doing it?",
+            "Does another adult need to know?",
+            "What reminder should be set now?"
+          ],
+          "kind": "checklist",
+          "title": "School message processing checklist"
+        }
+      ],
+      "heading": "A Manual System That Works"
+    },
+    {
+      "blocks": [
+        {
+          "body": "School messages tend to create repeatable categories of work. Naming those categories makes the system easier to scan.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Useful labels include forms, money, calendar, packing, clothing, food, volunteer, reply needed, and appointment. A newsletter might contain three tasks: add picture day to the calendar, send $8 for the class party, and pack sneakers for PE on Thursday.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Do not store the whole newsletter as the task. Store the actions inside it.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Use Labels for the Kinds of Work School Creates"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The biggest risk is building a system that only one parent understands. If the shared list is too detailed, too hidden, or too dependent on one person's memory, it will slowly become another inbox.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Also watch for vague tasks. Handle school email does not help much. Upload vaccination form by May 10 gives the household something specific to do. Ask Sam's teacher whether the field trip needs a packed lunch gives someone a clear next step.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Finally, do a short weekly review. Ten minutes on Sunday can catch missing payments, dress-up days, library books, sports changes, and forms still waiting in backpacks.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "If a school message requires action, it should leave the inbox and become a dated task with an owner.",
+          "kind": "callout",
+          "title": "A good rule"
+        }
+      ],
+      "heading": "What to Watch Out For"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Solenne is built for the part of household operations that usually lives between email, memory, and last-minute texts.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Instead of asking a parent to manually inspect every school message, Solenne helps turn incoming family communication into a reviewable plan. It can identify dates, deadlines, forms, fees, schedule changes, and action items, then organize them into tasks, reminders, and ownership for the household.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Parents still review what matters. Solenne makes the intake and extraction work less brittle, so the household can spend less time searching old emails and more time deciding who is doing what.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Solenne Helps"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The best way to keep track of school emails, permission slips, and deadlines is to stop treating the inbox as the system of record. Use it as the source, then move every real obligation into a shared household plan.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Whether you do that manually or with Solenne, the core workflow is the same: capture the action, assign the owner, set the reminder, and review the plan before the week gets away from you.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Practical Takeaway"
+    }
+  ],
+  "slug": "the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines",
+  "summary": "A practical parent-friendly workflow for turning school emails, permission slips, fees, forms, and schedule changes into a shared household plan.",
+  "supportPath": "/",
+  "tags": [
+    "School emails",
+    "Family logistics"
+  ],
+  "title": "The Best Way to Keep Track of School Emails, Permission Slips, and Deadlines"
+}

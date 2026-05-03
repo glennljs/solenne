@@ -26,10 +26,49 @@ function getReadingTimeMinutes(post: BlogPost) {
 	return Math.max(1, Math.round(text.split(/\s+/).filter(Boolean).length / 200));
 }
 
+function PostMeta({
+	post,
+	readingTime,
+}: {
+	post: BlogPost;
+	readingTime: number;
+}) {
+	const [primaryTag, ...remainingTags] = post.tags;
+	return (
+		<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+			{primaryTag ? (
+				<span className="rounded-full bg-sage-light px-2 py-0.5 font-medium text-sage-dark">
+					{primaryTag}
+				</span>
+			) : null}
+			{remainingTags.length ? (
+				<span className="text-espresso-50">
+					{remainingTags.join(" · ")}
+				</span>
+			) : null}
+			{primaryTag || remainingTags.length ? (
+				<span aria-hidden="true" className="text-stone">
+					·
+				</span>
+			) : null}
+			<span className="text-espresso-50">{formatDate(post.publishedAt)}</span>
+			<span aria-hidden="true" className="text-stone">
+				·
+			</span>
+			<span className="inline-flex items-center gap-1 text-espresso-50">
+				<Clock aria-hidden="true" size={11} strokeWidth={2} />
+				{readingTime} min
+			</span>
+		</div>
+	);
+}
+
 export function BlogIndexPage() {
+	const [featuredPost, ...remainingPosts] = blogPosts;
+
 	return (
 		<MarketingLayout page="blog">
-			<div className="mx-auto max-w-2xl px-6 md:px-8">
+			<div className="mx-auto max-w-3xl px-6 md:px-8">
 				<div className="border-b border-oat pt-14 pb-12 md:pt-20 md:pb-16">
 					<p className="text-xs font-medium uppercase tracking-[0.12em] text-sage">
 						Solenne Blog
@@ -43,8 +82,31 @@ export function BlogIndexPage() {
 					</p>
 				</div>
 
+				{featuredPost ? (
+					<a
+						className="group block border-b border-oat py-10 no-underline md:py-14"
+						href={`/blog/${featuredPost.slug}`}
+					>
+						<p className="text-[11px] font-medium uppercase tracking-[0.12em] text-sage">
+							Latest
+						</p>
+						<h2 className="mt-3 font-display text-2xl font-medium leading-[1.15] tracking-tight text-espresso transition-colors group-hover:text-sage-dark group-hover:underline group-hover:decoration-sage-dark/40 group-hover:underline-offset-[6px] md:text-[2rem]">
+							{featuredPost.title}
+						</h2>
+						<p className="mt-3 text-[0.9375rem] leading-relaxed text-espresso-50 md:text-base">
+							{featuredPost.summary}
+						</p>
+						<div className="mt-5">
+							<PostMeta
+								post={featuredPost}
+								readingTime={getReadingTimeMinutes(featuredPost)}
+							/>
+						</div>
+					</a>
+				) : null}
+
 				<div className="divide-y divide-oat pb-20">
-					{blogPosts.map((post) => {
+					{remainingPosts.map((post) => {
 						const readingTime = getReadingTimeMinutes(post);
 						return (
 							<a
@@ -52,49 +114,19 @@ export function BlogIndexPage() {
 								href={`/blog/${post.slug}`}
 								key={post.slug}
 							>
-								<div className="flex flex-wrap items-center gap-2 text-xs">
-									{post.tags.map((tag, i) => (
-										<span className="font-medium text-sage" key={tag}>
-											{i > 0 && (
-												<span
-													aria-hidden="true"
-													className="mr-2 text-stone"
-												>
-													·
-												</span>
-											)}
-											{tag}
-										</span>
-									))}
-									<span aria-hidden="true" className="text-stone">
-										·
-									</span>
-									<span className="text-espresso-50">
-										{formatDate(post.publishedAt)}
-									</span>
-									<span aria-hidden="true" className="text-stone">
-										·
-									</span>
-									<span className="inline-flex items-center gap-1 text-espresso-50">
-										<Clock aria-hidden="true" size={11} strokeWidth={2} />
-										{readingTime} min
-									</span>
-								</div>
-								<h2 className="mt-3 font-display text-xl font-medium leading-snug tracking-tight text-espresso-75 transition-colors group-hover:text-sage-dark md:text-[1.375rem]">
+								<PostMeta post={post} readingTime={readingTime} />
+								<h2 className="mt-3 font-display text-xl font-medium leading-snug tracking-tight text-espresso-75 transition-colors group-hover:text-sage-dark group-hover:underline group-hover:decoration-sage-dark/40 group-hover:underline-offset-4 md:text-[1.375rem]">
 									{post.title}
+									<ArrowRight
+										aria-hidden="true"
+										className="ml-1.5 inline-block translate-y-[-1px] text-stone opacity-0 transition-all group-hover:translate-x-0.5 group-hover:text-sage-dark group-hover:opacity-100"
+										size={16}
+										strokeWidth={2}
+									/>
 								</h2>
 								<p className="mt-2 text-[0.9375rem] leading-relaxed text-espresso-50">
 									{post.summary}
 								</p>
-								<span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-sage-dark">
-									Read article
-									<ArrowRight
-										aria-hidden="true"
-										className="transition-transform group-hover:translate-x-0.5"
-										size={14}
-										strokeWidth={2}
-									/>
-								</span>
 							</a>
 						);
 					})}

@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Menu, X } from "lucide-react";
 import { appSignInUrl, appSignUpUrl } from "@/lib/appUrl";
 import {
 	captureMarketingNavigationClick,
@@ -16,14 +17,45 @@ export function MarketingLayout({
 	children,
 	page = "home",
 }: MarketingLayoutProps) {
+	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
 	useEffect(() => {
 		captureMarketingPageView(page);
 	}, [page]);
+
+	useEffect(() => {
+		if (!mobileMenuOpen) return;
+		const previousOverflow = document.body.style.overflow;
+		document.body.style.overflow = "hidden";
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key === "Escape") setMobileMenuOpen(false);
+		};
+		window.addEventListener("keydown", onKey);
+		return () => {
+			document.body.style.overflow = previousOverflow;
+			window.removeEventListener("keydown", onKey);
+		};
+	}, [mobileMenuOpen]);
 
 	const onHomePage = page === "home";
 
 	const sectionAnchor = (anchor: string) =>
 		onHomePage ? `#${anchor}` : `/#${anchor}`;
+
+	const closeMobileMenu = () => setMobileMenuOpen(false);
+
+	const trackMobileNav = (
+		target: string,
+		hrefKind: "anchor" | "route" | "external" | "mailto",
+	) => {
+		captureMarketingNavigationClick({
+			page,
+			location: "mobile_menu",
+			target,
+			hrefKind,
+		});
+		closeMobileMenu();
+	};
 
 	return (
 		<div className="min-h-screen bg-cream">
@@ -90,7 +122,7 @@ export function MarketingLayout({
 							FAQ
 						</a>
 					</div>
-					<div className="flex items-center gap-3 justify-self-end">
+					<div className="col-start-3 flex items-center gap-3 justify-self-end">
 						<a
 							href={appSignInUrl()}
 							onClick={() =>
@@ -101,7 +133,7 @@ export function MarketingLayout({
 									hrefKind: "external",
 								})
 							}
-							className="hidden text-sm text-espresso-50 no-underline transition-colors hover:text-espresso sm:inline"
+							className="hidden text-sm text-espresso-50 no-underline transition-colors hover:text-espresso sm:inline md:inline"
 						>
 							Sign in
 						</a>
@@ -115,13 +147,98 @@ export function MarketingLayout({
 									hrefKind: "external",
 								})
 							}
-							className="hidden items-center rounded-lg bg-sage px-4 py-2 text-sm font-medium text-white no-underline transition-colors hover:bg-sage-dark sm:inline-flex"
+							className="hidden items-center rounded-lg bg-sage px-4 py-2 text-sm font-medium text-white no-underline transition-colors hover:bg-sage-dark md:inline-flex"
 						>
 							Get started free
 						</a>
+						<button
+							type="button"
+							aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+							aria-expanded={mobileMenuOpen}
+							aria-controls="mobile-nav-panel"
+							onClick={() => setMobileMenuOpen((open) => !open)}
+							className="-mr-2 inline-flex h-10 w-10 items-center justify-center rounded-lg text-espresso transition-colors hover:bg-oat/60 md:hidden"
+						>
+							{mobileMenuOpen ? (
+								<X className="h-5 w-5" strokeWidth={2} />
+							) : (
+								<Menu className="h-5 w-5" strokeWidth={2} />
+							)}
+						</button>
 					</div>
 				</div>
 			</nav>
+
+			{mobileMenuOpen ? (
+				<div
+					className="fixed inset-0 top-16 z-40 md:hidden"
+					onClick={closeMobileMenu}
+				>
+					<div
+						className="absolute inset-0 bg-espresso/20 backdrop-blur-sm"
+						aria-hidden="true"
+					/>
+					<div
+						id="mobile-nav-panel"
+						className="absolute inset-x-0 top-0 border-b border-oat bg-cream shadow-lg"
+						onClick={(event) => event.stopPropagation()}
+					>
+						<nav className="flex flex-col px-6 py-4">
+							<a
+								href={sectionAnchor("how-it-works")}
+								onClick={() =>
+									trackMobileNav(
+										"how_it_works",
+										onHomePage ? "anchor" : "route",
+									)
+								}
+								className="border-b border-oat/60 py-4 text-base text-espresso no-underline"
+							>
+								How It Works
+							</a>
+							<a
+								href="/pricing"
+								onClick={() => trackMobileNav("pricing", "route")}
+								className="border-b border-oat/60 py-4 text-base text-espresso no-underline"
+							>
+								Pricing
+							</a>
+							<a
+								href="/blog"
+								onClick={() => trackMobileNav("blog", "route")}
+								className="border-b border-oat/60 py-4 text-base text-espresso no-underline"
+							>
+								Blog
+							</a>
+							<a
+								href={sectionAnchor("faq")}
+								onClick={() =>
+									trackMobileNav("faq", onHomePage ? "anchor" : "route")
+								}
+								className="border-b border-oat/60 py-4 text-base text-espresso no-underline"
+							>
+								FAQ
+							</a>
+							<div className="mt-4 flex flex-col gap-3">
+								<a
+									href={appSignInUrl()}
+									onClick={() => trackMobileNav("sign_in", "external")}
+									className="rounded-lg border border-oat py-3 text-center text-sm font-medium text-espresso no-underline"
+								>
+									Sign in
+								</a>
+								<a
+									href={appSignUpUrl()}
+									onClick={() => trackMobileNav("sign_up", "external")}
+									className="rounded-lg bg-sage py-3 text-center text-sm font-medium text-white no-underline"
+								>
+									Get started free
+								</a>
+							</div>
+						</nav>
+					</div>
+				</div>
+			) : null}
 
 			<main className="pt-16">{children}</main>
 

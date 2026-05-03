@@ -1,0 +1,190 @@
+{
+  "cta": {
+    "body": "Solenne helps busy parents turn family communication into tasks, dates, reminders, and clear ownership before details get buried.",
+    "href": "/",
+    "label": "See how Solenne works",
+    "title": "Build a calmer family task system"
+  },
+  "description": "A practical family task management system for busy parents handling school emails, activities, deadlines, reminders, and household admin.",
+  "faq": [
+    {
+      "answer": "A useful system has one intake point, a shared task list, clear ownership, reminders, and a weekly review. The goal is to turn incoming family information into actions before it depends on memory.",
+      "question": "What should a family task management system include?"
+    },
+    {
+      "answer": "Assign ownership based on who can actually complete the next action, not who noticed the task first. Review the list together so invisible work becomes visible before it piles up.",
+      "question": "How should busy parents divide family tasks?"
+    },
+    {
+      "answer": "No. A shared note or calendar can work if the household uses it consistently. Dedicated tools help when tasks come from many sources and need reminders, owners, and source context.",
+      "question": "Do parents need a special app to manage family tasks?"
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/",
+      "label": "How Solenne helps with household operations"
+    },
+    {
+      "href": "/blog/best-way-to-organise-family-tasks",
+      "label": "Organise family tasks without relying on memory"
+    },
+    {
+      "href": "/blog/how-to-share-school-emails-with-your-partner",
+      "label": "Share school emails without forwarding everything"
+    },
+    {
+      "href": "/blog",
+      "label": "More articles for busy parents"
+    }
+  ],
+  "metaTitle": "Family Task Management for Busy Parents",
+  "primaryKeyword": "family task management system",
+  "relatedPostSlugs": [
+    "best-way-to-organise-family-tasks",
+    "family-calendar-vs-family-task-list",
+    "how-to-share-school-emails-with-your-partner"
+  ],
+  "publishedAt": "2026-05-04",
+  "secondaryKeywords": [
+    "family task management",
+    "busy parent task system",
+    "household admin system",
+    "shared parenting tasks",
+    "family reminder system"
+  ],
+  "sections": [
+    {
+      "blocks": [
+        {
+          "body": "A busy family week can look organized from the outside and still be running on a fragile system. The calendar has piano, soccer, dentist, and pickup times. The real work sits around the edges: send the form, wash the uniform, reply to the teacher, pay the fee, buy the gift, move the booster seat, and check whether the birthday party needs socks.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "When those actions are managed through memory and last-minute texts, one small missed detail can create a whole evening of repair work.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Work Around the Calendar"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The failure pattern is treating family task management as a list problem. A better list helps, but the list is only one part of the system.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Busy parents need five pieces working together: intake, extraction, ownership, reminders, and review. Intake catches the message. Extraction turns it into actions. Ownership names the adult responsible. Reminders make timing visible. Review keeps the plan current.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "When any one of those pieces is missing, the system quietly shifts back to the person with the best memory or the most guilt.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Failure Pattern: A List Without a Workflow"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Start with one intake rule: every family action that arrives by email, school app, text, paper form, or conversation has to land in the same shared task home.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Then use a simple task format. Write the action first, then the child or household area, the due date, the owner, and the source. For example: Pay $20 recorder fee for Leo by Wednesday, owner Amira, source music email.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Add reminders based on how hard the task is to recover if missed. A bring item may need a reminder the night before. A medical form may need a reminder a week before because it requires an appointment or upload.",
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            "One shared task home for the household.",
+            "One owner per task.",
+            "A due date or next review date.",
+            "A reminder before the task becomes urgent.",
+            "A short source note so the original message can be checked.",
+            "A weekly review to clean up, assign, and plan."
+          ],
+          "kind": "checklist",
+          "title": "Core system components"
+        }
+      ],
+      "heading": "A Manual System for Busy Parents"
+    },
+    {
+      "blocks": [
+        {
+          "body": "A good weekly review is short and specific. Open the shared task list and calendar. Look at the next seven days. Ask what needs signing, paying, packing, replying, booking, buying, or deciding.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Move anything vague into a next action. Confirm owners. Delete finished work. Add reminders for tasks that require more than one step.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Do not use the review to solve every family problem. Use it to make the week visible enough that adults can act without repeated prompting.",
+          "kind": "callout",
+          "title": "Keep it narrow"
+        }
+      ],
+      "heading": "The Weekly Review"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The system breaks when tasks are too broad. School project, birthday, and camp are all containers. The useful tasks are print project photos, RSVP to birthday by Friday, and upload camp medical form.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "It also breaks when ownership is implied. If both parents see a task but nobody owns it, the task is still at risk. Shared visibility is useful only when paired with a clear next owner.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Finally, do not build a system that only works when the week is calm. The right test is whether it still helps during sickness, travel, late meetings, and school weeks with extra events.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "What to Watch Out For"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Solenne is designed around the workflow busy parents usually have to run by hand. It helps take incoming family communication and turn it into reviewable tasks, dates, reminders, and ownership.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "A school newsletter might contain a picture day, a fee, a volunteer signup, and a bring list. Solenne helps surface those pieces separately so a parent can review the plan instead of rereading the whole message later.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "The goal is not full autopilot. The goal is a traceable household plan that reduces repeated sorting and makes shared responsibility easier to maintain.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Solenne Fits"
+    },
+    {
+      "blocks": [
+        {
+          "body": "A family task management system for busy parents should be small enough to use on a tired week and clear enough that more than one adult can trust it.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Start with one intake place, one owner per task, useful reminders, and a weekly review. Once that workflow is clear, Solenne can help automate the intake and extraction work that usually makes the system hard to maintain.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Practical Takeaway"
+    }
+  ],
+  "slug": "family-task-management-system-busy-parents",
+  "summary": "A practical system for busy parents who need one workflow for family tasks, school deadlines, household admin, ownership, and reminders.",
+  "supportPath": "/",
+  "tags": [
+    "Family tasks",
+    "Busy parents"
+  ],
+  "title": "A Family Task Management System for Busy Parents"
+}

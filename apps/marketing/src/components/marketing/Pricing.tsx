@@ -66,12 +66,12 @@ export function Pricing({ page = 'home' }: PricingProps = {}) {
         </div>
 
         <div className="mt-12 max-w-md mx-auto bg-surface border border-oat rounded-2xl shadow-md p-8">
-          <div className="flex items-center justify-between gap-4">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-sage-light text-sage-dark text-xs font-medium rounded-full">
+          <div className="flex items-center gap-4 sm:justify-between">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 bg-sage-light text-sage-dark text-xs font-medium rounded-full">
               <span className="w-1.5 h-1.5 bg-sage rounded-full" />
               Early access
             </span>
-            <span className="text-xs text-espresso-50 uppercase tracking-wider">
+            <span className="hidden text-xs text-espresso-50 uppercase tracking-wider sm:inline">
               For early households
             </span>
           </div>

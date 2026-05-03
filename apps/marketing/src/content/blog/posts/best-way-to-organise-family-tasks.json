@@ -1,0 +1,190 @@
+{
+  "cta": {
+    "body": "Solenne helps turn school emails, coach updates, forms, fees, and family reminders into a shared plan with dates, tasks, and ownership.",
+    "href": "/",
+    "label": "See how Solenne works",
+    "title": "Make family tasks easier to review"
+  },
+  "description": "A practical system for organizing family tasks so deadlines, school forms, reminders, and household admin stop living in one parent's head.",
+  "faq": [
+    {
+      "answer": "Use one shared place for family actions, not several private notes and inboxes. For each task, capture the action, due date, owner, child or household area, and the source it came from.",
+      "question": "What is the best way to organize family tasks?"
+    },
+    {
+      "answer": "Put appointments, events, and time blocks on the calendar. Put actions such as paying a fee, signing a form, buying supplies, or replying to a teacher on the task list.",
+      "question": "Should family tasks go on a calendar or task list?"
+    },
+    {
+      "answer": "Assign one owner to each task, even when both adults care about the outcome. Shared visibility helps, but a named owner prevents the task from becoming background worry.",
+      "question": "How do parents split family tasks fairly?"
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/",
+      "label": "How Solenne turns family communication into a plan"
+    },
+    {
+      "href": "/blog/family-task-management-system-busy-parents",
+      "label": "Build a family task management system"
+    },
+    {
+      "href": "/blog/the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines",
+      "label": "Track school emails, forms, and deadlines"
+    },
+    {
+      "href": "/blog",
+      "label": "More household operations articles"
+    }
+  ],
+  "metaTitle": "Best Way to Organise Family Tasks",
+  "primaryKeyword": "best way to organise family tasks",
+  "relatedPostSlugs": [
+    "family-task-management-system-busy-parents",
+    "family-calendar-vs-family-task-list",
+    "the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines"
+  ],
+  "publishedAt": "2026-05-04",
+  "secondaryKeywords": [
+    "organize family tasks",
+    "family task management",
+    "household task list",
+    "family admin system",
+    "shared family tasks"
+  ],
+  "sections": [
+    {
+      "blocks": [
+        {
+          "body": "The school email says the library book is overdue. A coach message changes Saturday practice. Your partner mentions that the car seat needs moving before pickup. A birthday gift needs buying, a form needs signing, and someone has to remember that Thursday is class photo day.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "None of these tasks is large enough to feel like a project. Together, they create the feeling that family life is being run from one parent's short-term memory.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "When Small Tasks Become the Family Operating System"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The real failure pattern is hidden intake. Family tasks arrive through email, text messages, school apps, paper forms, hallway conversations, and memory. If they are not captured in one shared place, they stay attached to the person who first noticed them.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "That person becomes the household router. They remember what is due, decide what matters, remind everyone else, and absorb the stress when something slips.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "A better system starts before the task list. It starts with a rule for turning incoming information into named actions.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Failure Pattern: Hidden Intake"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Pick one shared task home. It can be a shared note, a task app, a spreadsheet, or a paper page on the fridge. For one week, do not worry about making it beautiful. Worry about making it complete enough to trust.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Every task should answer five questions: what needs to happen, who owns it, when it is due, who or what it relates to, and where the original information came from.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Write tasks as physical next actions. Return signed theater form is better than school stuff. Buy size 2 dance shoes is better than dance. Ask teacher whether lunch is needed for field trip is better than check trip details.",
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            "Capture the task in one shared place.",
+            "Give it a single owner.",
+            "Add a due date or review date.",
+            "Connect it to the child, school, activity, or household area.",
+            "Keep a note about the source, such as school email, coach text, or backpack form.",
+            "Set a reminder early enough for buying, printing, signing, or asking a question."
+          ],
+          "kind": "checklist",
+          "title": "Family task capture checklist"
+        }
+      ],
+      "heading": "A Manual System You Can Start This Week"
+    },
+    {
+      "blocks": [
+        {
+          "body": "A family calendar is useful for where people need to be. A family task list is useful for what people need to do before or after those events.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "The concert goes on the calendar. Find black shirt, submit permission form, and arrange early pickup go on the task list. If everything goes on the calendar, the actions hide inside events. If everything goes on a task list, time-specific commitments are easy to miss.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Use both, but give each one a job.",
+          "kind": "callout",
+          "title": "Simple rule"
+        }
+      ],
+      "heading": "Separate Dates From Actions"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The manual system breaks when task capture depends on one tired adult. It also breaks when the list fills with vague reminders, when owners are missing, or when tasks are scattered across private apps.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Watch for tasks that are really decisions. Summer camp is not a task. Compare two camp options and choose by Friday is a task. Birthday party is not a task. RSVP, buy gift, and confirm pickup time are tasks.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Also watch for tasks with no review rhythm. A shared list that nobody checks becomes another archive. Add a ten-minute weekly review so the household can delete finished work, assign new work, and catch deadlines before they become urgent.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "What to Watch Out For"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Solenne is built for the messy intake layer behind family tasks. School emails, coach updates, newsletters, forms, fees, bring lists, and schedule changes often contain several actions hidden inside one message.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Solenne helps extract those actions into a reviewable household plan. A parent can see the date, task, likely owner, reminder, and source, then adjust the plan before it becomes part of the family workflow.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "That keeps the parent in control while reducing the repeated work of rereading emails, copying details, and texting reminders from memory.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Solenne Helps"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The best way to organise family tasks is to make intake visible. Stop letting tasks stay inside emails, texts, backpacks, and one parent's memory.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Capture each action, name the owner, add the date, keep the source, and review the list together. That habit works manually, and it becomes much easier when Solenne helps turn incoming family communication into the plan.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Practical Takeaway"
+    }
+  ],
+  "slug": "best-way-to-organise-family-tasks",
+  "summary": "A practical workflow for turning scattered family tasks into a shared plan with clear owners, dates, reminders, and source context.",
+  "supportPath": "/",
+  "tags": [
+    "Family tasks",
+    "Household operations"
+  ],
+  "title": "The Best Way to Organise Family Tasks Without Everything Living in Your Head"
+}

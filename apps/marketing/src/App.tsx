@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { BlogIndexPage } from "./pages/BlogIndexPage";
 import { BlogPostPage } from "./pages/BlogPostPage";
 import { CoparentingPage } from "./pages/CoparentingPage";
@@ -20,12 +21,50 @@ function safeDecodePathname(pathname: string) {
 	}
 }
 
+function getHashTargetId() {
+	if (typeof window === "undefined" || !window.location.hash) {
+		return null;
+	}
+
+	try {
+		return decodeURIComponent(window.location.hash.slice(1));
+	} catch {
+		return window.location.hash.slice(1);
+	}
+}
+
+function scrollToHashTarget() {
+	const targetId = getHashTargetId();
+	if (!targetId) {
+		return;
+	}
+
+	document.getElementById(targetId)?.scrollIntoView();
+}
+
 export default function App({ pathname }: AppProps) {
 	const currentPathname =
 		pathname ?? (typeof window === "undefined" ? "/" : window.location.pathname);
 	const normalizedPath = normalizeMarketingPath(
 		safeDecodePathname(currentPathname),
 	);
+
+	useEffect(() => {
+		if (typeof window === "undefined") {
+			return;
+		}
+
+		const scheduleHashScroll = () => {
+			window.requestAnimationFrame(scrollToHashTarget);
+		};
+
+		scheduleHashScroll();
+		window.addEventListener("hashchange", scheduleHashScroll);
+
+		return () => {
+			window.removeEventListener("hashchange", scheduleHashScroll);
+		};
+	}, [normalizedPath]);
 
 	if (normalizedPath === "/pricing") {
 		return <PricingPage />;

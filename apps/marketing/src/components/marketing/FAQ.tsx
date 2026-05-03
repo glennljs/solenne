@@ -12,7 +12,7 @@ type FAQProps = {
 
 export function FAQ({ page = 'home' }: FAQProps = {}) {
   return (
-    <section id="faq" className="py-16 md:py-24 bg-oat-light/50">
+    <section id="faq" className="scroll-mt-16 py-16 md:py-24 bg-oat-light/50">
       <div className="max-w-3xl mx-auto px-6 md:px-8">
         <div className="text-center mb-12">
           <p className="text-sm font-medium text-sage uppercase tracking-wider mb-3">FAQ</p>

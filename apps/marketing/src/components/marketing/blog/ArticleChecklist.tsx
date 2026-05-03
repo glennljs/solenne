@@ -16,12 +16,15 @@ export function ArticleChecklist({ items, title }: ArticleChecklistProps) {
 			</p>
 			<ul className="mt-4 mb-0 grid gap-2.5 p-0">
 				{items.map((item) => (
-					<li className="flex items-start gap-3 text-[0.9375rem] leading-relaxed text-espresso-75" key={item}>
+					<li
+						className="flex items-start gap-3 text-[0.9375rem] leading-relaxed text-espresso-75"
+						key={item}
+					>
 						<span
 							aria-hidden="true"
-							className="mt-[0.2rem] flex h-[1.1rem] w-[1.1rem] shrink-0 items-center justify-center rounded-full bg-sage text-white"
+							className="mt-[0.2rem] flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage text-white"
 						>
-							<Check size={9} strokeWidth={3.5} />
+							<Check size={12} strokeWidth={3} />
 						</span>
 						{item}
 					</li>

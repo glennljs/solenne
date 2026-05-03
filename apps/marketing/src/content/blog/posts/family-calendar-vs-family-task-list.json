@@ -1,0 +1,186 @@
+{
+  "cta": {
+    "body": "Solenne helps families turn school and activity communication into the right mix of dates, tasks, reminders, and ownership.",
+    "href": "/",
+    "label": "See how Solenne works",
+    "title": "Make family planning easier to review"
+  },
+  "description": "Family calendar or family task list? Learn what each one should handle, where parents get stuck, and how to build a shared system.",
+  "faq": [
+    {
+      "answer": "Use both if your household has events and actions to manage. The calendar should show where people need to be. The task list should show what someone needs to do.",
+      "question": "Do families need both a calendar and task list?"
+    },
+    {
+      "answer": "Appointments, activities, travel times, school events, pickup changes, and deadlines with a fixed date belong on the family calendar.",
+      "question": "What belongs on a family calendar?"
+    },
+    {
+      "answer": "Actions such as signing forms, paying fees, packing items, buying supplies, replying to messages, and making decisions belong on the family task list.",
+      "question": "What belongs on a family task list?"
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/",
+      "label": "How Solenne turns communication into dates and tasks"
+    },
+    {
+      "href": "/blog/best-way-to-organise-family-tasks",
+      "label": "Organise family tasks without everything living in your head"
+    },
+    {
+      "href": "/blog/family-task-management-system-busy-parents",
+      "label": "A family task management system for busy parents"
+    },
+    {
+      "href": "/blog",
+      "label": "More household operations articles"
+    }
+  ],
+  "metaTitle": "Family Calendar vs Family Task List",
+  "primaryKeyword": "family calendar vs family task list",
+  "relatedPostSlugs": [
+    "best-way-to-organise-family-tasks",
+    "family-task-management-system-busy-parents",
+    "forgot-the-permission-slip-again"
+  ],
+  "publishedAt": "2026-05-04",
+  "secondaryKeywords": [
+    "family calendar",
+    "family task list",
+    "family planning system",
+    "household task management",
+    "family reminders"
+  ],
+  "sections": [
+    {
+      "blocks": [
+        {
+          "body": "Your family calendar says the field trip is Friday. That helps, but it does not sign the form, pay the fee, choose the lunch option, pack the water bottle, or remind anyone to send sneakers.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "This is why families can have a full calendar and still feel surprised by the work around each event. The calendar shows the date. The task list shows the preparation.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Calendar Looks Full, but the Work Is Missing"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The failure pattern is asking one tool to do two jobs. A calendar is built for time. A task list is built for action.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "When actions hide inside calendar notes, nobody sees them until the event is close. When dates hide inside a task list, the family loses the week-at-a-glance view that helps with planning rides, meals, and energy.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Parents do not need more places to check. They need a clear rule for what each place is responsible for.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Failure Pattern: One Tool Doing Two Jobs"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Use the family calendar for commitments with a time, date, or location. This includes school events, activities, appointments, pickups, practice changes, travel, and deadlines that affect the week.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Use the family task list for actions someone must complete. This includes signing, paying, buying, packing, replying, booking, uploading, choosing, confirming, or asking a question.",
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            "Put picture day on the calendar.",
+            "Put choose outfit and send order form on the task list.",
+            "Put dentist appointment on the calendar.",
+            "Put send insurance card and complete school absence note on the task list.",
+            "Put field trip date on the calendar.",
+            "Put sign permission slip, pay fee, and pack lunch on the task list."
+          ],
+          "kind": "checklist",
+          "title": "Calendar or task list examples"
+        }
+      ],
+      "heading": "A Manual Rule That Works"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Some family information creates both a calendar event and several tasks. A school concert may need a calendar event for the performance, a task to find the required clothes, a task to arrange pickup, and a reminder to leave early.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "The original message should stay traceable. If someone needs to check the dress code, payment link, room number, or teacher note, the household should be able to find the source without searching three inboxes.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "When one message contains both a date and an action, split it. Put the date where dates belong and the action where work gets done.",
+          "kind": "callout",
+          "title": "Split mixed messages"
+        }
+      ],
+      "heading": "When One Message Creates Both"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Be careful with all-day calendar entries that are really reminders. A calendar full of bring library book, pay lunch account, and reply to coach can make real appointments harder to scan.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Also be careful with task lists that have no dates. Buy school supplies is easy to ignore until the night before if there is no due date or reminder.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "The cleanest setup is a weekly review that looks at both views together. Review the calendar for what is coming. Review the task list for what has to happen before those dates arrive.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "What to Watch Out For"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Solenne is useful because family communication rarely arrives already sorted into calendar items and tasks. School emails, coach updates, newsletters, and forms often mix dates, actions, fees, bring lists, and reminders in one message.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Solenne helps extract those pieces into a reviewable household plan. A parent can confirm the event date, the tasks around it, the owners, the reminders, and the source.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "That means the calendar can stay focused on time, while the task list carries the work that needs to happen before the event.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Solenne Helps"
+    },
+    {
+      "blocks": [
+        {
+          "body": "A family calendar and a family task list solve different problems. The calendar answers where and when. The task list answers what needs doing and who owns it.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Use that split manually this week. For every school or activity message, pull out the date, the action, the owner, and the reminder. Solenne exists to make that sorting work easier while keeping the plan reviewable.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Practical Takeaway"
+    }
+  ],
+  "slug": "family-calendar-vs-family-task-list",
+  "summary": "A clear parent workflow for deciding what belongs on the family calendar, what belongs on the family task list, and how to keep both useful.",
+  "supportPath": "/",
+  "tags": [
+    "Family calendar",
+    "Family tasks"
+  ],
+  "title": "Family Calendar vs Family Task List: What Parents Actually Need"
+}

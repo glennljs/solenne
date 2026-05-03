@@ -1,4 +1,4 @@
-import { AlertTriangle, Clock, Users, Search, type LucideIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 export type PainPoint = {
@@ -7,33 +7,10 @@ export type PainPoint = {
   description: string;
 };
 
-const defaultPains: PainPoint[] = [
-  {
-    icon: AlertTriangle,
-    title: 'Buried in email',
-    description: 'Important dates hide in paragraph 3 of a 10-paragraph newsletter. You only find them when it\'s too late.',
-  },
-  {
-    icon: Clock,
-    title: 'Manual entry is a tax',
-    description: 'You read an email, open your calendar, type the event, set a reminder. Repeat 15 times a week. That\'s unpaid work.',
-  },
-  {
-    icon: Users,
-    title: 'No single source of truth',
-    description: 'One parent knows about the bake sale. The other knows about early dismissal. Neither knows about both.',
-  },
-  {
-    icon: Search,
-    title: 'Things fall through cracks',
-    description: 'Permission slips, $5 fees, picture day outfits. Not because you don\'t care — because no system catches them.',
-  },
-];
-
 type PainPointsProps = {
   eyebrow?: string;
   heading?: ReactNode;
-  pains?: PainPoint[];
+  pains: PainPoint[];
 };
 
 export function PainPoints({
@@ -44,12 +21,12 @@ export function PainPoints({
       <span className="text-espresso-50">Your tools are.</span>
     </>
   ),
-  pains = defaultPains,
-}: PainPointsProps = {}) {
+  pains,
+}: PainPointsProps) {
   return (
-    <section className="py-24 md:py-32 bg-oat-light/50">
+    <section className="py-16 md:py-24 bg-oat-light/50">
       <div className="max-w-6xl mx-auto px-6 md:px-8">
-        <div className="max-w-2xl mx-auto text-center mb-16">
+        <div className="max-w-2xl mx-auto text-center mb-12">
           <p className="text-sm font-medium text-sage uppercase tracking-wider mb-3">{eyebrow}</p>
           <h2 className="font-display text-3xl md:text-4xl font-medium text-espresso tracking-tight">
             {heading}
@@ -74,10 +51,3 @@ export function PainPoints({
     </section>
   );
 }
-
-export {
-  AlertTriangle as PainIconAlert,
-  Clock as PainIconClock,
-  Users as PainIconUsers,
-  Search as PainIconSearch,
-};

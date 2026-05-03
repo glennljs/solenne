@@ -12,6 +12,7 @@ export const DEFAULT_OG_IMAGE_PATH = "/og-image.png";
 
 export type StaticMarketingRoutePath =
 	| "/"
+	| "/pricing"
 	| "/privacy"
 	| "/terms"
 	| "/forgot-permission-slip"
@@ -24,6 +25,7 @@ export type MarketingRoutePath =
 
 export const marketingRoutePaths: MarketingRoutePath[] = [
 	"/",
+	"/pricing",
 	"/privacy",
 	"/terms",
 	"/forgot-permission-slip",
@@ -48,6 +50,14 @@ export const seoByPath: Record<StaticMarketingRoutePath, SeoMetadata> = {
 			"Solenne turns school emails, coach updates, and family messages into dates, deadlines, tasks, and reminders in one shared calendar.",
 		imagePath: DEFAULT_OG_IMAGE_PATH,
 		title: "Solenne | Turn School Emails Into a Shared Family Calendar",
+		type: "website",
+	},
+	"/pricing": {
+		canonicalPath: "/pricing",
+		description:
+			"Solenne is free for early households. See what's included while in early access and how pricing will work when paid plans launch.",
+		imagePath: DEFAULT_OG_IMAGE_PATH,
+		title: "Pricing | Solenne",
 		type: "website",
 	},
 	"/privacy": {
@@ -232,6 +242,7 @@ export function normalizeMarketingPath(pathname: string): MarketingRoutePath {
 	const normalizedPath = pathname.trim().replace(/\/+$/, "") || "/";
 
 	if (
+		normalizedPath === "/pricing" ||
 		normalizedPath === "/privacy" ||
 		normalizedPath === "/terms" ||
 		normalizedPath === "/forgot-permission-slip" ||
@@ -263,6 +274,7 @@ function isStaticMarketingRoutePath(
 ): pathname is StaticMarketingRoutePath {
 	return (
 		pathname === "/" ||
+		pathname === "/pricing" ||
 		pathname === "/privacy" ||
 		pathname === "/terms" ||
 		pathname === "/forgot-permission-slip" ||

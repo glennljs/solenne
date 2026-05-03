@@ -3,6 +3,7 @@ import { BlogPostPage } from "./pages/BlogPostPage";
 import { CoparentingPage } from "./pages/CoparentingPage";
 import { ForgotPermissionSlipPage } from "./pages/ForgotPermissionSlipPage";
 import { HomePage } from "./pages/HomePage";
+import { PricingPage } from "./pages/PricingPage";
 import { PrivacyPolicyPage } from "./pages/PrivacyPolicyPage";
 import { TermsPage } from "./pages/TermsPage";
 import { normalizeMarketingPath } from "./seo";
@@ -25,6 +26,10 @@ export default function App({ pathname }: AppProps) {
 	const normalizedPath = normalizeMarketingPath(
 		safeDecodePathname(currentPathname),
 	);
+
+	if (normalizedPath === "/pricing") {
+		return <PricingPage />;
+	}
 
 	if (normalizedPath === "/privacy") {
 		return <PrivacyPolicyPage />;

@@ -1,27 +1,15 @@
 export const marketingFaqs = [
 	{
-		id: "email_access",
-		question: "How does Solenne access my emails?",
-		answer:
-			"You can either forward emails to your Solenne address yourself, or set up Gmail forwarding so matching emails reach Solenne automatically. You decide which messages are sent into the service.",
-	},
-	{
 		id: "email_types",
 		question: "What kind of emails can Solenne process?",
 		answer:
 			"Solenne is optimized for school emails, but any household task email can be used: activity updates, coach notes, appointment reminders, payment requests, forms, signup links, and other messages that contain something your household needs to track or do.",
 	},
 	{
-		id: "item_types",
-		question: "What types of items does it extract?",
+		id: "non_gmail",
+		question: "Does Solenne work with non-Gmail accounts?",
 		answer:
-			"Solenne recognizes 8 types: tasks, events, deadlines, payments, forms to sign, items to pick up, things to bring, and general FYIs. Each gets its own color and icon in your calendar.",
-	},
-	{
-		id: "calendar_control",
-		question: "Does it automatically add things to my calendar?",
-		answer:
-			'No, and that is by design. Extracted items appear as "candidates" in your review queue. You approve, dismiss, or edit each one before it hits the shared calendar. You stay in control.',
+			"Yes. You can forward emails to your Solenne address from any email provider. Automatic forwarding setup is currently smoothest with Gmail, but most providers (Outlook, iCloud, Yahoo, school-issued addresses) support forwarding rules that work with Solenne.",
 	},
 	{
 		id: "family_access",
@@ -30,21 +18,30 @@ export const marketingFaqs = [
 			"Yes. You create a household and invite authorized adult members, such as your partner, co-parent, caregiver, or nanny. Everyone gets their own login but shares the same calendar and task list.",
 	},
 	{
+		id: "extraction_accuracy",
+		question: "How accurate is the extraction, and what if it gets something wrong?",
+		answer:
+			"Extracted items land in a review queue before they hit your calendar — you can edit any field, dismiss anything that's wrong, or approve it as-is. After an item is on the calendar you can still edit or delete it, and nothing ever leaves your household based on an extraction. We still recommend keeping official school, activity, or payment records as the source of truth.",
+	},
+	{
 		id: "privacy",
 		question: "Is my family's data kept private?",
 		answer:
-			"Yes. Privacy is foundational to Solenne. We only use your family's data to provide the service: processing the emails you choose to send, extracting planning items, and supporting your household account. We'll never sell your personal information or use your family's data to train public AI models.",
+			"Yes. Privacy is foundational to Solenne. We only use your family's data to provide the service — processing the emails you choose to send, extracting planning items, and supporting your household account. We use AI providers to process individual emails on demand but never share your data for model training, and we never sell your personal information or use your family's data to train public AI models.",
+		link: { href: "/privacy", label: "See privacy policy" },
 	},
 	{
-		id: "extraction_accuracy",
-		question: "How accurate is the extraction?",
+		id: "delete_data",
+		question: "Can I delete my data or cancel anytime?",
 		answer:
-			"Extracted items always land in your review queue first — you approve, edit, or dismiss each one before it joins the shared calendar, so nothing gets added without you seeing it. We still recommend keeping official school, activity, or payment records as the source of truth.",
+			"Yes. You can delete individual items, clear your inbox, or close your household account at any time. There's no contract and no commitment. For full account deletion or any data request, email support@solenne.life and we'll take care of it.",
+		link: { href: "mailto:support@solenne.life", label: "Email support" },
 	},
 	{
 		id: "pricing",
-		question: "Is it free?",
+		question: "How much does Solenne cost?",
 		answer:
-			"Solenne is currently free for early households. We're working on fair, simple pricing for when we open paid plans. Early-access households will get advance notice before any billing begins, plus early-user pricing once paid plans launch.",
+			"Solenne is currently free for early households. See the pricing page for what's included and how billing will work when paid plans launch.",
+		link: { href: "/pricing", label: "See pricing" },
 	},
 ] as const;

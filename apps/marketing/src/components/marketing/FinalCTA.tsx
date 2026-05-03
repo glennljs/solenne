@@ -17,12 +17,12 @@ export function FinalCTA({
   ctaLabel = 'Get started free',
 }: FinalCTAProps = {}) {
   return (
-    <section id="get-started" className="py-24 md:py-32">
+    <section id="get-started" className="py-16 md:py-20">
       <div className="max-w-2xl mx-auto px-6 md:px-8 text-center">
-        <h2 className="font-display text-3xl md:text-4xl font-medium text-espresso tracking-tight mb-4">
+        <h2 className="font-display text-2xl md:text-3xl font-medium text-espresso tracking-tight mb-3">
           {heading}
         </h2>
-        <p className="text-base text-espresso-50 mb-8 max-w-lg mx-auto">
+        <p className="text-sm md:text-base text-espresso-50 mb-6 max-w-lg mx-auto">
           {subhead}
         </p>
 

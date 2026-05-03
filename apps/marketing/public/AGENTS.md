@@ -7,6 +7,7 @@
 ## What Belongs Here
 
 - Favicons, social preview images, robots/sitemap files, and other static assets that should not go through the source bundle pipeline.
+- AI crawler guidance files such as `llms.txt`.
 
 ## What Does Not Belong Here
 

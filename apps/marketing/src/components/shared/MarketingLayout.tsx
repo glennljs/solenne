@@ -48,27 +48,13 @@ export function MarketingLayout({
 							How It Works
 						</a>
 						<a
-							href={sectionAnchor("features")}
-							onClick={() =>
-								captureMarketingNavigationClick({
-									page,
-									location: "header",
-									target: "features",
-									hrefKind: onHomePage ? "anchor" : "route",
-								})
-							}
-							className="text-sm text-espresso-50 no-underline transition-colors hover:text-espresso"
-						>
-							Features
-						</a>
-						<a
-							href={sectionAnchor("pricing")}
+							href="/pricing"
 							onClick={() =>
 								captureMarketingNavigationClick({
 									page,
 									location: "header",
 									target: "pricing",
-									hrefKind: onHomePage ? "anchor" : "route",
+									hrefKind: "route",
 								})
 							}
 							className="text-sm text-espresso-50 no-underline transition-colors hover:text-espresso"
@@ -167,27 +153,13 @@ export function MarketingLayout({
 									How It Works
 								</a>
 								<a
-									href={sectionAnchor("features")}
-									onClick={() =>
-										captureMarketingNavigationClick({
-											page,
-											location: "footer_product",
-											target: "features",
-											hrefKind: onHomePage ? "anchor" : "route",
-										})
-									}
-									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
-								>
-									Features
-								</a>
-								<a
-									href={sectionAnchor("pricing")}
+									href="/pricing"
 									onClick={() =>
 										captureMarketingNavigationClick({
 											page,
 											location: "footer_product",
 											target: "pricing",
-											hrefKind: onHomePage ? "anchor" : "route",
+											hrefKind: "route",
 										})
 									}
 									className="text-espresso-50 no-underline transition-colors hover:text-espresso"

@@ -76,6 +76,7 @@ export function initPostHog() {
 export type MarketingPage =
 	| "home"
 	| "blog"
+	| "pricing"
 	| "privacy"
 	| "terms"
 	| "forgot_permission_slip"

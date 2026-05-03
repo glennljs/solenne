@@ -1,6 +1,10 @@
-import { ChevronDown } from 'lucide-react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import { marketingFaqs } from '../../content/marketingFaqs';
-import { captureMarketingFaqToggle, type MarketingPage } from '../../posthog';
+import {
+  captureMarketingFaqToggle,
+  captureMarketingNavigationClick,
+  type MarketingPage,
+} from '../../posthog';
 
 type FAQProps = {
   page?: MarketingPage;
@@ -8,9 +12,9 @@ type FAQProps = {
 
 export function FAQ({ page = 'home' }: FAQProps = {}) {
   return (
-    <section id="faq" className="py-24 md:py-32 bg-oat-light/50">
+    <section id="faq" className="py-16 md:py-24 bg-oat-light/50">
       <div className="max-w-3xl mx-auto px-6 md:px-8">
-        <div className="text-center mb-16">
+        <div className="text-center mb-12">
           <p className="text-sm font-medium text-sage uppercase tracking-wider mb-3">FAQ</p>
           <h2 className="font-display text-3xl md:text-4xl font-medium text-espresso tracking-tight">
             Common questions
@@ -36,6 +40,27 @@ export function FAQ({ page = 'home' }: FAQProps = {}) {
               </summary>
               <div className="px-5 pb-4">
                 <p className="text-sm text-espresso-50 leading-relaxed m-0">{faq.answer}</p>
+                {'link' in faq && faq.link && (
+                  <a
+                    href={faq.link.href}
+                    onClick={() =>
+                      captureMarketingNavigationClick({
+                        page,
+                        location: `faq_${faq.id}`,
+                        target: faq.link.href,
+                        hrefKind: faq.link.href.startsWith('mailto:')
+                          ? 'mailto'
+                          : faq.link.href.startsWith('http')
+                            ? 'external'
+                            : 'route',
+                      })
+                    }
+                    className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-sage hover:text-sage-dark no-underline"
+                  >
+                    {faq.link.label}
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </a>
+                )}
               </div>
             </details>
           ))}

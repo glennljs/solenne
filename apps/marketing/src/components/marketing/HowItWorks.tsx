@@ -104,7 +104,7 @@ const sharedCalendarStep: HowItWorksStep = {
   number: '04',
   icon: Users,
   title: 'The whole family sees it',
-  description: 'Every confirmed item shows on the shared household calendar and task list. Everyone knows what\'s happening, who\'s responsible, and what\'s due.',
+  description: 'Invite your partner, coparent, older kids, or a nanny — each person gets their own login but everyone shares the same calendar and task list. One picture, every phone.',
   visual: (
     <div className="bg-oat-light/70 rounded-xl p-4 border border-oat">
       <p className="text-xs font-medium text-espresso m-0 mb-3">Shared calendar — October</p>

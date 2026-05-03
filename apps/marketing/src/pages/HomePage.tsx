@@ -1,20 +1,32 @@
+import { AlertTriangle, Search } from "lucide-react";
 import { FAQ } from "@/components/marketing/FAQ";
-import { Features } from "@/components/marketing/Features";
 import { FinalCTA } from "@/components/marketing/FinalCTA";
 import { Hero } from "@/components/marketing/Hero";
 import { HowItWorks } from "@/components/marketing/HowItWorks";
-import { PainPoints } from "@/components/marketing/PainPoints";
-import { Pricing } from "@/components/marketing/Pricing";
+import { PainPoints, type PainPoint } from "@/components/marketing/PainPoints";
 import { MarketingLayout } from "@/components/shared/MarketingLayout";
+
+const homePains: PainPoint[] = [
+	{
+		icon: AlertTriangle,
+		title: "Buried in email",
+		description:
+			"Important dates hide in paragraph 3 of a 10-paragraph newsletter. You only find them when it's too late.",
+	},
+	{
+		icon: Search,
+		title: "Things fall through cracks",
+		description:
+			"Permission slips, $5 fees, picture day outfits. Not because you don't care — because no system catches them.",
+	},
+];
 
 export function HomePage() {
 	return (
 		<MarketingLayout>
 			<Hero />
-			<PainPoints />
+			<PainPoints pains={homePains} />
 			<HowItWorks />
-			<Features />
-			<Pricing />
 			<FAQ />
 			<FinalCTA />
 		</MarketingLayout>

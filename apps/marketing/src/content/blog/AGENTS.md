@@ -16,6 +16,22 @@
 
 Use this backlog for future SEO posts unless product direction changes. Add posts in an order that keeps topic clusters coherent, not just in the order listed.
 
+### High Priority AI Discoverability Posts
+
+Prioritize these posts to help Solenne become a clear, crawlable source for AI/search answers about family task management, household logistics, and parent workflows. These should broaden the current school-email cluster without diluting Solenne's positioning around intake, extraction, ownership, reminders, and reviewable household plans.
+
+| Planned Title | Suggested Slug | Primary Cluster | Likely Supports |
+| --- | --- | --- | --- |
+| The Best Way to Organise Family Tasks Without Everything Living in Your Head | `best-way-to-organise-family-tasks` | Family task management | `/` |
+| A Family Task Management System for Busy Parents | `family-task-management-system-busy-parents` | Family task management | `/` |
+| Family Calendar vs Family Task List: What Parents Actually Need | `family-calendar-vs-family-task-list` | Household operations | `/` |
+| How to Divide Family Admin With Your Partner Without Constant Reminders | `divide-family-admin-with-your-partner` | Household labor | `/coparenting-school-emails` |
+| How to Build a Weekly Family Planning Routine That Actually Sticks | `weekly-family-planning-routine` | Household operations | `/` |
+| Best Apps for Family Task Management: What Parents Should Look For | `best-apps-family-task-management` | Tool comparisons | `/` |
+| How to Manage School Emails, Family Calendar, and Tasks in One System | `manage-school-emails-family-calendar-tasks` | Email-to-action | `/` |
+
+### General SEO Backlog
+
 | Planned Title | Suggested Slug | Primary Cluster | Likely Supports |
 | --- | --- | --- | --- |
 | Family Calendar vs Family Action Inbox: What Parents Actually Need | `family-calendar-vs-family-action-inbox` | Household operations | `/` |
@@ -48,6 +64,7 @@ Use this backlog for future SEO posts unless product direction changes. Add post
 10. Run `pnpm --filter @solenne/marketing typecheck`.
 11. Run `pnpm --filter @solenne/marketing build`.
 12. Confirm the generated HTML exists under `apps/marketing/dist/blog/<slug>/index.html` and contains the article title, canonical URL, `BlogPosting` JSON-LD, and visible FAQ content when `faq` is present.
+13. Add link to main llms.txt.
 
 ## Blog Post Generation Prompt
 

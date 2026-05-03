@@ -1,11 +1,9 @@
-import { Users, Search, AlertTriangle, MessageSquareWarning } from 'lucide-react';
+import { Users, MessageSquareWarning } from 'lucide-react';
 import { FAQ } from '@/components/marketing/FAQ';
-import { Features, coparentFeatures } from '@/components/marketing/Features';
 import { FinalCTA } from '@/components/marketing/FinalCTA';
 import { Hero } from '@/components/marketing/Hero';
 import { HowItWorks, coparentSteps } from '@/components/marketing/HowItWorks';
 import { PainPoints, type PainPoint } from '@/components/marketing/PainPoints';
-import { Pricing } from '@/components/marketing/Pricing';
 import { MarketingLayout } from '@/components/shared/MarketingLayout';
 
 const PAGE = 'coparenting_school_emails' as const;
@@ -15,16 +13,6 @@ const coparentPains: PainPoint[] = [
     icon: Users,
     title: 'No single source of truth',
     description: 'One parent knows about the bake sale. The other knows about early dismissal. Neither knows about both.',
-  },
-  {
-    icon: Search,
-    title: 'Things fall through the cracks',
-    description: 'Permission slips, $5 fees, picture day outfits. Not because you don\'t care — because no system catches them.',
-  },
-  {
-    icon: AlertTriangle,
-    title: 'Buried in email',
-    description: 'Important dates hide in paragraph 3 of a 10-paragraph newsletter. Whichever parent gets the email is the only one who sees it.',
   },
   {
     icon: MessageSquareWarning,
@@ -65,17 +53,6 @@ export function CoparentingPage() {
         }
         steps={coparentSteps}
       />
-      <Features
-        eyebrow="Features"
-        heading={
-          <>
-            Built for the way<br />
-            <span className="text-espresso-50">two parents actually run a household</span>
-          </>
-        }
-        features={coparentFeatures}
-      />
-      <Pricing page={PAGE} />
       <FAQ page={PAGE} />
       <FinalCTA
         page={PAGE}

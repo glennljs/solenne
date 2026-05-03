@@ -1,4 +1,6 @@
-import DateTimePicker from "@react-native-community/datetimepicker";
+import DateTimePicker, {
+	type DateTimePickerEvent
+} from "@react-native-community/datetimepicker";
 import { useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -51,7 +53,7 @@ export const NativeDateTimePicker = ({
 						display="spinner"
 						mode={mode}
 						value={value}
-						onChange={(_, date) => {
+						onChange={(_: DateTimePickerEvent, date?: Date) => {
 							if (date) {
 								onValueChange(date);
 							}
@@ -62,7 +64,7 @@ export const NativeDateTimePicker = ({
 				<DateTimePicker
 					mode={mode}
 					value={value}
-					onChange={(_, date) => {
+					onChange={(_: DateTimePickerEvent, date?: Date) => {
 						setOpen(false);
 						if (date) {
 							onValueChange(date);

@@ -1,5 +1,6 @@
 import "@/global.css";
 
+import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { StyleSheet, Text, View } from "react-native";
 import {
@@ -7,12 +8,11 @@ import {
 	SafeAreaView
 } from "react-native-safe-area-context";
 
-import { DesignGallery } from "@/design/DesignGallery";
 import { fontFamilies, useSolenneFonts } from "@/design/fonts";
 import { solenneColors } from "@/design/tokens";
 import { getMobileEnv } from "@/env";
 
-export const App = () => {
+export default function RootLayout() {
 	const env = getMobileEnv();
 	const fonts = useSolenneFonts();
 
@@ -25,12 +25,23 @@ export const App = () => {
 				) : !fonts.loaded && !fonts.error ? (
 					<LoadingFonts />
 				) : (
-					<RootShell />
+					<Stack
+						initialRouteName="(tabs)"
+						screenOptions={{ contentStyle: styles.stackContent, headerShown: false }}
+					>
+						<Stack.Screen name="index" />
+						<Stack.Screen name="(tabs)" />
+						<Stack.Screen name="gallery" />
+						<Stack.Screen name="settings/account" />
+						<Stack.Screen name="settings/notifications" />
+						<Stack.Screen name="settings/connections" />
+						<Stack.Screen name="settings/household" />
+					</Stack>
 				)}
 			</SafeAreaView>
 		</SafeAreaProvider>
 	);
-};
+}
 
 type MissingConfigProps = {
 	missingKeys: string[];
@@ -56,11 +67,12 @@ const LoadingFonts = () => (
 	</View>
 );
 
-const RootShell = () => <DesignGallery />;
-
 const styles = StyleSheet.create({
 	safeArea: {
-		flex: 1,
+		backgroundColor: solenneColors.cream,
+		flex: 1
+	},
+	stackContent: {
 		backgroundColor: solenneColors.cream
 	},
 	centeredContent: {

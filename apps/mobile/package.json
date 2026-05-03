@@ -1,42 +1,48 @@
 {
-	"name": "@solenne/mobile",
-	"private": true,
-	"version": "0.0.0",
-	"type": "module",
-	"main": "index.ts",
-	"scripts": {
-		"start": "expo start",
-		"android": "expo start --android",
-		"ios": "expo start --ios",
-		"web": "expo start --web",
-		"build:dev": "eas build --profile development --platform all",
-		"build:dev:android": "eas build --profile development --platform android",
-		"build:dev:ios": "eas build --profile development --platform ios",
-		"typecheck": "tsc --project tsconfig.json --noEmit",
-		"lint": "tsc --project tsconfig.json --noEmit"
-	},
-	"dependencies": {
-		"@expo-google-fonts/dm-sans": "^0.4.2",
-		"@expo-google-fonts/fraunces": "^0.4.1",
-		"@expo-google-fonts/ibm-plex-mono": "^0.4.1",
-		"@react-native-community/datetimepicker": "8.4.4",
-		"@solenne/ui": "workspace:*",
-		"expo": "~54.0.34",
-		"expo-dev-client": "~6.0.21",
-		"expo-font": "~14.0.11",
-		"expo-status-bar": "~3.0.9",
-		"nativewind": "^4.2.3",
-		"react": "19.1.0",
-		"react-native": "0.81.5",
-		"react-native-css-interop": "0.2.3",
-		"react-native-reanimated": "~4.1.7",
-		"react-native-safe-area-context": "~5.6.2",
-		"tailwindcss": "^3.4.19"
-	},
-	"devDependencies": {
-		"@types/react": "~19.1.17",
-		"babel-plugin-module-resolver": "^5.0.3",
-		"eas-cli": "^18.9.1",
-		"typescript": "~5.9.3"
-	}
+  "name": "@solenne/mobile",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "build:dev": "expo run all",
+    "build:dev:android": "expo run android",
+    "build:dev:ios": "expo run ios",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "lint": "tsc --project tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@expo-google-fonts/dm-sans": "^0.4.2",
+    "@expo-google-fonts/fraunces": "^0.4.1",
+    "@expo-google-fonts/ibm-plex-mono": "^0.4.1",
+    "@expo/metro-runtime": "~55.0.10",
+    "@expo/vector-icons": "^15.1.1",
+    "@react-native-community/datetimepicker": "8.6.0",
+    "@solenne/ui": "workspace:*",
+    "expo": "~55.0.18",
+    "expo-constants": "^55.0.15",
+    "expo-dev-client": "~55.0.28",
+    "expo-font": "~55.0.6",
+    "expo-linking": "^55.0.14",
+    "expo-router": "^55.0.13",
+    "expo-status-bar": "~55.0.5",
+    "nativewind": "^4.2.3",
+    "react": "19.2.0",
+    "react-native": "0.83.6",
+    "react-native-css-interop": "0.2.3",
+    "react-native-reanimated": "~4.2.1",
+    "react-native-safe-area-context": "~5.6.2",
+    "react-native-screens": "^4.23.0",
+    "tailwindcss": "^3.4.19"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.14",
+    "babel-plugin-module-resolver": "^5.0.3",
+    "eas-cli": "^18.9.1",
+    "typescript": "~5.9.3"
+  }
 }

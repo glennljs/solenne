@@ -1,28 +1,40 @@
 {
-	"expo": {
-		"name": "Solenne",
-		"slug": "solenne-mobile",
-		"version": "0.0.0",
-		"orientation": "portrait",
-		"scheme": "solenne",
-		"userInterfaceStyle": "light",
-		"newArchEnabled": true,
-		"splash": {
-			"backgroundColor": "#f7f1e8",
-			"resizeMode": "contain"
-		},
-		"ios": {
-			"supportsTablet": true,
-			"bundleIdentifier": "life.solenne.mobile"
-		},
-		"android": {
-			"package": "life.solenne.mobile",
-			"edgeToEdgeEnabled": true,
-			"predictiveBackGestureEnabled": false
-		},
-		"extra": {
-			"authRedirectScheme": "solenne"
-		},
-		"plugins": ["expo-font", "@react-native-community/datetimepicker"]
-	}
+  "expo": {
+    "name": "Solenne",
+    "slug": "solenne",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "scheme": "solenne",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#f7f1e8",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "life.solenne.mobile",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "life.solenne.mobile",
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false
+    },
+    "extra": {
+      "authRedirectScheme": "solenne",
+      "router": {},
+      "eas": {
+        "projectId": "843149e4-2c6c-4276-823f-da3b0be3f16d"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "@react-native-community/datetimepicker"
+    ],
+    "owner": "solennelife"
+  }
 }

@@ -84,10 +84,18 @@ Acceptance criteria:
 ### M02: Navigation Shell
 
 - [ ] Choose and configure Expo Router or React Navigation for signed-out stack, onboarding stack, signed-in tab shell, and nested detail screens.
-- [ ] Implement native bottom tabs for Inbox, Calendar, Emails, and Settings.
+- [x] Upgrade `apps/mobile` to Expo SDK 55 for the SDK 55 native-tabs API.
+- [x] Implement native bottom tabs for Inbox, Calendar, Emails, and Settings.
+- [x] Use Expo Router native tabs with platform-native tab icons for the scaffolded signed-in shell.
+- [x] Scaffold Inbox, Calendar, Emails, and Settings pages with fake data shaped after the Convex schema.
+- [x] Keep the temporary native design gallery accessible during the migration.
 - [ ] Implement authenticated route gating equivalent to web `_auth`.
 - [ ] Implement no-household redirect behavior to onboarding.
 - [ ] Preserve deep-linkable paths for invite acceptance, email verification, email detail, and onboarding targets.
+
+Progress: 2026-05-01 - Upgraded `apps/mobile` to Expo SDK 55, added a temporary signed-in demo shell with Expo Router native tabs for Inbox, Calendar, Emails, and Settings, platform-native tab icons, screen scaffolds backed by schema-shaped local fake data, native product-tour `testID` equivalents for forwarding/candidates/sections, and a Settings entrypoint to the design gallery. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-sdk55-ios-export`, `pnpm --filter @solenne/mobile exec expo export --platform android --output-dir /tmp/solenne-mobile-sdk55-android-export`, and `pnpm typecheck`.
+Left out: Signed-out/onboarding stacks, authenticated route gating, no-household redirect behavior, nested detail screens, and deep-linkable invite/email verification/email detail/onboarding paths remain deferred until auth/runtime work starts.
+Follow-up: Extend the Expo Router tree with signed-out, onboarding, and detail stacks before wiring real auth and deep links.
 
 Acceptance criteria:
 
@@ -95,9 +103,11 @@ Acceptance criteria:
 - Unauthenticated users land on Sign In.
 - Signed-in users without a household land on Onboarding.
 - The native tab bar replaces the web sidebar/mobile drawer while preserving destinations.
+- During the temporary scaffold phase, the app may boot directly into a fake signed-in tab shell with no authentication.
 
 ### M03: Convex And Auth Runtime
 
+- [x] Add schema-shaped local demo data for scaffolded signed-in screens without touching Convex contracts.
 - [ ] Wire `ConvexReactClient` and Convex auth for React Native.
 - [ ] Store auth tokens with native secure/encrypted storage rather than browser local/session storage.
 - [ ] Port password sign in and sign up.
@@ -105,6 +115,10 @@ Acceptance criteria:
 - [ ] Port Google auth with native redirect handling.
 - [ ] Port invite handoff from `/accept-invite`.
 - [ ] Port sign out and analytics reset behavior.
+
+Progress: 2026-05-01 - Added local demo users, household, members, forwarding source, messages, extraction candidates, items, invites, and notification preferences so the mobile screens can be built before authentication. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Left out: No Convex client, auth provider, token storage, password/Google auth, email verification, invite handoff, sign out, or analytics reset behavior was implemented by design for this scaffold pass.
+Follow-up: When M03 resumes, replace `apps/mobile/src/demo/demoData.ts` consumers with real Convex queries/mutations behind native auth.
 
 Acceptance criteria:
 

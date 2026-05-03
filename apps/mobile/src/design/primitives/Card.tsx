@@ -1,5 +1,11 @@
 import type { ReactNode } from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import {
+	StyleSheet,
+	View,
+	type StyleProp,
+	type ViewProps,
+	type ViewStyle
+} from "react-native";
 
 import {
 	solenneColors,
@@ -8,14 +14,16 @@ import {
 	solenneSpacing
 } from "@/design/tokens";
 
-type CardProps = {
+type CardProps = ViewProps & {
 	children: ReactNode;
 	padding?: "none" | "sm" | "md" | "lg";
 	style?: StyleProp<ViewStyle>;
 };
 
-export const Card = ({ children, padding = "md", style }: CardProps) => (
-	<View style={[styles.card, cardPadding[padding], style]}>{children}</View>
+export const Card = ({ children, padding = "md", style, ...viewProps }: CardProps) => (
+	<View {...viewProps} style={[styles.card, cardPadding[padding], style]}>
+		{children}
+	</View>
 );
 
 const styles = StyleSheet.create({

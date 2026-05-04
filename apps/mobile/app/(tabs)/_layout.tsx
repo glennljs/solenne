@@ -4,6 +4,7 @@ import type { NativeTabsProps } from "expo-router/unstable-native-tabs";
 
 import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors } from "@/design/tokens";
+import { AuthenticatedRouteGate } from "@/auth/AuthenticatedRouteGate";
 
 const NativeTabsWithChildren = NativeTabs as ComponentType<
 	PropsWithChildren<NativeTabsProps>
@@ -11,63 +12,65 @@ const NativeTabsWithChildren = NativeTabs as ComponentType<
 
 export default function TabsLayout() {
 	return (
-		<NativeTabsWithChildren
-			backgroundColor={solenneColors.surface}
-			backBehavior="history"
-			badgeBackgroundColor={solenneColors.sage}
-			badgeTextColor={solenneColors.surface}
-			blurEffect="systemMaterialLight"
-			iconColor={{
-				default: solenneColors.espresso50,
-				selected: solenneColors.sageDark
-			}}
-			indicatorColor={mixColor(solenneColors.sage, 0.2)}
-			labelStyle={{
-				default: {
-					color: solenneColors.espresso50,
-					fontFamily: fontFamilies.bodyMedium,
-					fontSize: 11
-				},
-				selected: {
-					color: solenneColors.sageDark,
-					fontFamily: fontFamilies.bodyBold,
-					fontSize: 11
-				}
-			}}
-			labelVisibilityMode="labeled"
-			rippleColor={mixColor(solenneColors.sage, 0.14)}
-			shadowColor={solenneColors.oat}
-			tintColor={solenneColors.sageDark}
-		>
-			<NativeTabs.Trigger name="inbox">
-				<NativeTabs.Trigger.Icon
-					md="inbox"
-					sf={{ default: "tray", selected: "tray.fill" }}
-				/>
-				<NativeTabs.Trigger.Label>Inbox</NativeTabs.Trigger.Label>
-				<NativeTabs.Trigger.Badge>2</NativeTabs.Trigger.Badge>
-			</NativeTabs.Trigger>
-			<NativeTabs.Trigger name="calendar">
-				<NativeTabs.Trigger.Icon
-					md="calendar_month"
-					sf={{ default: "calendar", selected: "calendar.badge.clock" }}
-				/>
-				<NativeTabs.Trigger.Label>Calendar</NativeTabs.Trigger.Label>
-			</NativeTabs.Trigger>
-			<NativeTabs.Trigger name="emails">
-				<NativeTabs.Trigger.Icon
-					md="mail"
-					sf={{ default: "envelope", selected: "envelope.fill" }}
-				/>
-				<NativeTabs.Trigger.Label>Emails</NativeTabs.Trigger.Label>
-			</NativeTabs.Trigger>
-			<NativeTabs.Trigger name="settings">
-				<NativeTabs.Trigger.Icon
-					md="settings"
-					sf={{ default: "gearshape", selected: "gearshape.fill" }}
-				/>
-				<NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
-			</NativeTabs.Trigger>
-		</NativeTabsWithChildren>
+		<AuthenticatedRouteGate>
+			<NativeTabsWithChildren
+				backgroundColor={solenneColors.surface}
+				backBehavior="history"
+				badgeBackgroundColor={solenneColors.sage}
+				badgeTextColor={solenneColors.surface}
+				blurEffect="systemMaterialLight"
+				iconColor={{
+					default: solenneColors.espresso50,
+					selected: solenneColors.sageDark
+				}}
+				indicatorColor={mixColor(solenneColors.sage, 0.2)}
+				labelStyle={{
+					default: {
+						color: solenneColors.espresso50,
+						fontFamily: fontFamilies.bodyMedium,
+						fontSize: 11
+					},
+					selected: {
+						color: solenneColors.sageDark,
+						fontFamily: fontFamilies.bodyBold,
+						fontSize: 11
+					}
+				}}
+				labelVisibilityMode="labeled"
+				rippleColor={mixColor(solenneColors.sage, 0.14)}
+				shadowColor={solenneColors.oat}
+				tintColor={solenneColors.sageDark}
+			>
+				<NativeTabs.Trigger name="inbox">
+					<NativeTabs.Trigger.Icon
+						md="inbox"
+						sf={{ default: "tray", selected: "tray.fill" }}
+					/>
+					<NativeTabs.Trigger.Label>Inbox</NativeTabs.Trigger.Label>
+					<NativeTabs.Trigger.Badge>2</NativeTabs.Trigger.Badge>
+				</NativeTabs.Trigger>
+				<NativeTabs.Trigger name="calendar">
+					<NativeTabs.Trigger.Icon
+						md="calendar_month"
+						sf={{ default: "calendar", selected: "calendar.badge.clock" }}
+					/>
+					<NativeTabs.Trigger.Label>Calendar</NativeTabs.Trigger.Label>
+				</NativeTabs.Trigger>
+				<NativeTabs.Trigger name="emails">
+					<NativeTabs.Trigger.Icon
+						md="mail"
+						sf={{ default: "envelope", selected: "envelope.fill" }}
+					/>
+					<NativeTabs.Trigger.Label>Emails</NativeTabs.Trigger.Label>
+				</NativeTabs.Trigger>
+				<NativeTabs.Trigger name="settings">
+					<NativeTabs.Trigger.Icon
+						md="settings"
+						sf={{ default: "gearshape", selected: "gearshape.fill" }}
+					/>
+					<NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
+				</NativeTabs.Trigger>
+			</NativeTabsWithChildren>
+		</AuthenticatedRouteGate>
 	);
 }

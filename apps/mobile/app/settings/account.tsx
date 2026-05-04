@@ -1,5 +1,10 @@
+import { AuthenticatedRouteGate } from "@/auth/AuthenticatedRouteGate";
 import { AccountSettingsScreen } from "@/screens/settings/AccountSettingsScreen";
 
 export default function AccountSettingsRoute() {
-	return <AccountSettingsScreen />;
+	return (
+		<AuthenticatedRouteGate>
+			<AccountSettingsScreen />
+		</AuthenticatedRouteGate>
+	);
 }

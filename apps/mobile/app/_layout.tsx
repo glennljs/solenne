@@ -1,13 +1,17 @@
 import "@/global.css";
 
+import { ConvexAuthProvider } from "@convex-dev/auth/react";
+import { ConvexReactClient } from "convex/react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import {
 	SafeAreaProvider,
 	SafeAreaView
 } from "react-native-safe-area-context";
 
+import { secureTokenStorage } from "@/auth/secureTokenStorage";
 import { fontFamilies, useSolenneFonts } from "@/design/fonts";
 import { solenneColors } from "@/design/tokens";
 import { getMobileEnv } from "@/env";
@@ -28,6 +32,16 @@ const headerScreenOptions = {
 export default function RootLayout() {
 	const env = getMobileEnv();
 	const fonts = useSolenneFonts();
+	const convexUrl = env.status === "ready" ? env.convexUrl : null;
+	const convex = useMemo(
+		() =>
+			convexUrl
+				? new ConvexReactClient(convexUrl, {
+						unsavedChangesWarning: false
+					})
+				: null,
+		[convexUrl]
+	);
 
 	return (
 		<SafeAreaProvider>
@@ -41,34 +55,47 @@ export default function RootLayout() {
 					<SafeAreaView style={styles.safeArea}>
 						<LoadingFonts />
 					</SafeAreaView>
-				) : (
-					<Stack
-						initialRouteName="(tabs)"
-						screenOptions={{ contentStyle: styles.stackContent, headerShown: false }}
+				) : convex ? (
+					<ConvexAuthProvider
+						client={convex}
+						storage={secureTokenStorage}
+						storageNamespace={env.convexUrl}
 					>
-						<Stack.Screen name="index" />
-						<Stack.Screen name="(tabs)" />
-						<Stack.Screen
-							name="gallery"
-							options={{ ...headerScreenOptions, title: "Design gallery", headerBackTitle: "Settings" }}
-						/>
-						<Stack.Screen
-							name="settings/account"
-							options={{ ...headerScreenOptions, title: "Account" }}
-						/>
-						<Stack.Screen
-							name="settings/notifications"
-							options={{ ...headerScreenOptions, title: "Notifications" }}
-						/>
-						<Stack.Screen
-							name="settings/connections"
-							options={{ ...headerScreenOptions, title: "Connections" }}
-						/>
-						<Stack.Screen
-							name="settings/household"
-							options={{ ...headerScreenOptions, title: "Household" }}
-						/>
-					</Stack>
+						<Stack
+							initialRouteName="(tabs)"
+							screenOptions={{ contentStyle: styles.stackContent, headerShown: false }}
+						>
+							<Stack.Screen name="index" />
+							<Stack.Screen name="(tabs)" />
+							<Stack.Screen name="sign-in" />
+							<Stack.Screen name="sign-up" />
+							<Stack.Screen name="onboarding" />
+							<Stack.Screen
+								name="gallery"
+								options={{ ...headerScreenOptions, title: "Design gallery", headerBackTitle: "Settings" }}
+							/>
+							<Stack.Screen
+								name="settings/account"
+								options={{ ...headerScreenOptions, title: "Account" }}
+							/>
+							<Stack.Screen
+								name="settings/notifications"
+								options={{ ...headerScreenOptions, title: "Notifications" }}
+							/>
+							<Stack.Screen
+								name="settings/connections"
+								options={{ ...headerScreenOptions, title: "Connections" }}
+							/>
+							<Stack.Screen
+								name="settings/household"
+								options={{ ...headerScreenOptions, title: "Household" }}
+							/>
+						</Stack>
+					</ConvexAuthProvider>
+				) : (
+					<SafeAreaView style={styles.safeArea}>
+						<MissingConfig missingKeys={["EXPO_PUBLIC_CONVEX_URL"]} />
+					</SafeAreaView>
 				)}
 			</View>
 		</SafeAreaProvider>

@@ -89,13 +89,14 @@ Acceptance criteria:
 - [x] Use Expo Router native tabs with platform-native tab icons for the scaffolded signed-in shell.
 - [x] Scaffold Inbox, Calendar, Emails, and Settings pages with fake data shaped after the Convex schema.
 - [x] Keep the temporary native design gallery accessible during the migration.
-- [ ] Implement authenticated route gating equivalent to web `_auth`.
-- [ ] Implement no-household redirect behavior to onboarding.
+- [x] Implement authenticated route gating equivalent to web `_auth`.
+- [x] Implement no-household redirect behavior to onboarding.
 - [ ] Preserve deep-linkable paths for invite acceptance, email verification, email detail, and onboarding targets.
 
 Progress: 2026-05-01 - Upgraded `apps/mobile` to Expo SDK 55, added a temporary signed-in demo shell with Expo Router native tabs for Inbox, Calendar, Emails, and Settings, platform-native tab icons, screen scaffolds backed by schema-shaped local fake data, native product-tour `testID` equivalents for forwarding/candidates/sections, and a Settings entrypoint to the design gallery. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-sdk55-ios-export`, `pnpm --filter @solenne/mobile exec expo export --platform android --output-dir /tmp/solenne-mobile-sdk55-android-export`, and `pnpm typecheck`.
-Left out: Signed-out/onboarding stacks, authenticated route gating, no-household redirect behavior, nested detail screens, and deep-linkable invite/email verification/email detail/onboarding paths remain deferred until auth/runtime work starts.
-Follow-up: Extend the Expo Router tree with signed-out, onboarding, and detail stacks before wiring real auth and deep links.
+Progress: 2026-05-05 - Wrapped signed-in tabs in Convex-authenticated route gating, routed unauthenticated users to Sign In, and routed authenticated users without a default household to Onboarding. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-auth-ios-export`, and `pnpm typecheck`.
+Left out: Full signed-out/onboarding implementations, nested non-email detail screens, and deep-linkable invite/email verification/email detail/onboarding paths remain deferred.
+Follow-up: Preserve invite, email verification, and email detail deep links when the remaining auth and detail routes are ported.
 
 Acceptance criteria:
 
@@ -108,8 +109,8 @@ Acceptance criteria:
 ### M03: Convex And Auth Runtime
 
 - [x] Add schema-shaped local demo data for scaffolded signed-in screens without touching Convex contracts.
-- [ ] Wire `ConvexReactClient` and Convex auth for React Native.
-- [ ] Store auth tokens with native secure/encrypted storage rather than browser local/session storage.
+- [x] Wire `ConvexReactClient` and Convex auth for React Native.
+- [x] Store auth tokens with native secure/encrypted storage rather than browser local/session storage.
 - [ ] Port password sign in and sign up.
 - [ ] Port email verification and resend verification.
 - [ ] Port Google auth with native redirect handling.
@@ -117,8 +118,9 @@ Acceptance criteria:
 - [ ] Port sign out and analytics reset behavior.
 
 Progress: 2026-05-01 - Added local demo users, household, members, forwarding source, messages, extraction candidates, items, invites, and notification preferences so the mobile screens can be built before authentication. Verified with `pnpm --filter @solenne/mobile typecheck`.
-Left out: No Convex client, auth provider, token storage, password/Google auth, email verification, invite handoff, sign out, or analytics reset behavior was implemented by design for this scaffold pass.
-Follow-up: When M03 resumes, replace `apps/mobile/src/demo/demoData.ts` consumers with real Convex queries/mutations behind native auth.
+Progress: 2026-05-05 - Added the mobile Convex Auth provider, Expo SecureStore-backed token storage, signed-out Sign In/Sign Up route placeholders, and an authenticated Onboarding target for no-household redirects. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-auth-ios-export`, and `pnpm typecheck`.
+Left out: Password auth, Google auth, email verification, invite handoff, sign out, analytics reset behavior, and replacing demo screen data with real Convex queries remain deferred.
+Follow-up: When M03 resumes, port the password sign-in/sign-up form and then replace `apps/mobile/src/demo/demoData.ts` consumers with real Convex queries/mutations behind native auth.
 
 Acceptance criteria:
 

@@ -1,12 +1,9 @@
-import type { api as generatedApi } from "@convex/_generated/api";
-import { anyApi } from "convex/server";
 import { Redirect } from "expo-router";
 import { useConvexAuth, useQuery } from "convex/react";
 import type { ReactNode } from "react";
 
+import { api } from "@/convex/api";
 import { FullScreenStatus } from "@/navigation/FullScreenStatus";
-
-const api = anyApi as unknown as typeof generatedApi;
 
 type AuthenticatedRouteGateProps = {
 	children: ReactNode;

@@ -8,7 +8,8 @@ import {
 } from "@convex-dev/auth/server";
 import { Resend } from "@convex-dev/resend";
 import { components } from "./_generated/api";
-import type { DataModel } from "./_generated/dataModel";
+import type { DataModel, Id } from "./_generated/dataModel";
+import type { MutationCtx } from "./_generated/server";
 import { normalizeEmailAddress } from "./lib/email_addresses";
 import { getNoreplyFromAddress } from "./lib/email_config";
 import { buildGoogleAuthProfile } from "./lib/googleAuth";
@@ -33,6 +34,39 @@ function getPasswordProfile(params: Record<string, unknown>) {
 	return {
 		email: normalizeEmailAddress(email),
 	};
+}
+
+async function uniqueUserWithVerifiedEmail(ctx: MutationCtx, email: string) {
+	const users = await ctx.db
+		.query("users")
+		.withIndex("email", (query) => query.eq("email", email))
+		.filter((query) =>
+			query.neq(query.field("emailVerificationTime"), undefined),
+		)
+		.take(2);
+	return users.length === 1 ? users[0] : null;
+}
+
+async function uniqueUserWithVerifiedPhone(ctx: MutationCtx, phone: string) {
+	const users = await ctx.db
+		.query("users")
+		.withIndex("phone", (query) => query.eq("phone", phone))
+		.filter((query) =>
+			query.neq(query.field("phoneVerificationTime"), undefined),
+		)
+		.take(2);
+	return users.length === 1 ? users[0] : null;
+}
+
+async function hasNonPasswordAuthAccount(
+	ctx: MutationCtx,
+	userId: Id<"users">,
+) {
+	const accounts = await ctx.db
+		.query("authAccounts")
+		.withIndex("userIdAndProvider", (query) => query.eq("userId", userId))
+		.take(10);
+	return accounts.some((account) => account.provider !== "password");
 }
 
 const sendPasswordVerificationRequest = (async (...args: unknown[]) => {
@@ -84,9 +118,88 @@ export const { auth, signIn, signOut, store } = convexAuth({
 		}),
 	],
 	callbacks: {
-		afterUserCreatedOrUpdated: async (ctx, args) => {
+		createOrUpdateUser: async (ctx, args) => {
 			const now = Date.now();
-			const user = await ctx.db.get(args.userId);
+			const linkArgs = args as typeof args & {
+				shouldLinkViaEmail?: boolean;
+				shouldLinkViaPhone?: boolean;
+			};
+			const {
+				emailVerified: profileEmailVerified,
+				phoneVerified: profilePhoneVerified,
+				...profile
+			} = args.profile;
+			const emailVerified =
+				profileEmailVerified ??
+				((args.provider.type === "oauth" || args.provider.type === "oidc") &&
+					args.provider.allowDangerousEmailAccountLinking !== false);
+			const phoneVerified = profilePhoneVerified ?? false;
+			const shouldLinkViaEmail =
+				(linkArgs.shouldLinkViaEmail ?? args.shouldLink ?? false) ||
+				emailVerified ||
+				args.provider.type === "email";
+			const shouldLinkViaPhone =
+				(linkArgs.shouldLinkViaPhone ?? false) ||
+				phoneVerified ||
+				args.provider.type === "phone";
+
+			let userId = args.existingUserId;
+			if (userId === null) {
+				const profileEmail =
+					typeof profile.email === "string"
+						? normalizeEmailAddress(profile.email)
+						: null;
+				const existingUserWithVerifiedEmail =
+					profileEmail !== null && shouldLinkViaEmail
+						? await uniqueUserWithVerifiedEmail(
+								ctx as MutationCtx,
+								profileEmail,
+							)
+						: null;
+				if (
+					args.type === "credentials" &&
+					args.provider.id === "password" &&
+					existingUserWithVerifiedEmail !== null &&
+					(await hasNonPasswordAuthAccount(
+						ctx as MutationCtx,
+						existingUserWithVerifiedEmail._id,
+					))
+				) {
+					throw new Error("Email already uses Google or SSO sign-in");
+				}
+
+				const existingUserWithVerifiedPhone =
+					typeof profile.phone === "string" && shouldLinkViaPhone
+						? await uniqueUserWithVerifiedPhone(
+								ctx as MutationCtx,
+								profile.phone,
+							)
+						: null;
+
+				if (
+					existingUserWithVerifiedEmail !== null &&
+					existingUserWithVerifiedPhone !== null
+				) {
+					userId = null;
+				} else if (existingUserWithVerifiedEmail !== null) {
+					userId = existingUserWithVerifiedEmail._id;
+				} else if (existingUserWithVerifiedPhone !== null) {
+					userId = existingUserWithVerifiedPhone._id;
+				}
+			}
+
+			const existingOrLinkedUserId = userId;
+			const userData = {
+				...(emailVerified ? { emailVerificationTime: now } : null),
+				...(phoneVerified ? { phoneVerificationTime: now } : null),
+				...profile,
+			};
+			if (userId !== null) {
+				await ctx.db.patch(userId, userData);
+			} else {
+				userId = await ctx.db.insert("users", userData);
+			}
+			const user = await ctx.db.get(userId);
 			const patch: {
 				createdAt?: number;
 				email?: string;
@@ -100,8 +213,12 @@ export const { auth, signIn, signOut, store } = convexAuth({
 			if (typeof user?.email === "string") {
 				patch.email = normalizeEmailAddress(user.email);
 			}
-			await ctx.db.patch(args.userId, patch);
-			await syncHouseholdMemberProfilesForUser(ctx, args.userId);
+			if (existingOrLinkedUserId !== null) {
+				delete patch.createdAt;
+			}
+			await ctx.db.patch(userId, patch);
+			await syncHouseholdMemberProfilesForUser(ctx, userId);
+			return userId;
 		},
 	},
 });

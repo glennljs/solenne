@@ -1,16 +1,28 @@
 import { Feather } from "@expo/vector-icons";
+import { useQuery } from "convex/react";
+import { useRouter } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { api } from "@/convex/api";
 import { StatusPill } from "@/design/primitives";
 import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
-import { demoSource } from "@/demo/demoData";
 
 import { SettingsGroup, SettingsRow, SettingsSubScreen } from "./components";
 
 export const ConnectionsSettingsScreen = () => {
-	const isActive = demoSource.status === "active";
+	const router = useRouter();
+	const household = useQuery(api.households.getCurrentHousehold);
+	const forwardingInbox = useQuery(
+		api.forwarding.getCurrentHouseholdForwardingInbox,
+		household ? { householdId: household._id } : "skip"
+	);
+	const isLoading = household === undefined || forwardingInbox === undefined;
+	const isActive = forwardingInbox?.status === "active";
+	const forwardingAddress =
+		forwardingInbox?.forwardingAddress ?? "Forwarding address pending";
+	const lastReceivedAt = forwardingInbox?.lastReceivedAt;
 
 	return (
 		<SettingsSubScreen>
@@ -18,17 +30,21 @@ export const ConnectionsSettingsScreen = () => {
 				<View style={styles.forwardingHeader}>
 					<Text style={styles.cardTitle}>Forwarding address</Text>
 					<StatusPill tone={isActive ? "success" : "neutral"}>
-						{isActive ? "Active" : "Paused"}
+						{isLoading ? "Loading" : isActive ? "Active" : "Pending"}
 					</StatusPill>
 				</View>
 				<Text style={styles.address} numberOfLines={1} ellipsizeMode="middle">
-					{demoSource.forwardingAddress}
+					{forwardingAddress}
 				</Text>
 				<Pressable
 					accessibilityRole="button"
 					accessibilityLabel="Copy forwarding address"
-					onPress={() => Clipboard.setStringAsync(demoSource.forwardingAddress)}
-					style={styles.copyButton}
+					disabled={!forwardingInbox?.forwardingAddress}
+					onPress={() => Clipboard.setStringAsync(forwardingAddress)}
+					style={[
+						styles.copyButton,
+						!forwardingInbox?.forwardingAddress ? styles.copyButtonDisabled : null
+					]}
 				>
 					<Feather name="copy" size={14} color={solenneColors.sageDark} />
 					<Text style={styles.copyText}>Copy address</Text>
@@ -46,7 +62,12 @@ export const ConnectionsSettingsScreen = () => {
 					label="Open Gmail setup guide"
 					description="Auto-forwarding filters for Gmail."
 					showChevron
-					onPress={() => undefined}
+					onPress={() =>
+						router.push({
+							pathname: "/onboarding",
+							params: { step: "forwarding-filter" }
+						})
+					}
 				/>
 				<SettingsRow
 					icon="external-link"
@@ -60,15 +81,21 @@ export const ConnectionsSettingsScreen = () => {
 			</SettingsGroup>
 
 			<SettingsGroup title="Source">
-				<SettingsRow label="Label" value={demoSource.label} />
+				<SettingsRow label="Label" value="Forwarding Email" />
 				<SettingsRow
 					label="Last received"
-					value={new Date(demoSource.lastReceivedAt).toLocaleString("en-US", {
-						month: "short",
-						day: "numeric",
-						hour: "numeric",
-						minute: "2-digit"
-					})}
+					value={
+						lastReceivedAt
+							? new Date(lastReceivedAt).toLocaleString("en-US", {
+									month: "short",
+									day: "numeric",
+									hour: "numeric",
+									minute: "2-digit"
+								})
+							: isLoading
+								? "Loading"
+								: "Not yet"
+					}
 				/>
 			</SettingsGroup>
 		</SettingsSubScreen>
@@ -111,6 +138,9 @@ const styles = StyleSheet.create({
 		marginTop: solenneSpacing[1],
 		paddingHorizontal: solenneSpacing[3],
 		paddingVertical: 6
+	},
+	copyButtonDisabled: {
+		opacity: 0.5
 	},
 	copyText: {
 		color: solenneColors.sageDark,

@@ -1,5 +1,5 @@
-import { AuthPlaceholderScreen } from "@/screens/auth/AuthPlaceholderScreen";
+import { PasswordAuthScreen } from "@/screens/auth/PasswordAuthScreen";
 
 export default function SignInRoute() {
-	return <AuthPlaceholderScreen mode="signIn" />;
+	return <PasswordAuthScreen flow="signIn" />;
 }

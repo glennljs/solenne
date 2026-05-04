@@ -1,9 +1,13 @@
+import { useMutation, useQuery } from "convex/react";
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { Avatar } from "@/design/primitives";
+import { api } from "@/convex/api";
+import { useMobileSignOut } from "@/auth/useMobileSignOut";
+import { AlertDialog, Avatar, Button, Input, Sheet } from "@/design/primitives";
 import { fontFamilies } from "@/design/fonts";
 import { solenneColors, solenneSpacing } from "@/design/tokens";
-import { demoUser } from "@/demo/demoData";
 
 import { SettingsGroup, SettingsRow, SettingsSubScreen } from "./components";
 
@@ -16,41 +20,177 @@ const initialsFor = (name: string) =>
 		.join("")
 		.toUpperCase();
 
-export const AccountSettingsScreen = () => (
-	<SettingsSubScreen>
-		<View style={styles.profileBlock}>
-			<Avatar initials={initialsFor(demoUser.name)} size="lg" />
-			<Text style={styles.name}>{demoUser.name}</Text>
-			<Text style={styles.email}>{demoUser.email}</Text>
-		</View>
+export const AccountSettingsScreen = () => {
+	const router = useRouter();
+	const user = useQuery(api.users.getCurrentUser);
+	const updateProfile = useMutation(api.users.updateProfile);
+	const resetProductTour = useMutation(api.users.resetProductTour);
+	const deleteAccount = useMutation(api.users.deleteAccount);
+	const { isSigningOut, signOut } = useMobileSignOut();
+	const [editingProfile, setEditingProfile] = useState(false);
+	const [draftName, setDraftName] = useState("");
+	const [savingProfile, setSavingProfile] = useState(false);
+	const [resettingTour, setResettingTour] = useState(false);
+	const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+	const [deletingAccount, setDeletingAccount] = useState(false);
+	const displayName = user?.name?.trim() || user?.email || "Solenne member";
+	const email = user?.email ?? "No email on file";
 
-		<SettingsGroup title="Profile">
-			<SettingsRow
-				label="Name"
-				value={demoUser.name}
-				showChevron
-				onPress={() => undefined}
-			/>
-			<SettingsRow label="Email" value={demoUser.email} />
-		</SettingsGroup>
+	useEffect(() => {
+		if (editingProfile || !user) return;
+		setDraftName(user.name ?? "");
+	}, [editingProfile, user]);
 
-		<SettingsGroup title="Session">
-			<SettingsRow
-				label="Sign out"
-				tone="accent"
-				onPress={() => undefined}
-			/>
-		</SettingsGroup>
+	const handleSaveProfile = async () => {
+		setSavingProfile(true);
+		try {
+			await updateProfile({ name: draftName });
+			setEditingProfile(false);
+		} catch (error) {
+			console.warn("Profile update failed", {
+				error: error instanceof Error ? error.message : String(error)
+			});
+		} finally {
+			setSavingProfile(false);
+		}
+	};
 
-		<SettingsGroup title="Danger zone" footer="Permanently removes your account and household data.">
-			<SettingsRow
-				label="Delete account"
-				tone="danger"
-				onPress={() => undefined}
+	const handleReplayTour = async () => {
+		if (resettingTour) return;
+		setResettingTour(true);
+		try {
+			await resetProductTour({});
+			router.replace("/inbox");
+		} catch (error) {
+			console.warn("Product tour reset failed", {
+				error: error instanceof Error ? error.message : String(error)
+			});
+		} finally {
+			setResettingTour(false);
+		}
+	};
+
+	const handleDeleteAccount = async () => {
+		setDeletingAccount(true);
+		try {
+			await deleteAccount({});
+			await signOut();
+		} catch (error) {
+			console.warn("Delete account failed", {
+				error: error instanceof Error ? error.message : String(error)
+			});
+			setDeletingAccount(false);
+			setConfirmDeleteOpen(false);
+		}
+	};
+
+	return (
+		<SettingsSubScreen>
+			<View style={styles.profileBlock}>
+				<Avatar initials={initialsFor(displayName)} size="lg" />
+				<Text style={styles.name}>{displayName}</Text>
+				<Text style={styles.email}>{email}</Text>
+			</View>
+
+			<SettingsGroup title="Profile">
+				<SettingsRow
+					label="Name"
+					value={user === undefined ? "Loading" : user?.name || "Add your name"}
+					showChevron
+					onPress={() => setEditingProfile(true)}
+				/>
+				<SettingsRow label="Email" value={email} />
+			</SettingsGroup>
+
+			<SettingsGroup title="Help">
+				<SettingsRow
+					disabled={resettingTour}
+					label={resettingTour ? "Starting tour" : "Replay product tour"}
+					description="Replay the quick walkthrough of Solenne's main features."
+					tone="accent"
+					onPress={() => {
+						void handleReplayTour();
+					}}
+				/>
+			</SettingsGroup>
+
+			<SettingsGroup title="Session">
+				<SettingsRow
+					disabled={isSigningOut || deletingAccount}
+					label={isSigningOut ? "Signing out" : "Sign out"}
+					tone="accent"
+					onPress={() => {
+						void signOut();
+					}}
+				/>
+			</SettingsGroup>
+
+			<SettingsGroup title="Danger zone" footer="Permanently removes your account and household data.">
+				<SettingsRow
+					disabled={deletingAccount}
+					label={deletingAccount ? "Deleting account" : "Delete account"}
+					tone="danger"
+					onPress={() => setConfirmDeleteOpen(true)}
+				/>
+			</SettingsGroup>
+
+			<Sheet
+				open={editingProfile}
+				title="Edit profile"
+				onOpenChange={(open) => {
+					if (!savingProfile) setEditingProfile(open);
+				}}
+			>
+				<View style={styles.sheetBody}>
+					<Input
+						autoCapitalize="words"
+						autoCorrect
+						editable={!savingProfile}
+						onChangeText={setDraftName}
+						placeholder="Your name"
+						returnKeyType="done"
+						value={draftName}
+					/>
+					<Text style={styles.sheetHelp}>Visible to household members.</Text>
+					<View style={styles.sheetActions}>
+						<Button
+							disabled={savingProfile}
+							size="sm"
+							variant="ghost"
+							style={styles.sheetAction}
+							onPress={() => setEditingProfile(false)}
+						>
+							Cancel
+						</Button>
+						<Button
+							disabled={savingProfile}
+							isLoading={savingProfile}
+							size="sm"
+							style={styles.sheetAction}
+							onPress={() => {
+								void handleSaveProfile();
+							}}
+						>
+							Save
+						</Button>
+					</View>
+				</View>
+			</Sheet>
+			<AlertDialog
+				open={confirmDeleteOpen}
+				onOpenChange={(open) => {
+					if (!deletingAccount) setConfirmDeleteOpen(open);
+				}}
+				title="Delete your account?"
+				description="This permanently removes your account and all data. If you are the only owner of a household, that household's data may also be deleted. This cannot be undone."
+				confirmLabel={deletingAccount ? "Deleting" : "Delete account"}
+				onConfirm={() => {
+					void handleDeleteAccount();
+				}}
 			/>
-		</SettingsGroup>
-	</SettingsSubScreen>
-);
+		</SettingsSubScreen>
+	);
+};
 
 const styles = StyleSheet.create({
 	profileBlock: {
@@ -69,5 +209,22 @@ const styles = StyleSheet.create({
 		fontFamily: fontFamilies.bodyRegular,
 		fontSize: 14,
 		lineHeight: 20
+	},
+	sheetBody: {
+		gap: solenneSpacing[3]
+	},
+	sheetHelp: {
+		color: solenneColors.espresso50,
+		fontFamily: fontFamilies.bodyRegular,
+		fontSize: 12,
+		lineHeight: 16
+	},
+	sheetActions: {
+		flexDirection: "row",
+		gap: solenneSpacing[3],
+		justifyContent: "flex-end"
+	},
+	sheetAction: {
+		flex: 1
 	}
 });

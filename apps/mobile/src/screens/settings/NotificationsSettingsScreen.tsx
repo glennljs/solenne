@@ -1,6 +1,7 @@
+import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 
-import { demoNotificationPrefs } from "@/demo/demoData";
+import { api } from "@/convex/api";
 
 import {
 	SettingsGroup,
@@ -9,12 +10,49 @@ import {
 } from "./components";
 
 export const NotificationsSettingsScreen = () => {
-	const [prefs, setPrefs] = useState(demoNotificationPrefs);
+	const prefs = useQuery(api.notifications.getCurrentPreferences);
+	const updatePrefs = useMutation(api.notifications.updateCurrentPreferences);
+	const [savingKey, setSavingKey] = useState<string | null>(null);
 
-	const set = <K extends keyof typeof prefs>(key: K, value: boolean) =>
-		setPrefs((current) => ({ ...current, [key]: value }));
+	const update = async (
+		key:
+			| "emailEnabled"
+			| "dueSoonEnabled"
+			| "digestEnabled"
+			| "assignmentAlertEnabled"
+			| "ingestionReceiptEnabled",
+		value: boolean
+	) => {
+		setSavingKey(key);
+		try {
+			await updatePrefs({ [key]: value });
+		} catch (error) {
+			console.warn("Notification preference update failed", {
+				key,
+				error: error instanceof Error ? error.message : String(error)
+			});
+		} finally {
+			setSavingKey(null);
+		}
+	};
 
-	const childrenDisabled = !prefs.emailEnabled;
+	if (prefs === undefined) {
+		return (
+			<SettingsSubScreen>
+				<SettingsGroup title="Email">
+					<SettingsToggleRow
+						label="Email notifications"
+						description="Loading preferences"
+						value={false}
+						onChange={() => undefined}
+						disabled
+					/>
+				</SettingsGroup>
+			</SettingsSubScreen>
+		);
+	}
+
+	const emailEnabled = prefs?.emailEnabled ?? false;
 
 	return (
 		<SettingsSubScreen>
@@ -25,8 +63,11 @@ export const NotificationsSettingsScreen = () => {
 				<SettingsToggleRow
 					label="Email notifications"
 					description="Master switch for all email updates"
-					value={prefs.emailEnabled}
-					onChange={(next) => set("emailEnabled", next)}
+					value={emailEnabled}
+					onChange={(next) => {
+						void update("emailEnabled", next);
+					}}
+					disabled={savingKey === "emailEnabled"}
 				/>
 			</SettingsGroup>
 
@@ -34,30 +75,38 @@ export const NotificationsSettingsScreen = () => {
 				<SettingsToggleRow
 					label="Processing receipts"
 					description="A short confirmation after Solenne processes forwarded email."
-					value={prefs.ingestionReceiptEnabled}
-					onChange={(next) => set("ingestionReceiptEnabled", next)}
-					disabled={childrenDisabled}
+					value={prefs?.ingestionReceiptEnabled ?? true}
+					onChange={(next) => {
+						void update("ingestionReceiptEnabled", next);
+					}}
+					disabled={!emailEnabled || savingKey === "ingestionReceiptEnabled"}
 				/>
 				<SettingsToggleRow
 					label="Due reminders"
 					description="A morning email when items are due soon or overdue."
-					value={prefs.dueSoonEnabled}
-					onChange={(next) => set("dueSoonEnabled", next)}
-					disabled={childrenDisabled}
+					value={prefs?.dueSoonEnabled ?? false}
+					onChange={(next) => {
+						void update("dueSoonEnabled", next);
+					}}
+					disabled={!emailEnabled || savingKey === "dueSoonEnabled"}
 				/>
 				<SettingsToggleRow
 					label="Assignment alerts"
 					description="An email when someone assigns an item to you."
-					value={prefs.assignmentAlertEnabled}
-					onChange={(next) => set("assignmentAlertEnabled", next)}
-					disabled={childrenDisabled}
+					value={prefs?.assignmentAlertEnabled ?? false}
+					onChange={(next) => {
+						void update("assignmentAlertEnabled", next);
+					}}
+					disabled={!emailEnabled || savingKey === "assignmentAlertEnabled"}
 				/>
 				<SettingsToggleRow
 					label="Weekly digest"
 					description="A weekly recap of what's due, waiting, new, and done."
-					value={prefs.digestEnabled}
-					onChange={(next) => set("digestEnabled", next)}
-					disabled={childrenDisabled}
+					value={prefs?.digestEnabled ?? false}
+					onChange={(next) => {
+						void update("digestEnabled", next);
+					}}
+					disabled={!emailEnabled || savingKey === "digestEnabled"}
 				/>
 			</SettingsGroup>
 
@@ -65,8 +114,8 @@ export const NotificationsSettingsScreen = () => {
 				<SettingsToggleRow
 					label="Push notifications"
 					description="Coming soon — get pinged on your phone."
-					value={prefs.pushEnabled}
-					onChange={(next) => set("pushEnabled", next)}
+					value={prefs && "pushEnabled" in prefs ? prefs.pushEnabled : false}
+					onChange={() => undefined}
 					disabled
 				/>
 			</SettingsGroup>

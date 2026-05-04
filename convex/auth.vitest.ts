@@ -69,6 +69,50 @@ describe("auth.signIn", () => {
 		});
 	});
 
+	test("rejects password sign-up for an email already registered with Google", async () => {
+		const t = convexTest(schema, modules);
+
+		await t.run(async (ctx) => {
+			const userId = await ctx.db.insert("users", {
+				email: "user@example.com",
+				emailVerificationTime: Date.now(),
+				createdAt: Date.now(),
+				updatedAt: Date.now(),
+			});
+			await ctx.db.insert("authAccounts", {
+				userId,
+				provider: "google",
+				providerAccountId: "google-user-123",
+				emailVerified: "user@example.com",
+			});
+		});
+
+		const signUp = t.action(api.auth.signIn, {
+			provider: "password",
+			params: {
+				email: "User@Example.com",
+				password: "password123",
+				flow: "signUp",
+				redirectTo: "/verify-email?email=user%40example.com&next=onboarding",
+			},
+		});
+		await expect(signUp).rejects.toThrow(
+			"Email already uses Google or SSO sign-in",
+		);
+
+		await t.run(async (ctx) => {
+			const passwordAccounts = await ctx.db
+				.query("authAccounts")
+				.withIndex("providerAndAccountId", (q) =>
+					q
+						.eq("provider", "password")
+						.eq("providerAccountId", "user@example.com"),
+				)
+				.take(10);
+			expect(passwordAccounts).toHaveLength(0);
+		});
+	});
+
 	test("starts google oauth redirect", async () => {
 		const t = convexTest(schema, modules);
 

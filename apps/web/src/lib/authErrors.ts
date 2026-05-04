@@ -54,6 +54,10 @@ export function getSignUpErrorMessage(error: unknown) {
 		return "An account with this email already exists. Sign in instead.";
 	}
 
+	if (rawMessage.includes("Email already uses Google or SSO sign-in")) {
+		return "This email is already registered with Google or SSO. Use that sign-in method instead.";
+	}
+
 	if (rawMessage.includes("Invalid password")) {
 		return "Use a password with at least 8 characters.";
 	}

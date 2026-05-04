@@ -1,17 +1,16 @@
 import { Feather } from "@expo/vector-icons";
+import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { useState } from "react";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { api } from "@/convex/api";
+import { useMobileSignOut } from "@/auth/useMobileSignOut";
 import { Avatar } from "@/design/primitives";
 import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
 import { typography } from "@/design/typography";
-import {
-	demoMembers,
-	demoNotificationPrefs,
-	demoSource,
-	demoUser
-} from "@/demo/demoData";
 
 import { SettingsGroup, SettingsRow } from "./settings/components";
 
@@ -24,21 +23,75 @@ const initialsFor = (name: string) =>
 		.join("")
 		.toUpperCase();
 
-const enabledNotificationCount = () => {
-	if (!demoNotificationPrefs.emailEnabled) return 0;
+type NotificationPrefs = FunctionReturnType<
+	typeof api.notifications.getCurrentPreferences
+>;
+
+const enabledNotificationCount = (prefs: NotificationPrefs | undefined) => {
+	if (!prefs?.emailEnabled) return 0;
 	const flags = [
-		demoNotificationPrefs.ingestionReceiptEnabled,
-		demoNotificationPrefs.dueSoonEnabled,
-		demoNotificationPrefs.assignmentAlertEnabled,
-		demoNotificationPrefs.digestEnabled
+		prefs.ingestionReceiptEnabled ?? true,
+		prefs.dueSoonEnabled,
+		prefs.assignmentAlertEnabled ?? false,
+		prefs.digestEnabled
 	];
 	return flags.filter(Boolean).length;
 };
 
 export const SettingsScreen = () => {
 	const router = useRouter();
-	const memberCount = demoMembers.length;
-	const enabledCount = enabledNotificationCount();
+	const user = useQuery(api.users.getCurrentUser);
+	const resetProductTour = useMutation(api.users.resetProductTour);
+	const household = useQuery(api.households.getCurrentHousehold);
+	const notificationPrefs = useQuery(api.notifications.getCurrentPreferences);
+	const members = useQuery(
+		api.household_members.getMembersWithUsers,
+		household ? { householdId: household._id } : "skip"
+	);
+	const forwardingInbox = useQuery(
+		api.forwarding.getCurrentHouseholdForwardingInbox,
+		household ? { householdId: household._id } : "skip"
+	);
+	const { isSigningOut, signOut } = useMobileSignOut();
+	const [resettingTour, setResettingTour] = useState(false);
+	const memberCount = members?.length;
+	const enabledCount = enabledNotificationCount(notificationPrefs);
+	const displayName = user?.name?.trim() || user?.email || "Solenne member";
+	const email = user?.email ?? "No email on file";
+	const householdLabel =
+		household?.name ??
+		(memberCount === undefined
+			? "Loading"
+			: `${memberCount} member${memberCount === 1 ? "" : "s"}`);
+	const notificationSummary =
+		notificationPrefs === undefined
+			? "Loading"
+			: notificationPrefs?.emailEnabled
+				? `${enabledCount} of 4 on`
+				: "Off";
+	const forwardingSummary =
+		forwardingInbox === undefined
+			? "Loading"
+			: forwardingInbox?.status === "active"
+				? "Forwarding"
+				: forwardingInbox?.status === "error"
+					? "Needs attention"
+					: "Pending";
+
+	const handleReplayTour = async () => {
+		if (resettingTour) return;
+		setResettingTour(true);
+		try {
+			await resetProductTour({});
+			router.replace("/inbox");
+		} catch (error) {
+			console.warn("Product tour reset failed", {
+				error: error instanceof Error ? error.message : String(error)
+			});
+		} finally {
+			setResettingTour(false);
+		}
+	};
 
 	return (
 		<View style={styles.screen}>
@@ -57,13 +110,13 @@ export const SettingsScreen = () => {
 							pressed ? styles.profilePressed : null
 						]}
 					>
-						<Avatar initials={initialsFor(demoUser.name)} size="lg" />
+						<Avatar initials={initialsFor(displayName)} size="lg" />
 						<View style={styles.profileBody}>
 							<Text style={styles.profileName} numberOfLines={1}>
-								{demoUser.name}
+								{displayName}
 							</Text>
 							<Text style={styles.profileEmail} numberOfLines={1}>
-								{demoUser.email}
+								{email}
 							</Text>
 						</View>
 						<Feather
@@ -81,11 +134,7 @@ export const SettingsScreen = () => {
 					iconBackground={mixColor(solenneColors.sage, 0.16)}
 					iconColor={solenneColors.sageDark}
 					label="Notifications"
-					value={
-						demoNotificationPrefs.emailEnabled
-							? `${enabledCount} of 4 on`
-							: "Off"
-					}
+					value={notificationSummary}
 					showChevron
 					onPress={() => router.push("/settings/notifications")}
 				/>
@@ -94,7 +143,7 @@ export const SettingsScreen = () => {
 					iconBackground={mixColor(solenneColors.typeForm, 0.18)}
 					iconColor={solenneColors.typeForm}
 					label="Connections"
-					value={demoSource.status === "active" ? "Forwarding" : "Paused"}
+					value={forwardingSummary}
 					showChevron
 					onPress={() => router.push("/settings/connections")}
 				/>
@@ -103,7 +152,7 @@ export const SettingsScreen = () => {
 					iconBackground={mixColor(solenneColors.typePickup, 0.18)}
 					iconColor={solenneColors.typePickup}
 					label="Household"
-					value={`${memberCount} member${memberCount === 1 ? "" : "s"}`}
+					value={householdLabel}
 					showChevron
 					onPress={() => router.push("/settings/household")}
 				/>
@@ -114,9 +163,12 @@ export const SettingsScreen = () => {
 					icon="play-circle"
 					iconBackground={mixColor(solenneColors.typeEvent, 0.18)}
 					iconColor={solenneColors.typeEvent}
-					label="Replay product tour"
+					label={resettingTour ? "Starting tour" : "Replay product tour"}
+					disabled={resettingTour}
 					showChevron
-					onPress={() => undefined}
+					onPress={() => {
+						void handleReplayTour();
+					}}
 				/>
 				<SettingsRow
 					icon="grid"
@@ -138,9 +190,12 @@ export const SettingsScreen = () => {
 
 			<SettingsGroup>
 				<SettingsRow
-					label="Sign out"
+					disabled={isSigningOut}
+					label={isSigningOut ? "Signing out" : "Sign out"}
 					tone="danger"
-					onPress={() => undefined}
+					onPress={() => {
+						void signOut();
+					}}
 				/>
 			</SettingsGroup>
 		</View>

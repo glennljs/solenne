@@ -111,7 +111,7 @@ Acceptance criteria:
 - [x] Add schema-shaped local demo data for scaffolded signed-in screens without touching Convex contracts.
 - [x] Wire `ConvexReactClient` and Convex auth for React Native.
 - [x] Store auth tokens with native secure/encrypted storage rather than browser local/session storage.
-- [ ] Port password sign in and sign up.
+- [x] Port password sign in and sign up.
 - [ ] Port email verification and resend verification.
 - [ ] Port Google auth with native redirect handling.
 - [ ] Port invite handoff from `/accept-invite`.
@@ -119,8 +119,11 @@ Acceptance criteria:
 
 Progress: 2026-05-01 - Added local demo users, household, members, forwarding source, messages, extraction candidates, items, invites, and notification preferences so the mobile screens can be built before authentication. Verified with `pnpm --filter @solenne/mobile typecheck`.
 Progress: 2026-05-05 - Added the mobile Convex Auth provider, Expo SecureStore-backed token storage, signed-out Sign In/Sign Up route placeholders, and an authenticated Onboarding target for no-household redirects. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-auth-ios-export`, and `pnpm typecheck`.
-Left out: Password auth, Google auth, email verification, invite handoff, sign out, analytics reset behavior, and replacing demo screen data with real Convex queries remain deferred.
-Follow-up: When M03 resumes, port the password sign-in/sign-up form and then replace `apps/mobile/src/demo/demoData.ts` consumers with real Convex queries/mutations behind native auth.
+Completed: 2026-05-05 - Ported native password sign in and sign up screens from the web password auth flow, including Convex `signIn("password", ...)`, matching error copy, secure-session handoff, verification-required messaging, and resend from the auth form. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-password-auth-ios-export`.
+Progress: 2026-05-05 - Email verification route handling intentionally skipped by product direction so the next slice can focus on signed-in app usage.
+Progress: 2026-05-05 - Wired mobile Settings and Account sign-out through Convex Auth, route replacement back to `/sign-in`, and real current-user display from `api.users.getCurrentUser`. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Left out: Email verification route handling, Google auth, invite handoff, analytics reset behavior, and replacing the remaining demo screen data with real Convex queries remain deferred.
+Follow-up: Resume with invite handoff or onboarding create/join flows before Google auth; port `/verify-email` later when email-verification deep links become the active migration slice.
 
 Acceptance criteria:
 
@@ -234,16 +237,22 @@ Acceptance criteria:
 
 ### M10: Settings
 
-- [ ] Port native settings index.
-- [ ] Port Account settings: profile, email display, sign out.
-- [ ] Port Product tour reset/replay.
-- [ ] Port account deletion confirmation.
-- [ ] Port Notification settings: email master toggle, processing receipts, due reminders, assignment alerts, weekly digest.
-- [ ] Port Connected settings: forwarding address and Gmail setup entrypoint.
-- [ ] Port Household settings: member list, owner gate, remove member.
-- [ ] Port pending invitations: invite composer, resend, revoke, duplicate invite messaging.
-- [ ] Port household name editing.
-- [ ] Port household timezone editing.
+- [x] Port native settings index.
+- [x] Port Account settings: profile, email display, sign out.
+- [x] Port Product tour reset/replay.
+- [x] Port account deletion confirmation.
+- [x] Port Notification settings: email master toggle, processing receipts, due reminders, assignment alerts, weekly digest.
+- [x] Port Connected settings: forwarding address and Gmail setup entrypoint.
+- [x] Port Household settings: member list, owner gate, remove member.
+- [x] Port pending invitations: invite composer, resend, revoke, duplicate invite messaging.
+- [x] Port household name editing.
+- [x] Port household timezone editing.
+
+Progress: 2026-05-05 - Settings index and Account now display the real authenticated user's name/email where available, and both sign-out entrypoints call Convex Auth before returning to `/sign-in`. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Progress: 2026-05-05 - Replaced Settings demo data for household details, household members, owner-only pending invites, forwarding inbox/address, and notification preferences with read-only Convex queries. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Completed: 2026-05-05 - Wired mobile Settings mutations for profile name, product tour reset, account deletion, notification preferences, household name/timezone, member removal, and invite send/resend/revoke, plus the Gmail setup entrypoint back to onboarding. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Left out: Native product tour overlay implementation remains in M11, and analytics identify/reset/event parity remains in M04.
+Follow-up: Revisit Settings after M04 and M11 so replayed tours and settings mutations emit the same analytics events as web.
 
 Acceptance criteria:
 

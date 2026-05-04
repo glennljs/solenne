@@ -22,7 +22,7 @@ const initialsFor = (name: string) =>
 		.toUpperCase();
 
 export const HouseholdSettingsScreen = () => (
-	<SettingsSubScreen title="Household">
+	<SettingsSubScreen>
 		<SettingsGroup title="Details">
 			<SettingsRow
 				label="Name"

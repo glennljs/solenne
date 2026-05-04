@@ -1,40 +1,30 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { fontFamilies } from "@/design/fonts";
-import { solenneColors } from "@/design/tokens";
+type AvatarSize = "sm" | "md" | "lg";
 
 type AvatarProps = {
 	initials: string;
-	size?: "sm" | "md" | "lg";
+	size?: AvatarSize;
+};
+
+const containerSizeClasses: Record<AvatarSize, string> = {
+	sm: "h-6 w-6",
+	md: "h-8 w-8",
+	lg: "h-[44px] w-[44px]"
+};
+
+const textSizeClasses: Record<AvatarSize, string> = {
+	sm: "text-[11px]",
+	md: "text-xs",
+	lg: "text-base"
 };
 
 export const Avatar = ({ initials, size = "md" }: AvatarProps) => (
-	<View style={[styles.avatar, sizes[size]]}>
-		<Text style={[styles.initials, textSizes[size]]}>{initials.slice(0, 2)}</Text>
+	<View
+		className={`items-center justify-center rounded-full bg-sage-light ${containerSizeClasses[size]}`}
+	>
+		<Text className={`font-body-bold text-sage-dark ${textSizeClasses[size]}`}>
+			{initials.slice(0, 2)}
+		</Text>
 	</View>
 );
-
-const styles = StyleSheet.create({
-	avatar: {
-		alignItems: "center",
-		backgroundColor: solenneColors.sageLight,
-		borderRadius: 999,
-		justifyContent: "center"
-	},
-	initials: {
-		color: solenneColors.sageDark,
-		fontFamily: fontFamilies.bodyBold
-	}
-});
-
-const sizes = StyleSheet.create({
-	sm: { height: 24, width: 24 },
-	md: { height: 32, width: 32 },
-	lg: { height: 44, width: 44 }
-});
-
-const textSizes = StyleSheet.create({
-	sm: { fontSize: 11 },
-	md: { fontSize: 12 },
-	lg: { fontSize: 16 }
-});

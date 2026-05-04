@@ -32,3 +32,8 @@ export const mixColor = (color: string, amount: number, base: string = "#ffffff"
 	const b = cb * amount + bb * (1 - amount);
 	return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 };
+
+export const solenneOverlay = {
+	scrim: "rgba(30, 27, 21, 0.36)",
+	scrimStrong: "rgba(30, 27, 21, 0.42)"
+} as const;

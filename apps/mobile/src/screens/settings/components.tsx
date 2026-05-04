@@ -1,5 +1,4 @@
 import { Feather } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 import { Children, Fragment, type ComponentProps, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -183,38 +182,19 @@ const MockToggle = ({ value, onChange, disabled }: MockToggleProps) => (
 );
 
 type SettingsSubScreenProps = {
-	title: string;
 	children: ReactNode;
 };
 
-export const SettingsSubScreen = ({ title, children }: SettingsSubScreenProps) => {
-	const router = useRouter();
-	return (
-		<View style={subScreenStyles.root}>
-			<View style={subScreenStyles.header}>
-				<Pressable
-					accessibilityRole="button"
-					accessibilityLabel="Back to settings"
-					hitSlop={12}
-					onPress={() => router.back()}
-					style={subScreenStyles.backButton}
-				>
-					<Feather name="chevron-left" size={20} color={solenneColors.sageDark} />
-					<Text style={subScreenStyles.backText}>Settings</Text>
-				</Pressable>
-				<Text style={subScreenStyles.title}>{title}</Text>
-				<View style={subScreenStyles.headerSpacer} />
-			</View>
-			<ScrollView
-				contentContainerStyle={subScreenStyles.content}
-				showsVerticalScrollIndicator={false}
-				style={subScreenStyles.scroll}
-			>
-				{children}
-			</ScrollView>
-		</View>
-	);
-};
+export const SettingsSubScreen = ({ children }: SettingsSubScreenProps) => (
+	<ScrollView
+		contentContainerStyle={subScreenStyles.content}
+		contentInsetAdjustmentBehavior="automatic"
+		showsVerticalScrollIndicator={false}
+		style={subScreenStyles.scroll}
+	>
+		{children}
+	</ScrollView>
+);
 
 const groupStyles = StyleSheet.create({
 	wrap: {
@@ -305,7 +285,7 @@ const rowStyles = StyleSheet.create({
 
 const toggleStyles = StyleSheet.create({
 	track: {
-		borderRadius: 999,
+		borderRadius: solenneRadii.full,
 		height: 30,
 		justifyContent: "center",
 		paddingHorizontal: 2,
@@ -319,9 +299,9 @@ const toggleStyles = StyleSheet.create({
 	},
 	thumb: {
 		backgroundColor: solenneColors.surface,
-		borderRadius: 999,
+		borderRadius: solenneRadii.full,
 		height: 26,
-		shadowColor: "#000",
+		shadowColor: solenneColors.espresso,
 		shadowOffset: { width: 0, height: 1 },
 		shadowOpacity: 0.12,
 		shadowRadius: 2,
@@ -339,43 +319,8 @@ const toggleStyles = StyleSheet.create({
 });
 
 const subScreenStyles = StyleSheet.create({
-	root: {
-		backgroundColor: solenneColors.cream,
-		flex: 1
-	},
-	header: {
-		alignItems: "center",
-		backgroundColor: solenneColors.cream,
-		borderBottomColor: solenneColors.oat,
-		borderBottomWidth: StyleSheet.hairlineWidth,
-		flexDirection: "row",
-		justifyContent: "space-between",
-		paddingHorizontal: solenneSpacing[3],
-		paddingVertical: solenneSpacing[2]
-	},
-	backButton: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: 2,
-		minWidth: 80,
-		paddingVertical: 4
-	},
-	backText: {
-		color: solenneColors.sageDark,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 15
-	},
-	title: {
-		color: solenneColors.espresso,
-		flex: 1,
-		fontFamily: fontFamilies.bodyBold,
-		fontSize: 16,
-		textAlign: "center"
-	},
-	headerSpacer: {
-		minWidth: 80
-	},
 	scroll: {
+		backgroundColor: solenneColors.cream,
 		flex: 1
 	},
 	content: {

@@ -1,22 +1,12 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text } from "react-native";
-
-import { fontFamilies } from "@/design/fonts";
-import { solenneColors } from "@/design/tokens";
+import { Text } from "react-native";
 
 type LabelProps = {
 	children: ReactNode;
 };
 
 export const Label = ({ children }: LabelProps) => (
-	<Text style={styles.label}>{children}</Text>
+	<Text className="font-body-medium text-[13px] text-espresso-75 tracking-[0.1px]">
+		{children}
+	</Text>
 );
-
-const styles = StyleSheet.create({
-	label: {
-		color: solenneColors.espresso75,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 13,
-		letterSpacing: 0.1
-	}
-});

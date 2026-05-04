@@ -12,6 +12,19 @@ import { fontFamilies, useSolenneFonts } from "@/design/fonts";
 import { solenneColors } from "@/design/tokens";
 import { getMobileEnv } from "@/env";
 
+const headerScreenOptions = {
+	headerShown: true,
+	headerBackTitle: "Settings",
+	headerStyle: { backgroundColor: solenneColors.cream },
+	headerShadowVisible: false,
+	headerTintColor: solenneColors.sageDark,
+	headerTitleStyle: {
+		color: solenneColors.espresso,
+		fontFamily: fontFamilies.bodyBold,
+		fontSize: 16
+	}
+} as const;
+
 export default function RootLayout() {
 	const env = getMobileEnv();
 	const fonts = useSolenneFonts();
@@ -19,11 +32,15 @@ export default function RootLayout() {
 	return (
 		<SafeAreaProvider>
 			<StatusBar style="dark" />
-			<SafeAreaView style={styles.safeArea}>
+			<View style={styles.root}>
 				{env.status === "missing" ? (
-					<MissingConfig missingKeys={env.missingKeys} />
+					<SafeAreaView style={styles.safeArea}>
+						<MissingConfig missingKeys={env.missingKeys} />
+					</SafeAreaView>
 				) : !fonts.loaded && !fonts.error ? (
-					<LoadingFonts />
+					<SafeAreaView style={styles.safeArea}>
+						<LoadingFonts />
+					</SafeAreaView>
 				) : (
 					<Stack
 						initialRouteName="(tabs)"
@@ -31,14 +48,29 @@ export default function RootLayout() {
 					>
 						<Stack.Screen name="index" />
 						<Stack.Screen name="(tabs)" />
-						<Stack.Screen name="gallery" />
-						<Stack.Screen name="settings/account" />
-						<Stack.Screen name="settings/notifications" />
-						<Stack.Screen name="settings/connections" />
-						<Stack.Screen name="settings/household" />
+						<Stack.Screen
+							name="gallery"
+							options={{ ...headerScreenOptions, title: "Design gallery", headerBackTitle: "Settings" }}
+						/>
+						<Stack.Screen
+							name="settings/account"
+							options={{ ...headerScreenOptions, title: "Account" }}
+						/>
+						<Stack.Screen
+							name="settings/notifications"
+							options={{ ...headerScreenOptions, title: "Notifications" }}
+						/>
+						<Stack.Screen
+							name="settings/connections"
+							options={{ ...headerScreenOptions, title: "Connections" }}
+						/>
+						<Stack.Screen
+							name="settings/household"
+							options={{ ...headerScreenOptions, title: "Household" }}
+						/>
 					</Stack>
 				)}
-			</SafeAreaView>
+			</View>
 		</SafeAreaProvider>
 	);
 }
@@ -68,6 +100,10 @@ const LoadingFonts = () => (
 );
 
 const styles = StyleSheet.create({
+	root: {
+		backgroundColor: solenneColors.cream,
+		flex: 1
+	},
 	safeArea: {
 		backgroundColor: solenneColors.cream,
 		flex: 1

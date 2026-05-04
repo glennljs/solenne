@@ -10,7 +10,12 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
+import {
+	solenneColors,
+	solenneOverlay,
+	solenneRadii,
+	solenneSpacing
+} from "@/design/tokens";
 import { typography } from "@/design/typography";
 
 type SheetProps = {
@@ -60,7 +65,7 @@ const styles = StyleSheet.create({
 	},
 	overlay: {
 		...StyleSheet.absoluteFillObject,
-		backgroundColor: "rgba(30, 27, 21, 0.36)"
+		backgroundColor: solenneOverlay.scrim
 	},
 	content: {
 		backgroundColor: solenneColors.cream,
@@ -74,7 +79,7 @@ const styles = StyleSheet.create({
 	handle: {
 		alignSelf: "center",
 		backgroundColor: solenneColors.stone,
-		borderRadius: 999,
+		borderRadius: solenneRadii.full,
 		height: 4,
 		width: 44
 	}

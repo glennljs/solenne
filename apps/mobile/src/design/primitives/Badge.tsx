@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors } from "@/design/tokens";
 
 type BadgeTone = "neutral" | "success" | "warning" | "danger";
@@ -11,41 +10,38 @@ type BadgeProps = {
 	tone?: BadgeTone;
 };
 
-export const Badge = ({ children, tone = "neutral" }: BadgeProps) => (
-	<View style={[styles.badge, badgeTones[tone].container]}>
-		<Text style={[styles.text, badgeTones[tone].text]}>{children}</Text>
-	</View>
-);
+export const Badge = ({ children, tone = "neutral" }: BadgeProps) => {
+	const palette = badgeTones[tone];
+	return (
+		<View
+			className="self-start rounded-full px-[10px] py-1"
+			style={{ backgroundColor: palette.background }}
+		>
+			<Text
+				className="font-body-medium text-xs"
+				style={{ color: palette.text }}
+			>
+				{children}
+			</Text>
+		</View>
+	);
+};
 
-const styles = StyleSheet.create({
-	badge: {
-		alignSelf: "flex-start",
-		borderRadius: 999,
-		paddingHorizontal: 10,
-		paddingVertical: 4
-	},
-	text: {
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 12,
-		lineHeight: 16
-	}
-});
-
-const badgeTones = {
+const badgeTones: Record<BadgeTone, { background: string; text: string }> = {
 	neutral: {
-		container: { backgroundColor: solenneColors.oatLight },
-		text: { color: solenneColors.espresso50 }
+		background: solenneColors.oatLight,
+		text: solenneColors.espresso50
 	},
 	success: {
-		container: { backgroundColor: solenneColors.sageLight },
-		text: { color: solenneColors.sageDark }
+		background: solenneColors.sageLight,
+		text: solenneColors.sageDark
 	},
 	warning: {
-		container: { backgroundColor: mixColor(solenneColors.typePayment, 0.12) },
-		text: { color: solenneColors.typePayment }
+		background: mixColor(solenneColors.typePayment, 0.12),
+		text: solenneColors.typePayment
 	},
 	danger: {
-		container: { backgroundColor: mixColor(solenneColors.typeDeadline, 0.12) },
-		text: { color: solenneColors.typeDeadline }
+		background: mixColor(solenneColors.typeDeadline, 0.12),
+		text: solenneColors.typeDeadline
 	}
-} as const;
+};

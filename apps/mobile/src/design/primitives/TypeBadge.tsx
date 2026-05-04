@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import { fontFamilies } from "@/design/fonts";
-import { mixColor, solenneColors } from "@/design/tokens";
+import { mixColor, solenneColors, solenneRadii } from "@/design/tokens";
 
 export type TypeBadgeItemType =
 	| "task"
@@ -36,7 +36,7 @@ export const TypeBadge = ({ itemType }: TypeBadgeProps) => {
 const styles = StyleSheet.create({
 	badge: {
 		alignSelf: "flex-start",
-		borderRadius: 999,
+		borderRadius: solenneRadii.full,
 		borderWidth: 1,
 		paddingHorizontal: 10,
 		paddingVertical: 3

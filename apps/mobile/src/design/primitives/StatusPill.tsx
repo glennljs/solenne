@@ -1,62 +1,58 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors } from "@/design/tokens";
+
+type StatusPillTone = "neutral" | "success" | "warning" | "danger";
 
 type StatusPillProps = {
 	children: ReactNode;
-	tone?: "neutral" | "success" | "warning" | "danger";
+	tone?: StatusPillTone;
 };
 
-export const StatusPill = ({ children, tone = "neutral" }: StatusPillProps) => (
-	<View style={[styles.pill, tones[tone].container]}>
-		<View style={[styles.dot, tones[tone].dot]} />
-		<Text style={[styles.text, tones[tone].text]}>{children}</Text>
-	</View>
-);
+export const StatusPill = ({ children, tone = "neutral" }: StatusPillProps) => {
+	const palette = pillTones[tone];
+	return (
+		<View
+			className="flex-row items-center self-start gap-x-[6px] rounded-full px-[10px] py-1"
+			style={{ backgroundColor: palette.background }}
+		>
+			<View
+				className="h-[6px] w-[6px] rounded-full"
+				style={{ backgroundColor: palette.dot }}
+			/>
+			<Text
+				className="font-body-medium text-xs"
+				style={{ color: palette.text }}
+			>
+				{children}
+			</Text>
+		</View>
+	);
+};
 
-const styles = StyleSheet.create({
-	pill: {
-		alignItems: "center",
-		alignSelf: "flex-start",
-		borderRadius: 999,
-		flexDirection: "row",
-		gap: 6,
-		paddingHorizontal: 10,
-		paddingVertical: 4
-	},
-	dot: {
-		borderRadius: 999,
-		height: 6,
-		width: 6
-	},
-	text: {
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 12,
-		lineHeight: 16
-	}
-});
-
-const tones = {
+const pillTones: Record<
+	StatusPillTone,
+	{ background: string; dot: string; text: string }
+> = {
 	neutral: {
-		container: { backgroundColor: solenneColors.oatLight },
-		dot: { backgroundColor: solenneColors.espresso50 },
-		text: { color: solenneColors.espresso50 }
+		background: solenneColors.oatLight,
+		dot: solenneColors.espresso50,
+		text: solenneColors.espresso50
 	},
 	success: {
-		container: { backgroundColor: solenneColors.sageLight },
-		dot: { backgroundColor: solenneColors.sage },
-		text: { color: solenneColors.sageDark }
+		background: solenneColors.sageLight,
+		dot: solenneColors.sage,
+		text: solenneColors.sageDark
 	},
 	warning: {
-		container: { backgroundColor: mixColor(solenneColors.typePayment, 0.12) },
-		dot: { backgroundColor: solenneColors.typePayment },
-		text: { color: solenneColors.typePayment }
+		background: mixColor(solenneColors.typePayment, 0.12),
+		dot: solenneColors.typePayment,
+		text: solenneColors.typePayment
 	},
 	danger: {
-		container: { backgroundColor: mixColor(solenneColors.typeDeadline, 0.12) },
-		dot: { backgroundColor: solenneColors.typeDeadline },
-		text: { color: solenneColors.typeDeadline }
+		background: mixColor(solenneColors.typeDeadline, 0.12),
+		dot: solenneColors.typeDeadline,
+		text: solenneColors.typeDeadline
 	}
-} as const;
+};

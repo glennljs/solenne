@@ -10,7 +10,12 @@ import {
 } from "react-native";
 
 import { Button } from "@/design/primitives/Button";
-import { solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
+import {
+	solenneColors,
+	solenneOverlay,
+	solenneRadii,
+	solenneSpacing
+} from "@/design/tokens";
 import { typography } from "@/design/typography";
 
 type AlertDialogProps = {
@@ -67,7 +72,7 @@ const styles = StyleSheet.create({
 	},
 	overlay: {
 		...StyleSheet.absoluteFillObject,
-		backgroundColor: "rgba(30, 27, 21, 0.42)"
+		backgroundColor: solenneOverlay.scrimStrong
 	},
 	content: {
 		backgroundColor: solenneColors.surface,

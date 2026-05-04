@@ -17,7 +17,7 @@ const initialsFor = (name: string) =>
 		.toUpperCase();
 
 export const AccountSettingsScreen = () => (
-	<SettingsSubScreen title="Account">
+	<SettingsSubScreen>
 		<View style={styles.profileBlock}>
 			<Avatar initials={initialsFor(demoUser.name)} size="lg" />
 			<Text style={styles.name}>{demoUser.name}</Text>

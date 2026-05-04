@@ -1,10 +1,10 @@
-import { EmailsScreen } from "@/screens/EmailsScreen";
+import { EmailsListScreen } from "@/screens/emails/EmailsListScreen";
 import { ScreenScaffold } from "@/screens/ScreenScaffold";
 
 export default function EmailsRoute() {
 	return (
 		<ScreenScaffold>
-			<EmailsScreen />
+			<EmailsListScreen />
 		</ScreenScaffold>
 	);
 }

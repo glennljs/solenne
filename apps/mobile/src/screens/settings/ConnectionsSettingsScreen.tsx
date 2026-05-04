@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { StatusPill } from "@/design/primitives";
@@ -12,7 +13,7 @@ export const ConnectionsSettingsScreen = () => {
 	const isActive = demoSource.status === "active";
 
 	return (
-		<SettingsSubScreen title="Connections">
+		<SettingsSubScreen>
 			<View style={styles.forwardingCard}>
 				<View style={styles.forwardingHeader}>
 					<Text style={styles.cardTitle}>Forwarding address</Text>
@@ -26,6 +27,7 @@ export const ConnectionsSettingsScreen = () => {
 				<Pressable
 					accessibilityRole="button"
 					accessibilityLabel="Copy forwarding address"
+					onPress={() => Clipboard.setStringAsync(demoSource.forwardingAddress)}
 					style={styles.copyButton}
 				>
 					<Feather name="copy" size={14} color={solenneColors.sageDark} />
@@ -103,7 +105,7 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		alignSelf: "flex-start",
 		backgroundColor: mixColor(solenneColors.sage, 0.12),
-		borderRadius: 999,
+		borderRadius: solenneRadii.full,
 		flexDirection: "row",
 		gap: 6,
 		marginTop: solenneSpacing[1],

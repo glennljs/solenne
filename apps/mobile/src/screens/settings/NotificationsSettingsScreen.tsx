@@ -17,7 +17,7 @@ export const NotificationsSettingsScreen = () => {
 	const childrenDisabled = !prefs.emailEnabled;
 
 	return (
-		<SettingsSubScreen title="Notifications">
+		<SettingsSubScreen>
 			<SettingsGroup
 				title="Email"
 				footer="Choose which household updates Solenne sends by email."

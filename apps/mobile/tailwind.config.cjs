@@ -27,8 +27,12 @@ module.exports = {
 			},
 			fontFamily: {
 				display: [solenneFonts.display],
+				"display-semibold": [`${solenneFonts.display} SemiBold`],
 				body: [solenneFonts.body],
-				mono: [solenneFonts.mono]
+				"body-medium": [`${solenneFonts.body} Medium`],
+				"body-bold": [`${solenneFonts.body} Bold`],
+				mono: [solenneFonts.mono],
+				"mono-medium": [`${solenneFonts.mono} Medium`]
 			},
 			borderRadius: {
 				sm: solenneRadii.sm,

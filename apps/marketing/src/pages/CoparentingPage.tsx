@@ -53,7 +53,7 @@ export function CoparentingPage() {
         }
         steps={coparentSteps}
       />
-      <FAQ page={PAGE} />
+      <FAQ />
       <FinalCTA
         page={PAGE}
         heading="Stop playing telephone with your coparent."

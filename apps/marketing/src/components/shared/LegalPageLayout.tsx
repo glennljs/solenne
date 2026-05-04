@@ -1,8 +1,4 @@
-import { useEffect, type ReactNode } from "react";
-import {
-	captureMarketingNavigationClick,
-	captureMarketingPageView,
-} from "@/posthog";
+import type { ReactNode } from "react";
 import { Logo } from "./Logo";
 
 type LegalPage = "privacy" | "terms";
@@ -40,10 +36,6 @@ export function LegalPageLayout({
 	subtitle,
 	title,
 }: LegalPageLayoutProps) {
-	useEffect(() => {
-		captureMarketingPageView(page);
-	}, [page]);
-
 	return (
 		<div className="min-h-screen bg-cream text-espresso">
 			<header className="border-b border-oat bg-cream/90 backdrop-blur-md">
@@ -52,28 +44,12 @@ export function LegalPageLayout({
 					<nav className="flex flex-wrap items-center gap-4 text-sm text-espresso-50">
 						<a
 							href="/"
-							onClick={() =>
-								captureMarketingNavigationClick({
-									page,
-									location: "header",
-									target: "home",
-									hrefKind: "route",
-								})
-							}
 							className="text-espresso-50 no-underline transition-colors hover:text-espresso"
 						>
 							Home
 						</a>
 						<a
 							href="/privacy"
-							onClick={() =>
-								captureMarketingNavigationClick({
-									page,
-									location: "header",
-									target: "privacy",
-									hrefKind: "route",
-								})
-							}
 							className={`no-underline transition-colors hover:text-espresso ${
 								page === "privacy" ? "text-espresso" : "text-espresso-50"
 							}`}
@@ -82,14 +58,6 @@ export function LegalPageLayout({
 						</a>
 						<a
 							href="/terms"
-							onClick={() =>
-								captureMarketingNavigationClick({
-									page,
-									location: "header",
-									target: "terms",
-									hrefKind: "route",
-								})
-							}
 							className={`no-underline transition-colors hover:text-espresso ${
 								page === "terms" ? "text-espresso" : "text-espresso-50"
 							}`}
@@ -98,14 +66,6 @@ export function LegalPageLayout({
 						</a>
 						<a
 							href="mailto:support@solenne.life"
-							onClick={() =>
-								captureMarketingNavigationClick({
-									page,
-									location: "header",
-									target: "contact",
-									hrefKind: "mailto",
-								})
-							}
 							className="text-espresso-50 no-underline transition-colors hover:text-espresso"
 						>
 							Contact

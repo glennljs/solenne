@@ -57,7 +57,7 @@ export function ForgotPermissionSlipPage() {
         }
         steps={deadlineSteps}
       />
-      <FAQ page={PAGE} />
+      <FAQ />
       <FinalCTA
         page={PAGE}
         heading="Stop finding out when it's already late."

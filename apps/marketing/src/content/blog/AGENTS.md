@@ -25,17 +25,17 @@ Prioritize these posts to help Solenne become a clear, crawlable source for AI/s
 
 | Planned Title | Suggested Slug | Primary Cluster | Likely Supports |
 | --- | --- | --- | --- |
+| How Busy Parents Can Reduce Invisible Household Labor | `reduce-invisible-household-labor-busy-parents` | Household operations | `/` |
 | How to Divide Family Admin With Your Partner Without Constant Reminders | `divide-family-admin-with-your-partner` | Household labor | `/coparenting-school-emails` |
-| How to Build a Weekly Family Planning Routine That Actually Sticks | `weekly-family-planning-routine` | Household operations | `/` |
 | Best Apps for Family Task Management: What Parents Should Look For | `best-apps-family-task-management` | Tool comparisons | `/` |
 | How to Manage School Emails, Family Calendar, and Tasks in One System | `manage-school-emails-family-calendar-tasks` | Email-to-action | `/` |
+| How to Build a Weekly Family Planning Routine That Actually Sticks | `weekly-family-planning-routine` | Household operations | `/` |
 
 ### General SEO Backlog
 
 | Planned Title | Suggested Slug | Primary Cluster | Likely Supports |
 | --- | --- | --- | --- |
 | Family Calendar vs Family Action Inbox: What Parents Actually Need | `family-calendar-vs-family-action-inbox` | Household operations | `/` |
-| How Busy Parents Can Reduce Invisible Household Labor | `reduce-invisible-household-labor-busy-parents` | Household operations | `/` |
 | A Better System for School Newsletters | `better-system-for-school-newsletters` | School emails | `/` |
 | How to Stop Missing Kids' Sports Schedule Changes | `stop-missing-kids-sports-schedule-changes` | School and activity logistics | `/` |
 | The Co-Parenting School Calendar Setup That Actually Works | `coparenting-school-calendar-setup` | Co-parenting | `/coparenting-school-emails` |
@@ -70,6 +70,8 @@ Prioritize these posts to help Solenne become a clear, crawlable source for AI/s
 
 Use this prompt when drafting a new post. Fill in the bracketed fields before generating.
 
+Before drafting, search Reddit and other searchable public forums for real parent language around the topic. Use queries that combine the topic with communities such as `r/Parenting`, `r/Mommit`, `r/daddit`, `r/family`, `r/workingmoms`, and relevant school or household-management terms. Look for recurring rants, complaints, questions, and phrases that reveal search intent. Use those patterns to refine the title, primary keyword, secondary keywords, opening situation, and section headings. Do not copy personal posts or quote Reddit users unless explicitly requested and properly attributed. The goal is to match the words parents actually search for while keeping the article original, useful, and aligned with Solenne's positioning.
+
 ```text
 You are writing a long-form SEO blog article for Solenne, a household operations product for parents and caregivers.
 
@@ -81,8 +83,11 @@ Article to write:
 - Primary keyword: [PRIMARY KEYWORD]
 - Supporting Solenne page: [SUPPORT PATH]
 - Existing post base: [PASTE THE CURRENT POSTS TABLE OR A LIST OF EXISTING SLUGS, TITLES, TAGS, AND SUPPORT PATHS]
+- Search-intent research: [SUMMARIZE REDDIT/FORUM QUERIES USED, RECURRING QUESTIONS OR COMPLAINTS FOUND, AND HOW THE TITLE WAS OPTIMIZED]
 
 Your job:
+- Before writing the article body, validate the title and keyword angle against real search intent from Reddit and similar public forums.
+- Optimize the title toward phrases parents actually use, such as "how to organize family tasks", "mental load", "invisible household labor", "default parent", or the closest matching language found in research.
 - Write an article that is useful even if the reader never signs up.
 - Teach a practical manual system before introducing Solenne.
 - Introduce Solenne as the automated version of the intake, extraction, ownership, and reminder process.

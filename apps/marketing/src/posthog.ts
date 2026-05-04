@@ -64,9 +64,6 @@ export function initPostHog() {
 	posthog.init(posthogKey!, {
 		api_host: posthogHost,
 		ui_host: getUiHost(posthogHost),
-		person_profiles: "always",
-		autocapture: true,
-		capture_pageview: true,
 		defaults: '2026-01-30',
 	});
 
@@ -81,33 +78,6 @@ export type MarketingPage =
 	| "terms"
 	| "forgot_permission_slip"
 	| "coparenting_school_emails";
-type MarketingHrefKind = "anchor" | "route" | "mailto" | "external";
-
-type MarketingNavigationClick = {
-	page: MarketingPage;
-	location: string;
-	target: string;
-	hrefKind: MarketingHrefKind;
-};
-
-export function captureMarketingPageView(page: MarketingPage) {
-	captureEvent("marketing_page_view", { page });
-}
-
-export function captureMarketingNavigationClick({
-	page,
-	location,
-	target,
-	hrefKind,
-}: MarketingNavigationClick) {
-	captureEvent("marketing_navigation_clicked", {
-		page,
-		location,
-		target,
-		href_kind: hrefKind,
-	});
-}
-
 type MarketingCtaClick = {
 	page: MarketingPage;
 	location: string;
@@ -128,22 +98,6 @@ export function captureMarketingCtaClick({
 
 export function captureMarketingPricingViewed(page: MarketingPage = "home") {
 	captureEvent("marketing_pricing_viewed", { page });
-}
-
-export function captureMarketingFaqToggle({
-	page = "home",
-	faqId,
-	action,
-}: {
-	page?: MarketingPage;
-	faqId: string;
-	action: "opened" | "closed";
-}) {
-	captureEvent("marketing_faq_toggled", {
-		page,
-		faq_id: faqId,
-		action,
-	});
 }
 
 type WaitlistJoinedEvent = {

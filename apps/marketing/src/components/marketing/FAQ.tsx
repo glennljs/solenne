@@ -1,16 +1,7 @@
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { marketingFaqs } from '../../content/marketingFaqs';
-import {
-  captureMarketingFaqToggle,
-  captureMarketingNavigationClick,
-  type MarketingPage,
-} from '../../posthog';
 
-type FAQProps = {
-  page?: MarketingPage;
-};
-
-export function FAQ({ page = 'home' }: FAQProps = {}) {
+export function FAQ() {
   return (
     <section id="faq" className="scroll-mt-16 py-16 md:py-24 bg-oat-light/50">
       <div className="max-w-3xl mx-auto px-6 md:px-8">
@@ -26,13 +17,6 @@ export function FAQ({ page = 'home' }: FAQProps = {}) {
             <details
               key={faq.id}
               className="group bg-surface border border-oat rounded-xl overflow-hidden"
-              onToggle={(event) => {
-                captureMarketingFaqToggle({
-                  page,
-                  faqId: faq.id,
-                  action: event.currentTarget.open ? 'opened' : 'closed',
-                });
-              }}
             >
               <summary className="flex items-center justify-between gap-4 px-5 py-4 text-left cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                 <span className="text-base font-medium text-espresso">{faq.question}</span>
@@ -43,18 +27,6 @@ export function FAQ({ page = 'home' }: FAQProps = {}) {
                 {'link' in faq && faq.link && (
                   <a
                     href={faq.link.href}
-                    onClick={() =>
-                      captureMarketingNavigationClick({
-                        page,
-                        location: `faq_${faq.id}`,
-                        target: faq.link.href,
-                        hrefKind: faq.link.href.startsWith('mailto:')
-                          ? 'mailto'
-                          : faq.link.href.startsWith('http')
-                            ? 'external'
-                            : 'route',
-                      })
-                    }
                     className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-sage hover:text-sage-dark no-underline"
                   >
                     {faq.link.label}

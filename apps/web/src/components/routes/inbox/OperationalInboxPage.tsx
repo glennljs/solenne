@@ -128,7 +128,7 @@ export const OperationalInboxPage = () => {
 	const realSections = groupItemsIntoSections(items as InboxItem[]);
 	const hasVisibleTourSectionItems =
 		realSections.overdue.length > 0 ||
-		realSections.dueSoon.length > 0 ||
+		realSections.needsAction.length > 0 ||
 		realSections.upcomingEvents.length > 0 ||
 		realSections.waitingOn.length > 0;
 	const { candidates: visibleCandidates, items: visibleItems } =
@@ -247,7 +247,7 @@ export const OperationalInboxPage = () => {
 	const hasAnyUnfilteredItems = (visibleItems as InboxItem[]).length > 0;
 	const hasVisibleSectionItems =
 		sections.overdue.length > 0 ||
-		sections.dueSoon.length > 0 ||
+		sections.needsAction.length > 0 ||
 		sections.upcomingEvents.length > 0 ||
 		sections.waitingOn.length > 0 ||
 		sections.done.length > 0;
@@ -346,13 +346,13 @@ export const OperationalInboxPage = () => {
 				</InboxSection>
 
 				<InboxSection
-					title="Due soon"
-					count={sections.dueSoon.length}
+					title="Needs action"
+					count={sections.needsAction.length}
 					tone="neutral"
 					icon={<CalendarClock className="h-4 w-4" />}
-					emptyMessage="No deadlines coming up."
+					emptyMessage="Nothing needs action."
 				>
-					{sections.dueSoon.map((item) => {
+					{sections.needsAction.map((item) => {
 						const relative = getDueSoonRelativeLabel(item);
 						return (
 							<InboxItemRow
@@ -371,7 +371,7 @@ export const OperationalInboxPage = () => {
 										}`}
 									>
 										<Calendar className="h-3 w-3" />
-										{relative ?? formatItemDateLabel(item) ?? "Any time"}
+										{relative ?? formatItemDateLabel(item) ?? "No date"}
 									</span>
 								</div>
 							</InboxItemRow>

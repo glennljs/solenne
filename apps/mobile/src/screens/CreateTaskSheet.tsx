@@ -1,4 +1,11 @@
 import { useMutation, useQuery } from "convex/react";
+import {
+	buildEditablePlanningPayload,
+	formatInputValue,
+	type ItemTypeValue,
+	type PlanningFormState,
+	type PlanningTimingMode
+} from "@solenne/planning";
 import { type RefObject, useState } from "react";
 import {
 	Dimensions,
@@ -28,19 +35,9 @@ import {
 	solenneSpacing
 } from "@/design/tokens";
 
-type ItemType =
-	| "task"
-	| "event"
-	| "deadline"
-	| "payment"
-	| "form"
-	| "pickup"
-	| "bring"
-	| "other";
 type Actionability = "action" | "fyi";
-type TimingMode = "none" | "start" | "range" | "due";
 
-const ITEM_TYPES: Array<{ value: ItemType; label: string; color: string }> = [
+const ITEM_TYPES: Array<{ value: ItemTypeValue; label: string; color: string }> = [
 	{ value: "task", label: "Task", color: solenneColors.typeTask },
 	{ value: "event", label: "Event", color: solenneColors.typeEvent },
 	{ value: "deadline", label: "Deadline", color: solenneColors.typeDeadline },
@@ -51,7 +48,7 @@ const ITEM_TYPES: Array<{ value: ItemType; label: string; color: string }> = [
 	{ value: "other", label: "Other", color: solenneColors.stone }
 ];
 
-const TIMING_OPTIONS: Array<{ value: TimingMode; label: string }> = [
+const TIMING_OPTIONS: Array<{ value: PlanningTimingMode; label: string }> = [
 	{ value: "none", label: "No date" },
 	{ value: "start", label: "Starts" },
 	{ value: "range", label: "Starts & ends" },
@@ -147,9 +144,9 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 	const createItem = useMutation(api.items.create);
 
 	const [title, setTitle] = useState("");
-	const [itemType, setItemType] = useState<ItemType>("task");
+	const [itemType, setItemType] = useState<ItemTypeValue>("task");
 	const [actionability, setActionability] = useState<Actionability>("action");
-	const [timingMode, setTimingMode] = useState<TimingMode>("none");
+	const [timingMode, setTimingMode] = useState<PlanningTimingMode>("none");
 	const [allDay, setAllDay] = useState(false);
 	const [startDate, setStartDate] = useState(defaultDate);
 	const [startTime, setStartTime] = useState(defaultDate);
@@ -157,7 +154,7 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 	const [endTime, setEndTime] = useState(defaultDate);
 	const [dueDate, setDueDate] = useState(defaultDate);
 	const [dueTime, setDueTime] = useState(defaultDate);
-	const [ownerUserId, setOwnerUserId] = useState<string>("");
+	const [ownerUserId, setOwnerUserId] = useState<Id<"users"> | "">("");
 	const [location, setLocation] = useState("");
 	const [summary, setSummary] = useState("");
 	const [isCreating, setIsCreating] = useState(false);
@@ -181,20 +178,14 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 		setError(null);
 	};
 
-	const handleTimingModeChange = (mode: TimingMode) => {
+	const handleTimingModeChange = (mode: PlanningTimingMode) => {
 		setTimingMode(mode);
 		if (mode === "none") setAllDay(false);
 	};
 
 	const handleCreate = async () => {
-		const trimmedTitle = title.trim();
-		if (!trimmedTitle) {
-			setError("Title is required.");
-			return;
-		}
 		if (!household) return;
 
-		const allDayArg = timingMode === "none" ? null : allDay ? true : null;
 		const startAt =
 			timingMode === "start" || timingMode === "range"
 				? allDay
@@ -213,22 +204,36 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 					? startOfDay(dueDate)
 					: combineDateAndTime(dueDate, dueTime)
 				: null;
+		const form: PlanningFormState<Id<"users">> = {
+			title,
+			summary,
+			location,
+			itemType,
+			actionability,
+			ownerUserId,
+			timingMode,
+			allDay,
+			startAt: startAt === null ? "" : formatInputValue(startAt, allDay),
+			endAt: endAt === null ? "" : formatInputValue(endAt, allDay),
+			dueAt: dueAt === null ? "" : formatInputValue(dueAt, allDay)
+		};
 
 		try {
+			const payload = buildEditablePlanningPayload(form);
 			setIsCreating(true);
 			setError(null);
 			await createItem({
 				householdId: household._id,
-				type: itemType,
-				title: trimmedTitle,
-				actionability,
-				summary: summary.trim() || null,
-				location: location.trim() || null,
-				ownerUserId: (ownerUserId as Id<"users">) || null,
-				allDay: allDayArg,
-				startAt,
-				endAt,
-				dueAt
+				type: payload.type,
+				title: payload.title,
+				actionability: payload.actionability,
+				summary: payload.summary,
+				location: payload.location,
+				ownerUserId: payload.ownerUserId,
+				allDay: payload.allDay,
+				startAt: payload.startAt,
+				endAt: payload.endAt,
+				dueAt: payload.dueAt
 			});
 			resetForm();
 			sheetRef.current?.dismiss();

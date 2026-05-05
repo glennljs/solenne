@@ -238,6 +238,14 @@ export const demoItems: DemoItem[] = [
 		type: "pickup"
 	},
 	{
+		_id: "items:uniform",
+		ownerUserId: "users:olivia",
+		status: "active",
+		summary: "Check sizes and order the replacement school polo.",
+		title: "Order replacement school uniform",
+		type: "task"
+	},
+	{
 		_id: "items:passport",
 		dueAt: now + 10 * day,
 		ownerUserId: "users:marcus",

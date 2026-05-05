@@ -25,7 +25,7 @@ describe("groupItemsIntoSections", () => {
 		});
 		const sections = groupItemsIntoSections([item], now);
 		expect(sections.overdue.map((i) => i._id)).toEqual([item._id]);
-		expect(sections.dueSoon).toHaveLength(0);
+		expect(sections.needsAction).toHaveLength(0);
 	});
 
 	test("does not place past startAt-only events in Overdue", () => {
@@ -37,7 +37,7 @@ describe("groupItemsIntoSections", () => {
 		});
 		const sections = groupItemsIntoSections([item], now);
 		expect(sections.overdue).toHaveLength(0);
-		expect(sections.dueSoon).toHaveLength(0);
+		expect(sections.needsAction).toHaveLength(0);
 		expect(sections.upcomingEvents).toHaveLength(0);
 	});
 
@@ -53,7 +53,7 @@ describe("groupItemsIntoSections", () => {
 		expect(sections.overdue).toHaveLength(0);
 	});
 
-	test("places dueAt within 7 days in Due soon", () => {
+	test("places dueAt within 7 days in Needs action", () => {
 		const item = makeItem({
 			_id: "d" as unknown as InboxItem["_id"],
 			type: "deadline",
@@ -61,7 +61,19 @@ describe("groupItemsIntoSections", () => {
 			dueAt: now + 3 * DAY_MS,
 		});
 		const sections = groupItemsIntoSections([item], now);
-		expect(sections.dueSoon.map((i) => i._id)).toEqual([item._id]);
+		expect(sections.needsAction.map((i) => i._id)).toEqual([item._id]);
+	});
+
+	test("places undated open action items in Needs action", () => {
+		const item = makeItem({
+			_id: "h" as unknown as InboxItem["_id"],
+			type: "task",
+			status: "active",
+		});
+		const sections = groupItemsIntoSections([item], now);
+		expect(sections.needsAction.map((i) => i._id)).toEqual([item._id]);
+		expect(sections.overdue).toHaveLength(0);
+		expect(sections.upcomingEvents).toHaveLength(0);
 	});
 
 	test("places waiting items in Waiting on regardless of date", () => {

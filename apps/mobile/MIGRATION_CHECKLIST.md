@@ -196,11 +196,14 @@ Acceptance criteria:
 - [ ] Port extracted source/evidence display.
 - [ ] Port view full email behavior.
 - [ ] Port save, approve, dismiss candidate, flag candidate, create item, dismiss item, mark done, move waiting, and reopen actions.
-- [ ] Port planning validation from the web shared logic.
+- [x] Port planning validation from the web shared logic.
 
 Progress: 2026-05-06 - Added `@gorhom/bottom-sheet` infrastructure, converted the mobile Sheet primitive and dependent Select/DateTimePicker/settings sheets to the bottom-sheet API, and added the first create-only planning sheet with title, type, category, timing, all-day, native date/time pickers, assignee, location, notes, and `api.items.create`. Verified with `pnpm --filter @solenne/mobile typecheck`.
-Left out: Candidate and existing-item modes, non-create item/candidate actions, evidence and email context, full web planning validation parity, analytics parity, and source-specific close/reset behavior remain deferred.
-Follow-up: Move or share web planning validation before marking M07 complete; the current mobile form only validates title before relying on the Convex mutation for timing errors.
+Left out: Candidate and existing-item modes, non-create item/candidate actions, evidence and email context, analytics parity, and source-specific close/reset behavior remain deferred.
+Follow-up: Use the shared validation in candidate and existing-item modes when those modes are ported.
+Progress: 2026-05-06 - Extracted the web planning form and editable payload helpers to `@solenne/planning`, kept the web DOM focus behavior in the web adapter, and wired the mobile create sheet through the shared payload builder so create-mode date and range validation match web. Verified with `pnpm --filter @solenne/web typecheck` and `pnpm --filter @solenne/mobile typecheck`.
+Left out: Candidate and existing-item modes still need to consume the same shared validation when those mobile modes are implemented.
+Follow-up: Replace the remaining create-sheet local date state transitions with shared form-state transitions when date-seeded calendar creation is added.
 
 Acceptance criteria:
 
@@ -303,14 +306,18 @@ Acceptance criteria:
 
 ### M13: Shared Logic Refactor
 
-- [ ] Identify web logic that should be shared instead of duplicated.
+- [x] Identify web logic that should be shared instead of duplicated.
 - [ ] Move calendar model/date range helpers to a runtime-neutral package or module.
 - [ ] Move inbox grouping/display helpers to a runtime-neutral package or module.
 - [ ] Move item date labels to a runtime-neutral package or module.
 - [ ] Move item type config to a runtime-neutral package or module.
 - [ ] Move invite/auth error mapping to a runtime-neutral package or module.
-- [ ] Move planning payload validation to a runtime-neutral package or module.
-- [ ] Keep DOM, Tailwind, and React DOM-specific code out of shared modules.
+- [x] Move planning payload validation to a runtime-neutral package or module.
+- [x] Keep DOM, Tailwind, and React DOM-specific code out of shared modules.
+
+Progress: 2026-05-06 - Added the runtime-neutral `@solenne/planning` workspace package for item type options, planning form state, timing parsing/formatting, timing mode transitions, validation, payload building, and form comparison. Updated the web planning drawer adapter and mobile create sheet to consume it without moving DOM focus behavior into the shared package. Verified with `pnpm --filter @solenne/web typecheck` and `pnpm --filter @solenne/mobile typecheck`.
+Left out: Calendar helpers, inbox grouping/display helpers, item date labels, item type config, and invite/auth error mapping remain in their current app-local modules.
+Follow-up: Add focused unit tests for `@solenne/planning` as part of M14 planning validation coverage.
 
 Acceptance criteria:
 

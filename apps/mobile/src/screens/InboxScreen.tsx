@@ -72,17 +72,22 @@ export const InboxScreen = () => {
 			</InboxSection>
 
 			<InboxSection
-				title="Due soon"
-				count={groups.dueSoon.length}
+				title="Needs action"
+				count={groups.needsAction.length}
 				tone="neutral"
 				icon="clock"
-				emptyMessage="No deadlines coming up."
+				emptyMessage="Nothing needs action."
 			>
-				{groups.dueSoon.map((item) => (
+				{groups.needsAction.map((item) => (
 					<InboxItemRow
 						key={item._id}
 						item={item}
-						meta={<RowMeta icon="calendar" label={formatRelativeDay(item.dueAt!)} />}
+						meta={
+							<RowMeta
+								icon="calendar"
+								label={item.dueAt ? formatRelativeDay(item.dueAt) : "No date"}
+							/>
+						}
 						actions={[
 							{ key: "done", icon: "check", label: "Mark done", tone: "success" },
 							{ key: "waiting", icon: "pause-circle", label: "Move to waiting" }

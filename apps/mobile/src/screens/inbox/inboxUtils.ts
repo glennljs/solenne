@@ -13,14 +13,19 @@ export const FIRST_NAME_BY_USER_ID: Record<string, string> = {
 
 export type GroupedItems = {
 	overdue: DemoItem[];
-	dueSoon: DemoItem[];
+	needsAction: DemoItem[];
 	upcoming: DemoItem[];
 	waiting: DemoItem[];
 };
 
 export const groupDemoItems = (items: DemoItem[]): GroupedItems => {
-	const dueSoonEnd = NOW + UPCOMING_WINDOW_DAYS * DAY;
-	const groups: GroupedItems = { overdue: [], dueSoon: [], upcoming: [], waiting: [] };
+	const needsActionDueEnd = NOW + UPCOMING_WINDOW_DAYS * DAY;
+	const groups: GroupedItems = {
+		overdue: [],
+		needsAction: [],
+		upcoming: [],
+		waiting: []
+	};
 	for (const item of items) {
 		if (item.status === "waiting") {
 			groups.waiting.push(item);
@@ -29,12 +34,16 @@ export const groupDemoItems = (items: DemoItem[]): GroupedItems => {
 		if (item.status !== "active" && item.status !== "new") continue;
 		if (item.dueAt !== undefined) {
 			if (item.dueAt < NOW) groups.overdue.push(item);
-			else if (item.dueAt <= dueSoonEnd) groups.dueSoon.push(item);
+			else if (item.dueAt <= needsActionDueEnd) groups.needsAction.push(item);
 			continue;
 		}
-		if (item.startAt !== undefined && item.startAt >= NOW && item.startAt <= dueSoonEnd) {
-			groups.upcoming.push(item);
+		if (item.startAt !== undefined) {
+			if (item.startAt >= NOW && item.startAt <= needsActionDueEnd) {
+				groups.upcoming.push(item);
+			}
+			continue;
 		}
+		groups.needsAction.push(item);
 	}
 	return groups;
 };

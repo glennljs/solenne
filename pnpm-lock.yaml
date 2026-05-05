@@ -179,6 +179,9 @@ importers:
       '@react-native-community/datetimepicker':
         specifier: 8.6.0
         version: 8.6.0(expo@55.0.23)(react-native@0.83.6(@babel/core@7.29.0)(@react-native/metro-config@0.85.2(@babel/core@7.29.0))(@types/react@19.2.14)(react@19.2.0))(react@19.2.0)
+      '@solenne/planning':
+        specifier: workspace:*
+        version: link:../../packages/planning
       '@solenne/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -264,6 +267,9 @@ importers:
       '@hookform/resolvers':
         specifier: ^5.2.2
         version: 5.2.2(react-hook-form@7.72.0(react@19.2.4))
+      '@solenne/planning':
+        specifier: workspace:*
+        version: link:../../packages/planning
       '@solenne/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -367,6 +373,8 @@ importers:
       luxon:
         specifier: ^3.7.2
         version: 3.7.2
+
+  packages/planning: {}
 
   packages/ui:
     dependencies:

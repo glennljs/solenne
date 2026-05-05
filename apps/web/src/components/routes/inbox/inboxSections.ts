@@ -41,7 +41,7 @@ const isOpen = (item: InboxItem) =>
 
 export type InboxSections = {
 	overdue: InboxItem[];
-	dueSoon: InboxItem[];
+	needsAction: InboxItem[];
 	upcomingEvents: InboxItem[];
 	waitingOn: InboxItem[];
 	done: InboxItem[];
@@ -52,12 +52,13 @@ export const groupItemsIntoSections = (
 	now = Date.now(),
 ): InboxSections => {
 	const startOfToday = getStartOfDay(now);
-	const dueSoonEnd = startOfToday + (UPCOMING_WINDOW_DAYS + 1) * DAY_MS - 1;
+	const needsActionDueEnd =
+		startOfToday + (UPCOMING_WINDOW_DAYS + 1) * DAY_MS - 1;
 	const upcomingEnd = now + UPCOMING_WINDOW_DAYS * DAY_MS;
 	const doneCutoff = now - DONE_WINDOW_DAYS * DAY_MS;
 
 	const overdue: InboxItem[] = [];
-	const dueSoon: InboxItem[] = [];
+	const needsAction: InboxItem[] = [];
 	const upcomingEvents: InboxItem[] = [];
 	const waitingOn: InboxItem[] = [];
 	const done: InboxItem[] = [];
@@ -94,8 +95,8 @@ export const groupItemsIntoSections = (
 		if (due !== undefined) {
 			if (due < now) {
 				overdue.push(item);
-			} else if (due <= dueSoonEnd) {
-				dueSoon.push(item);
+			} else if (due <= needsActionDueEnd) {
+				needsAction.push(item);
 			}
 			continue;
 		}
@@ -106,16 +107,19 @@ export const groupItemsIntoSections = (
 				upcomingEvents.push(item);
 			}
 			// Past start-only items drop out of the active inbox entirely.
+			continue;
 		}
+
+		needsAction.push(item);
 	}
 
 	overdue.sort(compareByDueAsc);
-	dueSoon.sort(compareByDueAsc);
+	needsAction.sort(compareByDueAsc);
 	upcomingEvents.sort(compareByStartAsc);
 	waitingOn.sort(compareByUrgencyAsc);
 	done.sort(compareByCompletedDesc);
 
-	return { overdue, dueSoon, upcomingEvents, waitingOn, done };
+	return { overdue, needsAction, upcomingEvents, waitingOn, done };
 };
 
 const compareByDueAsc = (a: InboxItem, b: InboxItem) =>

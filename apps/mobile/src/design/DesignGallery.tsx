@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import {
@@ -18,12 +18,13 @@ import {
 	Textarea,
 	TypeBadge
 } from "@/design/primitives";
+import type { SheetRef } from "@/design/primitives/Sheet";
 import { fontFamilies } from "@/design/fonts";
 import { solenneColors, solenneSpacing } from "@/design/tokens";
 import { typography } from "@/design/typography";
 
 export const DesignGallery = () => {
-	const [sheetOpen, setSheetOpen] = useState(false);
+	const sheetRef = useRef<SheetRef>(null);
 	const [alertOpen, setAlertOpen] = useState(false);
 	const [selectedType, setSelectedType] = useState("deadline");
 	const [date, setDate] = useState(() => new Date("2026-05-04T09:00:00"));
@@ -64,7 +65,7 @@ export const DesignGallery = () => {
 				<View style={styles.subSection}>
 					<Text style={styles.subLabel}>Icon</Text>
 					<View style={styles.row}>
-						<IconButton accessibilityLabel="Open sheet" onPress={() => setSheetOpen(true)}>
+						<IconButton accessibilityLabel="Open sheet" onPress={() => sheetRef.current?.present()}>
 							<Text style={styles.iconGlyph}>+</Text>
 						</IconButton>
 						<IconButton accessibilityLabel="Filled icon" variant="solid">
@@ -151,17 +152,17 @@ export const DesignGallery = () => {
 					<Button variant="outline" onPress={() => setAlertOpen(true)}>
 						Open alert
 					</Button>
-					<Button variant="ghost" onPress={() => setSheetOpen(true)}>
+					<Button variant="ghost" onPress={() => sheetRef.current?.present()}>
 						Open sheet
 					</Button>
 				</View>
 			</Card>
 
-			<Sheet open={sheetOpen} title="Native sheet" onOpenChange={setSheetOpen}>
+			<Sheet ref={sheetRef} title="Native sheet">
 				<Text style={typography.body}>
 					Bottom sheets will host mobile planning and selection workflows.
 				</Text>
-				<Button onPress={() => setSheetOpen(false)}>Done</Button>
+				<Button onPress={() => sheetRef.current?.dismiss()}>Done</Button>
 			</Sheet>
 
 			<AlertDialog

@@ -6,6 +6,8 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
 	SafeAreaProvider,
 	SafeAreaView
@@ -45,59 +47,63 @@ export default function RootLayout() {
 
 	return (
 		<SafeAreaProvider>
-			<StatusBar style="dark" />
-			<View style={styles.root}>
-				{env.status === "missing" ? (
-					<SafeAreaView style={styles.safeArea}>
-						<MissingConfig missingKeys={env.missingKeys} />
-					</SafeAreaView>
-				) : !fonts.loaded && !fonts.error ? (
-					<SafeAreaView style={styles.safeArea}>
-						<LoadingFonts />
-					</SafeAreaView>
-				) : convex ? (
-					<ConvexAuthProvider
-						client={convex}
-						storage={secureTokenStorage}
-						storageNamespace={env.convexUrl}
-					>
-						<Stack
-							initialRouteName="(tabs)"
-							screenOptions={{ contentStyle: styles.stackContent, headerShown: false }}
-						>
-							<Stack.Screen name="index" />
-							<Stack.Screen name="(tabs)" />
-							<Stack.Screen name="sign-in" />
-							<Stack.Screen name="sign-up" />
-							<Stack.Screen name="onboarding" />
-							<Stack.Screen
-								name="gallery"
-								options={{ ...headerScreenOptions, title: "Design gallery", headerBackTitle: "Settings" }}
-							/>
-							<Stack.Screen
-								name="settings/account"
-								options={{ ...headerScreenOptions, title: "Account" }}
-							/>
-							<Stack.Screen
-								name="settings/notifications"
-								options={{ ...headerScreenOptions, title: "Notifications" }}
-							/>
-							<Stack.Screen
-								name="settings/connections"
-								options={{ ...headerScreenOptions, title: "Connections" }}
-							/>
-							<Stack.Screen
-								name="settings/household"
-								options={{ ...headerScreenOptions, title: "Household" }}
-							/>
-						</Stack>
-					</ConvexAuthProvider>
-				) : (
-					<SafeAreaView style={styles.safeArea}>
-						<MissingConfig missingKeys={["EXPO_PUBLIC_CONVEX_URL"]} />
-					</SafeAreaView>
-				)}
-			</View>
+			<GestureHandlerRootView style={styles.root}>
+				<BottomSheetModalProvider>
+					<StatusBar style="dark" />
+					<View style={styles.root}>
+						{env.status === "missing" ? (
+							<SafeAreaView style={styles.safeArea}>
+								<MissingConfig missingKeys={env.missingKeys} />
+							</SafeAreaView>
+						) : !fonts.loaded && !fonts.error ? (
+							<SafeAreaView style={styles.safeArea}>
+								<LoadingFonts />
+							</SafeAreaView>
+						) : convex ? (
+							<ConvexAuthProvider
+								client={convex}
+								storage={secureTokenStorage}
+								storageNamespace={env.convexUrl}
+							>
+								<Stack
+									initialRouteName="(tabs)"
+									screenOptions={{ contentStyle: styles.stackContent, headerShown: false }}
+								>
+									<Stack.Screen name="index" />
+									<Stack.Screen name="(tabs)" />
+									<Stack.Screen name="sign-in" />
+									<Stack.Screen name="sign-up" />
+									<Stack.Screen name="onboarding" />
+									<Stack.Screen
+										name="gallery"
+										options={{ ...headerScreenOptions, title: "Design gallery", headerBackTitle: "Settings" }}
+									/>
+									<Stack.Screen
+										name="settings/account"
+										options={{ ...headerScreenOptions, title: "Account" }}
+									/>
+									<Stack.Screen
+										name="settings/notifications"
+										options={{ ...headerScreenOptions, title: "Notifications" }}
+									/>
+									<Stack.Screen
+										name="settings/connections"
+										options={{ ...headerScreenOptions, title: "Connections" }}
+									/>
+									<Stack.Screen
+										name="settings/household"
+										options={{ ...headerScreenOptions, title: "Household" }}
+									/>
+								</Stack>
+							</ConvexAuthProvider>
+						) : (
+							<SafeAreaView style={styles.safeArea}>
+								<MissingConfig missingKeys={["EXPO_PUBLIC_CONVEX_URL"]} />
+							</SafeAreaView>
+						)}
+					</View>
+				</BottomSheetModalProvider>
+			</GestureHandlerRootView>
 		</SafeAreaProvider>
 	);
 }

@@ -168,8 +168,12 @@ Acceptance criteria:
 - [ ] Port candidate approve, dismiss, and open actions.
 - [ ] Port grouped item sections: overdue, due soon, upcoming events, waiting on, and done.
 - [ ] Port quick actions: mark done, move to waiting, reopen.
-- [ ] Port create item entrypoint.
+- [x] Port create item entrypoint.
 - [ ] Preserve product tour anchors or native equivalents for forwarding, candidate queue, and sections.
+
+Progress: 2026-05-06 - Added a native create-item FAB entrypoint to the Inbox tab that opens the shared create-item sheet. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Left out: The rest of the inbox parity work remains deferred, including real Convex inbox data, candidates, grouped item sections, quick actions, analytics parity, and product tour behavior.
+Follow-up: Wire the FAB/source tracking into M04 analytics once the mobile analytics surface exists.
 
 Acceptance criteria:
 
@@ -180,19 +184,23 @@ Acceptance criteria:
 ### M07: Planning Item Native Sheet
 
 - [ ] Port candidate, item, and create modes into a native bottom sheet or full-height modal.
-- [ ] Port title editing.
-- [ ] Port item type selection.
-- [ ] Port actionability/category selection.
-- [ ] Port timing mode selection: no date, starts, starts and ends, due.
-- [ ] Port all-day behavior.
-- [ ] Port start/end/due native date/time inputs.
-- [ ] Port assignee selection.
-- [ ] Port location and summary fields.
+- [x] Port title editing.
+- [x] Port item type selection.
+- [x] Port actionability/category selection.
+- [x] Port timing mode selection: no date, starts, starts and ends, due.
+- [x] Port all-day behavior.
+- [x] Port start/end/due native date/time inputs.
+- [x] Port assignee selection.
+- [x] Port location and summary fields.
 - [ ] Port confidence display for candidates.
 - [ ] Port extracted source/evidence display.
 - [ ] Port view full email behavior.
 - [ ] Port save, approve, dismiss candidate, flag candidate, create item, dismiss item, mark done, move waiting, and reopen actions.
 - [ ] Port planning validation from the web shared logic.
+
+Progress: 2026-05-06 - Added `@gorhom/bottom-sheet` infrastructure, converted the mobile Sheet primitive and dependent Select/DateTimePicker/settings sheets to the bottom-sheet API, and added the first create-only planning sheet with title, type, category, timing, all-day, native date/time pickers, assignee, location, notes, and `api.items.create`. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Left out: Candidate and existing-item modes, non-create item/candidate actions, evidence and email context, full web planning validation parity, analytics parity, and source-specific close/reset behavior remain deferred.
+Follow-up: Move or share web planning validation before marking M07 complete; the current mobile form only validates title before relying on the Convex mutation for timing errors.
 
 Acceptance criteria:
 
@@ -212,6 +220,10 @@ Acceptance criteria:
 - [ ] Port create-from-toolbar behavior.
 - [ ] Port create-from-day/cell behavior.
 - [ ] Port legend and item type indicators.
+
+Progress: 2026-05-06 - Added a Calendar create-item FAB that opens the same native create-item sheet. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Left out: Create-from-day/cell with seeded dates, item open flows, complete calendar views, and shared planning-sheet parity remain deferred.
+Follow-up: Seed the sheet with selected calendar dates when day/cell creation is ported.
 
 Acceptance criteria:
 

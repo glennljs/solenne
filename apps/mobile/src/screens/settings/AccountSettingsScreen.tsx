@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { api } from "@/convex/api";
 import { useMobileSignOut } from "@/auth/useMobileSignOut";
 import { AlertDialog, Avatar, Button, Input, Sheet } from "@/design/primitives";
+import type { SheetRef } from "@/design/primitives/Sheet";
 import { fontFamilies } from "@/design/fonts";
 import { solenneColors, solenneSpacing } from "@/design/tokens";
 
@@ -27,7 +28,7 @@ export const AccountSettingsScreen = () => {
 	const resetProductTour = useMutation(api.users.resetProductTour);
 	const deleteAccount = useMutation(api.users.deleteAccount);
 	const { isSigningOut, signOut } = useMobileSignOut();
-	const [editingProfile, setEditingProfile] = useState(false);
+	const editProfileRef = useRef<SheetRef>(null);
 	const [draftName, setDraftName] = useState("");
 	const [savingProfile, setSavingProfile] = useState(false);
 	const [resettingTour, setResettingTour] = useState(false);
@@ -36,16 +37,11 @@ export const AccountSettingsScreen = () => {
 	const displayName = user?.name?.trim() || user?.email || "Solenne member";
 	const email = user?.email ?? "No email on file";
 
-	useEffect(() => {
-		if (editingProfile || !user) return;
-		setDraftName(user.name ?? "");
-	}, [editingProfile, user]);
-
 	const handleSaveProfile = async () => {
 		setSavingProfile(true);
 		try {
 			await updateProfile({ name: draftName });
-			setEditingProfile(false);
+			editProfileRef.current?.dismiss();
 		} catch (error) {
 			console.warn("Profile update failed", {
 				error: error instanceof Error ? error.message : String(error)
@@ -97,7 +93,10 @@ export const AccountSettingsScreen = () => {
 					label="Name"
 					value={user === undefined ? "Loading" : user?.name || "Add your name"}
 					showChevron
-					onPress={() => setEditingProfile(true)}
+					onPress={() => {
+						setDraftName(user?.name ?? "");
+						editProfileRef.current?.present();
+					}}
 				/>
 				<SettingsRow label="Email" value={email} />
 			</SettingsGroup>
@@ -134,13 +133,7 @@ export const AccountSettingsScreen = () => {
 				/>
 			</SettingsGroup>
 
-			<Sheet
-				open={editingProfile}
-				title="Edit profile"
-				onOpenChange={(open) => {
-					if (!savingProfile) setEditingProfile(open);
-				}}
-			>
+			<Sheet ref={editProfileRef} title="Edit profile">
 				<View style={styles.sheetBody}>
 					<Input
 						autoCapitalize="words"
@@ -158,7 +151,9 @@ export const AccountSettingsScreen = () => {
 							size="sm"
 							variant="ghost"
 							style={styles.sheetAction}
-							onPress={() => setEditingProfile(false)}
+							onPress={() => {
+								if (!savingProfile) editProfileRef.current?.dismiss();
+							}}
 						>
 							Cancel
 						</Button>

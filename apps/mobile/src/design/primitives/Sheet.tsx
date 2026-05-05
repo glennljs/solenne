@@ -1,86 +1,89 @@
-import type { ReactNode } from "react";
 import {
-	Modal,
-	Pressable,
-	StyleSheet,
-	Text,
-	View,
-	type StyleProp,
-	type ViewStyle
-} from "react-native";
+	BottomSheetModal,
+	BottomSheetBackdrop,
+	BottomSheetView
+} from "@gorhom/bottom-sheet";
+import type { BottomSheetBackdropProps } from "@gorhom/bottom-sheet";
+import { type ComponentRef, forwardRef, type ReactNode } from "react";
+import { useCallback, useMemo } from "react";
+import { StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
 	solenneColors,
-	solenneOverlay,
 	solenneRadii,
 	solenneSpacing
 } from "@/design/tokens";
 import { typography } from "@/design/typography";
 
+export type SheetRef = ComponentRef<typeof BottomSheetModal>;
+
 type SheetProps = {
 	children: ReactNode;
-	onOpenChange: (open: boolean) => void;
-	open: boolean;
+	onDismiss?: () => void;
 	title?: string;
 	style?: StyleProp<ViewStyle>;
 };
 
-export const Sheet = ({ children, onOpenChange, open, title, style }: SheetProps) => {
+export const Sheet = forwardRef<SheetRef, SheetProps>(function Sheet(
+	{ children, onDismiss, title, style },
+	ref
+) {
 	const insets = useSafeAreaInsets();
+	const snapPoints = useMemo(() => ["88%"], []);
+
+	const renderBackdrop = useCallback(
+		(props: BottomSheetBackdropProps) => (
+			<BottomSheetBackdrop
+				{...props}
+				appearsOnIndex={0}
+				disappearsOnIndex={-1}
+				opacity={0.4}
+				pressBehavior="close"
+			/>
+		),
+		[]
+	);
 
 	return (
-		<Modal
-			animationType="slide"
-			onRequestClose={() => onOpenChange(false)}
-			transparent
-			visible={open}
+		<BottomSheetModal
+			ref={ref}
+			snapPoints={snapPoints}
+			backdropComponent={renderBackdrop}
+			handleIndicatorStyle={styles.handle}
+			backgroundStyle={styles.background}
+			enablePanDownToClose
+			onDismiss={onDismiss}
 		>
-			<View style={styles.root}>
-				<Pressable
-					accessibilityLabel="Close sheet"
-					style={styles.overlay}
-					onPress={() => onOpenChange(false)}
-				/>
-				<View
-					style={[
-						styles.content,
-						{ paddingBottom: Math.max(insets.bottom, solenneSpacing[4]) },
-						style
-					]}
-				>
-					<View style={styles.handle} />
-					{title ? <Text style={typography.sectionTitle}>{title}</Text> : null}
-					{children}
-				</View>
-			</View>
-		</Modal>
+			<BottomSheetView
+				style={[
+					styles.content,
+					{ paddingBottom: solenneSpacing[4] + insets.bottom },
+					style
+				]}
+			>
+				{title ? <Text style={typography.sectionTitle}>{title}</Text> : null}
+				{children}
+			</BottomSheetView>
+		</BottomSheetModal>
 	);
-};
+});
 
 const styles = StyleSheet.create({
-	root: {
-		flex: 1,
-		justifyContent: "flex-end"
-	},
-	overlay: {
-		...StyleSheet.absoluteFillObject,
-		backgroundColor: solenneOverlay.scrim
-	},
-	content: {
+	background: {
 		backgroundColor: solenneColors.cream,
 		borderTopLeftRadius: solenneRadii.xl,
-		borderTopRightRadius: solenneRadii.xl,
-		gap: solenneSpacing[4],
-		maxHeight: "88%",
-		paddingHorizontal: solenneSpacing[5],
-		paddingTop: solenneSpacing[3]
+		borderTopRightRadius: solenneRadii.xl
 	},
 	handle: {
-		alignSelf: "center",
 		backgroundColor: solenneColors.stone,
-		borderRadius: solenneRadii.full,
 		height: 4,
 		width: 44
+	},
+	content: {
+		gap: solenneSpacing[4],
+		paddingBottom: solenneSpacing[4],
+		paddingHorizontal: solenneSpacing[5],
+		paddingTop: solenneSpacing[3]
 	}
 });

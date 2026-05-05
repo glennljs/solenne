@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { useMutation, useQuery } from "convex/react";
 import type { Id } from "@convex/_generated/dataModel";
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 
 import { api } from "@/convex/api";
 import {
@@ -13,6 +13,7 @@ import {
 	Select,
 	Sheet
 } from "@/design/primitives";
+import type { SheetRef } from "@/design/primitives/Sheet";
 import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors, solenneSpacing } from "@/design/tokens";
 
@@ -56,13 +57,13 @@ export const HouseholdSettingsScreen = () => {
 		api.invites.listPendingInvites,
 		household && isOwner ? { householdId: household._id } : "skip"
 	);
-	const [editingName, setEditingName] = useState(false);
+	const editNameRef = useRef<SheetRef>(null);
+	const editTimezoneRef = useRef<SheetRef>(null);
+	const inviteComposerRef = useRef<SheetRef>(null);
 	const [draftName, setDraftName] = useState("");
 	const [savingName, setSavingName] = useState(false);
-	const [editingTimezone, setEditingTimezone] = useState(false);
 	const [draftTimezone, setDraftTimezone] = useState("UTC");
 	const [savingTimezone, setSavingTimezone] = useState(false);
-	const [inviteComposerOpen, setInviteComposerOpen] = useState(false);
 	const [inviteEmail, setInviteEmail] = useState("");
 	const [sendingInvite, setSendingInvite] = useState(false);
 	const [inviteFeedback, setInviteFeedback] = useState<string | null>(null);
@@ -76,22 +77,12 @@ export const HouseholdSettingsScreen = () => {
 	const visibleMembers = members ?? [];
 	const visiblePendingInvites = pendingInvites ?? [];
 
-	useEffect(() => {
-		if (editingName || !household) return;
-		setDraftName(household.name);
-	}, [editingName, household]);
-
-	useEffect(() => {
-		if (editingTimezone || !household) return;
-		setDraftTimezone(household.timezone);
-	}, [editingTimezone, household]);
-
 	const handleSaveName = async () => {
 		if (!household || !draftName.trim()) return;
 		setSavingName(true);
 		try {
 			await updateName({ householdId: household._id, name: draftName });
-			setEditingName(false);
+			editNameRef.current?.dismiss();
 		} catch (error) {
 			console.warn("Household name update failed", {
 				error: error instanceof Error ? error.message : String(error)
@@ -109,7 +100,7 @@ export const HouseholdSettingsScreen = () => {
 				householdId: household._id,
 				timezone: draftTimezone
 			});
-			setEditingTimezone(false);
+			editTimezoneRef.current?.dismiss();
 		} catch (error) {
 			console.warn("Household timezone update failed", {
 				error: error instanceof Error ? error.message : String(error)
@@ -129,14 +120,14 @@ export const HouseholdSettingsScreen = () => {
 			await sendInvite({ householdId: household._id, email, role: "member" });
 			setInviteFeedback(`Invite sent to ${email}.`);
 			setInviteEmail("");
-			setInviteComposerOpen(false);
+			inviteComposerRef.current?.dismiss();
 		} catch (error) {
 			const message =
 				error instanceof Error ? error.message : "Failed to send invite.";
 			setInviteFeedback(getInviteActionMessage(message));
 			if (isDuplicateInviteError(message)) {
 				setDuplicateEmail(normalizeInviteEmail(inviteEmail));
-				setInviteComposerOpen(false);
+				inviteComposerRef.current?.dismiss();
 			}
 			console.warn("Send invite failed", { error: message });
 		} finally {
@@ -207,7 +198,14 @@ export const HouseholdSettingsScreen = () => {
 					}
 					disabled={!isOwner || !household}
 					showChevron={isOwner}
-					onPress={isOwner && household ? () => setEditingName(true) : undefined}
+					onPress={
+						isOwner && household
+							? () => {
+									setDraftName(household.name);
+									editNameRef.current?.present();
+								}
+							: undefined
+					}
 				/>
 				<SettingsRow
 					label="Timezone"
@@ -219,7 +217,12 @@ export const HouseholdSettingsScreen = () => {
 					disabled={!isOwner || !household}
 					showChevron={isOwner}
 					onPress={
-						isOwner && household ? () => setEditingTimezone(true) : undefined
+						isOwner && household
+							? () => {
+									setDraftTimezone(household.timezone);
+									editTimezoneRef.current?.present();
+								}
+							: undefined
 					}
 				/>
 			</SettingsGroup>
@@ -252,7 +255,10 @@ export const HouseholdSettingsScreen = () => {
 						label="Invite member"
 						description="Send a household invite by email."
 						tone="accent"
-						onPress={() => setInviteComposerOpen(true)}
+						onPress={() => {
+							setInviteEmail("");
+							inviteComposerRef.current?.present();
+						}}
 					/>
 				) : null}
 			</SettingsGroup>
@@ -287,13 +293,7 @@ export const HouseholdSettingsScreen = () => {
 				<Text style={styles.feedback}>{inviteFeedback}</Text>
 			) : null}
 
-			<Sheet
-				open={editingName}
-				title="Household name"
-				onOpenChange={(open) => {
-					if (!savingName) setEditingName(open);
-				}}
-			>
+			<Sheet ref={editNameRef} title="Household name">
 				<View style={styles.sheetBody}>
 					<Input
 						editable={!savingName}
@@ -306,18 +306,12 @@ export const HouseholdSettingsScreen = () => {
 					<SheetActions
 						disabled={savingName}
 						saving={savingName}
-						onCancel={() => setEditingName(false)}
+						onCancel={() => editNameRef.current?.dismiss()}
 						onSave={handleSaveName}
 					/>
 				</View>
 			</Sheet>
-			<Sheet
-				open={editingTimezone}
-				title="Household timezone"
-				onOpenChange={(open) => {
-					if (!savingTimezone) setEditingTimezone(open);
-				}}
-			>
+			<Sheet ref={editTimezoneRef} title="Household timezone">
 				<View style={styles.sheetBody}>
 					<Select
 						label="Timezone"
@@ -334,18 +328,12 @@ export const HouseholdSettingsScreen = () => {
 					<SheetActions
 						disabled={savingTimezone}
 						saving={savingTimezone}
-						onCancel={() => setEditingTimezone(false)}
+						onCancel={() => editTimezoneRef.current?.dismiss()}
 						onSave={handleSaveTimezone}
 					/>
 				</View>
 			</Sheet>
-			<Sheet
-				open={inviteComposerOpen}
-				title="Invite member"
-				onOpenChange={(open) => {
-					if (!sendingInvite) setInviteComposerOpen(open);
-				}}
-			>
+			<Sheet ref={inviteComposerRef} title="Invite member">
 				<View style={styles.sheetBody}>
 					<Input
 						autoCapitalize="none"
@@ -365,9 +353,8 @@ export const HouseholdSettingsScreen = () => {
 						saving={sendingInvite}
 						saveLabel="Send invite"
 						onCancel={() => {
-							setInviteComposerOpen(false);
-							setInviteEmail("");
 							setDuplicateEmail(null);
+							inviteComposerRef.current?.dismiss();
 						}}
 						onSave={handleSendInvite}
 					/>

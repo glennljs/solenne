@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
+import { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { fontFamilies } from "@/design/fonts";
 import { Label } from "@/design/primitives/Label";
 import { Sheet } from "@/design/primitives/Sheet";
+import type { SheetRef } from "@/design/primitives/Sheet";
 import { solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
 
 type SelectOption = {
@@ -26,7 +28,7 @@ export const Select = ({
 	placeholder = "Select",
 	value
 }: SelectProps) => {
-	const [open, setOpen] = useState(false);
+	const sheetRef = useRef<SheetRef>(null);
 	const [isTriggerPressed, setIsTriggerPressed] = useState(false);
 	const selectedOption = options.find((option) => option.value === value);
 
@@ -38,15 +40,15 @@ export const Select = ({
 				style={[styles.trigger, isTriggerPressed ? styles.pressed : null]}
 				onPressIn={() => setIsTriggerPressed(true)}
 				onPressOut={() => setIsTriggerPressed(false)}
-				onPress={() => setOpen(true)}
+				onPress={() => sheetRef.current?.present()}
 			>
 				<Text style={[styles.value, selectedOption ? null : styles.placeholder]}>
 					{selectedOption?.label ?? placeholder}
 				</Text>
 				<View style={styles.chevron} />
 			</Pressable>
-			<Sheet open={open} title={label ?? placeholder} onOpenChange={setOpen}>
-				<View style={styles.options}>
+			<Sheet ref={sheetRef} title={label ?? placeholder}>
+				<BottomSheetScrollView contentContainerStyle={styles.options}>
 					{options.map((option) => {
 						const selected = option.value === value;
 
@@ -57,7 +59,7 @@ export const Select = ({
 								style={[styles.option, selected ? styles.selectedOption : null]}
 								onPress={() => {
 									onValueChange(option.value);
-									setOpen(false);
+									sheetRef.current?.dismiss();
 								}}
 							>
 								<Text
@@ -68,7 +70,7 @@ export const Select = ({
 							</Pressable>
 						);
 					})}
-				</View>
+				</BottomSheetScrollView>
 			</Sheet>
 		</View>
 	);

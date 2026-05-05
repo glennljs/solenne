@@ -12,7 +12,8 @@ module.exports = function babelConfig(api) {
 					},
 					extensions: [".ios.ts", ".android.ts", ".ts", ".tsx", ".js", ".jsx"]
 				}
-			]
+			],
+			"react-native-worklets/plugin"
 		]
 	};
 };

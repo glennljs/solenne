@@ -1,12 +1,13 @@
 import DateTimePicker, {
 	type DateTimePickerEvent
 } from "@react-native-community/datetimepicker";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { fontFamilies } from "@/design/fonts";
 import { Label } from "@/design/primitives/Label";
 import { Sheet } from "@/design/primitives/Sheet";
+import type { SheetRef } from "@/design/primitives/Sheet";
 import { solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
 
 type NativeDateTimePickerProps = {
@@ -22,7 +23,8 @@ export const NativeDateTimePicker = ({
 	onValueChange,
 	value
 }: NativeDateTimePickerProps) => {
-	const [open, setOpen] = useState(false);
+	const sheetRef = useRef<SheetRef>(null);
+	const [androidOpen, setAndroidOpen] = useState(false);
 	const [isTriggerPressed, setIsTriggerPressed] = useState(false);
 	const formattedValue =
 		mode === "date"
@@ -43,32 +45,34 @@ export const NativeDateTimePicker = ({
 				style={[styles.trigger, isTriggerPressed ? styles.pressed : null]}
 				onPressIn={() => setIsTriggerPressed(true)}
 				onPressOut={() => setIsTriggerPressed(false)}
-				onPress={() => setOpen(true)}
+				onPress={() => {
+					if (Platform.OS === "ios") {
+						sheetRef.current?.present();
+					} else {
+						setAndroidOpen(true);
+					}
+				}}
 			>
 				<Text style={styles.value}>{formattedValue}</Text>
 			</Pressable>
 			{Platform.OS === "ios" ? (
-				<Sheet open={open} title={label} onOpenChange={setOpen}>
+				<Sheet ref={sheetRef} title={label}>
 					<DateTimePicker
 						display="spinner"
 						mode={mode}
 						value={value}
 						onChange={(_: DateTimePickerEvent, date?: Date) => {
-							if (date) {
-								onValueChange(date);
-							}
+							if (date) onValueChange(date);
 						}}
 					/>
 				</Sheet>
-			) : open ? (
+			) : androidOpen ? (
 				<DateTimePicker
 					mode={mode}
 					value={value}
 					onChange={(_: DateTimePickerEvent, date?: Date) => {
-						setOpen(false);
-						if (date) {
-							onValueChange(date);
-						}
+						setAndroidOpen(false);
+						if (date) onValueChange(date);
 					}}
 				/>
 			) : null}

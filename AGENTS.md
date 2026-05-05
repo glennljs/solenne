@@ -38,6 +38,17 @@ Do not run dev servers to test implementations, I am always running dev servers 
 - Runtime-neutral shared packages under `packages/` that are intentionally consumed by multiple top-level directories.
 - Cross-cutting structural guidance that affects multiple top-level directories.
 
+## React Dependency Safety
+
+React and React DOM are singleton runtime dependencies for browser apps. Changes to `react`, `react-dom`, `react-native`, Expo, Vite, `@vitejs/plugin-react`, or shared UI package metadata can affect multiple apps even when the code change is isolated to one workspace.
+
+- Vite React apps must configure `resolve.dedupe` for `react` and `react-dom`.
+- Browser apps currently use `react@19.2.4` and `react-dom@19.2.4`.
+- Mobile currently uses Expo-compatible `react@19.2.0`; do not bump it to match browser apps unless Expo supports that version.
+- `@solenne/ui` must keep `react` and `react-dom` out of normal `dependencies`; use peer dependencies plus dev dependencies instead.
+- Mobile may import `@solenne/ui/tokens`, but must not import the React component entrypoint `@solenne/ui`.
+- After dependency or Vite config changes touching these packages, run `pnpm check:react-singleton` and the relevant typechecks before handing off.
+
 ## What Does Not Belong Here
 
 - App-specific implementation details that belong in an app-local `AGENTS.md`.

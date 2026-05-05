@@ -10,6 +10,7 @@ export default defineConfig({
 	envDir: resolve(__dirname, "../.."),
 	plugins: [react(), tailwindcss()],
 	resolve: {
+		dedupe: ["react", "react-dom"],
 		alias: {
 			"@": resolve(__dirname, "./src"),
 		},

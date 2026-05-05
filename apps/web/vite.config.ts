@@ -10,6 +10,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
 	envDir: resolve(__dirname, "../.."),
 	resolve: {
+		dedupe: ["react", "react-dom"],
 		alias: {
 			"@": resolve(__dirname, "./src"),
 			"@convex": resolve(__dirname, "../../convex"),

@@ -10,7 +10,7 @@ export default function CalendarRoute() {
 			<ScreenScaffold>
 				<CalendarScreen />
 			</ScreenScaffold>
-			<CreateTaskFab />
+			<CreateTaskFab source="calendar" />
 		</View>
 	);
 }

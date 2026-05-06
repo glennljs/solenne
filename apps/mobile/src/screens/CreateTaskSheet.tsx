@@ -1,12 +1,17 @@
 import { useMutation, useQuery } from "convex/react";
 import {
 	buildEditablePlanningPayload,
+	createFormState,
+	EMPTY_FORM,
 	formatInputValue,
+	parseInputValue,
+	setPlanningTimingMode,
+	type CreateItemDraft,
 	type ItemTypeValue,
 	type PlanningFormState,
 	type PlanningTimingMode
 } from "@solenne/planning";
-import { type RefObject, useState } from "react";
+import { type RefObject, useEffect, useState } from "react";
 import {
 	Dimensions,
 	Pressable,
@@ -35,8 +40,6 @@ import {
 	solenneSpacing
 } from "@/design/tokens";
 
-type Actionability = "action" | "fyi";
-
 const ITEM_TYPES: Array<{ value: ItemTypeValue; label: string; color: string }> = [
 	{ value: "task", label: "Task", color: solenneColors.typeTask },
 	{ value: "event", label: "Event", color: solenneColors.typeEvent },
@@ -63,20 +66,66 @@ const defaultDate = () => {
 	return d;
 };
 
-const combineDateAndTime = (date: Date, time: Date): number => {
-	const result = new Date(date);
-	result.setHours(time.getHours(), time.getMinutes(), 0, 0);
-	return result.getTime();
-};
-
-const startOfDay = (date: Date): number => {
-	const result = new Date(date);
-	result.setHours(0, 0, 0, 0);
-	return result.getTime();
-};
-
 const firstInitial = (name: string) =>
 	name.trim().split(/\s+/)[0]?.[0]?.toUpperCase() ?? "?";
+
+type MobilePlanningFormState = PlanningFormState<Id<"users">>;
+export type CreateTaskSheetSource = "inbox" | "calendar";
+export type CreateTaskSheetRequest = {
+	source: CreateTaskSheetSource;
+	initialValues?: CreateItemDraft<Id<"users">>;
+	requestId: number;
+};
+
+const createEmptyForm = (): MobilePlanningFormState => ({
+	title: EMPTY_FORM.title,
+	summary: EMPTY_FORM.summary,
+	location: EMPTY_FORM.location,
+	itemType: EMPTY_FORM.itemType,
+	actionability: EMPTY_FORM.actionability,
+	ownerUserId: "",
+	timingMode: EMPTY_FORM.timingMode,
+	allDay: EMPTY_FORM.allDay,
+	startAt: EMPTY_FORM.startAt,
+	endAt: EMPTY_FORM.endAt,
+	dueAt: EMPTY_FORM.dueAt
+});
+
+const createFormFromDraft = (
+	draft: CreateItemDraft<Id<"users">> | undefined
+): MobilePlanningFormState => {
+	if (!draft) return createEmptyForm();
+	return createFormState<Id<"users">>({
+		title: draft.title ?? "",
+		summary: draft.summary,
+		location: draft.location,
+		itemType: draft.itemType ?? "task",
+		actionability: draft.actionability ?? "action",
+		ownerUserId: draft.ownerUserId,
+		allDay: draft.allDay,
+		startAt: draft.startAt,
+		endAt: draft.endAt,
+		dueAt: draft.dueAt
+	});
+};
+
+const valueToDate = (value: string, allDay: boolean) => {
+	const timestamp = parseInputValue(value, allDay);
+	return timestamp === null ? defaultDate() : new Date(timestamp);
+};
+
+const replaceDatePart = (currentValue: string, allDay: boolean, date: Date) => {
+	const current = valueToDate(currentValue, allDay);
+	current.setFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+	current.setSeconds(0, 0);
+	return formatInputValue(current.getTime(), allDay);
+};
+
+const replaceTimePart = (currentValue: string, allDay: boolean, time: Date) => {
+	const current = valueToDate(currentValue, allDay);
+	current.setHours(time.getHours(), time.getMinutes(), 0, 0);
+	return formatInputValue(current.getTime(), allDay);
+};
 
 type DateTimeFieldProps = {
 	label: string;
@@ -133,9 +182,10 @@ const fieldStyles = StyleSheet.create({
 
 type CreateTaskSheetProps = {
 	sheetRef: RefObject<SheetRef | null>;
+	request: CreateTaskSheetRequest;
 };
 
-export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
+export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => {
 	const household = useQuery(api.households.getCurrentHousehold);
 	const members = useQuery(
 		api.household_members.getMembersWithUsers,
@@ -143,80 +193,50 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 	);
 	const createItem = useMutation(api.items.create);
 
-	const [title, setTitle] = useState("");
-	const [itemType, setItemType] = useState<ItemTypeValue>("task");
-	const [actionability, setActionability] = useState<Actionability>("action");
-	const [timingMode, setTimingMode] = useState<PlanningTimingMode>("none");
-	const [allDay, setAllDay] = useState(false);
-	const [startDate, setStartDate] = useState(defaultDate);
-	const [startTime, setStartTime] = useState(defaultDate);
-	const [endDate, setEndDate] = useState(defaultDate);
-	const [endTime, setEndTime] = useState(defaultDate);
-	const [dueDate, setDueDate] = useState(defaultDate);
-	const [dueTime, setDueTime] = useState(defaultDate);
-	const [ownerUserId, setOwnerUserId] = useState<Id<"users"> | "">("");
-	const [location, setLocation] = useState("");
-	const [summary, setSummary] = useState("");
+	const [form, setForm] = useState<MobilePlanningFormState>(() =>
+		createFormFromDraft(request.initialValues)
+	);
 	const [isCreating, setIsCreating] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
+	useEffect(() => {
+		setForm(createFormFromDraft(request.initialValues));
+		setError(null);
+	}, [request.requestId, request.initialValues]);
+
 	const resetForm = () => {
-		setTitle("");
-		setItemType("task");
-		setActionability("action");
-		setTimingMode("none");
-		setAllDay(false);
-		setStartDate(defaultDate());
-		setStartTime(defaultDate());
-		setEndDate(defaultDate());
-		setEndTime(defaultDate());
-		setDueDate(defaultDate());
-		setDueTime(defaultDate());
-		setOwnerUserId("");
-		setLocation("");
-		setSummary("");
+		setForm(createEmptyForm());
 		setError(null);
 	};
 
+	const updateField = <K extends keyof MobilePlanningFormState>(
+		key: K,
+		value: MobilePlanningFormState[K]
+	) => {
+		setForm((current) => ({ ...current, [key]: value }));
+	};
+
 	const handleTimingModeChange = (mode: PlanningTimingMode) => {
-		setTimingMode(mode);
-		if (mode === "none") setAllDay(false);
+		setForm((current) => setPlanningTimingMode(current, mode));
+	};
+
+	const handleAllDayChange = (checked: boolean) => {
+		setForm((current) => {
+			const startAt = parseInputValue(current.startAt, current.allDay);
+			const endAt = parseInputValue(current.endAt, current.allDay);
+			const dueAt = parseInputValue(current.dueAt, current.allDay);
+			return {
+				...current,
+				allDay: checked,
+				startAt: formatInputValue(startAt ?? undefined, checked),
+				endAt: formatInputValue(endAt ?? undefined, checked),
+				dueAt: formatInputValue(dueAt ?? undefined, checked)
+			};
+		});
 	};
 
 	const handleCreate = async () => {
 		if (!household) return;
-
-		const startAt =
-			timingMode === "start" || timingMode === "range"
-				? allDay
-					? startOfDay(startDate)
-					: combineDateAndTime(startDate, startTime)
-				: null;
-		const endAt =
-			timingMode === "range"
-				? allDay
-					? startOfDay(endDate)
-					: combineDateAndTime(endDate, endTime)
-				: null;
-		const dueAt =
-			timingMode === "due"
-				? allDay
-					? startOfDay(dueDate)
-					: combineDateAndTime(dueDate, dueTime)
-				: null;
-		const form: PlanningFormState<Id<"users">> = {
-			title,
-			summary,
-			location,
-			itemType,
-			actionability,
-			ownerUserId,
-			timingMode,
-			allDay,
-			startAt: startAt === null ? "" : formatInputValue(startAt, allDay),
-			endAt: endAt === null ? "" : formatInputValue(endAt, allDay),
-			dueAt: dueAt === null ? "" : formatInputValue(dueAt, allDay)
-		};
 
 		try {
 			const payload = buildEditablePlanningPayload(form);
@@ -245,7 +265,10 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 	};
 
 	const showAssignee = members !== undefined && members.length >= 2;
-	const hasTiming = timingMode !== "none";
+	const hasTiming = form.timingMode !== "none";
+	const startValue = valueToDate(form.startAt, form.allDay);
+	const endValue = valueToDate(form.endAt, form.allDay);
+	const dueValue = valueToDate(form.dueAt, form.allDay);
 
 	return (
 		<Sheet ref={sheetRef} onDismiss={resetForm} title="New item">
@@ -253,9 +276,9 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 				autoFocus
 				placeholder="What needs to happen?"
 				returnKeyType="done"
-				value={title}
+				value={form.title}
 				onChangeText={(text) => {
-					setTitle(text);
+					updateField("title", text);
 					if (error && text.trim()) setError(null);
 				}}
 				onSubmitEditing={handleCreate}
@@ -276,7 +299,7 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 						>
 							<View style={styles.chipRow}>
 								{ITEM_TYPES.map(({ value, label, color }) => {
-									const selected = itemType === value;
+									const selected = form.itemType === value;
 									return (
 										<Pressable
 											key={value}
@@ -289,7 +312,7 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 														}
 													: styles.chipUnselected
 											]}
-											onPress={() => setItemType(value)}
+											onPress={() => updateField("itemType", value)}
 										>
 											<Text
 												style={[
@@ -317,7 +340,7 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 									{ value: "fyi", label: "FYI" }
 								] as const
 							).map(({ value, label }) => {
-								const selected = actionability === value;
+								const selected = form.actionability === value;
 								return (
 									<Pressable
 										key={value}
@@ -325,7 +348,7 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 											styles.chip,
 											selected ? styles.chipSelected : styles.chipUnselected
 										]}
-										onPress={() => setActionability(value)}
+										onPress={() => updateField("actionability", value)}
 									>
 										<Text
 											style={[
@@ -345,7 +368,7 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 						<Text style={styles.sectionLabel}>Timing</Text>
 						<View style={styles.chipRow}>
 							{TIMING_OPTIONS.map(({ value, label }) => {
-								const selected = timingMode === value;
+								const selected = form.timingMode === value;
 								return (
 									<Pressable
 										key={value}
@@ -369,36 +392,66 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 						</View>
 					</View>
 
-					{timingMode === "start" || timingMode === "range" ? (
+					{form.timingMode === "start" || form.timingMode === "range" ? (
 						<DateTimeField
 							label="Start"
-							dateValue={startDate}
-							timeValue={startTime}
-							allDay={allDay}
-							onDateChange={setStartDate}
-							onTimeChange={setStartTime}
+							dateValue={startValue}
+							timeValue={startValue}
+							allDay={form.allDay}
+							onDateChange={(date) =>
+								updateField(
+									"startAt",
+									replaceDatePart(form.startAt, form.allDay, date)
+								)
+							}
+							onTimeChange={(time) =>
+								updateField(
+									"startAt",
+									replaceTimePart(form.startAt, form.allDay, time)
+								)
+							}
 						/>
 					) : null}
 
-					{timingMode === "range" ? (
+					{form.timingMode === "range" ? (
 						<DateTimeField
-							label={allDay ? "Ends on" : "End"}
-							dateValue={endDate}
-							timeValue={endTime}
-							allDay={allDay}
-							onDateChange={setEndDate}
-							onTimeChange={setEndTime}
+							label={form.allDay ? "Ends on" : "End"}
+							dateValue={endValue}
+							timeValue={endValue}
+							allDay={form.allDay}
+							onDateChange={(date) =>
+								updateField(
+									"endAt",
+									replaceDatePart(form.endAt, form.allDay, date)
+								)
+							}
+							onTimeChange={(time) =>
+								updateField(
+									"endAt",
+									replaceTimePart(form.endAt, form.allDay, time)
+								)
+							}
 						/>
 					) : null}
 
-					{timingMode === "due" ? (
+					{form.timingMode === "due" ? (
 						<DateTimeField
 							label="Due"
-							dateValue={dueDate}
-							timeValue={dueTime}
-							allDay={allDay}
-							onDateChange={setDueDate}
-							onTimeChange={setDueTime}
+							dateValue={dueValue}
+							timeValue={dueValue}
+							allDay={form.allDay}
+							onDateChange={(date) =>
+								updateField(
+									"dueAt",
+									replaceDatePart(form.dueAt, form.allDay, date)
+								)
+							}
+							onTimeChange={(time) =>
+								updateField(
+									"dueAt",
+									replaceTimePart(form.dueAt, form.allDay, time)
+								)
+							}
 						/>
 					) : null}
 
@@ -406,8 +459,8 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 						<View style={styles.allDayRow}>
 							<Text style={styles.allDayLabel}>All-day</Text>
 							<Switch
-								value={allDay}
-								onValueChange={setAllDay}
+								value={form.allDay}
+								onValueChange={handleAllDayChange}
 								trackColor={{
 									true: solenneColors.sage,
 									false: solenneColors.oat
@@ -424,14 +477,16 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 								<Pressable
 									style={[
 										styles.chip,
-										!ownerUserId ? styles.chipSelected : styles.chipUnselected
+										!form.ownerUserId
+											? styles.chipSelected
+											: styles.chipUnselected
 									]}
-									onPress={() => setOwnerUserId("")}
+									onPress={() => updateField("ownerUserId", "")}
 								>
 									<Text
 										style={[
 											styles.chipText,
-											!ownerUserId
+											!form.ownerUserId
 												? styles.chipTextSelected
 												: styles.chipTextUnselected
 										]}
@@ -442,7 +497,7 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 								{members?.map(({ user }) => {
 									const firstName =
 										user.name?.split(" ")[0] ?? user.email?.split("@")[0] ?? "?";
-									const selected = ownerUserId === user._id;
+									const selected = form.ownerUserId === user._id;
 									return (
 										<Pressable
 											key={user._id}
@@ -451,7 +506,7 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 												styles.assigneeChip,
 												selected ? styles.chipSelected : styles.chipUnselected
 											]}
-											onPress={() => setOwnerUserId(user._id)}
+											onPress={() => updateField("ownerUserId", user._id)}
 										>
 											<View
 												style={[
@@ -484,8 +539,8 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 						<Text style={styles.sectionLabel}>Location</Text>
 						<Input
 							placeholder="Add a location"
-							value={location}
-							onChangeText={setLocation}
+							value={form.location}
+							onChangeText={(text) => updateField("location", text)}
 						/>
 					</View>
 
@@ -493,8 +548,8 @@ export const CreateTaskSheet = ({ sheetRef }: CreateTaskSheetProps) => {
 						<Text style={styles.sectionLabel}>Notes</Text>
 						<Textarea
 							placeholder="Add notes or details"
-							value={summary}
-							onChangeText={setSummary}
+							value={form.summary}
+							onChangeText={(text) => updateField("summary", text)}
 						/>
 					</View>
 				</View>

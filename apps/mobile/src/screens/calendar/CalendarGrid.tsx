@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from "react";
+import { Feather } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { fontFamilies } from "@/design/fonts";
@@ -25,9 +26,16 @@ type MonthGridProps = {
 	selectedDate: Date;
 	itemsByDate: Map<string, DemoItem[]>;
 	onSelect: (date: Date) => void;
+	onCreate: (date: Date) => void;
 };
 
-export const MonthGrid = ({ anchor, selectedDate, itemsByDate, onSelect }: MonthGridProps) => {
+export const MonthGrid = ({
+	anchor,
+	selectedDate,
+	itemsByDate,
+	onSelect,
+	onCreate
+}: MonthGridProps) => {
 	const cells = useMemo(() => buildMonthGrid(anchor), [anchor]);
 	const weeks = useMemo(
 		() =>
@@ -62,7 +70,8 @@ export const MonthGrid = ({ anchor, selectedDate, itemsByDate, onSelect }: Month
 										isToday={isSameDay(date, TODAY)}
 										isSelected={isSameDay(date, selectedDate)}
 										items={itemsByDate.get(formatDateKey(date)) ?? []}
-										onPress={() => onSelect(date)}
+										onSelect={() => onSelect(date)}
+										onCreate={() => onCreate(date)}
 									/>
 								))}
 							</View>
@@ -84,7 +93,8 @@ type MonthCellProps = {
 	isToday: boolean;
 	isSelected: boolean;
 	items: DemoItem[];
-	onPress: () => void;
+	onSelect: () => void;
+	onCreate: () => void;
 };
 
 const MonthCell = ({
@@ -93,7 +103,8 @@ const MonthCell = ({
 	isToday,
 	isSelected,
 	items,
-	onPress
+	onSelect,
+	onCreate
 }: MonthCellProps) => {
 	const visibleDots = items.slice(0, MAX_DOTS_PER_DAY);
 	const overflowCount = items.length - visibleDots.length;
@@ -117,7 +128,8 @@ const MonthCell = ({
 				accessibilityRole="button"
 				accessibilityLabel={formatLongDay(date)}
 				accessibilityState={{ selected: isSelected }}
-				onPress={onPress}
+				onLongPress={onCreate}
+				onPress={onSelect}
 				style={({ pressed }) => [
 					monthStyles.cellButton,
 					pressed ? monthStyles.cellPressed : null
@@ -138,6 +150,20 @@ const MonthCell = ({
 							<Text style={monthStyles.overflow}>+{overflowCount}</Text>
 						) : null}
 					</View>
+					{isSelected ? (
+						<Pressable
+							accessibilityRole="button"
+							accessibilityLabel={`Create item on ${formatLongDay(date)}`}
+							hitSlop={6}
+							onPress={onCreate}
+							style={({ pressed }) => [
+								monthStyles.createButton,
+								pressed ? monthStyles.createButtonPressed : null
+							]}
+						>
+							<Feather name="plus" size={10} color={solenneColors.surface} />
+						</Pressable>
+					) : null}
 				</View>
 			</Pressable>
 		</MonthSlot>
@@ -201,7 +227,24 @@ const monthStyles = StyleSheet.create({
 	},
 	dayAnchor: {
 		alignItems: "center",
+		position: "relative",
 		width: 34
+	},
+	createButton: {
+		alignItems: "center",
+		backgroundColor: solenneColors.sage,
+		borderColor: solenneColors.surface,
+		borderRadius: solenneRadii.full,
+		borderWidth: 1,
+		height: 18,
+		justifyContent: "center",
+		position: "absolute",
+		right: -7,
+		top: 20,
+		width: 18
+	},
+	createButtonPressed: {
+		backgroundColor: solenneColors.sageDark
 	},
 	dayNumberContainer: {
 		alignItems: "center",

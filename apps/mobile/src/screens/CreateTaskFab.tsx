@@ -8,11 +8,16 @@ import {
 	solenneShadows,
 	solenneSpacing
 } from "@/design/tokens";
+import type { CreateTaskSheetSource } from "@/screens/CreateTaskSheet";
 import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 
 const nativeTabBarClearance = 104;
 
-export const CreateTaskFab = () => {
+type CreateTaskFabProps = {
+	source?: CreateTaskSheetSource;
+};
+
+export const CreateTaskFab = ({ source = "inbox" }: CreateTaskFabProps) => {
 	const [isPressed, setIsPressed] = useState(false);
 	const { openCreateTaskSheet } = useCreateTaskSheet();
 
@@ -25,7 +30,7 @@ export const CreateTaskFab = () => {
 				solenneShadows.md,
 				isPressed ? styles.pressed : null
 			]}
-			onPress={openCreateTaskSheet}
+			onPress={() => openCreateTaskSheet({ source })}
 			onPressIn={() => setIsPressed(true)}
 			onPressOut={() => setIsPressed(false)}
 		>

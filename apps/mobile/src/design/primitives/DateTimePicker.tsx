@@ -1,6 +1,4 @@
-import DateTimePicker, {
-	type DateTimePickerEvent
-} from "@react-native-community/datetimepicker";
+import DateTimePicker from "@expo/ui/datetimepicker";
 import { useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -56,23 +54,33 @@ export const NativeDateTimePicker = ({
 				<Text style={styles.value}>{formattedValue}</Text>
 			</Pressable>
 			{Platform.OS === "ios" ? (
-				<Sheet ref={sheetRef} title={label}>
+				<Sheet
+					ref={sheetRef}
+					stackBehavior="push"
+					style={styles.pickerSheet}
+					title={label}
+				>
 					<DateTimePicker
 						display="spinner"
 						mode={mode}
+						style={styles.picker}
 						value={value}
-						onChange={(_: DateTimePickerEvent, date?: Date) => {
-							if (date) onValueChange(date);
+						onValueChange={(_, date) => {
+							onValueChange(date);
 						}}
 					/>
 				</Sheet>
 			) : androidOpen ? (
 				<DateTimePicker
 					mode={mode}
+					presentation="dialog"
 					value={value}
-					onChange={(_: DateTimePickerEvent, date?: Date) => {
+					onDismiss={() => {
 						setAndroidOpen(false);
-						if (date) onValueChange(date);
+					}}
+					onValueChange={(_, date) => {
+						setAndroidOpen(false);
+						onValueChange(date);
 					}}
 				/>
 			) : null}
@@ -101,5 +109,11 @@ const styles = StyleSheet.create({
 		color: solenneColors.espresso,
 		fontFamily: fontFamilies.bodyRegular,
 		fontSize: 16
+	},
+	pickerSheet: {
+		minHeight: 320
+	},
+	picker: {
+		height: 240
 	}
 });

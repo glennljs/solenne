@@ -47,7 +47,7 @@ export const Select = ({
 				</Text>
 				<View style={styles.chevron} />
 			</Pressable>
-			<Sheet ref={sheetRef} title={label ?? placeholder}>
+			<Sheet ref={sheetRef} stackBehavior="push" title={label ?? placeholder}>
 				<BottomSheetScrollView contentContainerStyle={styles.options}>
 					{options.map((option) => {
 						const selected = option.value === value;

@@ -3,7 +3,10 @@ import {
 	BottomSheetBackdrop,
 	BottomSheetView
 } from "@gorhom/bottom-sheet";
-import type { BottomSheetBackdropProps } from "@gorhom/bottom-sheet";
+import type {
+	BottomSheetBackdropProps,
+	BottomSheetModalProps
+} from "@gorhom/bottom-sheet";
 import { type ComponentRef, forwardRef, type ReactNode } from "react";
 import { useCallback, useMemo } from "react";
 import { StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
@@ -21,12 +24,13 @@ export type SheetRef = ComponentRef<typeof BottomSheetModal>;
 type SheetProps = {
 	children: ReactNode;
 	onDismiss?: () => void;
+	stackBehavior?: BottomSheetModalProps["stackBehavior"];
 	title?: string;
 	style?: StyleProp<ViewStyle>;
 };
 
 export const Sheet = forwardRef<SheetRef, SheetProps>(function Sheet(
-	{ children, onDismiss, title, style },
+	{ children, onDismiss, stackBehavior, title, style },
 	ref
 ) {
 	const insets = useSafeAreaInsets();
@@ -54,6 +58,7 @@ export const Sheet = forwardRef<SheetRef, SheetProps>(function Sheet(
 			backgroundStyle={styles.background}
 			enablePanDownToClose
 			onDismiss={onDismiss}
+			stackBehavior={stackBehavior}
 		>
 			<BottomSheetView
 				style={[

@@ -204,6 +204,9 @@ Follow-up: Use the shared validation in candidate and existing-item modes when t
 Progress: 2026-05-06 - Extracted the web planning form and editable payload helpers to `@solenne/planning`, kept the web DOM focus behavior in the web adapter, and wired the mobile create sheet through the shared payload builder so create-mode date and range validation match web. Verified with `pnpm --filter @solenne/web typecheck` and `pnpm --filter @solenne/mobile typecheck`.
 Left out: Candidate and existing-item modes still need to consume the same shared validation when those mobile modes are implemented.
 Follow-up: Replace the remaining create-sheet local date state transitions with shared form-state transitions when date-seeded calendar creation is added.
+Progress: 2026-05-06 - Refactored the mobile create sheet to keep one shared `PlanningFormState`, use `setPlanningTimingMode` and shared all-day formatting transitions, accept create-sheet source and initial draft values, and seed all-day start dates from Calendar day/cell create actions. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Left out: Candidate and existing-item modes, source analytics, and non-create item/candidate actions remain deferred.
+Follow-up: Revisit source-specific close/reset behavior when candidate and existing-item modes are ported.
 
 Acceptance criteria:
 
@@ -227,6 +230,9 @@ Acceptance criteria:
 Progress: 2026-05-06 - Added a Calendar create-item FAB that opens the same native create-item sheet. Verified with `pnpm --filter @solenne/mobile typecheck`.
 Left out: Create-from-day/cell with seeded dates, item open flows, complete calendar views, and shared planning-sheet parity remain deferred.
 Follow-up: Seed the sheet with selected calendar dates when day/cell creation is ported.
+Progress: 2026-05-06 - Wired Calendar toolbar/day/cell create actions into the shared create sheet; toolbar/FAB keep web parity by only seeding the selected day from day view, while day/cell actions seed an all-day `startAt`. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Left out: Item open flows, complete calendar views, real Convex calendar data, analytics parity, and seeded due-date variants remain deferred.
+Follow-up: Replace demo calendar data with shared calendar model/data once the full Calendar port resumes.
 
 Acceptance criteria:
 

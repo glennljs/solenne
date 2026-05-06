@@ -21,17 +21,23 @@ import {
 type DayAgendaProps = {
 	date: Date;
 	items: DemoItem[];
+	onCreate: (date: Date) => void;
 };
 
-export const DayAgenda = ({ date, items }: DayAgendaProps) => (
+export const DayAgenda = ({ date, items, onCreate }: DayAgendaProps) => (
 	<View style={agendaStyles.section}>
 		<View style={agendaStyles.header}>
-			<Text style={agendaStyles.dayLabel}>{formatLongDay(date)}</Text>
-			<Text style={typography.meta}>
-				{items.length === 0
-					? "Nothing scheduled"
-					: `${items.length} ${items.length === 1 ? "item" : "items"}`}
-			</Text>
+			<View style={agendaStyles.headerRow}>
+				<View style={agendaStyles.headerText}>
+					<Text style={agendaStyles.dayLabel}>{formatLongDay(date)}</Text>
+					<Text style={typography.meta}>
+						{items.length === 0
+							? "Nothing scheduled"
+							: `${items.length} ${items.length === 1 ? "item" : "items"}`}
+					</Text>
+				</View>
+				<CreateDayButton date={date} onCreate={onCreate} />
+			</View>
 		</View>
 		{items.length > 0 ? (
 			<Card padding="none" style={agendaStyles.listCard}>
@@ -43,7 +49,7 @@ export const DayAgenda = ({ date, items }: DayAgendaProps) => (
 				))}
 			</Card>
 		) : (
-			<EmptyDayState />
+			<EmptyDayState date={date} onCreate={onCreate} />
 		)}
 	</View>
 );
@@ -53,9 +59,16 @@ type WeekAgendaProps = {
 	itemsByDate: Map<string, DemoItem[]>;
 	selectedDate: Date;
 	onSelect: (date: Date) => void;
+	onCreate: (date: Date) => void;
 };
 
-export const WeekAgenda = ({ weekStart, itemsByDate, selectedDate, onSelect }: WeekAgendaProps) => {
+export const WeekAgenda = ({
+	weekStart,
+	itemsByDate,
+	selectedDate,
+	onSelect,
+	onCreate
+}: WeekAgendaProps) => {
 	const days = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
 	return (
 		<View style={agendaStyles.section}>
@@ -101,7 +114,18 @@ export const WeekAgenda = ({ weekStart, itemsByDate, selectedDate, onSelect }: W
 							</View>
 							<View style={weekStyles.daySummary}>
 								{items.length === 0 ? (
-									<Text style={weekStyles.daySummaryEmpty}>Nothing scheduled</Text>
+									<Pressable
+										accessibilityRole="button"
+										accessibilityLabel={`Create item on ${formatLongDay(date)}`}
+										onPress={() => onCreate(date)}
+										style={({ pressed }) => [
+											weekStyles.createEmptyButton,
+											pressed ? weekStyles.createEmptyButtonPressed : null
+										]}
+									>
+										<Feather name="plus" size={13} color={solenneColors.sageDark} />
+										<Text style={weekStyles.daySummaryEmpty}>Create item</Text>
+									</Pressable>
 								) : (
 									items.map((item) => (
 										<AgendaRow key={item._id} item={item} compact />
@@ -116,11 +140,38 @@ export const WeekAgenda = ({ weekStart, itemsByDate, selectedDate, onSelect }: W
 	);
 };
 
-const EmptyDayState = () => (
-	<View style={agendaStyles.empty}>
+type CreateDayHandlerProps = {
+	date: Date;
+	onCreate: (date: Date) => void;
+};
+
+const CreateDayButton = ({ date, onCreate }: CreateDayHandlerProps) => (
+	<Pressable
+		accessibilityRole="button"
+		accessibilityLabel={`Create item on ${formatLongDay(date)}`}
+		onPress={() => onCreate(date)}
+		style={({ pressed }) => [
+			agendaStyles.createButton,
+			pressed ? agendaStyles.createButtonPressed : null
+		]}
+	>
+		<Feather name="plus" size={14} color={solenneColors.surface} />
+	</Pressable>
+);
+
+const EmptyDayState = ({ date, onCreate }: CreateDayHandlerProps) => (
+	<Pressable
+		accessibilityRole="button"
+		accessibilityLabel={`Create item on ${formatLongDay(date)}`}
+		onPress={() => onCreate(date)}
+		style={({ pressed }) => [
+			agendaStyles.empty,
+			pressed ? agendaStyles.emptyPressed : null
+		]}
+	>
 		<Feather name="sun" size={16} color={solenneColors.espresso50} />
 		<Text style={agendaStyles.emptyText}>Nothing scheduled. Tap to plan something.</Text>
-	</View>
+	</Pressable>
 );
 
 type AgendaRowProps = {
@@ -158,6 +209,27 @@ const agendaStyles = StyleSheet.create({
 	header: {
 		gap: 2,
 		paddingHorizontal: solenneSpacing[1]
+	},
+	headerRow: {
+		alignItems: "center",
+		flexDirection: "row",
+		gap: solenneSpacing[2],
+		justifyContent: "space-between"
+	},
+	headerText: {
+		flex: 1,
+		gap: 2
+	},
+	createButton: {
+		alignItems: "center",
+		backgroundColor: solenneColors.sage,
+		borderRadius: solenneRadii.full,
+		height: 32,
+		justifyContent: "center",
+		width: 32
+	},
+	createButtonPressed: {
+		backgroundColor: solenneColors.sageDark
 	},
 	dayLabel: {
 		color: solenneColors.espresso,
@@ -224,6 +296,9 @@ const agendaStyles = StyleSheet.create({
 		gap: solenneSpacing[2],
 		paddingHorizontal: solenneSpacing[4],
 		paddingVertical: solenneSpacing[4]
+	},
+	emptyPressed: {
+		backgroundColor: solenneColors.surfaceHover
 	},
 	emptyText: {
 		color: solenneColors.espresso50,
@@ -292,5 +367,17 @@ const weekStyles = StyleSheet.create({
 		fontFamily: fontFamilies.bodyRegular,
 		fontSize: 13,
 		lineHeight: 18
+	},
+	createEmptyButton: {
+		alignItems: "center",
+		alignSelf: "flex-start",
+		borderRadius: solenneRadii.full,
+		flexDirection: "row",
+		gap: solenneSpacing[1],
+		paddingHorizontal: solenneSpacing[2],
+		paddingVertical: 4
+	},
+	createEmptyButtonPressed: {
+		backgroundColor: solenneColors.surfaceHover
 	}
 });

@@ -7,6 +7,7 @@ import { solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
 import { mixColor } from "@/design/tokens";
 import { typography } from "@/design/typography";
 import { demoHousehold, demoItems } from "@/demo/demoData";
+import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 
 import { MonthGrid } from "./calendar/CalendarGrid";
 import { DayAgenda, WeekAgenda } from "./calendar/CalendarAgenda";
@@ -28,6 +29,7 @@ import {
 export const CalendarScreen = () => {
 	const [view, setView] = useState<ViewMode>("month");
 	const [selectedDate, setSelectedDate] = useState<Date>(() => startOfDay(TODAY));
+	const { openCreateTaskSheet } = useCreateTaskSheet();
 	const itemsByDate = useMemo(() => groupItemsByDate(demoItems), []);
 
 	const monthAnchor = useMemo(
@@ -60,6 +62,18 @@ export const CalendarScreen = () => {
 	};
 
 	const isOnToday = isSameDay(selectedDate, TODAY);
+	const openCalendarCreateSheet = (date?: Date) => {
+		openCreateTaskSheet({
+			source: "calendar",
+			initialValues: date
+				? { allDay: true, startAt: startOfDay(date).getTime() }
+				: undefined
+		});
+	};
+
+	const handleToolbarCreate = () => {
+		openCalendarCreateSheet(view === "day" ? selectedDate : undefined);
+	};
 
 	return (
 		<View style={styles.screen}>
@@ -78,6 +92,7 @@ export const CalendarScreen = () => {
 								<Text style={styles.todayChipText}>Today</Text>
 							</Pressable>
 						) : null}
+						<NavButton icon="plus" onPress={handleToolbarCreate} label="Create item" />
 						<NavButton icon="chevron-left" onPress={handlePrevious} label="Previous" />
 						<NavButton icon="chevron-right" onPress={handleNext} label="Next" />
 					</View>
@@ -92,6 +107,7 @@ export const CalendarScreen = () => {
 					selectedDate={selectedDate}
 					itemsByDate={itemsByDate}
 					onSelect={setSelectedDate}
+					onCreate={openCalendarCreateSheet}
 				/>
 			) : null}
 
@@ -101,11 +117,13 @@ export const CalendarScreen = () => {
 					itemsByDate={itemsByDate}
 					selectedDate={selectedDate}
 					onSelect={setSelectedDate}
+					onCreate={openCalendarCreateSheet}
 				/>
 			) : (
 				<DayAgenda
 					date={selectedDate}
 					items={itemsByDate.get(formatDateKey(selectedDate)) ?? []}
+					onCreate={openCalendarCreateSheet}
 				/>
 			)}
 		</View>

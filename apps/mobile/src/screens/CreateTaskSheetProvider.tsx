@@ -4,14 +4,26 @@ import {
 	useCallback,
 	useContext,
 	useMemo,
-	useRef
+	useRef,
+	useState
 } from "react";
+import type { Id } from "@convex/_generated/dataModel";
+import type { CreateItemDraft } from "@solenne/planning";
 
 import type { SheetRef } from "@/design/primitives/Sheet";
-import { CreateTaskSheet } from "@/screens/CreateTaskSheet";
+import {
+	CreateTaskSheet,
+	type CreateTaskSheetRequest,
+	type CreateTaskSheetSource
+} from "@/screens/CreateTaskSheet";
+
+type OpenCreateTaskSheetOptions = {
+	source?: CreateTaskSheetSource;
+	initialValues?: CreateItemDraft<Id<"users">>;
+};
 
 type CreateTaskSheetContextValue = {
-	openCreateTaskSheet: () => void;
+	openCreateTaskSheet: (options?: OpenCreateTaskSheetOptions) => void;
 };
 
 const CreateTaskSheetContext =
@@ -19,9 +31,22 @@ const CreateTaskSheetContext =
 
 export const CreateTaskSheetProvider = ({ children }: PropsWithChildren) => {
 	const sheetRef = useRef<SheetRef>(null);
+	const requestIdRef = useRef(0);
+	const [request, setRequest] = useState<CreateTaskSheetRequest>({
+		source: "inbox",
+		requestId: 0
+	});
 
-	const openCreateTaskSheet = useCallback(() => {
-		sheetRef.current?.present();
+	const openCreateTaskSheet = useCallback((options?: OpenCreateTaskSheetOptions) => {
+		requestIdRef.current += 1;
+		setRequest({
+			source: options?.source ?? "inbox",
+			initialValues: options?.initialValues,
+			requestId: requestIdRef.current
+		});
+		requestAnimationFrame(() => {
+			sheetRef.current?.present();
+		});
 	}, []);
 
 	const value = useMemo(
@@ -34,7 +59,7 @@ export const CreateTaskSheetProvider = ({ children }: PropsWithChildren) => {
 	return (
 		<CreateTaskSheetContext.Provider value={value}>
 			{children}
-			<CreateTaskSheet sheetRef={sheetRef} />
+			<CreateTaskSheet sheetRef={sheetRef} request={request} />
 		</CreateTaskSheetContext.Provider>
 	);
 };

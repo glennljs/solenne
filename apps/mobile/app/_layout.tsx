@@ -5,7 +5,7 @@ import { ConvexReactClient } from "convex/react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
@@ -17,9 +17,8 @@ import { secureTokenStorage } from "@/auth/secureTokenStorage";
 import { fontFamilies, useSolenneFonts } from "@/design/fonts";
 import { solenneColors } from "@/design/tokens";
 import { getMobileEnv } from "@/env";
-
-import { LoadingFonts } from "./LoadingFonts";
-import { MissingConfig } from "./MissingConfig";
+import { LoadingFonts } from "@/navigation/LoadingFonts";
+import { MissingConfig } from "@/navigation/MissingConfig";
 
 const headerScreenOptions = {
 	headerShown: true,
@@ -50,16 +49,16 @@ export default function RootLayout() {
 
 	return (
 		<SafeAreaProvider>
-			<GestureHandlerRootView style={styles.root}>
+			<GestureHandlerRootView className="flex-1 bg-cream">
 				<BottomSheetModalProvider>
 					<StatusBar style="dark" />
-					<View style={styles.root}>
+					<View className="flex-1 bg-cream">
 						{env.status === "missing" ? (
-							<SafeAreaView style={styles.safeArea}>
+							<SafeAreaView className="flex-1 bg-cream">
 								<MissingConfig missingKeys={env.missingKeys} />
 							</SafeAreaView>
 						) : !fonts.loaded && !fonts.error ? (
-							<SafeAreaView style={styles.safeArea}>
+							<SafeAreaView className="flex-1 bg-cream">
 								<LoadingFonts />
 							</SafeAreaView>
 						) : convex ? (
@@ -70,7 +69,7 @@ export default function RootLayout() {
 							>
 								<Stack
 									initialRouteName="(tabs)"
-									screenOptions={{ contentStyle: styles.stackContent, headerShown: false }}
+									screenOptions={{ contentStyle: { backgroundColor: solenneColors.cream }, headerShown: false }}
 								>
 									<Stack.Screen name="index" />
 									<Stack.Screen name="(tabs)" />
@@ -100,7 +99,7 @@ export default function RootLayout() {
 								</Stack>
 							</ConvexAuthProvider>
 						) : (
-							<SafeAreaView style={styles.safeArea}>
+							<SafeAreaView className="flex-1 bg-cream">
 								<MissingConfig missingKeys={["EXPO_PUBLIC_CONVEX_URL"]} />
 							</SafeAreaView>
 						)}
@@ -111,16 +110,3 @@ export default function RootLayout() {
 	);
 }
 
-const styles = StyleSheet.create({
-	root: {
-		backgroundColor: solenneColors.cream,
-		flex: 1
-	},
-	safeArea: {
-		backgroundColor: solenneColors.cream,
-		flex: 1
-	},
-	stackContent: {
-		backgroundColor: solenneColors.cream
-	}
-});

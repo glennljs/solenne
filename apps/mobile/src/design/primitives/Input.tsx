@@ -1,8 +1,8 @@
+import clsx from "clsx";
 import { useState } from "react";
-import { StyleSheet, TextInput, type TextInputProps } from "react-native";
+import { TextInput, type TextInputProps } from "react-native";
 
-import { fontFamilies } from "@/design/fonts";
-import { solenneColors, solenneRadii } from "@/design/tokens";
+import { solenneColors } from "@/design/tokens";
 
 export const Input = ({ onFocus, onBlur, style, ...props }: TextInputProps) => {
 	const [focused, setFocused] = useState(false);
@@ -10,7 +10,11 @@ export const Input = ({ onFocus, onBlur, style, ...props }: TextInputProps) => {
 	return (
 		<TextInput
 			placeholderTextColor={solenneColors.espresso50}
-			style={[styles.input, focused ? styles.focused : null, style]}
+			className={clsx(
+				"bg-surface border border-oat rounded-lg text-espresso font-body text-[16px] min-h-[44px] px-[14px] py-[10px]",
+				focused && "border-sage"
+			)}
+			style={style}
 			onBlur={(event) => {
 				setFocused(false);
 				onBlur?.(event);
@@ -23,21 +27,3 @@ export const Input = ({ onFocus, onBlur, style, ...props }: TextInputProps) => {
 		/>
 	);
 };
-
-const styles = StyleSheet.create({
-	input: {
-		backgroundColor: solenneColors.surface,
-		borderColor: solenneColors.oat,
-		borderRadius: solenneRadii.lg,
-		borderWidth: 1,
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 16,
-		minHeight: 44,
-		paddingHorizontal: 14,
-		paddingVertical: 10
-	},
-	focused: {
-		borderColor: solenneColors.sage
-	}
-});

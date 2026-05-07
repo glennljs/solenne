@@ -1,10 +1,9 @@
 import { Children, Fragment, type ComponentProps, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 
 import { Card } from "@/design/primitives";
-import { fontFamilies } from "@/design/fonts";
-import { mixColor, solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
+import { mixColor, solenneColors } from "@/design/tokens";
 
 import { SectionEyebrow, type SectionTone } from "./SectionEyebrow";
 import { SectionRowDivider } from "./SectionRowDivider";
@@ -35,7 +34,7 @@ export const InboxSection = ({
 		<View>
 			<SectionEyebrow title={title} count={count} tone={tone} icon={icon} />
 			{hasItems ? (
-				<Card padding="none" style={styles.listCard}>
+				<Card padding="none" className="overflow-hidden py-1">
 					{items.map((child, index) => (
 						<Fragment key={index}>
 							{index > 0 ? <SectionRowDivider /> : null}
@@ -44,31 +43,16 @@ export const InboxSection = ({
 					))}
 				</Card>
 			) : (
-				<View style={styles.emptyState}>
-					<Text style={styles.emptyText}>{emptyMessage}</Text>
+				<View
+					className="rounded-lg border px-4 py-3"
+					style={{
+						borderColor: mixColor(solenneColors.stone, 0.5),
+						borderStyle: "dashed"
+					}}
+				>
+					<Text className="text-espresso-50 font-body text-[13px] leading-[18px]">{emptyMessage}</Text>
 				</View>
 			)}
 		</View>
 	);
 };
-
-const styles = StyleSheet.create({
-	listCard: {
-		overflow: "hidden",
-		paddingVertical: solenneSpacing[1]
-	},
-	emptyState: {
-		borderColor: mixColor(solenneColors.stone, 0.5),
-		borderRadius: solenneRadii.lg,
-		borderStyle: "dashed",
-		borderWidth: 1,
-		paddingHorizontal: solenneSpacing[4],
-		paddingVertical: solenneSpacing[3]
-	},
-	emptyText: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 13,
-		lineHeight: 18
-	}
-});

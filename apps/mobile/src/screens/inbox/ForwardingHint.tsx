@@ -1,76 +1,30 @@
 import { Feather } from "@expo/vector-icons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { fontFamilies } from "@/design/fonts";
-import { mixColor, solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
+import { mixColor, solenneColors } from "@/design/tokens";
 
 type ForwardingHintProps = {
 	address: string;
 };
 
 export const ForwardingHint = ({ address }: ForwardingHintProps) => (
-	<View style={styles.card}>
-		<View style={styles.left}>
-			<Text style={styles.eyebrow}>Forward emails to</Text>
-			<Text style={styles.address} numberOfLines={1} ellipsizeMode="middle">
+	<View className="items-center bg-surface border border-oat rounded-lg flex-row gap-2 px-3 py-2">
+		<View className="flex-1 shrink gap-[1px]">
+			<Text className="text-espresso-50 font-body-medium text-[10px] tracking-[0.8px] uppercase">
+				Forward emails to
+			</Text>
+			<Text className="text-espresso font-mono-medium text-[12px] leading-[16px]" numberOfLines={1} ellipsizeMode="middle">
 				{address}
 			</Text>
 		</View>
 		<Pressable
 			accessibilityRole="button"
 			accessibilityLabel={`Copy forwarding address ${address}`}
-			style={styles.copyButton}
+			className="items-center rounded-full flex-row shrink-0 gap-1 px-3 py-[6px]"
+			style={{ backgroundColor: mixColor(solenneColors.sage, 0.12) }}
 		>
 			<Feather name="copy" size={14} color={solenneColors.sageDark} />
-			<Text style={styles.copyText}>Copy</Text>
+			<Text className="text-sage-dark font-body-medium text-[12px] leading-[16px]">Copy</Text>
 		</Pressable>
 	</View>
 );
-
-const styles = StyleSheet.create({
-	card: {
-		alignItems: "center",
-		backgroundColor: solenneColors.surface,
-		borderColor: solenneColors.oat,
-		borderRadius: solenneRadii.lg,
-		borderWidth: 1,
-		flexDirection: "row",
-		gap: solenneSpacing[2],
-		paddingHorizontal: solenneSpacing[3],
-		paddingVertical: solenneSpacing[2]
-	},
-	left: {
-		flex: 1,
-		flexShrink: 1,
-		gap: 1
-	},
-	eyebrow: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 10,
-		letterSpacing: 0.8,
-		textTransform: "uppercase"
-	},
-	address: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.monoMedium,
-		fontSize: 12,
-		lineHeight: 16
-	},
-	copyButton: {
-		alignItems: "center",
-		backgroundColor: mixColor(solenneColors.sage, 0.12),
-		borderRadius: solenneRadii.full,
-		flexDirection: "row",
-		flexShrink: 0,
-		gap: 4,
-		paddingHorizontal: solenneSpacing[3],
-		paddingVertical: 6
-	},
-	copyText: {
-		color: solenneColors.sageDark,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 12,
-		lineHeight: 16
-	}
-});

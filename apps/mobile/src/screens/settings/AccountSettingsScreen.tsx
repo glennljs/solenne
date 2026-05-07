@@ -1,14 +1,12 @@
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { api } from "@/convex/api";
 import { useMobileSignOut } from "@/auth/useMobileSignOut";
 import { AlertDialog, Avatar, Button, Input, Sheet } from "@/design/primitives";
 import type { SheetRef } from "@/design/primitives/Sheet";
-import { fontFamilies } from "@/design/fonts";
-import { solenneColors, solenneSpacing } from "@/design/tokens";
 
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsRow } from "./SettingsRow";
@@ -84,10 +82,10 @@ export const AccountSettingsScreen = () => {
 
 	return (
 		<SettingsSubScreen>
-			<View style={styles.profileBlock}>
+			<View className="items-center gap-2 py-3">
 				<Avatar initials={initialsFor(displayName)} size="lg" />
-				<Text style={styles.name}>{displayName}</Text>
-				<Text style={styles.email}>{email}</Text>
+				<Text className="text-espresso font-display text-[22px] leading-[28px]">{displayName}</Text>
+				<Text className="text-espresso-50 font-body text-[14px] leading-[20px]">{email}</Text>
 			</View>
 
 			<SettingsGroup title="Profile">
@@ -136,7 +134,7 @@ export const AccountSettingsScreen = () => {
 			</SettingsGroup>
 
 			<Sheet ref={editProfileRef} title="Edit profile">
-				<View style={styles.sheetBody}>
+				<View className="gap-3">
 					<Input
 						autoCapitalize="words"
 						autoCorrect
@@ -146,13 +144,13 @@ export const AccountSettingsScreen = () => {
 						returnKeyType="done"
 						value={draftName}
 					/>
-					<Text style={styles.sheetHelp}>Visible to household members.</Text>
-					<View style={styles.sheetActions}>
+					<Text className="text-espresso-50 font-body text-[12px] leading-[16px]">Visible to household members.</Text>
+					<View className="flex-row gap-3 justify-end">
 						<Button
 							disabled={savingProfile}
 							size="sm"
 							variant="ghost"
-							style={styles.sheetAction}
+							className="flex-1"
 							onPress={() => {
 								if (!savingProfile) editProfileRef.current?.dismiss();
 							}}
@@ -163,7 +161,7 @@ export const AccountSettingsScreen = () => {
 							disabled={savingProfile}
 							isLoading={savingProfile}
 							size="sm"
-							style={styles.sheetAction}
+							className="flex-1"
 							onPress={() => {
 								void handleSaveProfile();
 							}}
@@ -188,40 +186,3 @@ export const AccountSettingsScreen = () => {
 		</SettingsSubScreen>
 	);
 };
-
-const styles = StyleSheet.create({
-	profileBlock: {
-		alignItems: "center",
-		gap: solenneSpacing[2],
-		paddingVertical: solenneSpacing[3]
-	},
-	name: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.displayBold,
-		fontSize: 22,
-		lineHeight: 28
-	},
-	email: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 14,
-		lineHeight: 20
-	},
-	sheetBody: {
-		gap: solenneSpacing[3]
-	},
-	sheetHelp: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 12,
-		lineHeight: 16
-	},
-	sheetActions: {
-		flexDirection: "row",
-		gap: solenneSpacing[3],
-		justifyContent: "flex-end"
-	},
-	sheetAction: {
-		flex: 1
-	}
-});

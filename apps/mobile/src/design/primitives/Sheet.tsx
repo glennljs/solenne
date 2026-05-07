@@ -9,14 +9,10 @@ import type {
 } from "@gorhom/bottom-sheet";
 import { type ComponentRef, forwardRef, type ReactNode } from "react";
 import { useCallback, useMemo } from "react";
-import { StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
+import { Text, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import {
-	solenneColors,
-	solenneRadii,
-	solenneSpacing
-} from "@/design/tokens";
+import { solenneColors, solenneSpacing } from "@/design/tokens";
 import { typography } from "@/design/typography";
 
 export type SheetRef = ComponentRef<typeof BottomSheetModal>;
@@ -54,15 +50,23 @@ export const Sheet = forwardRef<SheetRef, SheetProps>(function Sheet(
 			ref={ref}
 			snapPoints={snapPoints}
 			backdropComponent={renderBackdrop}
-			handleIndicatorStyle={styles.handle}
-			backgroundStyle={styles.background}
+			handleIndicatorStyle={{
+				backgroundColor: solenneColors.stone,
+				height: 4,
+				width: 44
+			}}
+			backgroundStyle={{
+				backgroundColor: solenneColors.cream,
+				borderTopLeftRadius: 16,
+				borderTopRightRadius: 16
+			}}
 			enablePanDownToClose
 			onDismiss={onDismiss}
 			stackBehavior={stackBehavior}
 		>
 			<BottomSheetView
+				className="gap-4 px-5 pt-3"
 				style={[
-					styles.content,
 					{ paddingBottom: solenneSpacing[4] + insets.bottom },
 					style
 				]}
@@ -72,23 +76,4 @@ export const Sheet = forwardRef<SheetRef, SheetProps>(function Sheet(
 			</BottomSheetView>
 		</BottomSheetModal>
 	);
-});
-
-const styles = StyleSheet.create({
-	background: {
-		backgroundColor: solenneColors.cream,
-		borderTopLeftRadius: solenneRadii.xl,
-		borderTopRightRadius: solenneRadii.xl
-	},
-	handle: {
-		backgroundColor: solenneColors.stone,
-		height: 4,
-		width: 44
-	},
-	content: {
-		gap: solenneSpacing[4],
-		paddingBottom: solenneSpacing[4],
-		paddingHorizontal: solenneSpacing[5],
-		paddingTop: solenneSpacing[3]
-	}
 });

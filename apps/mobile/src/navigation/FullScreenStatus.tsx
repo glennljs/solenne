@@ -1,8 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-import { fontFamilies } from "@/design/fonts";
-import { solenneColors } from "@/design/tokens";
 
 type FullScreenStatusProps = {
 	body: string;
@@ -10,45 +7,17 @@ type FullScreenStatusProps = {
 };
 
 export const FullScreenStatus = ({ body, title }: FullScreenStatusProps) => (
-	<SafeAreaView style={styles.safeArea}>
-		<View style={styles.content}>
-			<Text style={styles.eyebrow}>Solenne mobile</Text>
-			<Text style={styles.title}>{title}</Text>
-			<Text style={styles.body}>{body}</Text>
+	<SafeAreaView className="bg-cream flex-1">
+		<View className="flex-1 justify-center px-[28px]">
+			<Text className="text-sage-dark font-mono-medium text-[12px] tracking-[1.6px] mb-[14px] uppercase">
+				Solenne mobile
+			</Text>
+			<Text className="text-espresso font-display text-[32px] leading-[38px] mb-4">
+				{title}
+			</Text>
+			<Text className="text-espresso-75 font-body text-[16px] leading-[24px] max-w-[360px]">
+				{body}
+			</Text>
 		</View>
 	</SafeAreaView>
 );
-
-const styles = StyleSheet.create({
-	safeArea: {
-		backgroundColor: solenneColors.cream,
-		flex: 1
-	},
-	content: {
-		flex: 1,
-		justifyContent: "center",
-		paddingHorizontal: 28
-	},
-	eyebrow: {
-		color: solenneColors.sageDark,
-		fontFamily: fontFamilies.monoMedium,
-		fontSize: 12,
-		letterSpacing: 1.6,
-		marginBottom: 14,
-		textTransform: "uppercase"
-	},
-	title: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.displayBold,
-		fontSize: 32,
-		lineHeight: 38,
-		marginBottom: 16
-	},
-	body: {
-		color: solenneColors.espresso75,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 16,
-		lineHeight: 24,
-		maxWidth: 360
-	}
-});

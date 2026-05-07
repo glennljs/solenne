@@ -1,12 +1,10 @@
 import { Feather } from "@expo/vector-icons";
 import { useState } from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable } from "react-native";
 
 import {
 	solenneColors,
-	solenneRadii,
-	solenneShadows,
-	solenneSpacing
+	solenneShadows
 } from "@/design/tokens";
 import type { CreateTaskSheetSource } from "@/screens/CreateTaskSheet";
 import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
@@ -25,10 +23,11 @@ export const CreateTaskFab = ({ source = "inbox" }: CreateTaskFabProps) => {
 		<Pressable
 			accessibilityLabel="Create a task"
 			accessibilityRole="button"
+			className="absolute items-center justify-center rounded-full bg-sage h-14 w-14 z-10"
 			style={[
-				styles.fab,
 				solenneShadows.md,
-				isPressed ? styles.pressed : null
+				{ bottom: nativeTabBarClearance, right: 16 },
+				isPressed ? { opacity: 0.75, transform: [{ scale: 0.98 }] } : null
 			]}
 			onPress={() => openCreateTaskSheet({ source })}
 			onPressIn={() => setIsPressed(true)}
@@ -38,22 +37,3 @@ export const CreateTaskFab = ({ source = "inbox" }: CreateTaskFabProps) => {
 		</Pressable>
 	);
 };
-
-const styles = StyleSheet.create({
-	fab: {
-		alignItems: "center",
-		backgroundColor: solenneColors.sage,
-		borderRadius: solenneRadii.full,
-		bottom: nativeTabBarClearance,
-		height: 56,
-		justifyContent: "center",
-		position: "absolute",
-		right: solenneSpacing[4],
-		width: 56,
-		zIndex: 10
-	},
-	pressed: {
-		opacity: 0.75,
-		transform: [{ scale: 0.98 }]
-	}
-});

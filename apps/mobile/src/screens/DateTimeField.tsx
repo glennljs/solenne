@@ -1,8 +1,6 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { NativeDateTimePicker } from "@/design/primitives";
-import { fontFamilies } from "@/design/fonts";
-import { solenneColors, solenneSpacing } from "@/design/tokens";
 
 type DateTimeFieldProps = {
 	label: string;
@@ -21,10 +19,12 @@ export const DateTimeField = ({
 	onDateChange,
 	onTimeChange
 }: DateTimeFieldProps) => (
-	<View style={styles.root}>
-		<Text style={styles.label}>{label}</Text>
-		<View style={styles.row}>
-			<View style={styles.cell}>
+	<View className="gap-2">
+		<Text className="text-sage-dark font-mono-medium text-[10px] tracking-[1.4px] uppercase">
+			{label}
+		</Text>
+		<View className="flex-row gap-2">
+			<View className="flex-1">
 				<NativeDateTimePicker
 					mode="date"
 					value={dateValue}
@@ -32,7 +32,7 @@ export const DateTimeField = ({
 				/>
 			</View>
 			{!allDay ? (
-				<View style={styles.cell}>
+				<View className="flex-1">
 					<NativeDateTimePicker
 						mode="time"
 						value={timeValue}
@@ -43,16 +43,3 @@ export const DateTimeField = ({
 		</View>
 	</View>
 );
-
-const styles = StyleSheet.create({
-	root: { gap: solenneSpacing[2] },
-	label: {
-		color: solenneColors.sageDark,
-		fontFamily: fontFamilies.monoMedium,
-		fontSize: 10,
-		letterSpacing: 1.4,
-		textTransform: "uppercase"
-	},
-	row: { flexDirection: "row", gap: solenneSpacing[2] },
-	cell: { flex: 1 }
-});

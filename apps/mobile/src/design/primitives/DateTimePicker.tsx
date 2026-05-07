@@ -1,12 +1,11 @@
+import clsx from "clsx";
 import DateTimePicker from "@expo/ui/datetimepicker";
 import { useRef, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 
-import { fontFamilies } from "@/design/fonts";
 import { Label } from "@/design/primitives/Label";
 import { Sheet } from "@/design/primitives/Sheet";
 import type { SheetRef } from "@/design/primitives/Sheet";
-import { solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
 
 type NativeDateTimePickerProps = {
 	label?: string;
@@ -37,10 +36,13 @@ export const NativeDateTimePicker = ({
 				});
 
 	return (
-		<View style={styles.root}>
+		<View className="gap-2">
 			{label ? <Label>{label}</Label> : null}
 			<Pressable
-				style={[styles.trigger, isTriggerPressed ? styles.pressed : null]}
+				className={clsx(
+					"bg-surface border-oat border rounded-lg justify-center min-h-[44px] px-[14px] py-[10px]",
+					isTriggerPressed && "bg-surface-hover"
+				)}
 				onPressIn={() => setIsTriggerPressed(true)}
 				onPressOut={() => setIsTriggerPressed(false)}
 				onPress={() => {
@@ -51,19 +53,19 @@ export const NativeDateTimePicker = ({
 					}
 				}}
 			>
-				<Text style={styles.value}>{formattedValue}</Text>
+				<Text className="text-espresso font-body text-[16px]">{formattedValue}</Text>
 			</Pressable>
 			{Platform.OS === "ios" ? (
 				<Sheet
 					ref={sheetRef}
 					stackBehavior="push"
-					style={styles.pickerSheet}
+					style={{ minHeight: 320 }}
 					title={label}
 				>
 					<DateTimePicker
 						display="spinner"
 						mode={mode}
-						style={styles.picker}
+						style={{ height: 240 }}
 						value={value}
 						onValueChange={(_, date) => {
 							onValueChange(date);
@@ -87,33 +89,3 @@ export const NativeDateTimePicker = ({
 		</View>
 	);
 };
-
-const styles = StyleSheet.create({
-	root: {
-		gap: solenneSpacing[2]
-	},
-	trigger: {
-		backgroundColor: solenneColors.surface,
-		borderColor: solenneColors.oat,
-		borderRadius: solenneRadii.lg,
-		borderWidth: 1,
-		justifyContent: "center",
-		minHeight: 44,
-		paddingHorizontal: 14,
-		paddingVertical: 10
-	},
-	pressed: {
-		backgroundColor: solenneColors.surfaceHover
-	},
-	value: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 16
-	},
-	pickerSheet: {
-		minHeight: 320
-	},
-	picker: {
-		height: 240
-	}
-});

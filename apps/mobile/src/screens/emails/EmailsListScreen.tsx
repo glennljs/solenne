@@ -1,9 +1,9 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { fontFamilies } from "@/design/fonts";
-import { solenneColors, solenneSpacing } from "@/design/tokens";
+import { solenneColors } from "@/design/tokens";
 
 import { messageViews } from "./data";
 import { EmailCard } from "./EmailCard";
@@ -12,15 +12,25 @@ export const EmailsListScreen = () => {
 	const router = useRouter();
 
 	return (
-		<View style={styles.screen}>
-			<Text style={listStyles.pageTitle}>Emails</Text>
+		<View className="gap-4">
+			<Text
+				style={[{ fontFamily: fontFamilies.displayBold }]}
+				className="text-espresso text-[30px] tracking-[-0.5px] leading-[36px]"
+			>
+				Emails
+			</Text>
 
-			<View style={listStyles.sectionHeader}>
+			<View className="items-center flex-row gap-2 pt-1">
 				<Feather name="mail" size={18} color={solenneColors.espresso} />
-				<Text style={listStyles.sectionTitle}>Ingested emails</Text>
+				<Text
+					style={[{ fontFamily: fontFamilies.displayBold }]}
+					className="text-espresso text-[20px] tracking-[-0.2px] leading-[26px]"
+				>
+					Ingested emails
+				</Text>
 			</View>
 
-			<View style={listStyles.list}>
+			<View className="gap-3">
 				{messageViews.map((message) => (
 					<EmailCard
 						key={message._id}
@@ -32,35 +42,3 @@ export const EmailsListScreen = () => {
 		</View>
 	);
 };
-
-const styles = StyleSheet.create({
-	screen: {
-		gap: solenneSpacing[4]
-	}
-});
-
-const listStyles = StyleSheet.create({
-	pageTitle: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.displayBold,
-		fontSize: 30,
-		letterSpacing: -0.5,
-		lineHeight: 36
-	},
-	sectionHeader: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: solenneSpacing[2],
-		paddingTop: solenneSpacing[1]
-	},
-	sectionTitle: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.displayBold,
-		fontSize: 20,
-		letterSpacing: -0.2,
-		lineHeight: 26
-	},
-	list: {
-		gap: solenneSpacing[3]
-	}
-});

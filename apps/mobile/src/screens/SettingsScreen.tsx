@@ -3,13 +3,12 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { api } from "@/convex/api";
 import { useMobileSignOut } from "@/auth/useMobileSignOut";
 import { Avatar } from "@/design/primitives";
-import { fontFamilies } from "@/design/fonts";
-import { mixColor, solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
+import { mixColor, solenneColors } from "@/design/tokens";
 import { typography } from "@/design/typography";
 
 import { SettingsGroup } from "./settings/SettingsGroup";
@@ -95,28 +94,30 @@ export const SettingsScreen = () => {
 	};
 
 	return (
-		<View style={styles.screen}>
-			<View style={styles.header}>
+		<View className="gap-5">
+			<View className="px-1 pt-2">
 				<Text style={typography.title}>Settings</Text>
 			</View>
 
 			<Pressable
 				accessibilityRole="button"
 				onPress={() => router.push("/settings/account")}
+				className="bg-surface border-oat border rounded-xl active:bg-oat-light"
 			>
-				{({ pressed }) => (
-					<View
-						style={[
-							styles.profileCard,
-							pressed ? styles.profilePressed : null
-						]}
-					>
+				{({ pressed: _pressed }) => (
+					<View className="flex-row items-center gap-3 px-4 py-4">
 						<Avatar initials={initialsFor(displayName)} size="lg" />
-						<View style={styles.profileBody}>
-							<Text style={styles.profileName} numberOfLines={1}>
+						<View className="flex-1 gap-[2px]">
+							<Text
+								className="text-espresso font-body-bold text-[17px] leading-[22px]"
+								numberOfLines={1}
+							>
 								{displayName}
 							</Text>
-							<Text style={styles.profileEmail} numberOfLines={1}>
+							<Text
+								className="text-espresso-50 font-body text-[13px] leading-[18px]"
+								numberOfLines={1}
+							>
 								{email}
 							</Text>
 						</View>
@@ -202,43 +203,3 @@ export const SettingsScreen = () => {
 		</View>
 	);
 };
-
-const styles = StyleSheet.create({
-	screen: {
-		gap: solenneSpacing[5]
-	},
-	header: {
-		paddingHorizontal: solenneSpacing[1],
-		paddingTop: solenneSpacing[2]
-	},
-	profileCard: {
-		alignItems: "center",
-		backgroundColor: solenneColors.surface,
-		borderColor: solenneColors.oat,
-		borderRadius: solenneRadii.xl,
-		borderWidth: 1,
-		flexDirection: "row",
-		gap: solenneSpacing[3],
-		paddingHorizontal: solenneSpacing[4],
-		paddingVertical: solenneSpacing[4]
-	},
-	profilePressed: {
-		backgroundColor: solenneColors.oatLight
-	},
-	profileBody: {
-		flex: 1,
-		gap: 2
-	},
-	profileName: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.bodyBold,
-		fontSize: 17,
-		lineHeight: 22
-	},
-	profileEmail: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 13,
-		lineHeight: 18
-	}
-});

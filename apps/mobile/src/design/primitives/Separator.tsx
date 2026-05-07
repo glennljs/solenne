@@ -6,18 +6,11 @@ type SeparatorProps = {
 
 export const Separator = ({ orientation = "horizontal" }: SeparatorProps) => (
 	<View
-		style={orientation === "horizontal" ? styles.horizontal : styles.vertical}
-		className={
-			orientation === "horizontal" ? "w-full bg-oat" : "h-full bg-oat"
+		className={orientation === "horizontal" ? "w-full bg-oat" : "h-full bg-oat"}
+		style={
+			orientation === "horizontal"
+				? { height: StyleSheet.hairlineWidth }
+				: { width: StyleSheet.hairlineWidth }
 		}
 	/>
 );
-
-const styles = StyleSheet.create({
-	horizontal: {
-		height: StyleSheet.hairlineWidth
-	},
-	vertical: {
-		width: StyleSheet.hairlineWidth
-	}
-});

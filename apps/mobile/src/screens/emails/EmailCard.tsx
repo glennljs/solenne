@@ -1,8 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { Card } from "@/design/primitives";
 import { fontFamilies } from "@/design/fonts";
-import { solenneColors, solenneSpacing } from "@/design/tokens";
+import { solenneSpacing } from "@/design/tokens";
 
 import type { MessageView } from "./data";
 import { EmailStatusChip } from "./EmailStatusChip";
@@ -24,20 +24,33 @@ export const EmailCard = ({ message, onPress }: EmailCardProps) => {
 			accessibilityRole="button"
 			accessibilityLabel={subject}
 			onPress={onPress}
-			style={({ pressed }) => (pressed ? styles.pressed : null)}
+			className="active:opacity-70"
 		>
-			<Card padding="md" style={styles.card}>
-				<View style={styles.topRow}>
-					<Text style={styles.subject} numberOfLines={1}>
+			<Card padding="md" style={{ gap: solenneSpacing[2] }}>
+				<View className="flex-row gap-3" style={{ alignItems: "baseline" }}>
+					<Text
+						style={[{ fontFamily: fontFamilies.displayBold }]}
+						className="text-espresso flex-1 shrink text-[17px] tracking-[-0.2px] leading-[22px]"
+						numberOfLines={1}
+					>
 						{subject}
 					</Text>
-					<Text style={styles.date}>{message.dateLabel}</Text>
+					<Text
+						style={[{ fontFamily: fontFamilies.bodyRegular }]}
+						className="text-espresso-50 shrink-0 text-[13px] leading-[18px]"
+					>
+						{message.dateLabel}
+					</Text>
 				</View>
-				<Text style={styles.snippet} numberOfLines={1}>
+				<Text
+					style={[{ fontFamily: fontFamilies.bodyRegular }]}
+					className="text-espresso-75 text-[14px] leading-[20px]"
+					numberOfLines={1}
+				>
 					{message.snippet}
 				</Text>
 				{hasChips ? (
-					<View style={styles.chipsRow}>
+					<View className="flex-row flex-wrap gap-2" style={{ marginTop: 2 }}>
 						{message.pendingCount > 0 ? (
 							<EmailStatusChip tone="pending" label={`${message.pendingCount} pending`} />
 						) : null}
@@ -56,46 +69,3 @@ export const EmailCard = ({ message, onPress }: EmailCardProps) => {
 		</Pressable>
 	);
 };
-
-const styles = StyleSheet.create({
-	card: {
-		gap: solenneSpacing[2]
-	},
-	pressed: {
-		opacity: 0.7
-	},
-	topRow: {
-		alignItems: "baseline",
-		flexDirection: "row",
-		gap: solenneSpacing[3],
-		justifyContent: "space-between"
-	},
-	subject: {
-		color: solenneColors.espresso,
-		flex: 1,
-		flexShrink: 1,
-		fontFamily: fontFamilies.displayBold,
-		fontSize: 17,
-		letterSpacing: -0.2,
-		lineHeight: 22
-	},
-	date: {
-		color: solenneColors.espresso50,
-		flexShrink: 0,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 13,
-		lineHeight: 18
-	},
-	snippet: {
-		color: solenneColors.espresso75,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 14,
-		lineHeight: 20
-	},
-	chipsRow: {
-		flexDirection: "row",
-		flexWrap: "wrap",
-		gap: solenneSpacing[2],
-		marginTop: 2
-	}
-});

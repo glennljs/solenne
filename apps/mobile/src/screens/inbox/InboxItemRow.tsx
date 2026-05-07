@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
+import clsx from "clsx";
 
-import { fontFamilies } from "@/design/fonts";
-import { mixColor, solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
+import { mixColor, solenneColors } from "@/design/tokens";
 import { demoUser, type DemoItem } from "@/demo/demoData";
 
 import { FIRST_NAME_BY_USER_ID, getTypeDotColor } from "./inboxUtils";
@@ -21,34 +21,35 @@ export const InboxItemRow = ({ item, meta, actions, hideAssignee = false }: Inbo
 	const showAssignee = !hideAssignee && (isMine || ownerLabel !== undefined);
 
 	return (
-		<View style={styles.row}>
-			<View style={[styles.typeDot, { backgroundColor: getTypeDotColor(item.type) }]} />
-			<Pressable accessibilityRole="button" style={styles.body}>
-				<Text style={styles.title} numberOfLines={1}>
+		<View className="items-center flex-row gap-3 px-3 py-3">
+			<View
+				className="self-center rounded-full shrink-0 h-[10px] w-[10px]"
+				style={{ backgroundColor: getTypeDotColor(item.type) }}
+			/>
+			<Pressable accessibilityRole="button" className="flex-1 shrink gap-1">
+				<Text className="text-espresso shrink font-body-medium text-[14px] leading-[20px]" numberOfLines={1}>
 					{item.title}
 				</Text>
-				<View style={styles.metaLine}>{meta}</View>
+				<View className="items-center flex-row flex-wrap gap-2">{meta}</View>
 			</Pressable>
-			<View style={styles.trailing}>
+			<View className="items-center flex-row shrink-0 gap-1">
 				{showAssignee ? (
 					<View
-						style={[
-							styles.assigneePill,
-							isMine ? styles.assigneeMine : styles.assigneeOther
-						]}
+						className={clsx("rounded-full px-2 py-[2px]", !isMine && "bg-oat-light")}
+						style={isMine ? { backgroundColor: mixColor(solenneColors.sage, 0.16) } : undefined}
 					>
 						<Text
-							style={[
-								styles.assigneeText,
-								isMine ? styles.assigneeMineText : styles.assigneeOtherText
-							]}
+							className={clsx(
+								"font-body-medium text-[11px] leading-[14px]",
+								isMine ? "text-sage-dark" : "text-espresso-50"
+							)}
 						>
 							{isMine ? "You" : ownerLabel}
 						</Text>
 					</View>
 				) : null}
 				{actions && actions.length > 0 ? (
-					<View style={styles.actions}>
+					<View className="flex-row">
 						{actions.map((action) => (
 							<QuickActionButton
 								key={action.key}
@@ -63,70 +64,3 @@ export const InboxItemRow = ({ item, meta, actions, hideAssignee = false }: Inbo
 		</View>
 	);
 };
-
-const styles = StyleSheet.create({
-	row: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: solenneSpacing[3],
-		paddingHorizontal: solenneSpacing[3],
-		paddingVertical: solenneSpacing[3]
-	},
-	typeDot: {
-		alignSelf: "center",
-		borderRadius: solenneRadii.full,
-		flexShrink: 0,
-		height: 10,
-		width: 10
-	},
-	body: {
-		flex: 1,
-		flexShrink: 1,
-		gap: 4
-	},
-	title: {
-		color: solenneColors.espresso,
-		flexShrink: 1,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 14,
-		lineHeight: 20
-	},
-	metaLine: {
-		alignItems: "center",
-		flexDirection: "row",
-		flexWrap: "wrap",
-		gap: solenneSpacing[2]
-	},
-	trailing: {
-		alignItems: "center",
-		flexDirection: "row",
-		flexShrink: 0,
-		gap: solenneSpacing[1]
-	},
-	actions: {
-		flexDirection: "row",
-		gap: 0
-	},
-	assigneePill: {
-		borderRadius: solenneRadii.full,
-		paddingHorizontal: 8,
-		paddingVertical: 2
-	},
-	assigneeMine: {
-		backgroundColor: mixColor(solenneColors.sage, 0.16)
-	},
-	assigneeOther: {
-		backgroundColor: solenneColors.oatLight
-	},
-	assigneeText: {
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 11,
-		lineHeight: 14
-	},
-	assigneeMineText: {
-		color: solenneColors.sageDark
-	},
-	assigneeOtherText: {
-		color: solenneColors.espresso50
-	}
-});

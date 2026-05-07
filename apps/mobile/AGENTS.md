@@ -26,7 +26,7 @@
 - Components should read at a single level of abstraction; extract named subcomponents when JSX becomes deeply nested.
 - Extract reusable primitives when a pattern appears twice or when it makes the caller easier to read.
 - Keep colors, spacing, radii, typography, and brand values in shared design tokens or mobile-local design constants, not scattered hardcoded values.
-- Use Nativewind and token-backed styles for layout and presentation. Avoid arbitrary one-off values unless the native control requires them.
+- Use Nativewind/Tailwind and token-backed class names for layout and presentation by default. Do not introduce or expand `StyleSheet` usage unless the project owner explicitly confirms the special case first.
 - Colocate prop types with the component that owns them. Extract types only when multiple files consume them.
 - Prefer composition over prop sprawl; split components when props exceed the natural mobile surface area.
 - Use PascalCase component filenames that match their named export. Avoid barrel files except for small design-system indexes.

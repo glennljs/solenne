@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
-import { ScrollView, StyleSheet } from "react-native";
-
-import { solenneColors, solenneSpacing } from "@/design/tokens";
+import { ScrollView } from "react-native";
 
 type ScreenScaffoldProps = {
 	children: ReactNode;
@@ -9,26 +7,11 @@ type ScreenScaffoldProps = {
 
 export const ScreenScaffold = ({ children }: ScreenScaffoldProps) => (
 	<ScrollView
-		contentContainerStyle={styles.content}
+		className="bg-cream flex-1"
+		contentContainerClassName="items-stretch gap-5 pb-[120px] px-4 pt-3 w-full"
 		contentInsetAdjustmentBehavior="automatic"
 		showsVerticalScrollIndicator={false}
-		style={styles.scroll}
 	>
 		{children}
 	</ScrollView>
 );
-
-const styles = StyleSheet.create({
-	scroll: {
-		backgroundColor: solenneColors.cream,
-		flex: 1
-	},
-	content: {
-		alignItems: "stretch",
-		gap: solenneSpacing[5],
-		paddingBottom: solenneSpacing[10] * 3,
-		paddingHorizontal: solenneSpacing[4],
-		paddingTop: solenneSpacing[3],
-		width: "100%"
-	}
-});

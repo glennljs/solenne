@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import clsx from "clsx";
+import { Pressable, Text, View } from "react-native";
 
-import { fontFamilies } from "@/design/fonts";
-import { solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
+import { solenneColors } from "@/design/tokens";
 
 import type { ViewMode } from "./calendarUtils";
 
@@ -11,7 +11,7 @@ type SegmentedControlProps = {
 };
 
 export const SegmentedControl = ({ value, onChange }: SegmentedControlProps) => (
-	<View style={styles.track}>
+	<View className="bg-oat-light rounded-lg flex-row p-[3px]">
 		{(["month", "week", "day"] as const).map((option) => {
 			const isActive = option === value;
 			return (
@@ -20,9 +20,16 @@ export const SegmentedControl = ({ value, onChange }: SegmentedControlProps) => 
 					accessibilityRole="button"
 					accessibilityState={{ selected: isActive }}
 					onPress={() => onChange(option)}
-					style={[styles.segment, isActive ? styles.segmentActive : null]}
+					className={clsx("items-center rounded-md flex-1 justify-center py-2", isActive && "bg-surface")}
+					style={isActive ? {
+						shadowColor: solenneColors.espresso,
+						shadowOffset: { width: 0, height: 1 },
+						shadowOpacity: 0.05,
+						shadowRadius: 2,
+						elevation: 1
+					} : undefined}
 				>
-					<Text style={[styles.label, isActive ? styles.labelActive : null]}>
+					<Text className={clsx("text-espresso-50 font-body-medium text-[13px] leading-[18px]", isActive && "text-espresso")}>
 						{option === "month" ? "Month" : option === "week" ? "Week" : "Day"}
 					</Text>
 				</Pressable>
@@ -30,36 +37,3 @@ export const SegmentedControl = ({ value, onChange }: SegmentedControlProps) => 
 		})}
 	</View>
 );
-
-const styles = StyleSheet.create({
-	track: {
-		backgroundColor: solenneColors.oatLight,
-		borderRadius: solenneRadii.lg,
-		flexDirection: "row",
-		padding: 3
-	},
-	segment: {
-		alignItems: "center",
-		borderRadius: solenneRadii.md,
-		flex: 1,
-		justifyContent: "center",
-		paddingVertical: solenneSpacing[2]
-	},
-	segmentActive: {
-		backgroundColor: solenneColors.surface,
-		shadowColor: solenneColors.espresso,
-		shadowOffset: { width: 0, height: 1 },
-		shadowOpacity: 0.05,
-		shadowRadius: 2,
-		elevation: 1
-	},
-	label: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 13,
-		lineHeight: 18
-	},
-	labelActive: {
-		color: solenneColors.espresso
-	}
-});

@@ -1,11 +1,9 @@
 import { useQuery } from "convex/react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { api } from "@/convex/api";
-import { fontFamilies } from "@/design/fonts";
-import { solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
-import { mixColor } from "@/design/tokens";
+import { mixColor, solenneColors } from "@/design/tokens";
 import { typography } from "@/design/typography";
 import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 
@@ -138,22 +136,29 @@ export const CalendarScreen = () => {
 	};
 
 	return (
-		<View style={styles.screen}>
-			<View style={styles.header}>
+		<View className="gap-5 w-full">
+			<View className="gap-2">
 				<Text style={typography.eyebrow}>
 					{household?.timezone ?? "Calendar"}
 				</Text>
-				<View style={styles.headerRow}>
-					<Text style={styles.rangeTitle}>{rangeLabel}</Text>
-					<View style={styles.headerActions}>
+				<View className="items-center flex-row gap-2 justify-between">
+					<Text
+						className="text-espresso shrink font-display text-[26px] tracking-[-0.3px] leading-[32px]"
+					>
+						{rangeLabel}
+					</Text>
+					<View className="items-center flex-row gap-2">
 						{!isOnToday ? (
 							<Pressable
 								accessibilityRole="button"
 								accessibilityLabel="Jump to today"
-								style={styles.todayChip}
+								style={{ backgroundColor: mixColor(solenneColors.sage, 0.12) }}
+								className="rounded-full px-3 py-[6px]"
 								onPress={() => setSelectedDate(startOfDay(TODAY))}
 							>
-								<Text style={styles.todayChipText}>Today</Text>
+								<Text className="text-sage-dark font-body-medium text-[12px] leading-[16px]">
+									Today
+								</Text>
 							</Pressable>
 						) : null}
 						<NavButton icon="plus" onPress={handleToolbarCreate} label="Create item" />
@@ -211,44 +216,3 @@ export const CalendarScreen = () => {
 		</View>
 	);
 };
-
-const styles = StyleSheet.create({
-	screen: {
-		gap: solenneSpacing[5],
-		width: "100%"
-	},
-	header: {
-		gap: solenneSpacing[2]
-	},
-	headerRow: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: solenneSpacing[2],
-		justifyContent: "space-between"
-	},
-	rangeTitle: {
-		color: solenneColors.espresso,
-		flexShrink: 1,
-		fontFamily: fontFamilies.displayBold,
-		fontSize: 26,
-		letterSpacing: -0.3,
-		lineHeight: 32
-	},
-	headerActions: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: solenneSpacing[2]
-	},
-	todayChip: {
-		backgroundColor: mixColor(solenneColors.sage, 0.12),
-		borderRadius: solenneRadii.full,
-		paddingHorizontal: solenneSpacing[3],
-		paddingVertical: 6
-	},
-	todayChipText: {
-		color: solenneColors.sageDark,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 12,
-		lineHeight: 16
-	}
-});

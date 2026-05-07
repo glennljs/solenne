@@ -1,8 +1,8 @@
 import { Feather } from "@expo/vector-icons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import clsx from "clsx";
+import { Pressable, Text, View } from "react-native";
 
-import { fontFamilies } from "@/design/fonts";
-import { mixColor, solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
+import { mixColor, solenneColors } from "@/design/tokens";
 
 import { AgendaRow } from "./AgendaRow";
 import {
@@ -36,7 +36,7 @@ export const WeekAgenda = ({
 	const days = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
 
 	return (
-		<View style={styles.section}>
+		<View className="gap-3">
 			{days.map((date) => {
 				const items = itemsByDate.get(formatDateKey(date)) ?? [];
 				const isToday = isSameDay(date, TODAY);
@@ -48,39 +48,48 @@ export const WeekAgenda = ({
 						onPress={() => onSelect(date)}
 						accessibilityRole="button"
 						accessibilityLabel={formatLongDay(date)}
-						style={({ pressed }) => [
-							styles.dayBlock,
-							isSelected ? styles.dayBlockSelected : null,
-							pressed ? styles.dayBlockPressed : null
-						]}
+						className="border-oat border rounded-lg mb-2 px-3 py-3 active:bg-surface-hover"
+						style={isSelected ? {
+							backgroundColor: mixColor(solenneColors.sage, 0.06),
+							borderColor: mixColor(solenneColors.sage, 0.32)
+						} : undefined}
 					>
-						<View style={styles.dayHeader}>
-							<View style={[styles.dateBadge, isToday ? styles.dateBadgeToday : null]}>
+						<View className="flex-row gap-3">
+							<View
+								className={clsx(
+									"items-center rounded-md gap-[2px] min-w-[44px] py-1",
+									isToday && "bg-sage"
+								)}
+							>
 								<Text
-									style={[
-										styles.weekdayText,
-										isToday ? styles.weekdayTextToday : null
-									]}
+									className={clsx(
+										"text-espresso-50 font-mono-medium text-[10px] tracking-[0.6px] uppercase",
+										isToday && "text-surface"
+									)}
 								>
 									{formatShortWeekday(date)}
 								</Text>
-								<Text style={[styles.dateText, isToday ? styles.dateTextToday : null]}>
+								<Text
+									className={clsx(
+										"text-espresso font-display text-[18px] leading-[22px]",
+										isToday && "text-surface"
+									)}
+								>
 									{date.getDate()}
 								</Text>
 							</View>
-							<View style={styles.daySummary}>
+							<View className="flex-1 gap-1 justify-center">
 								{items.length === 0 ? (
 									<Pressable
 										accessibilityRole="button"
 										accessibilityLabel={`Create item on ${formatLongDay(date)}`}
 										onPress={() => onCreate(date)}
-										style={({ pressed }) => [
-											styles.createEmptyButton,
-											pressed ? styles.createEmptyButtonPressed : null
-										]}
+										className="items-center self-start rounded-full flex-row gap-1 px-2 py-[4px] active:bg-surface-hover"
 									>
 										<Feather name="plus" size={13} color={solenneColors.sageDark} />
-										<Text style={styles.daySummaryEmpty}>Create item</Text>
+										<Text className="text-espresso-50 font-body text-[13px] leading-[18px]">
+											Create item
+										</Text>
 									</Pressable>
 								) : (
 									items.map((item) => (
@@ -100,80 +109,3 @@ export const WeekAgenda = ({
 		</View>
 	);
 };
-
-const styles = StyleSheet.create({
-	section: {
-		gap: solenneSpacing[3]
-	},
-	dayBlock: {
-		borderColor: solenneColors.oat,
-		borderRadius: solenneRadii.lg,
-		borderWidth: 1,
-		marginBottom: solenneSpacing[2],
-		paddingHorizontal: solenneSpacing[3],
-		paddingVertical: solenneSpacing[3]
-	},
-	dayBlockSelected: {
-		backgroundColor: mixColor(solenneColors.sage, 0.06),
-		borderColor: mixColor(solenneColors.sage, 0.32)
-	},
-	dayBlockPressed: {
-		backgroundColor: solenneColors.surfaceHover
-	},
-	dayHeader: {
-		flexDirection: "row",
-		gap: solenneSpacing[3]
-	},
-	dateBadge: {
-		alignItems: "center",
-		borderRadius: solenneRadii.md,
-		gap: 2,
-		minWidth: 44,
-		paddingVertical: solenneSpacing[1]
-	},
-	dateBadgeToday: {
-		backgroundColor: solenneColors.sage
-	},
-	weekdayText: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.monoMedium,
-		fontSize: 10,
-		letterSpacing: 0.6,
-		textTransform: "uppercase"
-	},
-	weekdayTextToday: {
-		color: solenneColors.surface
-	},
-	dateText: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.displayBold,
-		fontSize: 18,
-		lineHeight: 22
-	},
-	dateTextToday: {
-		color: solenneColors.surface
-	},
-	daySummary: {
-		flex: 1,
-		gap: solenneSpacing[1],
-		justifyContent: "center"
-	},
-	daySummaryEmpty: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 13,
-		lineHeight: 18
-	},
-	createEmptyButton: {
-		alignItems: "center",
-		alignSelf: "flex-start",
-		borderRadius: solenneRadii.full,
-		flexDirection: "row",
-		gap: solenneSpacing[1],
-		paddingHorizontal: solenneSpacing[2],
-		paddingVertical: 4
-	},
-	createEmptyButtonPressed: {
-		backgroundColor: solenneColors.surfaceHover
-	}
-});

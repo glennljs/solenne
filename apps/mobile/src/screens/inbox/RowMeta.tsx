@@ -1,8 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { type ComponentProps } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { fontFamilies } from "@/design/fonts";
 import { solenneColors } from "@/design/tokens";
 
 type FeatherIconName = ComponentProps<typeof Feather>["name"];
@@ -16,24 +15,15 @@ type RowMetaProps = {
 export const RowMeta = ({ icon, label, tone = "muted" }: RowMetaProps) => {
 	const color = tone === "alert" ? solenneColors.typeDeadline : solenneColors.espresso50;
 	return (
-		<View style={styles.metaItem}>
+		<View className="items-center flex-row gap-1">
 			<Feather name={icon} size={11} color={color} />
-			<Text style={[styles.metaText, { color }]} numberOfLines={1}>
+			<Text
+				className="font-body text-[12px] leading-[16px]"
+				style={{ color }}
+				numberOfLines={1}
+			>
 				{label}
 			</Text>
 		</View>
 	);
 };
-
-const styles = StyleSheet.create({
-	metaItem: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: 4
-	},
-	metaText: {
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 12,
-		lineHeight: 16
-	}
-});

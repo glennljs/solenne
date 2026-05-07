@@ -1,30 +1,15 @@
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
-import { fontFamilies } from "@/design/fonts";
-import { solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
+import { solenneColors } from "@/design/tokens";
 
 export const LoadingCalendar = () => (
-	<View style={styles.loadingCard}>
+	<View
+		className="items-center bg-surface border-oat rounded-lg gap-3 justify-center min-h-[220px]"
+		style={{ borderWidth: StyleSheet.hairlineWidth }}
+	>
 		<ActivityIndicator color={solenneColors.sageDark} />
-		<Text style={styles.loadingText}>Loading calendar</Text>
+		<Text className="text-espresso-75 font-body-medium text-[14px] leading-[20px]">
+			Loading calendar
+		</Text>
 	</View>
 );
-
-const styles = StyleSheet.create({
-	loadingCard: {
-		alignItems: "center",
-		backgroundColor: solenneColors.surface,
-		borderColor: solenneColors.oat,
-		borderRadius: solenneRadii.lg,
-		borderWidth: StyleSheet.hairlineWidth,
-		gap: solenneSpacing[3],
-		justifyContent: "center",
-		minHeight: 220
-	},
-	loadingText: {
-		color: solenneColors.espresso75,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 14,
-		lineHeight: 20
-	}
-});

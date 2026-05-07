@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import {
 	AlertDialog,
@@ -19,8 +19,6 @@ import {
 	TypeBadge
 } from "@/design/primitives";
 import type { SheetRef } from "@/design/primitives/Sheet";
-import { fontFamilies } from "@/design/fonts";
-import { solenneColors, solenneSpacing } from "@/design/tokens";
 import { typography } from "@/design/typography";
 
 import { GalleryHeader } from "./GalleryHeader";
@@ -33,60 +31,60 @@ export const DesignGallery = () => {
 
 	return (
 		<ScrollView
-			contentContainerStyle={styles.content}
+			className="bg-cream"
+			contentContainerClassName="gap-4 pb-10 px-5 pt-3"
 			showsVerticalScrollIndicator={false}
-			style={styles.scroll}
 		>
 			<GalleryHeader />
 
-			<Card padding="lg" style={styles.section}>
+			<Card padding="lg" className="gap-4">
 				<Text style={typography.sectionTitle}>Buttons</Text>
-				<View style={styles.subSection}>
-					<Text style={styles.subLabel}>Filled</Text>
-					<View style={styles.row}>
+				<View className="gap-2">
+					<Text className="text-espresso-50 font-body-medium text-[11px] tracking-[0.6px] uppercase">Filled</Text>
+					<View className="items-center flex-row flex-wrap gap-2">
 						<Button>Primary</Button>
 						<Button variant="secondary">Secondary</Button>
 						<Button variant="muted">Muted</Button>
 					</View>
 				</View>
-				<View style={styles.subSection}>
-					<Text style={styles.subLabel}>Quiet</Text>
-					<View style={styles.row}>
+				<View className="gap-2">
+					<Text className="text-espresso-50 font-body-medium text-[11px] tracking-[0.6px] uppercase">Quiet</Text>
+					<View className="items-center flex-row flex-wrap gap-2">
 						<Button variant="outline">Outline</Button>
 						<Button variant="ghost">Ghost</Button>
 						<Button variant="accent">Accent</Button>
 					</View>
 				</View>
-				<View style={styles.subSection}>
-					<Text style={styles.subLabel}>Destructive</Text>
-					<View style={styles.row}>
+				<View className="gap-2">
+					<Text className="text-espresso-50 font-body-medium text-[11px] tracking-[0.6px] uppercase">Destructive</Text>
+					<View className="items-center flex-row flex-wrap gap-2">
 						<Button variant="danger">Danger</Button>
 						<Button variant="dangerGhost">Danger ghost</Button>
 					</View>
 				</View>
-				<View style={styles.subSection}>
-					<Text style={styles.subLabel}>Icon</Text>
-					<View style={styles.row}>
+				<View className="gap-2">
+					<Text className="text-espresso-50 font-body-medium text-[11px] tracking-[0.6px] uppercase">Icon</Text>
+					<View className="items-center flex-row flex-wrap gap-2">
 						<IconButton accessibilityLabel="Open sheet" onPress={() => sheetRef.current?.present()}>
-							<Text style={styles.iconGlyph}>+</Text>
+							<Text className="text-espresso font-body-bold text-[20px] leading-[20px]">+</Text>
 						</IconButton>
 						<IconButton accessibilityLabel="Filled icon" variant="solid">
-							<Text style={[styles.iconGlyph, styles.iconGlyphInverse]}>+</Text>
+							<Text className="text-espresso font-body-bold text-[20px] leading-[20px] text-surface">+</Text>
 						</IconButton>
 						<IconButton accessibilityLabel="Ghost icon" variant="ghost">
-							<Text style={styles.iconGlyph}>+</Text>
+							<Text className="text-espresso font-body-bold text-[20px] leading-[20px]">+</Text>
 						</IconButton>
 					</View>
 				</View>
 			</Card>
 
-			<Card padding="lg" style={styles.section}>
+			<Card padding="lg" className="gap-4">
 				<Text style={typography.sectionTitle}>Form fields</Text>
-				<View style={styles.field}>
+				<View className="gap-2">
 					<Label>Email</Label>
 					<Input placeholder="household@example.com" />
 				</View>
-				<View style={styles.field}>
+				<View className="gap-2">
 					<Label>Notes</Label>
 					<Textarea placeholder="Notes for the school pickup email." />
 				</View>
@@ -103,29 +101,29 @@ export const DesignGallery = () => {
 				<NativeDateTimePicker label="Due date" value={date} onValueChange={setDate} />
 			</Card>
 
-			<Card padding="lg" style={styles.section}>
+			<Card padding="lg" className="gap-4">
 				<Text style={typography.sectionTitle}>Badges & status</Text>
-				<View style={styles.subSection}>
-					<Text style={styles.subLabel}>Tone</Text>
-					<View style={styles.row}>
+				<View className="gap-2">
+					<Text className="text-espresso-50 font-body-medium text-[11px] tracking-[0.6px] uppercase">Tone</Text>
+					<View className="items-center flex-row flex-wrap gap-2">
 						<Badge>Neutral</Badge>
 						<Badge tone="success">Success</Badge>
 						<Badge tone="warning">Warning</Badge>
 						<Badge tone="danger">Danger</Badge>
 					</View>
 				</View>
-				<View style={styles.subSection}>
-					<Text style={styles.subLabel}>Status pills</Text>
-					<View style={styles.row}>
+				<View className="gap-2">
+					<Text className="text-espresso-50 font-body-medium text-[11px] tracking-[0.6px] uppercase">Status pills</Text>
+					<View className="items-center flex-row flex-wrap gap-2">
 						<StatusPill>Neutral</StatusPill>
 						<StatusPill tone="success">Ready</StatusPill>
 						<StatusPill tone="warning">Review</StatusPill>
 						<StatusPill tone="danger">Blocked</StatusPill>
 					</View>
 				</View>
-				<View style={styles.subSection}>
-					<Text style={styles.subLabel}>Item types</Text>
-					<View style={styles.row}>
+				<View className="gap-2">
+					<Text className="text-espresso-50 font-body-medium text-[11px] tracking-[0.6px] uppercase">Item types</Text>
+					<View className="items-center flex-row flex-wrap gap-2">
 						<TypeBadge itemType="task" />
 						<TypeBadge itemType="event" />
 						<TypeBadge itemType="deadline" />
@@ -139,18 +137,18 @@ export const DesignGallery = () => {
 				</View>
 			</Card>
 
-			<Card padding="lg" style={styles.section}>
+			<Card padding="lg" className="gap-4">
 				<Text style={typography.sectionTitle}>Composed row</Text>
-				<View style={styles.composedRow}>
+				<View className="items-center flex-row gap-3">
 					<Avatar initials="SL" />
-					<View style={styles.composedCopy}>
-						<Text style={styles.composedTitle}>Permission form due</Text>
+					<View className="flex-1 gap-[2px]">
+						<Text className="text-espresso font-body-bold text-[15px] leading-[20px]">Permission form due</Text>
 						<Text style={typography.meta}>Reviewed from forwarded school email.</Text>
 					</View>
 					<TypeBadge itemType="deadline" />
 				</View>
 				<Separator />
-				<View style={styles.composedActions}>
+				<View className="flex-row gap-2">
 					<Button variant="outline" onPress={() => setAlertOpen(true)}>
 						Open alert
 					</Button>
@@ -178,65 +176,3 @@ export const DesignGallery = () => {
 		</ScrollView>
 	);
 };
-
-const styles = StyleSheet.create({
-	scroll: {
-		backgroundColor: solenneColors.cream
-	},
-	content: {
-		gap: solenneSpacing[4],
-		paddingBottom: solenneSpacing[10],
-		paddingHorizontal: solenneSpacing[5],
-		paddingTop: solenneSpacing[3]
-	},
-	section: {
-		gap: solenneSpacing[4]
-	},
-	subSection: {
-		gap: solenneSpacing[2]
-	},
-	subLabel: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 11,
-		letterSpacing: 0.6,
-		textTransform: "uppercase"
-	},
-	row: {
-		alignItems: "center",
-		flexDirection: "row",
-		flexWrap: "wrap",
-		gap: solenneSpacing[2]
-	},
-	field: {
-		gap: solenneSpacing[2]
-	},
-	iconGlyph: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.bodyBold,
-		fontSize: 20,
-		lineHeight: 20
-	},
-	iconGlyphInverse: {
-		color: solenneColors.surface
-	},
-	composedRow: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: solenneSpacing[3]
-	},
-	composedCopy: {
-		flex: 1,
-		gap: 2
-	},
-	composedTitle: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.bodyBold,
-		fontSize: 15,
-		lineHeight: 20
-	},
-	composedActions: {
-		flexDirection: "row",
-		gap: solenneSpacing[2]
-	}
-});

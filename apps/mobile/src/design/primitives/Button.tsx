@@ -1,16 +1,15 @@
+import clsx from "clsx";
 import { useState, type ReactNode } from "react";
 import {
 	ActivityIndicator,
 	Pressable,
-	StyleSheet,
 	Text,
 	type PressableProps,
 	type StyleProp,
 	type ViewStyle
 } from "react-native";
 
-import { fontFamilies } from "@/design/fonts";
-import { mixColor, solenneColors, solenneRadii } from "@/design/tokens";
+import { mixColor, solenneColors } from "@/design/tokens";
 
 export type ButtonVariant =
 	| "primary"
@@ -32,6 +31,63 @@ type ButtonProps = Omit<PressableProps, "children" | "style"> & {
 	variant?: ButtonVariant;
 };
 
+const dangerTint = mixColor(solenneColors.typeDeadline, 0.12);
+
+const buttonSizeClasses: Record<"sm" | "md" | "lg", string> = {
+	sm: "min-h-[32px] px-[14px] py-[6px]",
+	md: "min-h-[40px] px-4 py-[9px]",
+	lg: "min-h-[48px] px-5 py-3"
+};
+
+const buttonTextSizeClasses: Record<"sm" | "md" | "lg", string> = {
+	sm: "text-[13px] leading-[18px]",
+	md: "text-[15px] leading-[20px]",
+	lg: "text-[16px] leading-[22px]"
+};
+
+// Variants that can be fully expressed as className
+const buttonVariantContainerClasses: Partial<Record<ButtonVariant, string>> = {
+	primary: "bg-sage border-sage",
+	secondary: "bg-sage-light border-sage-light",
+	outline: "bg-transparent border-oat",
+	ghost: "bg-transparent border-transparent",
+	muted: "bg-oat-light border-oat-light",
+	accent: "bg-transparent border-transparent",
+	dangerGhost: "bg-transparent border-transparent"
+};
+
+// Variants that need computed colors as inline style
+const buttonVariantContainerStyles: Partial<Record<ButtonVariant, { backgroundColor: string; borderColor: string }>> = {
+	danger: { backgroundColor: dangerTint, borderColor: dangerTint }
+};
+
+const buttonVariantTextClasses: Partial<Record<ButtonVariant, string>> = {
+	primary: "text-surface",
+	secondary: "text-sage-dark",
+	outline: "text-espresso",
+	ghost: "text-espresso-50",
+	muted: "text-espresso-50",
+	accent: "text-sage"
+};
+
+// Full color map for all variants (used for ActivityIndicator)
+const buttonVariantTextColors: Record<ButtonVariant, string> = {
+	primary: solenneColors.surface,
+	secondary: solenneColors.sageDark,
+	outline: solenneColors.espresso,
+	ghost: solenneColors.espresso50,
+	muted: solenneColors.espresso50,
+	accent: solenneColors.sage,
+	danger: solenneColors.typeDeadline,
+	dangerGhost: solenneColors.typeDeadline
+};
+
+// Variants where text color is not in theme (needs inline style on Text)
+const buttonVariantInlineTextColors: Partial<Record<ButtonVariant, string>> = {
+	danger: solenneColors.typeDeadline,
+	dangerGhost: solenneColors.typeDeadline
+};
+
 export const Button = ({
 	children,
 	disabled,
@@ -47,22 +103,30 @@ export const Button = ({
 }: ButtonProps) => {
 	const [isPressed, setIsPressed] = useState(false);
 	const isDisabled = disabled || isLoading;
-	const containerStyle = buttonVariantContainers[variant];
-	const textStyle = buttonVariantText[variant];
+
+	const containerClassName = clsx(
+		"items-center rounded-lg border flex-row gap-2 justify-center",
+		buttonSizeClasses[size],
+		buttonVariantContainerClasses[variant],
+		isPressed && !isDisabled && "opacity-70",
+		isDisabled && "opacity-[0.55]"
+	);
+
+	const activityColor = buttonVariantTextColors[variant];
+	const textColor = buttonVariantInlineTextColors[variant];
+	const textClassName = clsx(
+		"font-body-medium tracking-[0.1px] text-center",
+		buttonTextSizeClasses[size],
+		buttonVariantTextClasses[variant]
+	);
 
 	return (
 		<Pressable
 			{...pressableProps}
 			accessibilityRole="button"
+			className={containerClassName}
 			disabled={isDisabled}
-			style={[
-				styles.base,
-				buttonSizes[size],
-				containerStyle,
-				isPressed && !isDisabled ? styles.pressed : null,
-				isDisabled ? styles.disabled : null,
-				style
-			]}
+			style={[buttonVariantContainerStyles[variant], style]}
 			onPressIn={(event) => {
 				setIsPressed(true);
 				onPressIn?.(event);
@@ -73,11 +137,14 @@ export const Button = ({
 			}}
 		>
 			{isLoading ? (
-				<ActivityIndicator color={textStyle.color} />
+				<ActivityIndicator color={activityColor} />
 			) : (
 				<>
 					{leadingIcon}
-					<Text style={[styles.label, buttonTextSizes[size], textStyle]}>
+					<Text
+						className={textClassName}
+						style={textColor ? { color: textColor } : undefined}
+					>
 						{children}
 					</Text>
 					{trailingIcon}
@@ -86,85 +153,3 @@ export const Button = ({
 		</Pressable>
 	);
 };
-
-const styles = StyleSheet.create({
-	base: {
-		alignItems: "center",
-		borderRadius: solenneRadii.lg,
-		borderWidth: 1,
-		flexDirection: "row",
-		gap: 8,
-		justifyContent: "center"
-	},
-	label: {
-		fontFamily: fontFamilies.bodyMedium,
-		letterSpacing: 0.1,
-		textAlign: "center"
-	},
-	pressed: {
-		opacity: 0.7
-	},
-	disabled: {
-		opacity: 0.55
-	}
-});
-
-const buttonSizes = StyleSheet.create({
-	sm: { minHeight: 32, paddingHorizontal: 14, paddingVertical: 6 },
-	md: { minHeight: 40, paddingHorizontal: 16, paddingVertical: 9 },
-	lg: { minHeight: 48, paddingHorizontal: 20, paddingVertical: 12 }
-});
-
-const buttonTextSizes = StyleSheet.create({
-	sm: { fontSize: 13, lineHeight: 18 },
-	md: { fontSize: 15, lineHeight: 20 },
-	lg: { fontSize: 16, lineHeight: 22 }
-});
-
-const dangerTint = mixColor(solenneColors.typeDeadline, 0.12);
-
-const buttonVariantContainers = StyleSheet.create({
-	primary: {
-		backgroundColor: solenneColors.sage,
-		borderColor: solenneColors.sage
-	},
-	secondary: {
-		backgroundColor: solenneColors.sageLight,
-		borderColor: solenneColors.sageLight
-	},
-	outline: {
-		backgroundColor: "transparent",
-		borderColor: solenneColors.oat
-	},
-	ghost: {
-		backgroundColor: "transparent",
-		borderColor: "transparent"
-	},
-	muted: {
-		backgroundColor: solenneColors.oatLight,
-		borderColor: solenneColors.oatLight
-	},
-	accent: {
-		backgroundColor: "transparent",
-		borderColor: "transparent"
-	},
-	danger: {
-		backgroundColor: dangerTint,
-		borderColor: dangerTint
-	},
-	dangerGhost: {
-		backgroundColor: "transparent",
-		borderColor: "transparent"
-	}
-});
-
-const buttonVariantText = StyleSheet.create({
-	primary: { color: solenneColors.surface },
-	secondary: { color: solenneColors.sageDark },
-	outline: { color: solenneColors.espresso },
-	ghost: { color: solenneColors.espresso50 },
-	muted: { color: solenneColors.espresso50 },
-	accent: { color: solenneColors.sage },
-	danger: { color: solenneColors.typeDeadline },
-	dangerGhost: { color: solenneColors.typeDeadline }
-});

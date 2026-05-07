@@ -1,9 +1,8 @@
 import { Feather } from "@expo/vector-icons";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { IconButton, TypeBadge } from "@/design/primitives";
-import { fontFamilies } from "@/design/fonts";
-import { solenneColors, solenneSpacing } from "@/design/tokens";
+import { solenneColors } from "@/design/tokens";
 
 import type { CandidateView } from "./data";
 import { EmailStatusChip } from "./EmailStatusChip";
@@ -22,21 +21,25 @@ export const EmailCandidateRow = ({ candidate }: EmailCandidateRowProps) => {
 				: null;
 
 	return (
-		<View style={styles.row}>
-			<View style={styles.rowMain}>
-				<View style={styles.metaRow}>
+		<View className="items-start flex-row gap-3 px-4 py-4">
+			<View className="flex-1 shrink gap-2">
+				<View className="items-center flex-row flex-wrap gap-2">
 					<TypeBadge itemType={candidate.itemType} />
 					{statusMeta ? (
 						<EmailStatusChip tone={statusMeta.tone} label={statusMeta.label} />
 					) : null}
 				</View>
-				<Text style={styles.title}>{candidate.title}</Text>
+				<Text className="text-espresso font-body-bold text-[14px] leading-[20px]">
+					{candidate.title}
+				</Text>
 				{candidate.summary ? (
-					<Text style={styles.summary}>{candidate.summary}</Text>
+					<Text className="text-espresso-75 font-body text-[13px] leading-[19px]">
+						{candidate.summary}
+					</Text>
 				) : null}
 			</View>
 			{isPending ? (
-				<View style={styles.actions}>
+				<View className="items-center flex-row shrink-0 gap-[6px] pt-1">
 					<IconButton size="sm" variant="outline" accessibilityLabel="Add to calendar">
 						<Feather name="check" size={15} color={solenneColors.sageDark} />
 					</IconButton>
@@ -48,43 +51,3 @@ export const EmailCandidateRow = ({ candidate }: EmailCandidateRowProps) => {
 		</View>
 	);
 };
-
-const styles = StyleSheet.create({
-	row: {
-		alignItems: "flex-start",
-		flexDirection: "row",
-		gap: solenneSpacing[3],
-		paddingHorizontal: solenneSpacing[4],
-		paddingVertical: solenneSpacing[4]
-	},
-	rowMain: {
-		flex: 1,
-		flexShrink: 1,
-		gap: solenneSpacing[2]
-	},
-	metaRow: {
-		alignItems: "center",
-		flexDirection: "row",
-		flexWrap: "wrap",
-		gap: solenneSpacing[2]
-	},
-	title: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.bodyBold,
-		fontSize: 14,
-		lineHeight: 20
-	},
-	summary: {
-		color: solenneColors.espresso75,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 13,
-		lineHeight: 19
-	},
-	actions: {
-		alignItems: "center",
-		flexDirection: "row",
-		flexShrink: 0,
-		gap: 6,
-		paddingTop: 4
-	}
-});

@@ -1,18 +1,13 @@
+import clsx from "clsx";
 import type { ReactNode } from "react";
 import {
-	StyleSheet,
 	View,
 	type StyleProp,
 	type ViewProps,
 	type ViewStyle
 } from "react-native";
 
-import {
-	solenneColors,
-	solenneRadii,
-	solenneShadows,
-	solenneSpacing
-} from "@/design/tokens";
+import { solenneShadows } from "@/design/tokens";
 
 type CardProps = ViewProps & {
 	children: ReactNode;
@@ -20,25 +15,19 @@ type CardProps = ViewProps & {
 	style?: StyleProp<ViewStyle>;
 };
 
+const cardPaddingClasses: Record<"none" | "sm" | "md" | "lg", string> = {
+	none: "p-0",
+	sm: "p-3",
+	md: "p-4",
+	lg: "p-5"
+};
+
 export const Card = ({ children, padding = "md", style, ...viewProps }: CardProps) => (
-	<View {...viewProps} style={[styles.card, cardPadding[padding], style]}>
+	<View
+		{...viewProps}
+		className={clsx("bg-surface border-oat rounded-xl border", cardPaddingClasses[padding])}
+		style={[{ ...solenneShadows.sm }, style]}
+	>
 		{children}
 	</View>
 );
-
-const styles = StyleSheet.create({
-	card: {
-		backgroundColor: solenneColors.surface,
-		borderColor: solenneColors.oat,
-		borderRadius: solenneRadii.xl,
-		borderWidth: 1,
-		...solenneShadows.sm
-	}
-});
-
-const cardPadding = StyleSheet.create({
-	none: { padding: 0 },
-	sm: { padding: solenneSpacing[3] },
-	md: { padding: solenneSpacing[4] },
-	lg: { padding: solenneSpacing[5] }
-});

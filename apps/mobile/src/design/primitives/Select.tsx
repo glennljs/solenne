@@ -1,12 +1,13 @@
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
+import clsx from "clsx";
 import { useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { fontFamilies } from "@/design/fonts";
 import { Label } from "@/design/primitives/Label";
 import { Sheet } from "@/design/primitives/Sheet";
 import type { SheetRef } from "@/design/primitives/Sheet";
-import { solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
+import { solenneColors } from "@/design/tokens";
 
 type SelectOption = {
 	label: string;
@@ -33,22 +34,45 @@ export const Select = ({
 	const selectedOption = options.find((option) => option.value === value);
 
 	return (
-		<View style={styles.root}>
+		<View className="gap-2">
 			{label ? <Label>{label}</Label> : null}
 			<Pressable
 				accessibilityRole="button"
-				style={[styles.trigger, isTriggerPressed ? styles.pressed : null]}
+				className={clsx(
+					"items-center bg-surface border border-oat rounded-lg flex-row justify-between min-h-[44px] px-[14px] py-[10px]",
+					isTriggerPressed && "bg-surface-hover"
+				)}
 				onPressIn={() => setIsTriggerPressed(true)}
 				onPressOut={() => setIsTriggerPressed(false)}
 				onPress={() => sheetRef.current?.present()}
 			>
-				<Text style={[styles.value, selectedOption ? null : styles.placeholder]}>
+				<Text
+					className={clsx(
+						"text-espresso flex-1 text-[16px]",
+						!selectedOption && "text-espresso-50"
+					)}
+					style={{ fontFamily: fontFamilies.bodyRegular }}
+				>
 					{selectedOption?.label ?? placeholder}
 				</Text>
-				<View style={styles.chevron} />
+				{/* CSS triangle — must stay inline */}
+				<View
+					style={{
+						borderLeftColor: "transparent",
+						borderLeftWidth: 5,
+						borderRightColor: "transparent",
+						borderRightWidth: 5,
+						borderStyle: "solid",
+						borderTopColor: solenneColors.espresso50,
+						borderTopWidth: 6,
+						height: 0,
+						marginLeft: 8,
+						width: 0
+					}}
+				/>
 			</Pressable>
 			<Sheet ref={sheetRef} stackBehavior="push" title={label ?? placeholder}>
-				<BottomSheetScrollView contentContainerStyle={styles.options}>
+				<BottomSheetScrollView contentContainerStyle={{ gap: 8 }}>
 					{options.map((option) => {
 						const selected = option.value === value;
 
@@ -56,14 +80,25 @@ export const Select = ({
 							<Pressable
 								key={option.value}
 								accessibilityRole="button"
-								style={[styles.option, selected ? styles.selectedOption : null]}
+								className={clsx(
+									"rounded-md px-4 py-3",
+									selected && "bg-sage-light"
+								)}
 								onPress={() => {
 									onValueChange(option.value);
 									sheetRef.current?.dismiss();
 								}}
 							>
 								<Text
-									style={[styles.optionText, selected ? styles.selectedOptionText : null]}
+									className={clsx(
+										"text-espresso text-[16px]",
+										selected && "text-sage-dark"
+									)}
+									style={{
+										fontFamily: selected
+											? fontFamilies.bodyBold
+											: fontFamilies.bodyRegular
+									}}
 								>
 									{option.label}
 								</Text>
@@ -75,65 +110,3 @@ export const Select = ({
 		</View>
 	);
 };
-
-const styles = StyleSheet.create({
-	root: {
-		gap: solenneSpacing[2]
-	},
-	trigger: {
-		alignItems: "center",
-		backgroundColor: solenneColors.surface,
-		borderColor: solenneColors.oat,
-		borderRadius: solenneRadii.lg,
-		borderWidth: 1,
-		flexDirection: "row",
-		justifyContent: "space-between",
-		minHeight: 44,
-		paddingHorizontal: 14,
-		paddingVertical: 10
-	},
-	pressed: {
-		backgroundColor: solenneColors.surfaceHover
-	},
-	value: {
-		color: solenneColors.espresso,
-		flex: 1,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 16
-	},
-	placeholder: {
-		color: solenneColors.espresso50
-	},
-	chevron: {
-		borderLeftColor: "transparent",
-		borderLeftWidth: 5,
-		borderRightColor: "transparent",
-		borderRightWidth: 5,
-		borderStyle: "solid",
-		borderTopColor: solenneColors.espresso50,
-		borderTopWidth: 6,
-		height: 0,
-		marginLeft: solenneSpacing[2],
-		width: 0
-	},
-	options: {
-		gap: solenneSpacing[2]
-	},
-	option: {
-		borderRadius: solenneRadii.md,
-		paddingHorizontal: solenneSpacing[4],
-		paddingVertical: solenneSpacing[3]
-	},
-	selectedOption: {
-		backgroundColor: solenneColors.sageLight
-	},
-	optionText: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 16
-	},
-	selectedOptionText: {
-		color: solenneColors.sageDark,
-		fontFamily: fontFamilies.bodyBold
-	}
-});

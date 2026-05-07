@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import {
 	Modal,
 	Pressable,
-	StyleSheet,
 	Text,
 	View,
 	type StyleProp,
@@ -10,12 +9,7 @@ import {
 } from "react-native";
 
 import { Button } from "@/design/primitives/Button";
-import {
-	solenneColors,
-	solenneOverlay,
-	solenneRadii,
-	solenneSpacing
-} from "@/design/tokens";
+import { solenneOverlay } from "@/design/tokens";
 import { typography } from "@/design/typography";
 
 type AlertDialogProps = {
@@ -42,19 +36,27 @@ export const AlertDialog = ({
 	title
 }: AlertDialogProps) => (
 	<Modal animationType="fade" onRequestClose={() => onOpenChange(false)} transparent visible={open}>
-		<View style={styles.root}>
-			<Pressable style={styles.overlay} onPress={() => onOpenChange(false)} />
-			<View accessibilityRole="alert" style={[styles.content, style]}>
-				<View style={styles.copy}>
+		<View className="flex-1 items-center justify-center p-5">
+			<Pressable
+				className="absolute inset-0"
+				style={{ backgroundColor: solenneOverlay.scrimStrong }}
+				onPress={() => onOpenChange(false)}
+			/>
+			<View
+				accessibilityRole="alert"
+				className="bg-surface border-oat border rounded-lg gap-5 max-w-[420px] p-5 w-full"
+				style={style}
+			>
+				<View className="gap-2">
 					<Text style={typography.sectionTitle}>{title}</Text>
 					<Text style={typography.body}>{description}</Text>
 					{children}
 				</View>
-				<View style={styles.actions}>
-					<Button style={styles.action} variant="outline" onPress={() => onOpenChange(false)}>
+				<View className="flex-row gap-3">
+					<Button style={{ flex: 1 }} variant="outline" onPress={() => onOpenChange(false)}>
 						{cancelLabel}
 					</Button>
-					<Button style={styles.action} variant="danger" onPress={onConfirm}>
+					<Button style={{ flex: 1 }} variant="danger" onPress={onConfirm}>
 						{confirmLabel}
 					</Button>
 				</View>
@@ -62,36 +64,3 @@ export const AlertDialog = ({
 		</View>
 	</Modal>
 );
-
-const styles = StyleSheet.create({
-	root: {
-		alignItems: "center",
-		flex: 1,
-		justifyContent: "center",
-		padding: solenneSpacing[5]
-	},
-	overlay: {
-		...StyleSheet.absoluteFillObject,
-		backgroundColor: solenneOverlay.scrimStrong
-	},
-	content: {
-		backgroundColor: solenneColors.surface,
-		borderColor: solenneColors.oat,
-		borderRadius: solenneRadii.lg,
-		borderWidth: 1,
-		gap: solenneSpacing[5],
-		maxWidth: 420,
-		padding: solenneSpacing[5],
-		width: "100%"
-	},
-	copy: {
-		gap: solenneSpacing[2]
-	},
-	actions: {
-		flexDirection: "row",
-		gap: solenneSpacing[3]
-	},
-	action: {
-		flex: 1
-	}
-});

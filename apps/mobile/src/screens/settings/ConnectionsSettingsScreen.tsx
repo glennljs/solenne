@@ -2,12 +2,12 @@ import { Feather } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
 import { useRouter } from "expo-router";
 import * as Clipboard from "expo-clipboard";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
+import clsx from "clsx";
 
 import { api } from "@/convex/api";
 import { StatusPill } from "@/design/primitives";
-import { fontFamilies } from "@/design/fonts";
-import { mixColor, solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
+import { mixColor, solenneColors, solenneRadii } from "@/design/tokens";
 
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsRow } from "./SettingsRow";
@@ -28,14 +28,14 @@ export const ConnectionsSettingsScreen = () => {
 
 	return (
 		<SettingsSubScreen>
-			<View style={styles.forwardingCard}>
-				<View style={styles.forwardingHeader}>
-					<Text style={styles.cardTitle}>Forwarding address</Text>
+			<View className="bg-surface border-oat border rounded-xl gap-2 p-4">
+				<View className="items-center flex-row justify-between">
+					<Text className="text-espresso font-body-bold text-[14px] leading-[20px]">Forwarding address</Text>
 					<StatusPill tone={isActive ? "success" : "neutral"}>
 						{isLoading ? "Loading" : isActive ? "Active" : "Pending"}
 					</StatusPill>
 				</View>
-				<Text style={styles.address} numberOfLines={1} ellipsizeMode="middle">
+				<Text className="text-espresso font-mono-medium text-[13px] leading-[18px]" numberOfLines={1} ellipsizeMode="middle">
 					{forwardingAddress}
 				</Text>
 				<Pressable
@@ -43,13 +43,14 @@ export const ConnectionsSettingsScreen = () => {
 					accessibilityLabel="Copy forwarding address"
 					disabled={!forwardingInbox?.forwardingAddress}
 					onPress={() => Clipboard.setStringAsync(forwardingAddress)}
-					style={[
-						styles.copyButton,
-						!forwardingInbox?.forwardingAddress ? styles.copyButtonDisabled : null
-					]}
+					style={{ backgroundColor: mixColor(solenneColors.sage, 0.12) }}
+					className={clsx(
+						"items-center self-start rounded-full flex-row gap-[6px] mt-1 px-3 py-[6px]",
+						!forwardingInbox?.forwardingAddress && "opacity-50"
+					)}
 				>
 					<Feather name="copy" size={14} color={solenneColors.sageDark} />
-					<Text style={styles.copyText}>Copy address</Text>
+					<Text className="text-sage-dark font-body-medium text-[12px] leading-[16px]">Copy address</Text>
 				</Pressable>
 			</View>
 
@@ -103,51 +104,3 @@ export const ConnectionsSettingsScreen = () => {
 		</SettingsSubScreen>
 	);
 };
-
-const styles = StyleSheet.create({
-	forwardingCard: {
-		backgroundColor: solenneColors.surface,
-		borderColor: solenneColors.oat,
-		borderRadius: solenneRadii.xl,
-		borderWidth: 1,
-		gap: solenneSpacing[2],
-		padding: solenneSpacing[4]
-	},
-	forwardingHeader: {
-		alignItems: "center",
-		flexDirection: "row",
-		justifyContent: "space-between"
-	},
-	cardTitle: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.bodyBold,
-		fontSize: 14,
-		lineHeight: 20
-	},
-	address: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.monoMedium,
-		fontSize: 13,
-		lineHeight: 18
-	},
-	copyButton: {
-		alignItems: "center",
-		alignSelf: "flex-start",
-		backgroundColor: mixColor(solenneColors.sage, 0.12),
-		borderRadius: solenneRadii.full,
-		flexDirection: "row",
-		gap: 6,
-		marginTop: solenneSpacing[1],
-		paddingHorizontal: solenneSpacing[3],
-		paddingVertical: 6
-	},
-	copyButtonDisabled: {
-		opacity: 0.5
-	},
-	copyText: {
-		color: solenneColors.sageDark,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 12,
-		lineHeight: 16
-	}
-});

@@ -1,8 +1,9 @@
 import type { Id } from "@convex/_generated/dataModel";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
+import clsx from "clsx";
 
 import { Badge, Button } from "@/design/primitives";
-import { mixColor, solenneColors, solenneSpacing } from "@/design/tokens";
+import { mixColor, solenneColors } from "@/design/tokens";
 
 import { SettingsRow } from "./SettingsRow";
 
@@ -25,8 +26,11 @@ export const PendingInviteRow = ({
 	onResend,
 	onRevoke
 }: PendingInviteRowProps) => (
-	<View style={[styles.pendingInvite, duplicate ? styles.pendingInviteDuplicate : null]}>
-		<View style={styles.pendingInviteBody}>
+	<View
+		style={duplicate ? { backgroundColor: mixColor(solenneColors.typePayment, 0.08) } : undefined}
+		className={clsx("bg-transparent", duplicate && "bg-transparent")}
+	>
+		<View className="bg-transparent">
 			<SettingsRow
 				icon="clock"
 				iconBackground={mixColor(solenneColors.typePayment, 0.16)}
@@ -36,12 +40,12 @@ export const PendingInviteRow = ({
 				rightSlot={<Badge tone="warning">pending</Badge>}
 			/>
 		</View>
-		<View style={styles.inviteActions}>
+		<View className="flex-row gap-2 pb-3 px-3">
 			<Button
 				disabled={busy}
 				isLoading={busy}
 				size="sm"
-				style={styles.inviteAction}
+				className="flex-1"
 				variant="outline"
 				onPress={() => {
 					void onResend(inviteId);
@@ -52,7 +56,7 @@ export const PendingInviteRow = ({
 			<Button
 				disabled={busy}
 				size="sm"
-				style={styles.inviteAction}
+				className="flex-1"
 				variant="dangerGhost"
 				onPress={() => {
 					void onRevoke(inviteId);
@@ -63,24 +67,3 @@ export const PendingInviteRow = ({
 		</View>
 	</View>
 );
-
-const styles = StyleSheet.create({
-	pendingInvite: {
-		backgroundColor: "transparent"
-	},
-	pendingInviteDuplicate: {
-		backgroundColor: mixColor(solenneColors.typePayment, 0.08)
-	},
-	pendingInviteBody: {
-		backgroundColor: "transparent"
-	},
-	inviteActions: {
-		flexDirection: "row",
-		gap: solenneSpacing[2],
-		paddingBottom: solenneSpacing[3],
-		paddingHorizontal: solenneSpacing[3]
-	},
-	inviteAction: {
-		flex: 1
-	}
-});

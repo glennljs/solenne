@@ -1,9 +1,8 @@
 import { useRouter } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "react-native";
 
 import { Button, Card } from "@/design/primitives";
-import { fontFamilies } from "@/design/fonts";
-import { solenneColors, solenneSpacing } from "@/design/tokens";
 import { ScreenScaffold } from "@/screens/ScreenScaffold";
 
 type AuthPlaceholderScreenProps = {
@@ -34,11 +33,17 @@ export const AuthPlaceholderScreen = ({ mode }: AuthPlaceholderScreenProps) => {
 
 	return (
 		<ScreenScaffold>
-			<View style={styles.spacer} />
-			<Card padding="lg" style={styles.card}>
-				<Text style={styles.eyebrow}>{screenCopy.eyebrow}</Text>
-				<Text style={styles.title}>{screenCopy.title}</Text>
-				<Text style={styles.body}>{screenCopy.body}</Text>
+			<View className="h-10" />
+			<Card padding="lg" className="gap-4">
+				<Text className="text-sage-dark font-mono-medium text-[12px] tracking-[1.2px] uppercase">
+					{screenCopy.eyebrow}
+				</Text>
+				<Text className="text-espresso font-display text-[30px] leading-[36px]">
+					{screenCopy.title}
+				</Text>
+				<Text className="text-espresso-75 font-body text-[16px] leading-[24px]">
+					{screenCopy.body}
+				</Text>
 				{mode === "signIn" ? (
 					<Button
 						accessibilityLabel="Create account"
@@ -52,31 +57,3 @@ export const AuthPlaceholderScreen = ({ mode }: AuthPlaceholderScreenProps) => {
 		</ScreenScaffold>
 	);
 };
-
-const styles = StyleSheet.create({
-	spacer: {
-		height: solenneSpacing[10]
-	},
-	card: {
-		gap: solenneSpacing[4]
-	},
-	eyebrow: {
-		color: solenneColors.sageDark,
-		fontFamily: fontFamilies.monoMedium,
-		fontSize: 12,
-		letterSpacing: 1.2,
-		textTransform: "uppercase"
-	},
-	title: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.displayBold,
-		fontSize: 30,
-		lineHeight: 36
-	},
-	body: {
-		color: solenneColors.espresso75,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 16,
-		lineHeight: 24
-	}
-});

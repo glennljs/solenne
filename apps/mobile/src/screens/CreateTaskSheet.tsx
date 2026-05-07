@@ -12,12 +12,12 @@ import {
 	type PlanningFormState,
 	type PlanningTimingMode
 } from "@solenne/planning";
+import clsx from "clsx";
 import { type RefObject, useEffect, useState } from "react";
 import {
 	Dimensions,
 	Pressable,
 	ScrollView,
-	StyleSheet,
 	Switch,
 	Text,
 	View
@@ -27,12 +27,9 @@ import type { Id } from "@convex/_generated/dataModel";
 import { api } from "@/convex/api";
 import { Button, Input, Sheet, Textarea } from "@/design/primitives";
 import type { SheetRef } from "@/design/primitives/Sheet";
-import { fontFamilies } from "@/design/fonts";
 import {
 	mixColor,
-	solenneColors,
-	solenneRadii,
-	solenneSpacing
+	solenneColors
 } from "@/design/tokens";
 
 import { DateTimeField } from "./DateTimeField";
@@ -282,7 +279,11 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 
 	return (
 		<Sheet ref={sheetRef} onDismiss={resetForm} title={isEditing ? "Edit item" : "New item"}>
-			{isItemLoading ? <Text style={styles.loading}>Loading item...</Text> : null}
+			{isItemLoading ? (
+				<Text className="text-espresso-50 font-body-medium text-[13px] leading-[18px]">
+					Loading item...
+				</Text>
+			) : null}
 
 			<Input
 				autoFocus={!isEditing}
@@ -300,40 +301,42 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 			<ScrollView
 				keyboardShouldPersistTaps="handled"
 				showsVerticalScrollIndicator={false}
-				style={styles.scroll}
+				style={{ maxHeight: SCREEN_HEIGHT * 0.45 }}
 			>
-				<View style={styles.fields}>
-					<View style={styles.section}>
-						<Text style={styles.sectionLabel}>Type</Text>
+				<View className="gap-4 pb-2">
+					<View className="gap-2">
+						<Text className="text-sage-dark font-mono-medium text-[10px] tracking-[1.4px] uppercase">
+							Type
+						</Text>
 						<ScrollView
 							horizontal
 							showsHorizontalScrollIndicator={false}
-							style={styles.chipScroll}
+							className="-mx-1"
 						>
-							<View style={styles.chipRow}>
+							<View className="flex-row flex-wrap gap-[6px]">
 								{ITEM_TYPES.map(({ value, label, color }) => {
 									const selected = form.itemType === value;
 									return (
 										<Pressable
 											key={value}
-											style={[
-												styles.chip,
+											className="rounded-full border px-3 py-[6px]"
+											style={
 												selected
 													? {
 															backgroundColor: mixColor(color, 0.26, "#ffffff"),
 															borderColor: mixColor(color, 0.42, "#ffffff")
 														}
-													: styles.chipUnselected
-											]}
+													: { backgroundColor: solenneColors.oatLight, borderColor: solenneColors.oatLight }
+											}
 											onPress={() => updateField("itemType", value)}
 										>
 											<Text
-												style={[
-													styles.chipText,
+												className="font-body-medium text-[13px]"
+												style={
 													selected
 														? { color: mixColor(color, 0.74, "#000000") }
-														: styles.chipTextUnselected
-												]}
+														: { color: solenneColors.espresso50 }
+												}
 											>
 												{label}
 											</Text>
@@ -344,9 +347,11 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 						</ScrollView>
 					</View>
 
-					<View style={styles.section}>
-						<Text style={styles.sectionLabel}>Category</Text>
-						<View style={styles.chipRow}>
+					<View className="gap-2">
+						<Text className="text-sage-dark font-mono-medium text-[10px] tracking-[1.4px] uppercase">
+							Category
+						</Text>
+						<View className="flex-row flex-wrap gap-[6px]">
 							{(
 								[
 									{ value: "action", label: "Action" },
@@ -357,17 +362,17 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 								return (
 									<Pressable
 										key={value}
-										style={[
-											styles.chip,
-											selected ? styles.chipSelected : styles.chipUnselected
-										]}
+										className={clsx(
+											"rounded-full border px-3 py-[6px]",
+											selected ? "bg-sage border-sage" : "bg-oat-light border-oat-light"
+										)}
 										onPress={() => updateField("actionability", value)}
 									>
 										<Text
-											style={[
-												styles.chipText,
-												selected ? styles.chipTextSelected : styles.chipTextUnselected
-											]}
+											className={clsx(
+												"font-body-medium text-[13px]",
+												selected ? "text-surface" : "text-espresso-50"
+											)}
 										>
 											{label}
 										</Text>
@@ -377,25 +382,27 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 						</View>
 					</View>
 
-					<View style={styles.section}>
-						<Text style={styles.sectionLabel}>Timing</Text>
-						<View style={styles.chipRow}>
+					<View className="gap-2">
+						<Text className="text-sage-dark font-mono-medium text-[10px] tracking-[1.4px] uppercase">
+							Timing
+						</Text>
+						<View className="flex-row flex-wrap gap-[6px]">
 							{TIMING_OPTIONS.map(({ value, label }) => {
 								const selected = form.timingMode === value;
 								return (
 									<Pressable
 										key={value}
-										style={[
-											styles.chip,
-											selected ? styles.chipSelected : styles.chipUnselected
-										]}
+										className={clsx(
+											"rounded-full border px-3 py-[6px]",
+											selected ? "bg-sage border-sage" : "bg-oat-light border-oat-light"
+										)}
 										onPress={() => handleTimingModeChange(value)}
 									>
 										<Text
-											style={[
-												styles.chipText,
-												selected ? styles.chipTextSelected : styles.chipTextUnselected
-											]}
+											className={clsx(
+												"font-body-medium text-[13px]",
+												selected ? "text-surface" : "text-espresso-50"
+											)}
 										>
 											{label}
 										</Text>
@@ -469,8 +476,8 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 					) : null}
 
 					{hasTiming ? (
-						<View style={styles.allDayRow}>
-							<Text style={styles.allDayLabel}>All-day</Text>
+						<View className="items-center flex-row justify-between">
+							<Text className="text-espresso-75 font-body text-[15px]">All-day</Text>
 							<Switch
 								value={form.allDay}
 								onValueChange={handleAllDayChange}
@@ -484,25 +491,23 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 					) : null}
 
 					{showAssignee ? (
-						<View style={styles.section}>
-							<Text style={styles.sectionLabel}>Assignee</Text>
-							<View style={styles.chipRow}>
+						<View className="gap-2">
+							<Text className="text-sage-dark font-mono-medium text-[10px] tracking-[1.4px] uppercase">
+								Assignee
+							</Text>
+							<View className="flex-row flex-wrap gap-[6px]">
 								<Pressable
-									style={[
-										styles.chip,
-										!form.ownerUserId
-											? styles.chipSelected
-											: styles.chipUnselected
-									]}
+									className={clsx(
+										"rounded-full border px-3 py-[6px]",
+										!form.ownerUserId ? "bg-sage border-sage" : "bg-oat-light border-oat-light"
+									)}
 									onPress={() => updateField("ownerUserId", "")}
 								>
 									<Text
-										style={[
-											styles.chipText,
-											!form.ownerUserId
-												? styles.chipTextSelected
-												: styles.chipTextUnselected
-										]}
+										className={clsx(
+											"font-body-medium text-[13px]",
+											!form.ownerUserId ? "text-surface" : "text-espresso-50"
+										)}
 									>
 										Unassigned
 									</Text>
@@ -514,30 +519,27 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 									return (
 										<Pressable
 											key={user._id}
-											style={[
-												styles.chip,
-												styles.assigneeChip,
-												selected ? styles.chipSelected : styles.chipUnselected
-											]}
+											className={clsx(
+												"rounded-full border px-3 py-[6px] items-center flex-row gap-[6px]",
+												selected ? "bg-sage border-sage" : "bg-oat-light border-oat-light"
+											)}
 											onPress={() => updateField("ownerUserId", user._id)}
 										>
 											<View
-												style={[
-													styles.assigneeAvatar,
-													selected
-														? styles.assigneeAvatarSelected
-														: styles.assigneeAvatarUnselected
-												]}
+												className={clsx(
+													"items-center rounded-full h-4 w-4 justify-center",
+													selected ? "bg-sage-dark" : "bg-stone"
+												)}
 											>
-												<Text style={styles.assigneeInitial}>
+												<Text className="text-surface font-body-bold text-[9px] leading-[12px]">
 													{firstInitial(user.name ?? user.email ?? "")}
 												</Text>
 											</View>
 											<Text
-												style={[
-													styles.chipText,
-													selected ? styles.chipTextSelected : styles.chipTextUnselected
-												]}
+												className={clsx(
+													"font-body-medium text-[13px]",
+													selected ? "text-surface" : "text-espresso-50"
+												)}
 											>
 												{firstName}
 											</Text>
@@ -548,8 +550,10 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 						</View>
 					) : null}
 
-					<View style={styles.section}>
-						<Text style={styles.sectionLabel}>Location</Text>
+					<View className="gap-2">
+						<Text className="text-sage-dark font-mono-medium text-[10px] tracking-[1.4px] uppercase">
+							Location
+						</Text>
 						<Input
 							placeholder="Add a location"
 							value={form.location}
@@ -557,8 +561,10 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 						/>
 					</View>
 
-					<View style={styles.section}>
-						<Text style={styles.sectionLabel}>Notes</Text>
+					<View className="gap-2">
+						<Text className="text-sage-dark font-mono-medium text-[10px] tracking-[1.4px] uppercase">
+							Notes
+						</Text>
 						<Textarea
 							placeholder="Add notes or details"
 							value={form.summary}
@@ -568,7 +574,9 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 				</View>
 			</ScrollView>
 
-			{error ? <Text style={styles.error}>{error}</Text> : null}
+			{error ? (
+				<Text className="text-[#a14545] font-body text-[13px] leading-[18px]">{error}</Text>
+			) : null}
 
 			<Button
 				disabled={isEditing ? isItemLoading || item === null : !household}
@@ -582,101 +590,3 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 		</Sheet>
 	);
 };
-
-const styles = StyleSheet.create({
-	scroll: {
-		maxHeight: SCREEN_HEIGHT * 0.45
-	},
-	fields: {
-		gap: solenneSpacing[4],
-		paddingBottom: solenneSpacing[2]
-	},
-	section: {
-		gap: solenneSpacing[2]
-	},
-	sectionLabel: {
-		color: solenneColors.sageDark,
-		fontFamily: fontFamilies.monoMedium,
-		fontSize: 10,
-		letterSpacing: 1.4,
-		textTransform: "uppercase"
-	},
-	chipScroll: {
-		marginHorizontal: -solenneSpacing[1]
-	},
-	chipRow: {
-		flexDirection: "row",
-		flexWrap: "wrap",
-		gap: solenneSpacing[1] + 2
-	},
-	chip: {
-		borderRadius: solenneRadii.full,
-		borderWidth: 1,
-		paddingHorizontal: solenneSpacing[3],
-		paddingVertical: 6
-	},
-	chipSelected: {
-		backgroundColor: solenneColors.sage,
-		borderColor: solenneColors.sage
-	},
-	chipUnselected: {
-		backgroundColor: solenneColors.oatLight,
-		borderColor: solenneColors.oatLight
-	},
-	chipText: {
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 13
-	},
-	chipTextSelected: {
-		color: solenneColors.surface
-	},
-	chipTextUnselected: {
-		color: solenneColors.espresso50
-	},
-	assigneeChip: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: solenneSpacing[1] + 2
-	},
-	assigneeAvatar: {
-		alignItems: "center",
-		borderRadius: solenneRadii.full,
-		height: 16,
-		justifyContent: "center",
-		width: 16
-	},
-	assigneeAvatarSelected: {
-		backgroundColor: solenneColors.sageDark
-	},
-	assigneeAvatarUnselected: {
-		backgroundColor: solenneColors.stone
-	},
-	assigneeInitial: {
-		color: solenneColors.surface,
-		fontFamily: fontFamilies.bodyBold,
-		fontSize: 9,
-		lineHeight: 12
-	},
-	allDayRow: {
-		alignItems: "center",
-		flexDirection: "row",
-		justifyContent: "space-between"
-	},
-	allDayLabel: {
-		color: solenneColors.espresso75,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 15
-	},
-	error: {
-		color: solenneColors.typeDeadline,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 13,
-		lineHeight: 18
-	},
-	loading: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 13,
-		lineHeight: 18
-	}
-});

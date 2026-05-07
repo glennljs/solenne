@@ -7,7 +7,7 @@ const {
 
 /** @type {import("tailwindcss").Config} */
 module.exports = {
-	content: ["./index.ts", "./src/**/*.{ts,tsx}"],
+	content: ["./index.ts", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
 	presets: [require("nativewind/preset")],
 	theme: {
 		extend: {

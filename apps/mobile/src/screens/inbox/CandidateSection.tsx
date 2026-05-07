@@ -1,8 +1,7 @@
 import { Fragment } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
 import { Card } from "@/design/primitives";
-import { solenneSpacing } from "@/design/tokens";
 import type { DemoCandidate } from "@/demo/demoData";
 
 import { CandidateRow } from "./CandidateRow";
@@ -16,7 +15,7 @@ type CandidateSectionProps = {
 export const CandidateSection = ({ candidates }: CandidateSectionProps) => (
 	<View testID="tour-candidate-queue">
 		<SectionEyebrow title="Review queue" count={candidates.length} tone="neutral" icon="inbox" />
-		<Card padding="none" style={styles.listCard}>
+		<Card padding="none" className="overflow-hidden py-1">
 			{candidates.map((candidate, index) => (
 				<Fragment key={candidate._id}>
 					{index > 0 ? <SectionRowDivider /> : null}
@@ -26,10 +25,3 @@ export const CandidateSection = ({ candidates }: CandidateSectionProps) => (
 		</Card>
 	</View>
 );
-
-const styles = StyleSheet.create({
-	listCard: {
-		overflow: "hidden",
-		paddingVertical: solenneSpacing[1]
-	}
-});

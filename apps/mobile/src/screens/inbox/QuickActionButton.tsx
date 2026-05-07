@@ -1,8 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import { type ComponentProps } from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable } from "react-native";
 
-import { solenneColors, solenneRadii } from "@/design/tokens";
+import { solenneColors } from "@/design/tokens";
 
 type FeatherIconName = ComponentProps<typeof Feather>["name"];
 
@@ -25,19 +25,9 @@ export const QuickActionButton = ({ icon, label, tone = "neutral" }: QuickAction
 		<Pressable
 			accessibilityRole="button"
 			accessibilityLabel={label}
-			style={styles.actionButton}
+			className="items-center rounded-full h-8 w-8 justify-center"
 		>
 			<Feather name={icon} size={15} color={color} />
 		</Pressable>
 	);
 };
-
-const styles = StyleSheet.create({
-	actionButton: {
-		alignItems: "center",
-		borderRadius: solenneRadii.full,
-		height: 32,
-		justifyContent: "center",
-		width: 32
-	}
-});

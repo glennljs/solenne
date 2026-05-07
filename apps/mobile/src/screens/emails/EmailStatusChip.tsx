@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { fontFamilies } from "@/design/fonts";
-import { mixColor, solenneColors, solenneRadii } from "@/design/tokens";
+import { mixColor, solenneColors } from "@/design/tokens";
 
 export type EmailStatusChipTone = "pending" | "added" | "dismissed";
 
@@ -13,8 +13,16 @@ type EmailStatusChipProps = {
 export const EmailStatusChip = ({ tone, label }: EmailStatusChipProps) => {
 	const palette = chipPalette[tone];
 	return (
-		<View style={[styles.chip, { backgroundColor: palette.background }]}>
-			<Text style={[styles.chipText, { color: palette.text }]}>{label}</Text>
+		<View
+			className="rounded-full px-[10px] py-[3px]"
+			style={{ backgroundColor: palette.background }}
+		>
+			<Text
+				style={[{ fontFamily: fontFamilies.bodyMedium, color: palette.text }]}
+				className="text-[12px] leading-[16px]"
+			>
+				{label}
+			</Text>
 		</View>
 	);
 };
@@ -33,16 +41,3 @@ const chipPalette: Record<EmailStatusChipTone, { background: string; text: strin
 		text: solenneColors.espresso50
 	}
 };
-
-const styles = StyleSheet.create({
-	chip: {
-		borderRadius: solenneRadii.full,
-		paddingHorizontal: 10,
-		paddingVertical: 3
-	},
-	chipText: {
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 12,
-		lineHeight: 16
-	}
-});

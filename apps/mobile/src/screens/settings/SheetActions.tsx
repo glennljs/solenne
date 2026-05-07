@@ -1,7 +1,6 @@
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
 import { Button } from "@/design/primitives";
-import { solenneSpacing } from "@/design/tokens";
 
 type SheetActionsProps = {
 	disabled?: boolean;
@@ -18,11 +17,11 @@ export const SheetActions = ({
 	saveLabel = "Save",
 	saving
 }: SheetActionsProps) => (
-	<View style={styles.sheetActions}>
+	<View className="flex-row gap-3 justify-end">
 		<Button
 			disabled={saving}
 			size="sm"
-			style={styles.sheetAction}
+			className="flex-1"
 			variant="ghost"
 			onPress={onCancel}
 		>
@@ -32,7 +31,7 @@ export const SheetActions = ({
 			disabled={disabled}
 			isLoading={saving}
 			size="sm"
-			style={styles.sheetAction}
+			className="flex-1"
 			onPress={() => {
 				void onSave();
 			}}
@@ -41,14 +40,3 @@ export const SheetActions = ({
 		</Button>
 	</View>
 );
-
-const styles = StyleSheet.create({
-	sheetActions: {
-		flexDirection: "row",
-		gap: solenneSpacing[3],
-		justifyContent: "flex-end"
-	},
-	sheetAction: {
-		flex: 1
-	}
-});

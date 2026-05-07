@@ -1,6 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { solenneSpacing } from "@/design/tokens";
 import { typography } from "@/design/typography";
 import { demoCandidates, demoItems, demoSource, demoUser } from "@/demo/demoData";
 
@@ -23,8 +22,8 @@ export const InboxScreen = () => {
 	const hasCandidates = demoCandidates.length > 0;
 
 	return (
-		<View style={styles.screen}>
-			<View style={styles.header}>
+		<View className="gap-5">
+			<View className="gap-1">
 				<Text style={typography.eyebrow}>Today</Text>
 				<Text style={typography.title}>Inbox</Text>
 			</View>
@@ -142,12 +141,3 @@ export const InboxScreen = () => {
 		</View>
 	);
 };
-
-const styles = StyleSheet.create({
-	screen: {
-		gap: solenneSpacing[5]
-	},
-	header: {
-		gap: solenneSpacing[1]
-	}
-});

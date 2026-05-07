@@ -1,9 +1,7 @@
 import type { Id } from "@convex/_generated/dataModel";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Avatar, Badge, Button } from "@/design/primitives";
-import { fontFamilies } from "@/design/fonts";
-import { solenneColors, solenneSpacing } from "@/design/tokens";
 
 const initialsFor = (name: string) =>
 	name
@@ -42,13 +40,13 @@ export const MemberRow = ({
 	const canRemove = isOwner && member.userId !== currentUserId;
 
 	return (
-		<View style={styles.memberRow}>
+		<View className="items-center flex-row gap-3 px-3 py-3">
 			<Avatar initials={initialsFor(name)} size="md" />
-			<View style={styles.memberBody}>
-				<Text style={styles.memberName} numberOfLines={1}>
+			<View className="flex-1 gap-[2px]">
+				<Text className="text-espresso font-body-medium text-[15px] leading-[20px]" numberOfLines={1}>
 					{name}
 				</Text>
-				<Text style={styles.memberEmail} numberOfLines={1}>
+				<Text className="text-espresso-50 font-body text-[12px] leading-[16px]" numberOfLines={1}>
 					{email}
 				</Text>
 			</View>
@@ -67,29 +65,3 @@ export const MemberRow = ({
 		</View>
 	);
 };
-
-const styles = StyleSheet.create({
-	memberRow: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: solenneSpacing[3],
-		paddingHorizontal: solenneSpacing[3],
-		paddingVertical: solenneSpacing[3]
-	},
-	memberBody: {
-		flex: 1,
-		gap: 2
-	},
-	memberName: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 15,
-		lineHeight: 20
-	},
-	memberEmail: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 12,
-		lineHeight: 16
-	}
-});

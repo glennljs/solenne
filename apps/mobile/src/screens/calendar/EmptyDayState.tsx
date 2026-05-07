@@ -1,8 +1,7 @@
 import { Feather } from "@expo/vector-icons";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, Text } from "react-native";
 
-import { fontFamilies } from "@/design/fonts";
-import { solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
+import { solenneColors } from "@/design/tokens";
 
 import { formatLongDay } from "./calendarUtils";
 
@@ -16,40 +15,16 @@ export const EmptyDayState = ({ date, onCreate }: EmptyDayStateProps) => (
 		accessibilityRole="button"
 		accessibilityLabel={`Create item on ${formatLongDay(date)}`}
 		onPress={() => onCreate(date)}
-		style={({ pressed }) => [styles.empty, pressed ? styles.emptyPressed : null]}
+		className="flex-row items-center self-start rounded-md gap-2 mt-3 py-1 active:bg-surface-hover"
 	>
 		<Feather
 			name="sun"
 			size={16}
 			color={solenneColors.espresso50}
-			style={styles.emptyIcon}
+			style={{ marginTop: 1 }}
 		/>
-		<Text style={styles.emptyText}>Nothing scheduled. Tap to plan something.</Text>
+		<Text className="text-espresso-50 shrink font-body text-[13px] leading-[18px] min-w-0">
+			Nothing scheduled. Tap to plan something.
+		</Text>
 	</Pressable>
 );
-
-const styles = StyleSheet.create({
-	empty: {
-		alignItems: "center",
-		alignSelf: "flex-start",
-		borderRadius: solenneRadii.md,
-		flexDirection: "row",
-		gap: solenneSpacing[2],
-		marginTop: solenneSpacing[3],
-		paddingVertical: solenneSpacing[1]
-	},
-	emptyPressed: {
-		backgroundColor: solenneColors.surfaceHover
-	},
-	emptyIcon: {
-		marginTop: 1
-	},
-	emptyText: {
-		color: solenneColors.espresso50,
-		flexShrink: 1,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 13,
-		lineHeight: 18,
-		minWidth: 0
-	}
-});

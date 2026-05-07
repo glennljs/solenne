@@ -1,18 +1,10 @@
 import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
 type MonthSlotProps = {
 	children: ReactNode;
 };
 
 export const MonthSlot = ({ children }: MonthSlotProps) => (
-	<View style={styles.slot}>{children}</View>
+	<View className="items-center flex-1 min-w-0">{children}</View>
 );
-
-const styles = StyleSheet.create({
-	slot: {
-		alignItems: "center",
-		flex: 1,
-		minWidth: 0
-	}
-});

@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { fontFamilies } from "@/design/fonts";
-import { mixColor, solenneColors, solenneRadii } from "@/design/tokens";
+import { mixColor, solenneColors } from "@/design/tokens";
 
 export type TypeBadgeItemType =
 	| "task"
@@ -23,30 +23,18 @@ export const TypeBadge = ({ itemType }: TypeBadgeProps) => {
 
 	return (
 		<View
-			style={[
-				styles.badge,
-				{ backgroundColor: type.background, borderColor: type.ring }
-			]}
+			className="self-start rounded-full border px-[10px] py-[3px]"
+			style={{ backgroundColor: type.background, borderColor: type.ring }}
 		>
-			<Text style={[styles.text, { color: type.text }]}>{type.label}</Text>
+			<Text
+				className="text-[12px] leading-[16px]"
+				style={{ color: type.text, fontFamily: fontFamilies.bodyBold }}
+			>
+				{type.label}
+			</Text>
 		</View>
 	);
 };
-
-const styles = StyleSheet.create({
-	badge: {
-		alignSelf: "flex-start",
-		borderRadius: solenneRadii.full,
-		borderWidth: 1,
-		paddingHorizontal: 10,
-		paddingVertical: 3
-	},
-	text: {
-		fontFamily: fontFamilies.bodyBold,
-		fontSize: 12,
-		lineHeight: 16
-	}
-});
 
 const buildTone = (color: string, label: string) => ({
 	label,

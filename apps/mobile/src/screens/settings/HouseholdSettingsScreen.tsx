@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useMutation, useQuery } from "convex/react";
 import type { Id } from "@convex/_generated/dataModel";
 import { useRef, useState } from "react";
@@ -6,8 +6,7 @@ import { useRef, useState } from "react";
 import { api } from "@/convex/api";
 import { AlertDialog, Input, Select, Sheet } from "@/design/primitives";
 import type { SheetRef } from "@/design/primitives/Sheet";
-import { fontFamilies } from "@/design/fonts";
-import { mixColor, solenneColors, solenneSpacing } from "@/design/tokens";
+import { mixColor, solenneColors } from "@/design/tokens";
 
 import { MemberRow } from "./MemberRow";
 import { PendingInviteRow } from "./PendingInviteRow";
@@ -278,11 +277,11 @@ export const HouseholdSettingsScreen = () => {
 				</SettingsGroup>
 			) : null}
 			{inviteFeedback ? (
-				<Text style={styles.feedback}>{inviteFeedback}</Text>
+				<Text className="text-espresso-50 font-body text-[12px] leading-[16px] px-3">{inviteFeedback}</Text>
 			) : null}
 
 			<Sheet ref={editNameRef} title="Household name">
-				<View style={styles.sheetBody}>
+				<View className="gap-3">
 					<Input
 						editable={!savingName}
 						onChangeText={setDraftName}
@@ -290,7 +289,7 @@ export const HouseholdSettingsScreen = () => {
 						returnKeyType="done"
 						value={draftName}
 					/>
-					<Text style={styles.sheetHelp}>Visible to all household members.</Text>
+					<Text className="text-espresso-50 font-body text-[12px] leading-[16px]">Visible to all household members.</Text>
 					<SheetActions
 						disabled={savingName}
 						saving={savingName}
@@ -300,7 +299,7 @@ export const HouseholdSettingsScreen = () => {
 				</View>
 			</Sheet>
 			<Sheet ref={editTimezoneRef} title="Household timezone">
-				<View style={styles.sheetBody}>
+				<View className="gap-3">
 					<Select
 						label="Timezone"
 						options={TIMEZONES.map((timezone) => ({
@@ -310,7 +309,7 @@ export const HouseholdSettingsScreen = () => {
 						value={draftTimezone}
 						onValueChange={setDraftTimezone}
 					/>
-					<Text style={styles.sheetHelp}>
+					<Text className="text-espresso-50 font-body text-[12px] leading-[16px]">
 						Used when Solenne reads dates from forwarded mail.
 					</Text>
 					<SheetActions
@@ -322,7 +321,7 @@ export const HouseholdSettingsScreen = () => {
 				</View>
 			</Sheet>
 			<Sheet ref={inviteComposerRef} title="Invite member">
-				<View style={styles.sheetBody}>
+				<View className="gap-3">
 					<Input
 						autoCapitalize="none"
 						autoCorrect={false}
@@ -333,7 +332,7 @@ export const HouseholdSettingsScreen = () => {
 						placeholder="member@example.com"
 						value={inviteEmail}
 					/>
-					<Text style={styles.sheetHelp}>
+					<Text className="text-espresso-50 font-body text-[12px] leading-[16px]">
 						Invited members can access the shared inbox and calendar.
 					</Text>
 					<SheetActions
@@ -367,22 +366,3 @@ export const HouseholdSettingsScreen = () => {
 		</SettingsSubScreen>
 	);
 };
-
-const styles = StyleSheet.create({
-	feedback: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 12,
-		lineHeight: 16,
-		paddingHorizontal: solenneSpacing[3]
-	},
-	sheetBody: {
-		gap: solenneSpacing[3]
-	},
-	sheetHelp: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 12,
-		lineHeight: 16
-	}
-});

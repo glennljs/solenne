@@ -1,9 +1,9 @@
 import { Feather } from "@expo/vector-icons";
 import { type ComponentProps } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { fontFamilies } from "@/design/fonts";
-import { mixColor, solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
+import { mixColor, solenneColors } from "@/design/tokens";
 
 type FeatherIconName = ComponentProps<typeof Feather>["name"];
 export type SectionTone = "alert" | "neutral" | "muted";
@@ -42,39 +42,22 @@ type SectionEyebrowProps = {
 export const SectionEyebrow = ({ title, count, tone, icon }: SectionEyebrowProps) => {
 	const palette = sectionTonePalette[tone];
 	return (
-		<View style={styles.row}>
+		<View className="items-center flex-row gap-2 pb-2 px-1">
 			<Feather name={icon} size={13} color={palette.icon} />
-			<Text style={[styles.title, { color: palette.title }]}>{title}</Text>
-			<View style={[styles.countPill, { backgroundColor: palette.countBg }]}>
-				<Text style={[styles.countText, { color: palette.countText }]}>{count}</Text>
+			<Text
+				className="flex-1 font-body-bold text-[12px] tracking-[1.2px] uppercase"
+				style={{ color: palette.title }}
+			>
+				{title}
+			</Text>
+			<View className="rounded-full px-2 py-[2px]" style={{ backgroundColor: palette.countBg }}>
+				<Text
+					className="font-body-bold text-[11px] leading-[14px]"
+					style={{ color: palette.countText }}
+				>
+					{count}
+				</Text>
 			</View>
 		</View>
 	);
 };
-
-const styles = StyleSheet.create({
-	row: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: solenneSpacing[2],
-		paddingBottom: solenneSpacing[2],
-		paddingHorizontal: solenneSpacing[1]
-	},
-	title: {
-		flex: 1,
-		fontFamily: fontFamilies.bodyBold,
-		fontSize: 12,
-		letterSpacing: 1.2,
-		textTransform: "uppercase"
-	},
-	countPill: {
-		borderRadius: solenneRadii.full,
-		paddingHorizontal: 8,
-		paddingVertical: 2
-	},
-	countText: {
-		fontFamily: fontFamilies.bodyBold,
-		fontSize: 11,
-		lineHeight: 14
-	}
-});

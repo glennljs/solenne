@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable } from "react-native";
 
-import { solenneColors, solenneRadii } from "@/design/tokens";
+import { solenneColors } from "@/design/tokens";
 
 import { formatLongDay } from "./calendarUtils";
 
@@ -15,25 +15,8 @@ export const CreateDayButton = ({ date, onCreate }: CreateDayButtonProps) => (
 		accessibilityRole="button"
 		accessibilityLabel={`Create item on ${formatLongDay(date)}`}
 		onPress={() => onCreate(date)}
-		style={({ pressed }) => [
-			styles.createButton,
-			pressed ? styles.createButtonPressed : null
-		]}
+		className="items-center bg-sage active:bg-sage-dark rounded-full h-8 w-8 justify-center"
 	>
 		<Feather name="plus" size={14} color={solenneColors.surface} />
 	</Pressable>
 );
-
-const styles = StyleSheet.create({
-	createButton: {
-		alignItems: "center",
-		backgroundColor: solenneColors.sage,
-		borderRadius: solenneRadii.full,
-		height: 32,
-		justifyContent: "center",
-		width: 32
-	},
-	createButtonPressed: {
-		backgroundColor: solenneColors.sageDark
-	}
-});

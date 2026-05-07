@@ -1,9 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import { type ComponentProps, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { fontFamilies } from "@/design/fonts";
-import { solenneColors, solenneSpacing } from "@/design/tokens";
+import { solenneColors } from "@/design/tokens";
 
 export type SettingsFeatherIconName = ComponentProps<typeof Feather>["name"];
 type SettingsRowTone = "neutral" | "danger" | "accent";
@@ -43,30 +42,38 @@ export const SettingsRow = ({
 				: solenneColors.espresso;
 
 	const content = (
-		<View style={[styles.row, !icon ? styles.rowNoIcon : null]}>
+		<View className={`flex-row items-center gap-3 min-h-[48px] px-3 py-3${!icon ? " pl-4" : ""}`}>
 			{icon ? (
 				<View
-					style={[
-						styles.iconWrap,
-						{ backgroundColor: iconBackground ?? solenneColors.oatLight }
-					]}
+					className="items-center justify-center rounded-md h-[28px] w-[28px]"
+					style={{ backgroundColor: iconBackground ?? solenneColors.oatLight }}
 				>
 					<Feather name={icon} size={15} color={iconColor ?? solenneColors.espresso} />
 				</View>
 			) : null}
-			<View style={styles.body}>
-				<Text style={[styles.label, { color: labelColor }]} numberOfLines={1}>
+			<View className="flex-1 gap-[2px]">
+				<Text
+					className="font-body-medium text-[15px] leading-[20px]"
+					style={{ color: labelColor }}
+					numberOfLines={1}
+				>
 					{label}
 				</Text>
 				{description ? (
-					<Text style={styles.description} numberOfLines={2}>
+					<Text
+						className="text-espresso-50 font-body text-[12px] leading-[16px]"
+						numberOfLines={2}
+					>
 						{description}
 					</Text>
 				) : null}
 			</View>
-			<View style={styles.trailing}>
+			<View className="flex-row items-center shrink-0 gap-2">
 				{value ? (
-					<Text style={styles.value} numberOfLines={1}>
+					<Text
+						className="text-espresso-50 font-body text-[14px] leading-[18px] max-w-[180px]"
+						numberOfLines={1}
+					>
 						{value}
 					</Text>
 				) : null}
@@ -79,7 +86,7 @@ export const SettingsRow = ({
 	);
 
 	if (!onPress) {
-		return <View style={styles.container}>{content}</View>;
+		return <View className="bg-transparent">{content}</View>;
 	}
 
 	return (
@@ -87,67 +94,9 @@ export const SettingsRow = ({
 			accessibilityRole="button"
 			disabled={disabled}
 			onPress={onPress}
-			style={({ pressed }) => [
-				styles.container,
-				pressed && !disabled ? styles.pressed : null
-			]}
+			className="bg-transparent active:bg-oat-light"
 		>
 			{content}
 		</Pressable>
 	);
 };
-
-const styles = StyleSheet.create({
-	container: {
-		backgroundColor: "transparent"
-	},
-	pressed: {
-		backgroundColor: solenneColors.oatLight
-	},
-	row: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: solenneSpacing[3],
-		minHeight: 48,
-		paddingHorizontal: solenneSpacing[3],
-		paddingVertical: solenneSpacing[3]
-	},
-	rowNoIcon: {
-		paddingLeft: solenneSpacing[4]
-	},
-	iconWrap: {
-		alignItems: "center",
-		borderRadius: 8,
-		height: 28,
-		justifyContent: "center",
-		width: 28
-	},
-	body: {
-		flex: 1,
-		gap: 2
-	},
-	label: {
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 15,
-		lineHeight: 20
-	},
-	description: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 12,
-		lineHeight: 16
-	},
-	trailing: {
-		alignItems: "center",
-		flexDirection: "row",
-		flexShrink: 0,
-		gap: solenneSpacing[2]
-	},
-	value: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 14,
-		lineHeight: 18,
-		maxWidth: 180
-	}
-});

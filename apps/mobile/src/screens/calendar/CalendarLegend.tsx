@@ -1,7 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
-
-import { fontFamilies } from "@/design/fonts";
-import { solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
+import { Text, View } from "react-native";
 
 import {
 	calendarLegendItemTypes,
@@ -10,38 +7,17 @@ import {
 } from "./calendarUtils";
 
 export const CalendarLegend = () => (
-	<View accessibilityLabel="Calendar item types" style={styles.legend}>
+	<View accessibilityLabel="Calendar item types" className="flex-row items-center flex-wrap gap-3 px-1">
 		{calendarLegendItemTypes.map((itemType) => (
-			<View key={itemType} style={styles.legendItem}>
-				<View style={[styles.legendDot, { backgroundColor: getTypeDotColor(itemType) }]} />
-				<Text style={styles.legendText}>{getTypeLabel(itemType)}</Text>
+			<View key={itemType} className="flex-row items-center gap-[6px]">
+				<View
+					className="rounded-full h-[9px] w-[9px]"
+					style={{ backgroundColor: getTypeDotColor(itemType) }}
+				/>
+				<Text className="text-espresso-50 font-body text-[12px] leading-[16px]">
+					{getTypeLabel(itemType)}
+				</Text>
 			</View>
 		))}
 	</View>
 );
-
-const styles = StyleSheet.create({
-	legend: {
-		alignItems: "center",
-		flexDirection: "row",
-		flexWrap: "wrap",
-		gap: solenneSpacing[3],
-		paddingHorizontal: solenneSpacing[1]
-	},
-	legendItem: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: 6
-	},
-	legendDot: {
-		borderRadius: solenneRadii.full,
-		height: 9,
-		width: 9
-	},
-	legendText: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 12,
-		lineHeight: 16
-	}
-});

@@ -1,8 +1,7 @@
 import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { fontFamilies } from "@/design/fonts";
-import { solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
+import { solenneColors } from "@/design/tokens";
 
 import {
 	TODAY,
@@ -47,19 +46,34 @@ export const MonthGrid = ({
 	);
 
 	return (
-		<View style={monthStyles.container}>
-			<View style={monthStyles.grid}>
-				<View style={monthStyles.gridInner}>
-					<View style={monthStyles.weekdayRow}>
+		<View className="self-stretch w-full">
+			<View
+				className="overflow-hidden w-full rounded-lg"
+				style={{
+					borderColor: solenneColors.oat,
+					borderWidth: StyleSheet.hairlineWidth
+				}}
+			>
+				<View
+					className="gap-3 py-2"
+					style={{ paddingHorizontal: MONTH_GRID_HORIZONTAL_INSET }}
+				>
+					<View className="flex-row w-full">
 						{WEEKDAY_LABELS.map((label) => (
 							<MonthSlot key={label}>
-								<Text style={monthStyles.weekdayLabel}>{label}</Text>
+								<Text className="text-espresso-50 font-mono-medium text-[10px] tracking-[0.8px] leading-[14px] text-center uppercase">
+									{label}
+								</Text>
 							</MonthSlot>
 						))}
 					</View>
-					<View style={monthStyles.weekRows}>
+					<View className="w-full">
 						{weeks.map((week) => (
-							<View key={week[0].toISOString()} style={monthStyles.weekRow}>
+							<View
+								key={week[0].toISOString()}
+								className="flex-row items-stretch w-full"
+								style={{ height: MONTH_ROW_HEIGHT }}
+							>
 								{week.map((date) => (
 									<MonthCell
 										key={date.toISOString()}
@@ -80,44 +94,3 @@ export const MonthGrid = ({
 		</View>
 	);
 };
-
-const monthStyles = StyleSheet.create({
-	container: {
-		alignSelf: "stretch",
-		width: "100%"
-	},
-	weekdayRow: {
-		flexDirection: "row",
-		width: "100%"
-	},
-	weekdayLabel: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.monoMedium,
-		fontSize: 10,
-		letterSpacing: 0.8,
-		lineHeight: 14,
-		textAlign: "center",
-		textTransform: "uppercase"
-	},
-	grid: {
-		borderColor: solenneColors.oat,
-		borderRadius: solenneRadii.lg,
-		borderWidth: StyleSheet.hairlineWidth,
-		overflow: "hidden",
-		width: "100%"
-	},
-	gridInner: {
-		gap: solenneSpacing[3],
-		paddingHorizontal: MONTH_GRID_HORIZONTAL_INSET,
-		paddingVertical: solenneSpacing[2]
-	},
-	weekRows: {
-		width: "100%"
-	},
-	weekRow: {
-		alignItems: "stretch",
-		flexDirection: "row",
-		height: MONTH_ROW_HEIGHT,
-		width: "100%"
-	}
-});

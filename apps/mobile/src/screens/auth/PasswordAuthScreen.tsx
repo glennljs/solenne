@@ -21,12 +21,9 @@ import {
 	type AuthCompletionTarget
 } from "@/auth/authRedirects";
 import { Button, Card, Input } from "@/design/primitives";
-import { fontFamilies } from "@/design/fonts";
 import {
 	mixColor,
-	solenneColors,
-	solenneRadii,
-	solenneSpacing
+	solenneColors
 } from "@/design/tokens";
 import { ScreenScaffold } from "@/screens/ScreenScaffold";
 
@@ -78,6 +75,11 @@ const authCopy = {
 		failureLogMessage: string;
 	}
 >;
+
+const errorTint = mixColor(solenneColors.typeDeadline, 0.08);
+const errorBorder = mixColor(solenneColors.typeDeadline, 0.2);
+const infoTint = mixColor(solenneColors.sage, 0.1);
+const infoBorder = mixColor(solenneColors.sage, 0.25);
 
 export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 	const copy = authCopy[flow];
@@ -191,29 +193,33 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 	return (
 		<KeyboardAvoidingView
 			behavior={Platform.OS === "ios" ? "padding" : undefined}
-			style={styles.keyboardAvoidingView}
+			className="bg-cream flex-1"
 		>
 			<ScreenScaffold>
-				<View style={styles.logoRow}>
-					<View style={styles.brandMark}>
-						<Text style={styles.brandMarkText}>S</Text>
+				<View className="items-center flex-row gap-2 pt-8">
+					<View className="items-center bg-sage rounded-full h-[28px] justify-center w-[28px]">
+						<Text className="text-surface font-display text-[16px] leading-[20px]">S</Text>
 					</View>
-					<Text style={styles.logoText}>Solenne</Text>
+					<Text className="text-espresso font-display text-[20px]">Solenne</Text>
 				</View>
 
-				<View style={styles.hero}>
-					<View style={styles.pill}>
-						<View style={styles.pillDot} />
-						<Text style={styles.pillText}>{copy.pill}</Text>
+				<View className="items-center gap-3 pt-3">
+					<View className="items-center bg-sage-light rounded-full flex-row gap-2 px-3 py-1">
+						<View className="bg-sage rounded-full h-[6px] w-[6px]" />
+						<Text className="text-sage-dark font-body-medium text-[12px]">{copy.pill}</Text>
 					</View>
-					<Text style={styles.title}>{copy.title}</Text>
-					<Text style={styles.subtitle}>{copy.subtitle}</Text>
+					<Text className="text-espresso font-display text-[34px] leading-[40px] max-w-[340px] text-center">
+						{copy.title}
+					</Text>
+					<Text className="text-espresso-50 font-body text-[16px] leading-[24px] max-w-[360px] text-center">
+						{copy.subtitle}
+					</Text>
 				</View>
 
-				<Card padding="lg" style={styles.card}>
-					<View style={styles.fieldGroup}>
-						<Text style={styles.label}>Email</Text>
-						<View style={styles.inputWrap}>
+				<Card padding="lg" className="gap-4">
+					<View className="gap-2">
+						<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase">Email</Text>
+						<View className="relative">
 							<Ionicons
 								name="mail-outline"
 								size={18}
@@ -236,9 +242,9 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 						</View>
 					</View>
 
-					<View style={styles.fieldGroup}>
-						<Text style={styles.label}>Password</Text>
-						<View style={styles.inputWrap}>
+					<View className="gap-2">
+						<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase">Password</Text>
+						<View className="relative">
 							<Ionicons
 								name="lock-closed-outline"
 								size={18}
@@ -264,7 +270,7 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 								accessibilityRole="button"
 								hitSlop={8}
 								onPress={() => setShowPassword((visible) => !visible)}
-								style={styles.passwordToggle}
+								className="items-center h-[44px] justify-center absolute right-[2px] top-[2px] w-[44px]"
 							>
 								<Ionicons
 									name={showPassword ? "eye-off-outline" : "eye-outline"}
@@ -276,20 +282,29 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 					</View>
 
 					{error ? (
-						<View accessibilityRole="alert" style={styles.errorBox}>
-							<Text style={styles.errorText}>{error}</Text>
+						<View
+							accessibilityRole="alert"
+							style={{ backgroundColor: errorTint, borderColor: errorBorder }}
+							className="rounded-lg border px-4 py-3"
+						>
+							<Text className="font-body text-[14px] leading-[20px]" style={{ color: solenneColors.typeDeadline }}>
+								{error}
+							</Text>
 						</View>
 					) : null}
 
 					{info ? (
-						<View style={styles.infoBox}>
-							<View style={styles.infoTextRow}>
+						<View
+							style={{ backgroundColor: infoTint, borderColor: infoBorder }}
+							className="rounded-lg border gap-2 px-4 py-3"
+						>
+							<View className="items-start flex-row gap-2">
 								<Ionicons
 									name="mail-open-outline"
 									size={18}
 									color={solenneColors.sage}
 								/>
-								<Text accessibilityLiveRegion="polite" style={styles.infoText}>
+								<Text accessibilityLiveRegion="polite" className="text-espresso flex-1 font-body text-[14px] leading-[21px]">
 									{info}
 								</Text>
 							</View>
@@ -299,9 +314,9 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 								onPress={() => {
 									void handleResendVerification();
 								}}
-								style={styles.resendButton}
+								className="self-start pl-[26px] py-1"
 							>
-								<Text style={styles.resendText}>Resend email</Text>
+								<Text className="text-espresso font-body-medium text-[13px] underline">Resend email</Text>
 							</Pressable>
 						</View>
 					) : null}
@@ -320,20 +335,23 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 						{submitting ? copy.submittingLabel : copy.submitLabel}
 					</Button>
 
-					<View style={styles.switchRow}>
-						<Text style={styles.switchPrompt}>{copy.alternatePrompt} </Text>
+					<View
+						className="items-center flex-row justify-center pt-4"
+						style={{ borderTopColor: solenneColors.oat, borderTopWidth: StyleSheet.hairlineWidth }}
+					>
+						<Text className="text-espresso-75 font-body text-[14px]">{copy.alternatePrompt} </Text>
 						<Link
 							asChild
 							href={getAlternateAuthHref(copy.alternateTo, redirectState)}
 						>
 							<Pressable accessibilityRole="link">
-								<Text style={styles.switchLink}>{copy.alternateActionLabel}</Text>
+								<Text className="text-sage font-body-bold text-[14px]">{copy.alternateActionLabel}</Text>
 							</Pressable>
 						</Link>
 					</View>
 				</Card>
 
-				<Text style={styles.legal}>
+				<Text className="text-espresso-50 font-body text-[12px] leading-[18px] px-4 text-center">
 					By continuing, you agree to Solenne's Terms and Privacy Policy.
 				</Text>
 			</ScreenScaffold>
@@ -341,97 +359,7 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 	);
 };
 
-const errorTint = mixColor(solenneColors.typeDeadline, 0.08);
-const errorBorder = mixColor(solenneColors.typeDeadline, 0.2);
-const infoTint = mixColor(solenneColors.sage, 0.1);
-const infoBorder = mixColor(solenneColors.sage, 0.25);
-
 const styles = StyleSheet.create({
-	keyboardAvoidingView: {
-		backgroundColor: solenneColors.cream,
-		flex: 1
-	},
-	logoRow: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: solenneSpacing[2],
-		paddingTop: solenneSpacing[8]
-	},
-	brandMark: {
-		alignItems: "center",
-		backgroundColor: solenneColors.sage,
-		borderRadius: solenneRadii.full,
-		height: 28,
-		justifyContent: "center",
-		width: 28
-	},
-	brandMarkText: {
-		color: solenneColors.surface,
-		fontFamily: fontFamilies.displayBold,
-		fontSize: 16,
-		lineHeight: 20
-	},
-	logoText: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.displayBold,
-		fontSize: 20
-	},
-	hero: {
-		alignItems: "center",
-		gap: solenneSpacing[3],
-		paddingTop: solenneSpacing[3]
-	},
-	pill: {
-		alignItems: "center",
-		backgroundColor: solenneColors.sageLight,
-		borderRadius: solenneRadii.full,
-		flexDirection: "row",
-		gap: solenneSpacing[2],
-		paddingHorizontal: solenneSpacing[3],
-		paddingVertical: solenneSpacing[1]
-	},
-	pillDot: {
-		backgroundColor: solenneColors.sage,
-		borderRadius: solenneRadii.full,
-		height: 6,
-		width: 6
-	},
-	pillText: {
-		color: solenneColors.sageDark,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 12
-	},
-	title: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.displayBold,
-		fontSize: 34,
-		lineHeight: 40,
-		maxWidth: 340,
-		textAlign: "center"
-	},
-	subtitle: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 16,
-		lineHeight: 24,
-		maxWidth: 360,
-		textAlign: "center"
-	},
-	card: {
-		gap: solenneSpacing[4]
-	},
-	fieldGroup: {
-		gap: solenneSpacing[2]
-	},
-	label: {
-		color: solenneColors.espresso75,
-		fontFamily: fontFamilies.monoMedium,
-		fontSize: 11,
-		textTransform: "uppercase"
-	},
-	inputWrap: {
-		position: "relative"
-	},
 	inputIcon: {
 		left: 14,
 		position: "absolute",
@@ -444,86 +372,5 @@ const styles = StyleSheet.create({
 	passwordInput: {
 		paddingLeft: 42,
 		paddingRight: 44
-	},
-	passwordToggle: {
-		alignItems: "center",
-		height: 44,
-		justifyContent: "center",
-		position: "absolute",
-		right: 2,
-		top: 2,
-		width: 44
-	},
-	errorBox: {
-		backgroundColor: errorTint,
-		borderColor: errorBorder,
-		borderRadius: solenneRadii.lg,
-		borderWidth: 1,
-		paddingHorizontal: solenneSpacing[4],
-		paddingVertical: solenneSpacing[3]
-	},
-	errorText: {
-		color: solenneColors.typeDeadline,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 14,
-		lineHeight: 20
-	},
-	infoBox: {
-		backgroundColor: infoTint,
-		borderColor: infoBorder,
-		borderRadius: solenneRadii.lg,
-		borderWidth: 1,
-		gap: solenneSpacing[2],
-		paddingHorizontal: solenneSpacing[4],
-		paddingVertical: solenneSpacing[3]
-	},
-	infoTextRow: {
-		alignItems: "flex-start",
-		flexDirection: "row",
-		gap: solenneSpacing[2]
-	},
-	infoText: {
-		color: solenneColors.espresso,
-		flex: 1,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 14,
-		lineHeight: 21
-	},
-	resendButton: {
-		alignSelf: "flex-start",
-		paddingLeft: 26,
-		paddingVertical: solenneSpacing[1]
-	},
-	resendText: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 13,
-		textDecorationLine: "underline"
-	},
-	switchRow: {
-		alignItems: "center",
-		borderTopColor: solenneColors.oat,
-		borderTopWidth: StyleSheet.hairlineWidth,
-		flexDirection: "row",
-		justifyContent: "center",
-		paddingTop: solenneSpacing[4]
-	},
-	switchPrompt: {
-		color: solenneColors.espresso75,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 14
-	},
-	switchLink: {
-		color: solenneColors.sage,
-		fontFamily: fontFamilies.bodyBold,
-		fontSize: 14
-	},
-	legal: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 12,
-		lineHeight: 18,
-		paddingHorizontal: solenneSpacing[4],
-		textAlign: "center"
 	}
 });

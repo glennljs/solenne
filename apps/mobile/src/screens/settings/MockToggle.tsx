@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
+import clsx from "clsx";
 
-import { mixColor, solenneColors, solenneRadii } from "@/design/tokens";
+import { mixColor, solenneColors } from "@/design/tokens";
 
 type MockToggleProps = {
 	value: boolean;
@@ -14,47 +15,24 @@ export const MockToggle = ({ value, onChange, disabled }: MockToggleProps) => (
 		accessibilityState={{ checked: value, disabled: !!disabled }}
 		disabled={disabled}
 		onPress={() => onChange(!value)}
-		style={[
-			styles.track,
-			value ? styles.trackOn : styles.trackOff,
-			disabled ? styles.disabled : null
-		]}
+		style={value ? undefined : { backgroundColor: mixColor(solenneColors.stone, 0.4) }}
+		className={clsx(
+			"rounded-full h-[30px] justify-center px-[2px] w-[50px]",
+			value && "bg-sage",
+			disabled && "opacity-50"
+		)}
 	>
-		<View style={[styles.thumb, value ? styles.thumbOn : styles.thumbOff]} />
+		<View
+			style={{
+				shadowColor: solenneColors.espresso,
+				shadowOffset: { width: 0, height: 1 },
+				shadowOpacity: 0.12,
+				shadowRadius: 2
+			}}
+			className={clsx(
+				"bg-surface rounded-full h-[26px] w-[26px]",
+				value ? "self-end" : "self-start"
+			)}
+		/>
 	</Pressable>
 );
-
-const styles = StyleSheet.create({
-	track: {
-		borderRadius: solenneRadii.full,
-		height: 30,
-		justifyContent: "center",
-		paddingHorizontal: 2,
-		width: 50
-	},
-	trackOn: {
-		backgroundColor: solenneColors.sage
-	},
-	trackOff: {
-		backgroundColor: mixColor(solenneColors.stone, 0.4)
-	},
-	thumb: {
-		backgroundColor: solenneColors.surface,
-		borderRadius: solenneRadii.full,
-		height: 26,
-		shadowColor: solenneColors.espresso,
-		shadowOffset: { width: 0, height: 1 },
-		shadowOpacity: 0.12,
-		shadowRadius: 2,
-		width: 26
-	},
-	thumbOn: {
-		alignSelf: "flex-end"
-	},
-	thumbOff: {
-		alignSelf: "flex-start"
-	},
-	disabled: {
-		opacity: 0.5
-	}
-});

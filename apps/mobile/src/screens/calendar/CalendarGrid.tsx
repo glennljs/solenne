@@ -17,14 +17,15 @@ import {
 	isSameMonth,
 	formatDateKey,
 	formatLongDay,
-	typeDotColors
+	getTypeDotColor,
+	type MobileCalendarItem,
+	type MobileCalendarItemsByDate
 } from "./calendarUtils";
-import type { DemoItem } from "@/demo/demoData";
 
 type MonthGridProps = {
 	anchor: Date;
 	selectedDate: Date;
-	itemsByDate: Map<string, DemoItem[]>;
+	itemsByDate: MobileCalendarItemsByDate;
 	onSelect: (date: Date) => void;
 	onCreate: (date: Date) => void;
 };
@@ -92,7 +93,7 @@ type MonthCellProps = {
 	isCurrentMonth: boolean;
 	isToday: boolean;
 	isSelected: boolean;
-	items: DemoItem[];
+	items: MobileCalendarItem[];
 	onSelect: () => void;
 	onCreate: () => void;
 };
@@ -143,7 +144,7 @@ const MonthCell = ({
 						{visibleDots.map((item) => (
 							<View
 								key={item._id}
-								style={[monthStyles.dot, { backgroundColor: typeDotColors[item.type] }]}
+								style={[monthStyles.dot, { backgroundColor: getTypeDotColor(item.type) }]}
 							/>
 						))}
 						{overflowCount > 0 ? (

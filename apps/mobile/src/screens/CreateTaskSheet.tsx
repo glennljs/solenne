@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import {
 	buildEditablePlanningPayload,
 	createFormState,
@@ -71,11 +72,25 @@ const firstInitial = (name: string) =>
 
 type MobilePlanningFormState = PlanningFormState<Id<"users">>;
 export type CreateTaskSheetSource = "inbox" | "calendar";
-export type CreateTaskSheetRequest = {
+type CreateTaskSheetCreateRequest = {
+	mode: "create";
 	source: CreateTaskSheetSource;
 	initialValues?: CreateItemDraft<Id<"users">>;
 	requestId: number;
 };
+
+type CreateTaskSheetItemRequest = {
+	mode: "item";
+	source: CreateTaskSheetSource;
+	itemId: Id<"items">;
+	requestId: number;
+};
+
+export type CreateTaskSheetRequest =
+	| CreateTaskSheetCreateRequest
+	| CreateTaskSheetItemRequest;
+
+type ItemDetail = FunctionReturnType<typeof api.items.getById>;
 
 const createEmptyForm = (): MobilePlanningFormState => ({
 	title: EMPTY_FORM.title,
@@ -108,6 +123,20 @@ const createFormFromDraft = (
 		dueAt: draft.dueAt
 	});
 };
+
+const createFormFromItem = (item: NonNullable<ItemDetail>): MobilePlanningFormState =>
+	createFormState<Id<"users">>({
+		title: item.title,
+		summary: item.summary,
+		location: item.location,
+		itemType: item.type,
+		actionability: item.actionability,
+		ownerUserId: item.ownerUserId,
+		allDay: item.allDay,
+		startAt: item.startAt,
+		endAt: item.endAt,
+		dueAt: item.dueAt
+	});
 
 const valueToDate = (value: string, allDay: boolean) => {
 	const timestamp = parseInputValue(value, allDay);
@@ -187,22 +216,41 @@ type CreateTaskSheetProps = {
 
 export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => {
 	const household = useQuery(api.households.getCurrentHousehold);
+	const item = useQuery(
+		api.items.getById,
+		request.mode === "item" ? { itemId: request.itemId } : "skip"
+	);
 	const members = useQuery(
 		api.household_members.getMembersWithUsers,
 		household ? { householdId: household._id } : "skip"
 	);
 	const createItem = useMutation(api.items.create);
+	const updateItem = useMutation(api.items.update);
 
 	const [form, setForm] = useState<MobilePlanningFormState>(() =>
-		createFormFromDraft(request.initialValues)
+		request.mode === "create"
+			? createFormFromDraft(request.initialValues)
+			: createEmptyForm()
 	);
-	const [isCreating, setIsCreating] = useState(false);
+	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
+		if (request.mode !== "create") return;
 		setForm(createFormFromDraft(request.initialValues));
 		setError(null);
-	}, [request.requestId, request.initialValues]);
+	}, [request]);
+
+	useEffect(() => {
+		if (request.mode !== "item" || !item) return;
+		setForm(createFormFromItem(item));
+		setError(null);
+	}, [item, request.mode, request.requestId]);
+
+	useEffect(() => {
+		if (request.mode !== "item" || item !== null) return;
+		setError("This item is no longer available.");
+	}, [item, request.mode]);
 
 	const resetForm = () => {
 		setForm(createEmptyForm());
@@ -235,35 +283,54 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 		});
 	};
 
-	const handleCreate = async () => {
-		if (!household) return;
+	const handleSave = async () => {
+		if (request.mode === "create" && !household) return;
+		if (request.mode === "item" && item === undefined) return;
 
 		try {
 			const payload = buildEditablePlanningPayload(form);
-			setIsCreating(true);
+			setIsSaving(true);
 			setError(null);
-			await createItem({
-				householdId: household._id,
-				type: payload.type,
-				title: payload.title,
-				actionability: payload.actionability,
-				summary: payload.summary,
-				location: payload.location,
-				ownerUserId: payload.ownerUserId,
-				allDay: payload.allDay,
-				startAt: payload.startAt,
-				endAt: payload.endAt,
-				dueAt: payload.dueAt
-			});
-			resetForm();
+			if (request.mode === "item") {
+				await updateItem({
+					itemId: request.itemId,
+					type: payload.type,
+					title: payload.title,
+					actionability: payload.actionability,
+					summary: payload.summary,
+					location: payload.location,
+					ownerUserId: payload.ownerUserId,
+					allDay: payload.allDay,
+					startAt: payload.startAt,
+					endAt: payload.endAt,
+					dueAt: payload.dueAt
+				});
+			} else if (household) {
+				await createItem({
+					householdId: household._id,
+					type: payload.type,
+					title: payload.title,
+					actionability: payload.actionability,
+					summary: payload.summary,
+					location: payload.location,
+					ownerUserId: payload.ownerUserId,
+					allDay: payload.allDay,
+					startAt: payload.startAt,
+					endAt: payload.endAt,
+					dueAt: payload.dueAt
+				});
+				resetForm();
+			}
 			sheetRef.current?.dismiss();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");
 		} finally {
-			setIsCreating(false);
+			setIsSaving(false);
 		}
 	};
 
+	const isEditing = request.mode === "item";
+	const isItemLoading = request.mode === "item" && item === undefined;
 	const showAssignee = members !== undefined && members.length >= 2;
 	const hasTiming = form.timingMode !== "none";
 	const startValue = valueToDate(form.startAt, form.allDay);
@@ -271,9 +338,12 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 	const dueValue = valueToDate(form.dueAt, form.allDay);
 
 	return (
-		<Sheet ref={sheetRef} onDismiss={resetForm} title="New item">
+		<Sheet ref={sheetRef} onDismiss={resetForm} title={isEditing ? "Edit item" : "New item"}>
+			{isItemLoading ? <Text style={styles.loading}>Loading item...</Text> : null}
+
 			<Input
-				autoFocus
+				autoFocus={!isEditing}
+				editable={!isItemLoading}
 				placeholder="What needs to happen?"
 				returnKeyType="done"
 				value={form.title}
@@ -281,7 +351,7 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 					updateField("title", text);
 					if (error && text.trim()) setError(null);
 				}}
-				onSubmitEditing={handleCreate}
+				onSubmitEditing={handleSave}
 			/>
 
 			<ScrollView
@@ -558,13 +628,13 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 			{error ? <Text style={styles.error}>{error}</Text> : null}
 
 			<Button
-				disabled={!household}
-				isLoading={isCreating}
+				disabled={isEditing ? isItemLoading || item === null : !household}
+				isLoading={isSaving}
 				onPress={() => {
-					void handleCreate();
+					void handleSave();
 				}}
 			>
-				Create item
+				{isEditing ? "Save changes" : "Create item"}
 			</Button>
 		</Sheet>
 	);
@@ -657,6 +727,12 @@ const styles = StyleSheet.create({
 	error: {
 		color: solenneColors.typeDeadline,
 		fontFamily: fontFamilies.bodyRegular,
+		fontSize: 13,
+		lineHeight: 18
+	},
+	loading: {
+		color: solenneColors.espresso50,
+		fontFamily: fontFamilies.bodyMedium,
 		fontSize: 13,
 		lineHeight: 18
 	}

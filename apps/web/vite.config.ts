@@ -14,6 +14,10 @@ export default defineConfig({
 		alias: {
 			"@": resolve(__dirname, "./src"),
 			"@convex": resolve(__dirname, "../../convex"),
+			"@solenne/calendar": resolve(
+				__dirname,
+				"../../packages/calendar/src/index.ts",
+			),
 			"@solenne/ui/tokens.css": resolve(
 				__dirname,
 				"../../packages/ui/src/tokens.css",

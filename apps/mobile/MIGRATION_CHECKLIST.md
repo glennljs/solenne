@@ -207,6 +207,9 @@ Follow-up: Replace the remaining create-sheet local date state transitions with 
 Progress: 2026-05-06 - Refactored the mobile create sheet to keep one shared `PlanningFormState`, use `setPlanningTimingMode` and shared all-day formatting transitions, accept create-sheet source and initial draft values, and seed all-day start dates from Calendar day/cell create actions. Verified with `pnpm --filter @solenne/mobile typecheck`.
 Left out: Candidate and existing-item modes, source analytics, and non-create item/candidate actions remain deferred.
 Follow-up: Revisit source-specific close/reset behavior when candidate and existing-item modes are ported.
+Progress: 2026-05-08 - Added existing-item mode to the native planning sheet, loading item details with `api.items.getById`, hydrating the shared planning form state, and saving edits through `api.items.update`. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm typecheck`, and `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-calendar-item-ios-export`.
+Left out: Candidate mode, evidence/email context, analytics parity, dismiss item, mark done, move waiting, and reopen actions remain deferred.
+Follow-up: Add item status actions after the native detail footer/action layout is designed.
 
 Acceptance criteria:
 
@@ -215,24 +218,33 @@ Acceptance criteria:
 
 ### M08: Calendar
 
-- [ ] Move reusable calendar model helpers into a shared runtime-neutral module if needed.
-- [ ] Port month view.
-- [ ] Port week view.
-- [ ] Port day view.
-- [ ] Port range previous/next behavior.
-- [ ] Port view toggle behavior.
-- [ ] Port refresh/loading behavior with cached visible items where applicable.
-- [ ] Port item open behavior.
-- [ ] Port create-from-toolbar behavior.
-- [ ] Port create-from-day/cell behavior.
-- [ ] Port legend and item type indicators.
+- [x] Move reusable calendar model helpers into a shared runtime-neutral module if needed.
+- [x] Port month view.
+- [x] Port week view.
+- [x] Port day view.
+- [x] Port range previous/next behavior.
+- [x] Port view toggle behavior.
+- [x] Port refresh/loading behavior with cached visible items where applicable.
+- [x] Port item open behavior.
+- [x] Port create-from-toolbar behavior.
+- [x] Port create-from-day/cell behavior.
+- [x] Port legend and item type indicators.
 
 Progress: 2026-05-06 - Added a Calendar create-item FAB that opens the same native create-item sheet. Verified with `pnpm --filter @solenne/mobile typecheck`.
 Left out: Create-from-day/cell with seeded dates, item open flows, complete calendar views, and shared planning-sheet parity remain deferred.
 Follow-up: Seed the sheet with selected calendar dates when day/cell creation is ported.
-Progress: 2026-05-06 - Wired Calendar toolbar/day/cell create actions into the shared create sheet; toolbar/FAB keep web parity by only seeding the selected day from day view, while day/cell actions seed an all-day `startAt`. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Completed: 2026-05-06 - Wired Calendar toolbar/day/cell create actions into the shared create sheet; toolbar/FAB keep web parity by only seeding the selected day from day view, while day/cell actions seed an all-day `startAt`. Verified with `pnpm --filter @solenne/mobile typecheck`.
 Left out: Item open flows, complete calendar views, real Convex calendar data, analytics parity, and seeded due-date variants remain deferred.
 Follow-up: Replace demo calendar data with shared calendar model/data once the full Calendar port resumes.
+Completed: 2026-05-08 - Added `@solenne/calendar` for runtime-neutral calendar date/range/grouping helpers, updated web calendar helpers to re-export the shared model, and switched mobile Calendar to `api.items.listByHouseholdAndDateRange` with per-range cached visible items and native loading/refresh states. Verified with `pnpm --filter @solenne/web exec vitest run src/components/routes/calendar/calendarModel.test.ts`, `pnpm --filter @solenne/web typecheck`, `pnpm --filter @solenne/mobile typecheck`, `pnpm typecheck`, and `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-calendar-ios-export`.
+Left out: Calendar item open/edit flows, analytics parity, assignee filtering, legend UI, and final parity review for month/week/day layouts remain deferred.
+Follow-up: Wire calendar item rows into the item planning sheet once M07 existing-item mode is ported.
+Completed: 2026-05-08 - Wired Calendar day and week agenda rows to open the native planning sheet in existing-item mode using `api.items.getById` and `api.items.update`. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm typecheck`, and `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-calendar-item-ios-export`.
+Left out: Analytics parity and assignee filtering remained deferred.
+Follow-up: Add analytics events once M04 mobile analytics exists.
+Completed: 2026-05-08 - Finished M08 Calendar parity by adding the native item type legend, colored type indicators in agenda rows, item opening through week/day/month selected-day agenda rows, dot-only month cells with a selected-day list below by mobile design preference, and a final range/view-toggle parity pass. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Left out: Analytics parity remains deferred because M04 mobile analytics is not implemented; assignee filtering and direct item opening inside month cells remain outside this slice.
+Follow-up: Add calendar analytics events after M04, and revisit assignee filtering when mobile member filtering becomes the active slice.
 
 Acceptance criteria:
 
@@ -313,7 +325,7 @@ Acceptance criteria:
 ### M13: Shared Logic Refactor
 
 - [x] Identify web logic that should be shared instead of duplicated.
-- [ ] Move calendar model/date range helpers to a runtime-neutral package or module.
+- [x] Move calendar model/date range helpers to a runtime-neutral package or module.
 - [ ] Move inbox grouping/display helpers to a runtime-neutral package or module.
 - [ ] Move item date labels to a runtime-neutral package or module.
 - [ ] Move item type config to a runtime-neutral package or module.
@@ -324,6 +336,9 @@ Acceptance criteria:
 Progress: 2026-05-06 - Added the runtime-neutral `@solenne/planning` workspace package for item type options, planning form state, timing parsing/formatting, timing mode transitions, validation, payload building, and form comparison. Updated the web planning drawer adapter and mobile create sheet to consume it without moving DOM focus behavior into the shared package. Verified with `pnpm --filter @solenne/web typecheck` and `pnpm --filter @solenne/mobile typecheck`.
 Left out: Calendar helpers, inbox grouping/display helpers, item date labels, item type config, and invite/auth error mapping remain in their current app-local modules.
 Follow-up: Add focused unit tests for `@solenne/planning` as part of M14 planning validation coverage.
+Completed: 2026-05-08 - Added the runtime-neutral `@solenne/calendar` workspace package for calendar view modes, date keys, visible ranges, offset ranges, month/week grids, item time formatting, and grouping by calendar date. Verified with `pnpm --filter @solenne/web exec vitest run src/components/routes/calendar/calendarModel.test.ts`, `pnpm --filter @solenne/web typecheck`, `pnpm --filter @solenne/mobile typecheck`, and `pnpm typecheck`.
+Left out: Inbox grouping/display helpers, item date labels, item type config, and invite/auth error mapping remain in their current app-local modules.
+Follow-up: Consider moving item type config only when both web and mobile need the same non-style item metadata.
 
 Acceptance criteria:
 
@@ -332,13 +347,17 @@ Acceptance criteria:
 
 ### M14: Testing
 
-- [ ] Add unit tests for shared calendar helpers.
+- [x] Add unit tests for shared calendar helpers.
 - [ ] Add unit tests for inbox grouping helpers.
 - [ ] Add unit tests for auth redirect and invite parsing.
 - [ ] Add unit tests for planning validation.
 - [ ] Add native component/screen tests where practical.
 - [ ] Add an E2E smoke path using Detox, Maestro, or a documented equivalent.
 - [ ] Cover sign in, onboarding, inbox candidate approval, item create/edit, calendar open, email detail, and settings toggle in smoke tests.
+
+Completed: 2026-05-08 - Kept the existing web calendar model unit tests covering grouping, visible ranges, month grids, and offset ranges passing through the new shared `@solenne/calendar` helpers. Verified with `pnpm --filter @solenne/web exec vitest run src/components/routes/calendar/calendarModel.test.ts`.
+Left out: Mobile-native screen/component tests and smoke coverage remain deferred.
+Follow-up: Move or duplicate the calendar helper tests into package-level test coverage if shared packages get their own test script.
 
 Acceptance criteria:
 

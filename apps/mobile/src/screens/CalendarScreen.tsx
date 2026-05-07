@@ -1,16 +1,18 @@
 import { Feather } from "@expo/vector-icons";
-import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useQuery } from "convex/react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { api } from "@/convex/api";
 import { fontFamilies } from "@/design/fonts";
 import { solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
 import { mixColor } from "@/design/tokens";
 import { typography } from "@/design/typography";
-import { demoHousehold, demoItems } from "@/demo/demoData";
 import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 
 import { MonthGrid } from "./calendar/CalendarGrid";
-import { DayAgenda, WeekAgenda } from "./calendar/CalendarAgenda";
+import { DayAgenda } from "./calendar/DayAgenda";
+import { WeekAgenda } from "./calendar/WeekAgenda";
 import {
 	TODAY,
 	startOfDay,
@@ -19,31 +21,87 @@ import {
 	startOfWeekMonday,
 	groupItemsByDate,
 	formatDateKey,
-	formatMonthYear,
-	formatWeekRange,
-	formatLongDay,
+	formatRangeLabel,
+	getVisibleRange,
+	calendarLegendItemTypes,
+	getTypeDotColor,
+	getTypeLabel,
+	type MobileCalendarItem,
 	type ViewMode,
 	type FeatherIconName
 } from "./calendar/calendarUtils";
 
+type CalendarRangeCacheEntry = {
+	rangeStart: number;
+	rangeEnd: number;
+	items: MobileCalendarItem[];
+};
+
+const findCoveringRangeItems = (
+	cache: Map<string, CalendarRangeCacheEntry>,
+	rangeStart: number,
+	rangeEnd: number
+) => {
+	for (const entry of cache.values()) {
+		if (entry.rangeStart <= rangeStart && entry.rangeEnd >= rangeEnd) {
+			return entry.items;
+		}
+	}
+	return undefined;
+};
+
 export const CalendarScreen = () => {
 	const [view, setView] = useState<ViewMode>("month");
 	const [selectedDate, setSelectedDate] = useState<Date>(() => startOfDay(TODAY));
-	const { openCreateTaskSheet } = useCreateTaskSheet();
-	const itemsByDate = useMemo(() => groupItemsByDate(demoItems), []);
+	const { openCreateTaskSheet, openItemTaskSheet } = useCreateTaskSheet();
+	const household = useQuery(api.households.getCurrentHousehold);
 
 	const monthAnchor = useMemo(
 		() => new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1),
 		[selectedDate]
 	);
 	const weekStart = useMemo(() => startOfWeekMonday(selectedDate), [selectedDate]);
+	const { rangeStart, rangeEnd } = useMemo(
+		() => getVisibleRange(view, monthAnchor, selectedDate, selectedDate),
+		[monthAnchor, selectedDate, view]
+	);
+	const items = useQuery(
+		api.items.listByHouseholdAndDateRange,
+		household ? { householdId: household._id, rangeStart, rangeEnd } : "skip"
+	);
+	const rangeKey = `${rangeStart}-${rangeEnd}`;
+	const itemsCacheRef = useRef(new Map<string, CalendarRangeCacheEntry>());
+	const hasLoadedItemsRef = useRef(false);
 
-	const rangeLabel =
-		view === "month"
-			? formatMonthYear(monthAnchor)
-			: view === "week"
-				? formatWeekRange(weekStart)
-				: formatLongDay(selectedDate);
+	useEffect(() => {
+		if (items === undefined) return;
+		itemsCacheRef.current.set(rangeKey, {
+			rangeStart,
+			rangeEnd,
+			items
+		});
+		hasLoadedItemsRef.current = true;
+	}, [items, rangeEnd, rangeKey, rangeStart]);
+
+	const cachedItems =
+		itemsCacheRef.current.get(rangeKey)?.items ??
+		findCoveringRangeItems(itemsCacheRef.current, rangeStart, rangeEnd);
+	const visibleItems =
+		items ?? cachedItems ?? [];
+	const hasCachedVisibleItems = cachedItems !== undefined;
+	const isInitialItemsLoading =
+		household !== undefined &&
+		household !== null &&
+		items === undefined &&
+		!hasLoadedItemsRef.current;
+	const isRefreshingItems =
+		household !== undefined &&
+		household !== null &&
+		items === undefined &&
+		hasLoadedItemsRef.current &&
+		!hasCachedVisibleItems;
+	const itemsByDate = useMemo(() => groupItemsByDate(visibleItems), [visibleItems]);
+	const rangeLabel = formatRangeLabel(view, monthAnchor, selectedDate, selectedDate);
 
 	const handlePrevious = () => {
 		if (view === "month") {
@@ -75,10 +133,16 @@ export const CalendarScreen = () => {
 		openCalendarCreateSheet(view === "day" ? selectedDate : undefined);
 	};
 
+	const handleOpenCalendarItem = (item: MobileCalendarItem) => {
+		openItemTaskSheet(item._id, { source: "calendar" });
+	};
+
 	return (
 		<View style={styles.screen}>
 			<View style={styles.header}>
-				<Text style={typography.eyebrow}>{demoHousehold.timezone}</Text>
+				<Text style={typography.eyebrow}>
+					{household?.timezone ?? "Calendar"}
+				</Text>
 				<View style={styles.headerRow}>
 					<Text style={styles.rangeTitle}>{rangeLabel}</Text>
 					<View style={styles.headerActions}>
@@ -101,34 +165,79 @@ export const CalendarScreen = () => {
 
 			<SegmentedControl value={view} onChange={setView} />
 
-			{view === "month" ? (
-				<MonthGrid
-					anchor={monthAnchor}
-					selectedDate={selectedDate}
-					itemsByDate={itemsByDate}
-					onSelect={setSelectedDate}
-					onCreate={openCalendarCreateSheet}
-				/>
+			<CalendarLegend />
+
+			{isRefreshingItems ? <RefreshStatus /> : null}
+
+			{isInitialItemsLoading ? <LoadingCalendar /> : null}
+
+			{!isInitialItemsLoading && view === "month" ? (
+				<>
+					<MonthGrid
+						anchor={monthAnchor}
+						selectedDate={selectedDate}
+						itemsByDate={itemsByDate}
+						onSelect={setSelectedDate}
+						onCreate={openCalendarCreateSheet}
+					/>
+					<DayAgenda
+						date={selectedDate}
+						items={itemsByDate.get(formatDateKey(selectedDate)) ?? []}
+						onCreate={openCalendarCreateSheet}
+						onOpenItem={handleOpenCalendarItem}
+					/>
+				</>
 			) : null}
 
-			{view === "week" ? (
+			{!isInitialItemsLoading && view === "week" ? (
 				<WeekAgenda
 					weekStart={weekStart}
 					itemsByDate={itemsByDate}
 					selectedDate={selectedDate}
 					onSelect={setSelectedDate}
 					onCreate={openCalendarCreateSheet}
+					onOpenItem={handleOpenCalendarItem}
 				/>
-			) : (
+			) : null}
+
+			{!isInitialItemsLoading && view === "day" ? (
 				<DayAgenda
 					date={selectedDate}
 					items={itemsByDate.get(formatDateKey(selectedDate)) ?? []}
 					onCreate={openCalendarCreateSheet}
+					onOpenItem={handleOpenCalendarItem}
 				/>
-			)}
+			) : null}
 		</View>
 	);
 };
+
+const CalendarLegend = () => (
+	<View accessibilityLabel="Calendar item types" style={styles.legend}>
+		{calendarLegendItemTypes.map((itemType) => (
+			<View key={itemType} style={styles.legendItem}>
+				<View
+					style={[styles.legendDot, { backgroundColor: getTypeDotColor(itemType) }]}
+				/>
+				<Text style={styles.legendText}>{getTypeLabel(itemType)}</Text>
+			</View>
+		))}
+	</View>
+);
+
+const RefreshStatus = () => (
+	<View style={styles.refreshStatus}>
+		<ActivityIndicator color={solenneColors.sageDark} size="small" />
+		<Text style={styles.refreshText}>Updating calendar</Text>
+	</View>
+);
+
+const LoadingCalendar = () => (
+	<View style={styles.loadingCard}>
+		<ActivityIndicator color={solenneColors.sageDark} />
+		<Text style={styles.loadingText}>Loading calendar</Text>
+	</View>
+);
 
 type NavButtonProps = {
 	icon: FeatherIconName;
@@ -203,6 +312,29 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		gap: solenneSpacing[2]
 	},
+	legend: {
+		alignItems: "center",
+		flexDirection: "row",
+		flexWrap: "wrap",
+		gap: solenneSpacing[3],
+		paddingHorizontal: solenneSpacing[1]
+	},
+	legendItem: {
+		alignItems: "center",
+		flexDirection: "row",
+		gap: 6
+	},
+	legendDot: {
+		borderRadius: solenneRadii.full,
+		height: 9,
+		width: 9
+	},
+	legendText: {
+		color: solenneColors.espresso50,
+		fontFamily: fontFamilies.bodyRegular,
+		fontSize: 12,
+		lineHeight: 16
+	},
 	todayChip: {
 		backgroundColor: mixColor(solenneColors.sage, 0.12),
 		borderRadius: solenneRadii.full,
@@ -227,6 +359,34 @@ const styles = StyleSheet.create({
 	},
 	navButtonPressed: {
 		backgroundColor: solenneColors.surfaceHover
+	},
+	refreshStatus: {
+		alignItems: "center",
+		flexDirection: "row",
+		gap: solenneSpacing[2],
+		paddingHorizontal: solenneSpacing[1]
+	},
+	refreshText: {
+		color: solenneColors.espresso50,
+		fontFamily: fontFamilies.bodyMedium,
+		fontSize: 12,
+		lineHeight: 16
+	},
+	loadingCard: {
+		alignItems: "center",
+		backgroundColor: solenneColors.surface,
+		borderColor: solenneColors.oat,
+		borderRadius: solenneRadii.lg,
+		borderWidth: StyleSheet.hairlineWidth,
+		gap: solenneSpacing[3],
+		justifyContent: "center",
+		minHeight: 220
+	},
+	loadingText: {
+		color: solenneColors.espresso75,
+		fontFamily: fontFamilies.bodyMedium,
+		fontSize: 14,
+		lineHeight: 20
 	}
 });
 

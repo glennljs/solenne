@@ -23,6 +23,8 @@ import { fontFamilies } from "@/design/fonts";
 import { solenneColors, solenneSpacing } from "@/design/tokens";
 import { typography } from "@/design/typography";
 
+import { GalleryHeader } from "./GalleryHeader";
+
 export const DesignGallery = () => {
 	const sheetRef = useRef<SheetRef>(null);
 	const [alertOpen, setAlertOpen] = useState(false);
@@ -177,14 +179,6 @@ export const DesignGallery = () => {
 	);
 };
 
-const GalleryHeader = () => (
-	<View style={styles.header}>
-		<Text style={typography.eyebrow}>Design system</Text>
-		<Text style={typography.title}>Native UI foundation</Text>
-		<Text style={typography.body}>Temporary migration gallery for core Solenne primitives.</Text>
-	</View>
-);
-
 const styles = StyleSheet.create({
 	scroll: {
 		backgroundColor: solenneColors.cream
@@ -194,11 +188,6 @@ const styles = StyleSheet.create({
 		paddingBottom: solenneSpacing[10],
 		paddingHorizontal: solenneSpacing[5],
 		paddingTop: solenneSpacing[3]
-	},
-	header: {
-		gap: solenneSpacing[2],
-		paddingBottom: solenneSpacing[2],
-		paddingTop: solenneSpacing[2]
 	},
 	section: {
 		gap: solenneSpacing[4]

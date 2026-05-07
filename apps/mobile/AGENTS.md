@@ -31,7 +31,8 @@
 - Prefer composition over prop sprawl; split components when props exceed the natural mobile surface area.
 - Use PascalCase component filenames that match their named export. Avoid barrel files except for small design-system indexes.
 - Use named arrow function exports for components. Do not use default component exports.
-- Keep each reusable component in its own file with only colocated types/helpers.
+- Keep every component in its own file with only colocated types/helpers. Do not define secondary screen-local, reusable, or styled wrapper components in the same file as another component.
+- When a styled native element pattern is reused (for example the same `View` row, slot, pill, or action group), extract it as a named component in its own file instead of reusing the raw style object across component files.
 - Mobile primitives should mirror `@solenne/ui` behavior and tokens where possible while using native affordances for sheets, dialogs, pickers, safe areas, and keyboard behavior.
 - Before changing signed-in UI that touches inbox, settings, onboarding completion, or shell navigation, read `docs/product-tour-flow.md` and preserve tour anchors or document a deliberate native equivalent.
 

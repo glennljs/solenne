@@ -25,13 +25,7 @@ import {
 import type { Id } from "@convex/_generated/dataModel";
 
 import { api } from "@/convex/api";
-import {
-	Button,
-	Input,
-	NativeDateTimePicker,
-	Sheet,
-	Textarea
-} from "@/design/primitives";
+import { Button, Input, Sheet, Textarea } from "@/design/primitives";
 import type { SheetRef } from "@/design/primitives/Sheet";
 import { fontFamilies } from "@/design/fonts";
 import {
@@ -40,6 +34,8 @@ import {
 	solenneRadii,
 	solenneSpacing
 } from "@/design/tokens";
+
+import { DateTimeField } from "./DateTimeField";
 
 const ITEM_TYPES: Array<{ value: ItemTypeValue; label: string; color: string }> = [
 	{ value: "task", label: "Task", color: solenneColors.typeTask },
@@ -155,59 +151,6 @@ const replaceTimePart = (currentValue: string, allDay: boolean, time: Date) => {
 	current.setHours(time.getHours(), time.getMinutes(), 0, 0);
 	return formatInputValue(current.getTime(), allDay);
 };
-
-type DateTimeFieldProps = {
-	label: string;
-	dateValue: Date;
-	timeValue: Date;
-	allDay: boolean;
-	onDateChange: (d: Date) => void;
-	onTimeChange: (d: Date) => void;
-};
-
-const DateTimeField = ({
-	label,
-	dateValue,
-	timeValue,
-	allDay,
-	onDateChange,
-	onTimeChange
-}: DateTimeFieldProps) => (
-	<View style={fieldStyles.root}>
-		<Text style={fieldStyles.label}>{label}</Text>
-		<View style={fieldStyles.row}>
-			<View style={fieldStyles.cell}>
-				<NativeDateTimePicker
-					mode="date"
-					value={dateValue}
-					onValueChange={onDateChange}
-				/>
-			</View>
-			{!allDay ? (
-				<View style={fieldStyles.cell}>
-					<NativeDateTimePicker
-						mode="time"
-						value={timeValue}
-						onValueChange={onTimeChange}
-					/>
-				</View>
-			) : null}
-		</View>
-	</View>
-);
-
-const fieldStyles = StyleSheet.create({
-	root: { gap: solenneSpacing[2] },
-	label: {
-		color: solenneColors.sageDark,
-		fontFamily: fontFamilies.monoMedium,
-		fontSize: 10,
-		letterSpacing: 1.4,
-		textTransform: "uppercase"
-	},
-	row: { flexDirection: "row", gap: solenneSpacing[2] },
-	cell: { flex: 1 }
-});
 
 type CreateTaskSheetProps = {
 	sheetRef: RefObject<SheetRef | null>;

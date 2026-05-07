@@ -10,7 +10,9 @@ import type { SheetRef } from "@/design/primitives/Sheet";
 import { fontFamilies } from "@/design/fonts";
 import { solenneColors, solenneSpacing } from "@/design/tokens";
 
-import { SettingsGroup, SettingsRow, SettingsSubScreen } from "./components";
+import { SettingsGroup } from "./SettingsGroup";
+import { SettingsRow } from "./SettingsRow";
+import { SettingsSubScreen } from "./SettingsSubScreen";
 
 const initialsFor = (name: string) =>
 	name

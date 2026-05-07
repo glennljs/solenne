@@ -1,14 +1,12 @@
-import { useMemo, type ReactNode } from "react";
-import { Feather } from "@expo/vector-icons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useMemo } from "react";
+import { StyleSheet, Text, View } from "react-native";
 
 import { fontFamilies } from "@/design/fonts";
-import { mixColor, solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
+import { solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
 
 import {
 	TODAY,
 	WEEKDAY_LABELS,
-	MAX_DOTS_PER_DAY,
 	MONTH_COLUMN_COUNT,
 	MONTH_ROW_HEIGHT,
 	MONTH_GRID_HORIZONTAL_INSET,
@@ -16,11 +14,10 @@ import {
 	isSameDay,
 	isSameMonth,
 	formatDateKey,
-	formatLongDay,
-	getTypeDotColor,
-	type MobileCalendarItem,
 	type MobileCalendarItemsByDate
 } from "./calendarUtils";
+import { MonthCell } from "./MonthCell";
+import { MonthSlot } from "./MonthSlot";
 
 type MonthGridProps = {
 	anchor: Date;
@@ -84,93 +81,6 @@ export const MonthGrid = ({
 	);
 };
 
-const MonthSlot = ({ children }: { children: ReactNode }) => (
-	<View style={monthStyles.slot}>{children}</View>
-);
-
-type MonthCellProps = {
-	date: Date;
-	isCurrentMonth: boolean;
-	isToday: boolean;
-	isSelected: boolean;
-	items: MobileCalendarItem[];
-	onSelect: () => void;
-	onCreate: () => void;
-};
-
-const MonthCell = ({
-	date,
-	isCurrentMonth,
-	isToday,
-	isSelected,
-	items,
-	onSelect,
-	onCreate
-}: MonthCellProps) => {
-	const visibleDots = items.slice(0, MAX_DOTS_PER_DAY);
-	const overflowCount = items.length - visibleDots.length;
-
-	const numberStyle = [
-		monthStyles.dayNumber,
-		!isCurrentMonth ? monthStyles.dayNumberMuted : null,
-		isToday && !isSelected ? monthStyles.dayNumberToday : null,
-		isSelected ? monthStyles.dayNumberSelected : null
-	];
-
-	const numberContainerStyle = [
-		monthStyles.dayNumberContainer,
-		isToday && !isSelected ? monthStyles.dayNumberContainerToday : null,
-		isSelected ? monthStyles.dayNumberContainerSelected : null
-	];
-
-	return (
-		<MonthSlot>
-			<Pressable
-				accessibilityRole="button"
-				accessibilityLabel={formatLongDay(date)}
-				accessibilityState={{ selected: isSelected }}
-				onLongPress={onCreate}
-				onPress={onSelect}
-				style={({ pressed }) => [
-					monthStyles.cellButton,
-					pressed ? monthStyles.cellPressed : null
-				]}
-			>
-				<View style={monthStyles.dayAnchor}>
-					<View style={numberContainerStyle}>
-						<Text style={numberStyle}>{date.getDate()}</Text>
-					</View>
-					<View style={monthStyles.dotRow}>
-						{visibleDots.map((item) => (
-							<View
-								key={item._id}
-								style={[monthStyles.dot, { backgroundColor: getTypeDotColor(item.type) }]}
-							/>
-						))}
-						{overflowCount > 0 ? (
-							<Text style={monthStyles.overflow}>+{overflowCount}</Text>
-						) : null}
-					</View>
-					{isSelected ? (
-						<Pressable
-							accessibilityRole="button"
-							accessibilityLabel={`Create item on ${formatLongDay(date)}`}
-							hitSlop={6}
-							onPress={onCreate}
-							style={({ pressed }) => [
-								monthStyles.createButton,
-								pressed ? monthStyles.createButtonPressed : null
-							]}
-						>
-							<Feather name="plus" size={10} color={solenneColors.surface} />
-						</Pressable>
-					) : null}
-				</View>
-			</Pressable>
-		</MonthSlot>
-	);
-};
-
 const monthStyles = StyleSheet.create({
 	container: {
 		alignSelf: "stretch",
@@ -179,11 +89,6 @@ const monthStyles = StyleSheet.create({
 	weekdayRow: {
 		flexDirection: "row",
 		width: "100%"
-	},
-	slot: {
-		alignItems: "center",
-		flex: 1,
-		minWidth: 0
 	},
 	weekdayLabel: {
 		color: solenneColors.espresso50,
@@ -214,85 +119,5 @@ const monthStyles = StyleSheet.create({
 		flexDirection: "row",
 		height: MONTH_ROW_HEIGHT,
 		width: "100%"
-	},
-	cellButton: {
-		alignItems: "center",
-		borderRadius: solenneRadii.md,
-		height: "100%",
-		justifyContent: "flex-start",
-		paddingTop: 2,
-		width: "100%"
-	},
-	cellPressed: {
-		backgroundColor: solenneColors.surfaceHover
-	},
-	dayAnchor: {
-		alignItems: "center",
-		position: "relative",
-		width: 34
-	},
-	createButton: {
-		alignItems: "center",
-		backgroundColor: solenneColors.sage,
-		borderColor: solenneColors.surface,
-		borderRadius: solenneRadii.full,
-		borderWidth: 1,
-		height: 18,
-		justifyContent: "center",
-		position: "absolute",
-		right: -7,
-		top: 20,
-		width: 18
-	},
-	createButtonPressed: {
-		backgroundColor: solenneColors.sageDark
-	},
-	dayNumberContainer: {
-		alignItems: "center",
-		borderRadius: solenneRadii.full,
-		height: 34,
-		justifyContent: "center",
-		width: 34
-	},
-	dayNumberContainerToday: {
-		borderColor: solenneColors.sage,
-		borderWidth: 1.5
-	},
-	dayNumberContainerSelected: {
-		backgroundColor: solenneColors.sage
-	},
-	dayNumber: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 16,
-		lineHeight: 22
-	},
-	dayNumberMuted: {
-		color: mixColor(solenneColors.espresso50, 0.5, solenneColors.cream)
-	},
-	dayNumberToday: {
-		color: solenneColors.sageDark,
-		fontFamily: fontFamilies.bodyBold
-	},
-	dayNumberSelected: {
-		color: solenneColors.surface,
-		fontFamily: fontFamilies.bodyBold
-	},
-	dotRow: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: 4,
-		minHeight: 8
-	},
-	dot: {
-		borderRadius: solenneRadii.full,
-		height: 7,
-		width: 7
-	},
-	overflow: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 10,
-		marginLeft: 2
 	}
 });

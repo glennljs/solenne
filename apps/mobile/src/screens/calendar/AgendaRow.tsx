@@ -19,8 +19,6 @@ type AgendaRowProps = {
 
 export const AgendaRow = ({
 	item,
-	compact = false,
-	isFirst = false,
 	onOpenItem
 }: AgendaRowProps) => {
 	const time = formatCalendarItemTime(item);

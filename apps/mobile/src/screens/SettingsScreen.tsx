@@ -12,7 +12,8 @@ import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
 import { typography } from "@/design/typography";
 
-import { SettingsGroup, SettingsRow } from "./settings/components";
+import { SettingsGroup } from "./settings/SettingsGroup";
+import { SettingsRow } from "./settings/SettingsRow";
 
 const initialsFor = (name: string) =>
 	name

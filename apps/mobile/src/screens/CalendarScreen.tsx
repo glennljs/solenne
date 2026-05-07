@@ -1,7 +1,6 @@
-import { Feather } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { api } from "@/convex/api";
 import { fontFamilies } from "@/design/fonts";
@@ -10,8 +9,13 @@ import { mixColor } from "@/design/tokens";
 import { typography } from "@/design/typography";
 import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 
+import { CalendarLegend } from "./calendar/CalendarLegend";
 import { MonthGrid } from "./calendar/CalendarGrid";
 import { DayAgenda } from "./calendar/DayAgenda";
+import { LoadingCalendar } from "./calendar/LoadingCalendar";
+import { NavButton } from "./calendar/NavButton";
+import { RefreshStatus } from "./calendar/RefreshStatus";
+import { SegmentedControl } from "./calendar/SegmentedControl";
 import { WeekAgenda } from "./calendar/WeekAgenda";
 import {
 	TODAY,
@@ -23,12 +27,8 @@ import {
 	formatDateKey,
 	formatRangeLabel,
 	getVisibleRange,
-	calendarLegendItemTypes,
-	getTypeDotColor,
-	getTypeLabel,
 	type MobileCalendarItem,
-	type ViewMode,
-	type FeatherIconName
+	type ViewMode
 } from "./calendar/calendarUtils";
 
 type CalendarRangeCacheEntry = {
@@ -212,79 +212,6 @@ export const CalendarScreen = () => {
 	);
 };
 
-const CalendarLegend = () => (
-	<View accessibilityLabel="Calendar item types" style={styles.legend}>
-		{calendarLegendItemTypes.map((itemType) => (
-			<View key={itemType} style={styles.legendItem}>
-				<View
-					style={[styles.legendDot, { backgroundColor: getTypeDotColor(itemType) }]}
-				/>
-				<Text style={styles.legendText}>{getTypeLabel(itemType)}</Text>
-			</View>
-		))}
-	</View>
-);
-
-const RefreshStatus = () => (
-	<View style={styles.refreshStatus}>
-		<ActivityIndicator color={solenneColors.sageDark} size="small" />
-		<Text style={styles.refreshText}>Updating calendar</Text>
-	</View>
-);
-
-const LoadingCalendar = () => (
-	<View style={styles.loadingCard}>
-		<ActivityIndicator color={solenneColors.sageDark} />
-		<Text style={styles.loadingText}>Loading calendar</Text>
-	</View>
-);
-
-type NavButtonProps = {
-	icon: FeatherIconName;
-	label: string;
-	onPress: () => void;
-};
-
-const NavButton = ({ icon, label, onPress }: NavButtonProps) => (
-	<Pressable
-		accessibilityRole="button"
-		accessibilityLabel={label}
-		hitSlop={8}
-		onPress={onPress}
-		style={({ pressed }) => [styles.navButton, pressed ? styles.navButtonPressed : null]}
-	>
-		<Feather name={icon} size={18} color={solenneColors.espresso} />
-	</Pressable>
-);
-
-type SegmentedControlProps = {
-	value: ViewMode;
-	onChange: (next: ViewMode) => void;
-};
-
-const SegmentedControl = ({ value, onChange }: SegmentedControlProps) => (
-	<View style={segmentStyles.track}>
-		{(["month", "week", "day"] as const).map((option) => {
-			const isActive = option === value;
-			return (
-				<Pressable
-					key={option}
-					accessibilityRole="button"
-					accessibilityState={{ selected: isActive }}
-					onPress={() => onChange(option)}
-					style={[segmentStyles.segment, isActive ? segmentStyles.segmentActive : null]}
-				>
-					<Text
-						style={[segmentStyles.label, isActive ? segmentStyles.labelActive : null]}
-					>
-						{option === "month" ? "Month" : option === "week" ? "Week" : "Day"}
-					</Text>
-				</Pressable>
-			);
-		})}
-	</View>
-);
-
 const styles = StyleSheet.create({
 	screen: {
 		gap: solenneSpacing[5],
@@ -312,29 +239,6 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		gap: solenneSpacing[2]
 	},
-	legend: {
-		alignItems: "center",
-		flexDirection: "row",
-		flexWrap: "wrap",
-		gap: solenneSpacing[3],
-		paddingHorizontal: solenneSpacing[1]
-	},
-	legendItem: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: 6
-	},
-	legendDot: {
-		borderRadius: solenneRadii.full,
-		height: 9,
-		width: 9
-	},
-	legendText: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 12,
-		lineHeight: 16
-	},
 	todayChip: {
 		backgroundColor: mixColor(solenneColors.sage, 0.12),
 		borderRadius: solenneRadii.full,
@@ -346,79 +250,5 @@ const styles = StyleSheet.create({
 		fontFamily: fontFamilies.bodyMedium,
 		fontSize: 12,
 		lineHeight: 16
-	},
-	navButton: {
-		alignItems: "center",
-		backgroundColor: solenneColors.surface,
-		borderColor: solenneColors.oat,
-		borderRadius: solenneRadii.full,
-		borderWidth: 1,
-		height: 36,
-		justifyContent: "center",
-		width: 36
-	},
-	navButtonPressed: {
-		backgroundColor: solenneColors.surfaceHover
-	},
-	refreshStatus: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: solenneSpacing[2],
-		paddingHorizontal: solenneSpacing[1]
-	},
-	refreshText: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 12,
-		lineHeight: 16
-	},
-	loadingCard: {
-		alignItems: "center",
-		backgroundColor: solenneColors.surface,
-		borderColor: solenneColors.oat,
-		borderRadius: solenneRadii.lg,
-		borderWidth: StyleSheet.hairlineWidth,
-		gap: solenneSpacing[3],
-		justifyContent: "center",
-		minHeight: 220
-	},
-	loadingText: {
-		color: solenneColors.espresso75,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 14,
-		lineHeight: 20
-	}
-});
-
-const segmentStyles = StyleSheet.create({
-	track: {
-		backgroundColor: solenneColors.oatLight,
-		borderRadius: solenneRadii.lg,
-		flexDirection: "row",
-		padding: 3
-	},
-	segment: {
-		alignItems: "center",
-		borderRadius: solenneRadii.md,
-		flex: 1,
-		justifyContent: "center",
-		paddingVertical: solenneSpacing[2]
-	},
-	segmentActive: {
-		backgroundColor: solenneColors.surface,
-		shadowColor: solenneColors.espresso,
-		shadowOffset: { width: 0, height: 1 },
-		shadowOpacity: 0.05,
-		shadowRadius: 2,
-		elevation: 1
-	},
-	label: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 13,
-		lineHeight: 18
-	},
-	labelActive: {
-		color: solenneColors.espresso
 	}
 });

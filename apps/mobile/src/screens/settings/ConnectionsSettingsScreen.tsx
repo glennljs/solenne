@@ -9,7 +9,9 @@ import { StatusPill } from "@/design/primitives";
 import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors, solenneRadii, solenneSpacing } from "@/design/tokens";
 
-import { SettingsGroup, SettingsRow, SettingsSubScreen } from "./components";
+import { SettingsGroup } from "./SettingsGroup";
+import { SettingsRow } from "./SettingsRow";
+import { SettingsSubScreen } from "./SettingsSubScreen";
 
 export const ConnectionsSettingsScreen = () => {
 	const router = useRouter();

@@ -4,20 +4,17 @@ import type { Id } from "@convex/_generated/dataModel";
 import { useRef, useState } from "react";
 
 import { api } from "@/convex/api";
-import {
-	AlertDialog,
-	Avatar,
-	Badge,
-	Button,
-	Input,
-	Select,
-	Sheet
-} from "@/design/primitives";
+import { AlertDialog, Input, Select, Sheet } from "@/design/primitives";
 import type { SheetRef } from "@/design/primitives/Sheet";
 import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors, solenneSpacing } from "@/design/tokens";
 
-import { SettingsGroup, SettingsRow, SettingsSubScreen } from "./components";
+import { MemberRow } from "./MemberRow";
+import { PendingInviteRow } from "./PendingInviteRow";
+import { SettingsGroup } from "./SettingsGroup";
+import { SettingsRow } from "./SettingsRow";
+import { SettingsSubScreen } from "./SettingsSubScreen";
+import { SheetActions } from "./SheetActions";
 import {
 	formatTimezoneLabel,
 	getInviteActionMessage,
@@ -25,15 +22,6 @@ import {
 	normalizeInviteEmail,
 	TIMEZONES
 } from "./settingsData";
-
-const initialsFor = (name: string) =>
-	name
-		.split(/\s+/)
-		.map((part) => part[0])
-		.filter(Boolean)
-		.slice(0, 2)
-		.join("")
-		.toUpperCase();
 
 export const HouseholdSettingsScreen = () => {
 	const household = useQuery(api.households.getCurrentHousehold);
@@ -380,186 +368,7 @@ export const HouseholdSettingsScreen = () => {
 	);
 };
 
-type MemberRowProps = {
-	member: {
-		role: "owner" | "member";
-		userId: Id<"users">;
-		userEmail?: string;
-		userName?: string;
-	};
-	currentUserId?: Id<"users">;
-	isOwner: boolean;
-	user: {
-		email?: string;
-		name?: string;
-	};
-	onRemove: (userId: Id<"users">, displayName: string) => void;
-};
-
-const MemberRow = ({
-	currentUserId,
-	isOwner,
-	member,
-	onRemove,
-	user
-}: MemberRowProps) => {
-	const name = user.name ?? member.userName ?? user.email ?? "Household member";
-	const email = user.email ?? member.userEmail ?? "No email on file";
-	const canRemove = isOwner && member.userId !== currentUserId;
-
-	return (
-		<View style={styles.memberRow}>
-			<Avatar initials={initialsFor(name)} size="md" />
-			<View style={styles.memberBody}>
-				<Text style={styles.memberName} numberOfLines={1}>
-					{name}
-				</Text>
-				<Text style={styles.memberEmail} numberOfLines={1}>
-					{email}
-				</Text>
-			</View>
-			<Badge tone={member.role === "owner" ? "success" : "neutral"}>
-				{member.role}
-			</Badge>
-			{canRemove ? (
-				<Button
-					size="sm"
-					variant="dangerGhost"
-					onPress={() => onRemove(member.userId, name)}
-				>
-					Remove
-				</Button>
-			) : null}
-		</View>
-	);
-};
-
-type PendingInviteRowProps = {
-	busy: boolean;
-	duplicate: boolean;
-	email?: string;
-	expiresAt: number;
-	inviteId: Id<"invites">;
-	onResend: (inviteId: Id<"invites">) => void;
-	onRevoke: (inviteId: Id<"invites">) => void;
-};
-
-const PendingInviteRow = ({
-	busy,
-	duplicate,
-	email,
-	expiresAt,
-	inviteId,
-	onResend,
-	onRevoke
-}: PendingInviteRowProps) => (
-	<View
-		style={[
-			styles.pendingInvite,
-			duplicate ? styles.pendingInviteDuplicate : null
-		]}
-	>
-		<View style={styles.pendingInviteBody}>
-			<SettingsRow
-				icon="clock"
-				iconBackground={mixColor(solenneColors.typePayment, 0.16)}
-				iconColor={solenneColors.typePayment}
-				label={email ?? "Invite by link"}
-				description={`Expires ${new Date(expiresAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}
-				rightSlot={<Badge tone="warning">pending</Badge>}
-			/>
-		</View>
-		<View style={styles.inviteActions}>
-			<Button
-				disabled={busy}
-				isLoading={busy}
-				size="sm"
-				style={styles.inviteAction}
-				variant="outline"
-				onPress={() => {
-					void onResend(inviteId);
-				}}
-			>
-				Resend
-			</Button>
-			<Button
-				disabled={busy}
-				size="sm"
-				style={styles.inviteAction}
-				variant="dangerGhost"
-				onPress={() => {
-					void onRevoke(inviteId);
-				}}
-			>
-				Revoke
-			</Button>
-		</View>
-	</View>
-);
-
-type SheetActionsProps = {
-	disabled?: boolean;
-	onCancel: () => void;
-	onSave: () => void;
-	saveLabel?: string;
-	saving?: boolean;
-};
-
-const SheetActions = ({
-	disabled,
-	onCancel,
-	onSave,
-	saveLabel = "Save",
-	saving
-}: SheetActionsProps) => (
-	<View style={styles.sheetActions}>
-		<Button
-			disabled={saving}
-			size="sm"
-			style={styles.sheetAction}
-			variant="ghost"
-			onPress={onCancel}
-		>
-			Cancel
-		</Button>
-		<Button
-			disabled={disabled}
-			isLoading={saving}
-			size="sm"
-			style={styles.sheetAction}
-			onPress={() => {
-				void onSave();
-			}}
-		>
-			{saveLabel}
-		</Button>
-	</View>
-);
-
 const styles = StyleSheet.create({
-	memberRow: {
-		alignItems: "center",
-		flexDirection: "row",
-		gap: solenneSpacing[3],
-		paddingHorizontal: solenneSpacing[3],
-		paddingVertical: solenneSpacing[3]
-	},
-	memberBody: {
-		flex: 1,
-		gap: 2
-	},
-	memberName: {
-		color: solenneColors.espresso,
-		fontFamily: fontFamilies.bodyMedium,
-		fontSize: 15,
-		lineHeight: 20
-	},
-	memberEmail: {
-		color: solenneColors.espresso50,
-		fontFamily: fontFamilies.bodyRegular,
-		fontSize: 12,
-		lineHeight: 16
-	},
 	feedback: {
 		color: solenneColors.espresso50,
 		fontFamily: fontFamilies.bodyRegular,
@@ -575,31 +384,5 @@ const styles = StyleSheet.create({
 		fontFamily: fontFamilies.bodyRegular,
 		fontSize: 12,
 		lineHeight: 16
-	},
-	sheetActions: {
-		flexDirection: "row",
-		gap: solenneSpacing[3],
-		justifyContent: "flex-end"
-	},
-	sheetAction: {
-		flex: 1
-	},
-	pendingInvite: {
-		backgroundColor: "transparent"
-	},
-	pendingInviteDuplicate: {
-		backgroundColor: mixColor(solenneColors.typePayment, 0.08)
-	},
-	pendingInviteBody: {
-		backgroundColor: "transparent"
-	},
-	inviteActions: {
-		flexDirection: "row",
-		gap: solenneSpacing[2],
-		paddingBottom: solenneSpacing[3],
-		paddingHorizontal: solenneSpacing[3]
-	},
-	inviteAction: {
-		flex: 1
 	}
 });

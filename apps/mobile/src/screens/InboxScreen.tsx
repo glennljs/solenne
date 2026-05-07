@@ -4,13 +4,13 @@ import { solenneSpacing } from "@/design/tokens";
 import { typography } from "@/design/typography";
 import { demoCandidates, demoItems, demoSource, demoUser } from "@/demo/demoData";
 
-import { InboxItemRow, RowMeta, UpcomingEventMeta } from "./inbox/InboxRows";
-import {
-	CandidateSection,
-	FirstCandidateBanner,
-	ForwardingHint,
-	InboxSection
-} from "./inbox/InboxSections";
+import { InboxItemRow } from "./inbox/InboxItemRow";
+import { RowMeta } from "./inbox/RowMeta";
+import { UpcomingEventMeta } from "./inbox/UpcomingEventMeta";
+import { CandidateSection } from "./inbox/CandidateSection";
+import { FirstCandidateBanner } from "./inbox/FirstCandidateBanner";
+import { ForwardingHint } from "./inbox/ForwardingHint";
+import { InboxSection } from "./inbox/InboxSection";
 import {
 	FIRST_NAME_BY_USER_ID,
 	groupDemoItems,

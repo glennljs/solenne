@@ -3,11 +3,9 @@ import { useState } from "react";
 
 import { api } from "@/convex/api";
 
-import {
-	SettingsGroup,
-	SettingsSubScreen,
-	SettingsToggleRow
-} from "./components";
+import { SettingsGroup } from "./SettingsGroup";
+import { SettingsSubScreen } from "./SettingsSubScreen";
+import { SettingsToggleRow } from "./SettingsToggleRow";
 
 export const NotificationsSettingsScreen = () => {
 	const prefs = useQuery(api.notifications.getCurrentPreferences);

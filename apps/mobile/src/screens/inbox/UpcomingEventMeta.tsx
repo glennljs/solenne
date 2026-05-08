@@ -1,12 +1,10 @@
 import { Fragment } from "react";
 
-import type { DemoItem } from "@/demo/demoData";
-
-import { formatRelativeDay, formatTime } from "./inboxUtils";
+import { formatRelativeDay, formatTime, type InboxItem } from "./inboxUtils";
 import { RowMeta } from "./RowMeta";
 
 type UpcomingEventMetaProps = {
-	item: DemoItem;
+	item: InboxItem;
 };
 
 export const UpcomingEventMeta = ({ item }: UpcomingEventMetaProps) => {

@@ -7,7 +7,7 @@ import clsx from "clsx";
 
 import { api } from "@/convex/api";
 import { StatusPill } from "@/design/primitives";
-import { mixColor, solenneColors, solenneRadii } from "@/design/tokens";
+import { mixColor, solenneColors } from "@/design/tokens";
 
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsRow } from "./SettingsRow";

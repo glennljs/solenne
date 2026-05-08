@@ -2,7 +2,6 @@ import { Feather } from "@expo/vector-icons";
 import { type ComponentProps } from "react";
 import { Text, View } from "react-native";
 
-import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors } from "@/design/tokens";
 
 type FeatherIconName = ComponentProps<typeof Feather>["name"];

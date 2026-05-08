@@ -1,33 +1,54 @@
 import { Pressable, Text, View } from "react-native";
+import type { FunctionReturnType } from "convex/server";
+import type { Id } from "@convex/_generated/dataModel";
 
 import { TypeBadge } from "@/design/primitives";
-import { getTypeDotColor, formatRelativeDay, messagesById } from "./inboxUtils";
-import type { DemoCandidate } from "@/demo/demoData";
+import { api } from "@/convex/api";
 
+import {
+	formatRelativeDay,
+	getTypeDotColor,
+	isTypeBadgeItemType
+} from "./inboxUtils";
 import { QuickActionButton } from "./QuickActionButton";
 import { RowMeta } from "./RowMeta";
 
+export type InboxCandidate = FunctionReturnType<
+	typeof api.ingestion.listCandidatesByHousehold
+>[number];
+
 type CandidateRowProps = {
-	candidate: DemoCandidate;
+	candidate: InboxCandidate;
+	onApprove: (candidateId: Id<"extractionCandidates">) => void;
+	onDismiss: (candidateId: Id<"extractionCandidates">) => void;
+	isBusy?: boolean;
 };
 
-export const CandidateRow = ({ candidate }: CandidateRowProps) => {
-	const message = messagesById.get(candidate.messageId);
+export const CandidateRow = ({
+	candidate,
+	onApprove,
+	onDismiss,
+	isBusy = false
+}: CandidateRowProps) => {
+	const message = candidate.message;
 	const sender = message?.fromName ?? message?.fromAddress ?? "Email";
 	const dateLabel = candidate.dueAt ? formatRelativeDay(candidate.dueAt) : null;
+	const itemType = isTypeBadgeItemType(candidate.itemType)
+		? candidate.itemType
+		: "other";
 
 	return (
 		<View className="items-center flex-row gap-3 px-3 py-3">
 			<View
 				className="self-center rounded-full shrink-0 h-[10px] w-[10px]"
-				style={{ backgroundColor: getTypeDotColor(candidate.itemType) }}
+				style={{ backgroundColor: getTypeDotColor(itemType) }}
 			/>
 			<Pressable accessibilityRole="button" className="flex-1 shrink gap-1">
 				<View className="items-center flex-row gap-2">
 					<Text className="text-espresso shrink font-body-medium text-[14px] leading-[20px]" numberOfLines={1}>
 						{candidate.title}
 					</Text>
-					<TypeBadge itemType={candidate.itemType} />
+					<TypeBadge itemType={itemType} />
 				</View>
 				<View className="items-center flex-row flex-wrap gap-2">
 					<RowMeta icon="mail" label={sender} />
@@ -35,8 +56,19 @@ export const CandidateRow = ({ candidate }: CandidateRowProps) => {
 				</View>
 			</Pressable>
 			<View className="flex-row">
-				<QuickActionButton icon="check" label="Approve" tone="success" />
-				<QuickActionButton icon="x" label="Dismiss" />
+				<QuickActionButton
+					icon="check"
+					label="Approve"
+					tone="success"
+					disabled={isBusy}
+					onPress={() => onApprove(candidate._id)}
+				/>
+				<QuickActionButton
+					icon="x"
+					label="Dismiss"
+					disabled={isBusy}
+					onPress={() => onDismiss(candidate._id)}
+				/>
 			</View>
 		</View>
 	);

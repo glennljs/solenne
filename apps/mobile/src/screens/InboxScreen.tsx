@@ -1,7 +1,12 @@
+import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
+import type { Id } from "@convex/_generated/dataModel";
 
+import { api } from "@/convex/api";
 import { typography } from "@/design/typography";
-import { demoCandidates, demoItems, demoSource, demoUser } from "@/demo/demoData";
+import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 
 import { InboxItemRow } from "./inbox/InboxItemRow";
 import { RowMeta } from "./inbox/RowMeta";
@@ -11,15 +16,177 @@ import { FirstCandidateBanner } from "./inbox/FirstCandidateBanner";
 import { ForwardingHint } from "./inbox/ForwardingHint";
 import { InboxSection } from "./inbox/InboxSection";
 import {
-	FIRST_NAME_BY_USER_ID,
-	groupDemoItems,
+	formatCompletedLabel,
 	formatRelativeDay,
-	daysOverdue
+	daysOverdue,
+	groupItems,
+	isTypeBadgeItemType,
+	type InboxItem
 } from "./inbox/inboxUtils";
 
+type ItemRow = FunctionReturnType<typeof api.items.listByHousehold>[number];
+type ItemStatusChange = "done" | "waiting" | "active";
+
+const firstName = (nameOrEmail: string | undefined) =>
+	nameOrEmail?.trim().split(/\s+/)[0] ?? "Member";
+
+const toInboxItem = (item: ItemRow): InboxItem => ({
+	...item,
+	type: isTypeBadgeItemType(item.type) ? item.type : "other"
+});
+
 export const InboxScreen = () => {
-	const groups = groupDemoItems(demoItems);
-	const hasCandidates = demoCandidates.length > 0;
+	const currentUser = useQuery(api.users.getCurrentUser);
+	const household = useQuery(api.households.getCurrentHousehold);
+	const forwardingInbox = useQuery(
+		api.forwarding.getCurrentHouseholdForwardingInbox,
+		household ? { householdId: household._id } : "skip"
+	);
+	const members = useQuery(
+		api.household_members.getMembersWithUsers,
+		household ? { householdId: household._id } : "skip"
+	);
+	const candidates = useQuery(
+		api.ingestion.listCandidatesByHousehold,
+		household ? { householdId: household._id, limit: 100 } : "skip"
+	);
+	const items = useQuery(
+		api.items.listByHousehold,
+		household ? { householdId: household._id, limit: 100 } : "skip"
+	);
+	const approveCandidate = useMutation(api.ingestion.approveCandidate);
+	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
+	const setItemStatus = useMutation(api.items.setStatus);
+	const { openItemTaskSheet } = useCreateTaskSheet();
+	const [busyCandidateId, setBusyCandidateId] =
+		useState<Id<"extractionCandidates"> | null>(null);
+	const [busyItemId, setBusyItemId] = useState<Id<"items"> | null>(null);
+	const [error, setError] = useState<string | null>(null);
+
+	const mobileItems = useMemo(() => items?.map(toInboxItem) ?? [], [items]);
+	const groups = useMemo(() => groupItems(mobileItems), [mobileItems]);
+	const assigneeNameByUserId = useMemo(
+		() =>
+			new Map(
+				(members ?? []).map(({ user }) => [
+					user._id,
+					firstName(user.name ?? user.email)
+				])
+			),
+		[members]
+	);
+
+	if (
+		household === undefined ||
+		forwardingInbox === undefined ||
+		members === undefined ||
+		candidates === undefined ||
+		items === undefined
+	) {
+		return (
+			<View className="gap-2 py-8">
+				<Text style={typography.eyebrow}>Today</Text>
+				<Text style={typography.title}>Inbox</Text>
+				<Text className="text-espresso-50 font-body text-[14px] leading-[20px]">
+					Loading inbox...
+				</Text>
+			</View>
+		);
+	}
+
+	if (household === null) {
+		return (
+			<View className="gap-2 py-8">
+				<Text style={typography.title}>Inbox</Text>
+				<Text className="text-espresso-50 font-body text-[14px] leading-[20px]">
+					Create or join a household to start using your inbox.
+				</Text>
+			</View>
+		);
+	}
+
+	const handleCandidateApprove = async (candidateId: Id<"extractionCandidates">) => {
+		if (busyCandidateId) return;
+		try {
+			setError(null);
+			setBusyCandidateId(candidateId);
+			await approveCandidate({ candidateId });
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Could not approve candidate.");
+		} finally {
+			setBusyCandidateId(null);
+		}
+	};
+
+	const handleCandidateDismiss = async (candidateId: Id<"extractionCandidates">) => {
+		if (busyCandidateId) return;
+		try {
+			setError(null);
+			setBusyCandidateId(candidateId);
+			await dismissCandidate({ candidateId });
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Could not dismiss candidate.");
+		} finally {
+			setBusyCandidateId(null);
+		}
+	};
+
+	const handleStatusChange = async (
+		itemId: Id<"items">,
+		status: ItemStatusChange
+	) => {
+		if (busyItemId) return;
+		try {
+			setError(null);
+			setBusyItemId(itemId);
+			await setItemStatus({ itemId, status });
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Could not update item.");
+		} finally {
+			setBusyItemId(null);
+		}
+	};
+
+	const buildOpenActions = (itemId: Id<"items">) => [
+		{
+			key: "done",
+			icon: "check" as const,
+			label: "Mark done",
+			tone: "success" as const,
+			disabled: busyItemId === itemId,
+			onPress: () => {
+				void handleStatusChange(itemId, "done");
+			}
+		},
+		{
+			key: "waiting",
+			icon: "pause-circle" as const,
+			label: "Move to waiting",
+			disabled: busyItemId === itemId,
+			onPress: () => {
+				void handleStatusChange(itemId, "waiting");
+			}
+		}
+	];
+
+	const buildReopenActions = (itemId: Id<"items">) => [
+		{
+			key: "reopen",
+			icon: "rotate-ccw" as const,
+			label: "Reopen",
+			disabled: busyItemId === itemId,
+			onPress: () => {
+				void handleStatusChange(itemId, "active");
+			}
+		}
+	];
+
+	const getAssigneeLabel = (item: { ownerUserId?: Id<"users"> }) =>
+		item.ownerUserId ? (assigneeNameByUserId.get(item.ownerUserId) ?? null) : null;
+	const isMine = (item: { ownerUserId?: Id<"users"> }) =>
+		currentUser?._id !== undefined && item.ownerUserId === currentUser._id;
+	const hasCandidates = candidates.length > 0;
+	const hasItems = mobileItems.length > 0;
 
 	return (
 		<View className="gap-5">
@@ -28,13 +195,48 @@ export const InboxScreen = () => {
 				<Text style={typography.title}>Inbox</Text>
 			</View>
 
-			<ForwardingHint address={demoSource.forwardingAddress} />
+			{forwardingInbox?.forwardingAddress ? (
+				<ForwardingHint address={forwardingInbox.forwardingAddress} />
+			) : null}
+
+			{error ? (
+				<View className="rounded-lg border border-[#d8aaa1] bg-[#fff7f4] px-3 py-2">
+					<Text className="text-[#9b3d32] font-body text-[13px] leading-[18px]">
+						{error}
+					</Text>
+				</View>
+			) : null}
 
 			{hasCandidates ? (
 				<>
-					<FirstCandidateBanner firstName={demoUser.name.split(" ")[0]} />
-					<CandidateSection candidates={demoCandidates} />
+					<FirstCandidateBanner
+						firstName={firstName(currentUser?.name ?? currentUser?.email)}
+					/>
+					<CandidateSection
+						candidates={candidates}
+						busyCandidateId={busyCandidateId}
+						onApprove={(candidateId) => {
+							void handleCandidateApprove(candidateId);
+						}}
+						onDismiss={(candidateId) => {
+							void handleCandidateDismiss(candidateId);
+						}}
+					/>
 				</>
+			) : null}
+
+			{!hasCandidates && !hasItems ? (
+				<View
+					testID="tour-inbox-sections"
+					className="rounded-lg border border-dashed border-oat px-4 py-4"
+				>
+					<Text className="text-espresso font-body-bold text-[15px] leading-[20px]">
+						Nothing in the inbox yet
+					</Text>
+					<Text className="text-espresso-50 font-body text-[13px] leading-[18px]">
+						Forward a school or household email to Solenne, or create an item manually.
+					</Text>
+				</View>
 			) : null}
 
 			<InboxSection
@@ -43,11 +245,15 @@ export const InboxScreen = () => {
 				tone="alert"
 				icon="alert-triangle"
 				emptyMessage="Nothing overdue."
+				testID="tour-inbox-sections"
 			>
 				{groups.overdue.map((item) => (
 					<InboxItemRow
 						key={item._id}
 						item={item}
+						assigneeLabel={getAssigneeLabel(item)}
+						isMine={isMine(item)}
+						onOpen={(itemId) => openItemTaskSheet(itemId, { source: "inbox" })}
 						meta={
 							<>
 								<RowMeta
@@ -62,10 +268,7 @@ export const InboxScreen = () => {
 								/>
 							</>
 						}
-						actions={[
-							{ key: "done", icon: "check", label: "Mark done", tone: "success" },
-							{ key: "waiting", icon: "pause-circle", label: "Move to waiting" }
-						]}
+						actions={buildOpenActions(item._id)}
 					/>
 				))}
 			</InboxSection>
@@ -81,16 +284,16 @@ export const InboxScreen = () => {
 					<InboxItemRow
 						key={item._id}
 						item={item}
+						assigneeLabel={getAssigneeLabel(item)}
+						isMine={isMine(item)}
+						onOpen={(itemId) => openItemTaskSheet(itemId, { source: "inbox" })}
 						meta={
 							<RowMeta
 								icon="calendar"
 								label={item.dueAt ? formatRelativeDay(item.dueAt) : "No date"}
 							/>
 						}
-						actions={[
-							{ key: "done", icon: "check", label: "Mark done", tone: "success" },
-							{ key: "waiting", icon: "pause-circle", label: "Move to waiting" }
-						]}
+						actions={buildOpenActions(item._id)}
 					/>
 				))}
 			</InboxSection>
@@ -106,6 +309,9 @@ export const InboxScreen = () => {
 					<InboxItemRow
 						key={item._id}
 						item={item}
+						assigneeLabel={getAssigneeLabel(item)}
+						isMine={isMine(item)}
+						onOpen={(itemId) => openItemTaskSheet(itemId, { source: "inbox" })}
 						meta={<UpcomingEventMeta item={item} />}
 					/>
 				))}
@@ -118,26 +324,53 @@ export const InboxScreen = () => {
 				icon="pause-circle"
 				emptyMessage="Nothing blocked right now."
 			>
-				{groups.waiting.map((item) => {
-					const ownerLabel = item.ownerUserId
-						? FIRST_NAME_BY_USER_ID[item.ownerUserId]
-						: undefined;
-					return (
+				{groups.waiting.map((item) => (
+					<InboxItemRow
+						key={item._id}
+						item={item}
+						hideAssignee
+						onOpen={(itemId) => openItemTaskSheet(itemId, { source: "inbox" })}
+						meta={
+							<RowMeta
+								icon="pause-circle"
+								label={
+									getAssigneeLabel(item)
+										? `Waiting on ${getAssigneeLabel(item)}`
+										: "Blocked"
+								}
+							/>
+						}
+						actions={buildReopenActions(item._id)}
+					/>
+				))}
+			</InboxSection>
+
+			{groups.done.length > 0 ? (
+				<InboxSection
+					title="Done"
+					count={groups.done.length}
+					tone="muted"
+					icon="check-circle"
+					emptyMessage="Nothing completed recently."
+				>
+					{groups.done.map((item) => (
 						<InboxItemRow
 							key={item._id}
 							item={item}
-							hideAssignee
+							assigneeLabel={getAssigneeLabel(item)}
+							isMine={isMine(item)}
+							onOpen={(itemId) => openItemTaskSheet(itemId, { source: "inbox" })}
 							meta={
 								<RowMeta
-									icon="pause-circle"
-									label={ownerLabel ? `Waiting on ${ownerLabel}` : "Blocked"}
+									icon="check-circle"
+									label={formatCompletedLabel(item.completedAt)}
 								/>
 							}
-							actions={[{ key: "reopen", icon: "rotate-ccw", label: "Reopen" }]}
+							actions={buildReopenActions(item._id)}
 						/>
-					);
-				})}
-			</InboxSection>
+					))}
+				</InboxSection>
+			) : null}
 		</View>
 	);
 };

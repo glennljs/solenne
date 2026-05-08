@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Card } from "@/design/primitives";
 import { fontFamilies } from "@/design/fonts";
-import { mixColor, solenneColors, solenneSpacing } from "@/design/tokens";
+import { mixColor, solenneColors } from "@/design/tokens";
 
 import type { MessageView } from "./data";
 import { EmailCandidateRow } from "./EmailCandidateRow";

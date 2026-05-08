@@ -17,6 +17,7 @@ type InboxSectionProps = {
 	icon: FeatherIconName;
 	emptyMessage: string;
 	children: ReactNode;
+	testID?: string;
 };
 
 export const InboxSection = ({
@@ -25,13 +26,14 @@ export const InboxSection = ({
 	tone,
 	icon,
 	emptyMessage,
-	children
+	children,
+	testID
 }: InboxSectionProps) => {
 	const items = Children.toArray(children);
 	const hasItems = items.length > 0;
 
 	return (
-		<View>
+		<View testID={testID}>
 			<SectionEyebrow title={title} count={count} tone={tone} icon={icon} />
 			{hasItems ? (
 				<Card padding="none" className="overflow-hidden py-1">

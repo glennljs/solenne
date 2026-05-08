@@ -161,19 +161,20 @@ Acceptance criteria:
 
 ### M06: Inbox Screen
 
-- [ ] Port household forwarding hint.
-- [ ] Port empty inbox state.
+- [x] Port household forwarding hint.
+- [x] Port empty inbox state.
 - [ ] Port first candidate banner behavior.
 - [ ] Port candidate queue with type filtering.
 - [ ] Port candidate approve, dismiss, and open actions.
-- [ ] Port grouped item sections: overdue, due soon, upcoming events, waiting on, and done.
-- [ ] Port quick actions: mark done, move to waiting, reopen.
+- [x] Port grouped item sections: overdue, due soon, upcoming events, waiting on, and done.
+- [x] Port quick actions: mark done, move to waiting, reopen.
 - [x] Port create item entrypoint.
-- [ ] Preserve product tour anchors or native equivalents for forwarding, candidate queue, and sections.
+- [x] Preserve product tour anchors or native equivalents for forwarding, candidate queue, and sections.
 
 Progress: 2026-05-06 - Added a native create-item FAB entrypoint to the Inbox tab that opens the shared create-item sheet. Verified with `pnpm --filter @solenne/mobile typecheck`.
-Left out: The rest of the inbox parity work remains deferred, including real Convex inbox data, candidates, grouped item sections, quick actions, analytics parity, and product tour behavior.
-Follow-up: Wire the FAB/source tracking into M04 analytics once the mobile analytics surface exists.
+Progress: 2026-05-08 - Replaced the mobile Inbox demo scaffold with real Convex forwarding, pending candidate, member, and item queries; grouped real items into overdue/needs action/upcoming/waiting/done sections; wired item open plus mark done, move waiting, reopen, candidate approve, and candidate dismiss actions; and preserved native tour `testID` anchors for forwarding, candidate queue, and inbox sections. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm typecheck`.
+Left out: Analytics parity, candidate detail/open-in-sheet mode, candidate type filtering, assignee filtering, persistent first-candidate banner dismissal, and native product tour demo rows remain deferred.
+Follow-up: Wire the FAB/source tracking and inbox candidate/item events into M04 analytics once the mobile analytics surface exists.
 
 Acceptance criteria:
 

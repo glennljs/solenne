@@ -3,21 +3,30 @@ import { Pressable, Text, View } from "react-native";
 import clsx from "clsx";
 
 import { mixColor, solenneColors } from "@/design/tokens";
-import { demoUser, type DemoItem } from "@/demo/demoData";
 
-import { FIRST_NAME_BY_USER_ID, getTypeDotColor } from "./inboxUtils";
+import { getTypeDotColor, type InboxItem } from "./inboxUtils";
 import { QuickActionButton, type QuickAction } from "./QuickActionButton";
 
 type InboxItemRowProps = {
-	item: DemoItem;
+	item: InboxItem;
 	meta: ReactNode;
 	actions?: QuickAction[];
 	hideAssignee?: boolean;
+	assigneeLabel?: string | null;
+	isMine?: boolean;
+	onOpen?: (itemId: InboxItem["_id"]) => void;
 };
 
-export const InboxItemRow = ({ item, meta, actions, hideAssignee = false }: InboxItemRowProps) => {
-	const isMine = item.ownerUserId === demoUser._id;
-	const ownerLabel = item.ownerUserId ? FIRST_NAME_BY_USER_ID[item.ownerUserId] : undefined;
+export const InboxItemRow = ({
+	item,
+	meta,
+	actions,
+	hideAssignee = false,
+	assigneeLabel,
+	isMine = false,
+	onOpen
+}: InboxItemRowProps) => {
+	const ownerLabel = assigneeLabel ?? undefined;
 	const showAssignee = !hideAssignee && (isMine || ownerLabel !== undefined);
 
 	return (
@@ -26,7 +35,11 @@ export const InboxItemRow = ({ item, meta, actions, hideAssignee = false }: Inbo
 				className="self-center rounded-full shrink-0 h-[10px] w-[10px]"
 				style={{ backgroundColor: getTypeDotColor(item.type) }}
 			/>
-			<Pressable accessibilityRole="button" className="flex-1 shrink gap-1">
+			<Pressable
+				accessibilityRole="button"
+				className="flex-1 shrink gap-1"
+				onPress={() => onOpen?.(item._id)}
+			>
 				<Text className="text-espresso shrink font-body-medium text-[14px] leading-[20px]" numberOfLines={1}>
 					{item.title}
 				</Text>
@@ -56,6 +69,8 @@ export const InboxItemRow = ({ item, meta, actions, hideAssignee = false }: Inbo
 								icon={action.icon}
 								label={action.label}
 								tone={action.tone}
+								disabled={action.disabled}
+								onPress={action.onPress}
 							/>
 						))}
 					</View>

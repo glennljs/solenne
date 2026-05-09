@@ -82,6 +82,54 @@ const seedCandidate = async (t: ReturnType<typeof convexTest>, now: number) =>
 		return { userId, householdId, sourceId, messageId, runId, candidateId };
 	});
 
+const seedMessageOnly = async (
+	t: ReturnType<typeof convexTest>,
+	now: number,
+	status: "received" | "processed" | "needsReview" | "archived" | "error",
+) =>
+	t.run(async (ctx) => {
+		const userId = await ctx.db.insert("users", {
+			name: "Reviewer",
+			tokenIdentifier: `test|message-only-${status}-${now}`,
+			createdAt: now,
+			updatedAt: now,
+		});
+		const householdId = await ctx.db.insert("households", {
+			name: "Home",
+			timezone: "Asia/Singapore",
+			createdBy: userId,
+			createdAt: now,
+			updatedAt: now,
+		});
+		await ctx.db.insert("householdMembers", {
+			householdId,
+			userId,
+			role: "owner",
+			status: "active",
+			createdAt: now,
+			joinedAt: now,
+		});
+		const sourceId = await ctx.db.insert("sources", {
+			householdId,
+			kind: "manual",
+			status: "active",
+			createdAt: now,
+			updatedAt: now,
+		});
+		const messageId = await ctx.db.insert("messages", {
+			householdId,
+			sourceId,
+			status,
+			subject: `${status} message`,
+			contentTruncated: false,
+			hasAttachments: false,
+			attachmentCount: 0,
+			receivedAt: now,
+		});
+
+		return { userId, householdId, sourceId, messageId };
+	});
+
 describe("ingestion candidate editing", () => {
 	test("uses household timezone when preparing a message for extraction", async () => {
 		const t = convexTest(schema, modules);
@@ -232,6 +280,15 @@ describe("ingestion candidate editing", () => {
 			.withIdentity(asUserIdentity(userId))
 			.query(api.ingestion.getMessageForReview, { messageId });
 
+		expect(message).toMatchObject({
+			status: "needsReview",
+			isExtractionProcessing: false,
+			extractionRun: {
+				status: "completed",
+				candidateCount: 0,
+				noExtractionReason: "insufficient_content",
+			},
+		});
 		expect(message?.extractionRun).toEqual({
 			status: "completed",
 			candidateCount: 0,
@@ -239,6 +296,140 @@ describe("ingestion candidate editing", () => {
 		});
 		await t.run(async (ctx) => {
 			expect(await ctx.db.get(latestRunId)).not.toBeNull();
+		});
+	});
+
+	test("marks review data as processing for received messages without runs", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_350_000_000;
+		const { userId, messageId } = await seedMessageOnly(t, now, "received");
+
+		const message = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.ingestion.getMessageForReview, { messageId });
+
+		expect(message).toMatchObject({
+			status: "received",
+			extractionRun: null,
+			isExtractionProcessing: true,
+		});
+	});
+
+	test("marks review data as processing for running extraction runs", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_360_000_000;
+		const { userId, householdId, sourceId, messageId } = await seedCandidate(
+			t,
+			now,
+		);
+
+		await t.run(async (ctx) => {
+			await ctx.db.insert("messageExtractionRuns", {
+				messageId,
+				householdId,
+				sourceId,
+				provider: "test",
+				model: "test-model",
+				promptVersion: "v2",
+				inputHash: "hash-2",
+				status: "running",
+				startedAt: now + 1_000,
+				candidateCount: 0,
+			});
+		});
+
+		const message = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.ingestion.getMessageForReview, { messageId });
+
+		expect(message).toMatchObject({
+			status: "needsReview",
+			isExtractionProcessing: true,
+			extractionRun: {
+				status: "running",
+				candidateCount: 0,
+			},
+		});
+	});
+
+	test("does not mark terminal review states as processing", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_370_000_000;
+		const completed = await seedCandidate(t, now);
+		const archived = await seedMessageOnly(t, now + 1, "archived");
+		const processed = await seedMessageOnly(t, now + 2, "processed");
+		const failed = await seedMessageOnly(t, now + 3, "error");
+
+		await t.run(async (ctx) => {
+			await ctx.db.insert("messageExtractionRuns", {
+				messageId: failed.messageId,
+				householdId: failed.householdId,
+				sourceId: failed.sourceId,
+				provider: "test",
+				model: "test-model",
+				promptVersion: "v1",
+				inputHash: "hash",
+				status: "failed",
+				errorMessage: "failed",
+				startedAt: now + 3,
+				finishedAt: now + 4,
+				candidateCount: 0,
+			});
+		});
+
+		for (const { userId, messageId } of [
+			completed,
+			archived,
+			processed,
+			failed,
+		]) {
+			const message = await t
+				.withIdentity(asUserIdentity(userId))
+				.query(api.ingestion.getMessageForReview, { messageId });
+			expect(message?.isExtractionProcessing).toBe(false);
+		}
+	});
+
+	test("returns processing state with message list rows", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_380_000_000;
+		const { userId, householdId, sourceId, messageId } = await seedMessageOnly(
+			t,
+			now,
+			"received",
+		);
+
+		await t.run(async (ctx) => {
+			await ctx.db.insert("messageExtractionRuns", {
+				messageId,
+				householdId,
+				sourceId,
+				provider: "test",
+				model: "test-model",
+				promptVersion: "v1",
+				inputHash: "hash",
+				status: "running",
+				startedAt: now,
+				candidateCount: 0,
+			});
+		});
+
+		const list = await t.withIdentity(asUserIdentity(userId)).query(
+			api.ingestion.listMessagesByHousehold,
+			{
+				householdId,
+				paginationOpts: { numItems: 10, cursor: null },
+			},
+		);
+
+		expect(list.page[0]).toMatchObject({
+			_id: messageId,
+			status: "received",
+			isExtractionProcessing: true,
+			extractionRun: {
+				status: "running",
+				candidateCount: 0,
+			},
 		});
 	});
 });

@@ -1,7 +1,7 @@
 import type { api } from "@convex/_generated/api";
 import { Link } from "@tanstack/react-router";
 import type { FunctionReturnType } from "convex/server";
-import { Paperclip } from "lucide-react";
+import { Loader2, Paperclip } from "lucide-react";
 
 type PageItem = FunctionReturnType<
 	typeof api.ingestion.listMessagesByHousehold
@@ -60,6 +60,12 @@ export const EmailListRow = ({ message }: EmailListRowProps) => {
 				</p>
 			) : null}
 			<div className="flex flex-wrap items-center gap-2 pt-1">
+				{message.isExtractionProcessing ? (
+					<span className="inline-flex items-center gap-1 rounded-full bg-solenne-amber/15 px-2 py-0.5 text-xs font-medium text-solenne-amber">
+						<Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+						Processing
+					</span>
+				) : null}
 				{pendingReview > 0 ? (
 					<span className="rounded-full bg-solenne-amber/15 px-2 py-0.5 text-xs font-medium text-solenne-amber">
 						{pendingReview} pending

@@ -13,6 +13,7 @@ import type { CreateItemDraft } from "@solenne/planning";
 import type { SheetRef } from "@/design/primitives/Sheet";
 import {
 	CreateTaskSheet,
+	type CreateTaskSheetCandidate,
 	type CreateTaskSheetRequest,
 	type CreateTaskSheetSource
 } from "@/screens/CreateTaskSheet";
@@ -25,6 +26,10 @@ type OpenCreateTaskSheetOptions = {
 type CreateTaskSheetContextValue = {
 	openCreateTaskSheet: (options?: OpenCreateTaskSheetOptions) => void;
 	openItemTaskSheet: (itemId: Id<"items">, options?: { source?: CreateTaskSheetSource }) => void;
+	openCandidateTaskSheet: (
+		candidate: CreateTaskSheetCandidate,
+		options?: { source?: CreateTaskSheetSource }
+	) => void;
 };
 
 const CreateTaskSheetContext =
@@ -68,12 +73,32 @@ export const CreateTaskSheetProvider = ({ children }: PropsWithChildren) => {
 		[]
 	);
 
+	const openCandidateTaskSheet = useCallback(
+		(
+			candidate: CreateTaskSheetCandidate,
+			options?: { source?: CreateTaskSheetSource }
+		) => {
+			requestIdRef.current += 1;
+			setRequest({
+				mode: "candidate",
+				source: options?.source ?? "inbox",
+				candidate,
+				requestId: requestIdRef.current
+			});
+			requestAnimationFrame(() => {
+				sheetRef.current?.present();
+			});
+		},
+		[]
+	);
+
 	const value = useMemo(
 		() => ({
 			openCreateTaskSheet,
-			openItemTaskSheet
+			openItemTaskSheet,
+			openCandidateTaskSheet
 		}),
-		[openCreateTaskSheet, openItemTaskSheet]
+		[openCreateTaskSheet, openItemTaskSheet, openCandidateTaskSheet]
 	);
 
 	return (

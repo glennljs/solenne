@@ -100,6 +100,28 @@ const itemMatchesPromotedCandidate = (
 	item.sourceId === candidate.sourceId &&
 	item.createdAt === candidate.updatedAt;
 
+const summarizeExtractionRun = (
+	run: Doc<"messageExtractionRuns"> | undefined,
+) =>
+	run
+		? {
+				status: run.status,
+				candidateCount: run.candidateCount,
+				noExtractionReason: run.noExtractionReason,
+			}
+		: null;
+
+const isExtractionProcessing = (
+	message: Doc<"messages">,
+	latestExtractionRun: Doc<"messageExtractionRuns"> | undefined,
+) => {
+	if (latestExtractionRun) {
+		return latestExtractionRun.status === "running";
+	}
+
+	return message.status === "received";
+};
+
 async function getPromotedItemIdByCandidateId(
 	ctx: QueryCtx,
 	messageId: Id<"messages">,
@@ -488,13 +510,12 @@ export const getMessageForReview = query({
 			sentAt: message.sentAt,
 			receivedAt: message.receivedAt,
 			processedAt: message.processedAt,
-			extractionRun: latestExtractionRun
-				? {
-						status: latestExtractionRun.status,
-						candidateCount: latestExtractionRun.candidateCount,
-						noExtractionReason: latestExtractionRun.noExtractionReason,
-					}
-				: null,
+			status: message.status,
+			extractionRun: summarizeExtractionRun(latestExtractionRun),
+			isExtractionProcessing: isExtractionProcessing(
+				message,
+				latestExtractionRun,
+			),
 			missedExtractionFeedbackSubmitted: missedFeedbackSubmitted,
 			candidates: candidates.map((candidate) => ({
 				_id: candidate._id,
@@ -559,8 +580,17 @@ export const listMessagesByHousehold = query({
 					else if (candidate.status === "dismissed") dismissed += 1;
 				}
 
+				const latestExtractionRun = (
+					await ctx.db
+						.query("messageExtractionRuns")
+						.withIndex("by_messageId", (q) => q.eq("messageId", message._id))
+						.order("desc")
+						.take(1)
+				)[0];
+
 				return {
 					_id: message._id,
+					status: message.status,
 					subject: message.subject,
 					fromName: message.fromName,
 					fromAddress: message.fromAddress,
@@ -568,6 +598,11 @@ export const listMessagesByHousehold = query({
 					receivedAt: message.receivedAt,
 					hasAttachments: message.hasAttachments,
 					attachmentCount: message.attachmentCount,
+					extractionRun: summarizeExtractionRun(latestExtractionRun),
+					isExtractionProcessing: isExtractionProcessing(
+						message,
+						latestExtractionRun,
+					),
 					candidateCounts: {
 						pendingReview,
 						promoted,

@@ -65,6 +65,20 @@ const firstInitial = (name: string) =>
 
 type MobilePlanningFormState = PlanningFormState<Id<"users">>;
 export type CreateTaskSheetSource = "inbox" | "calendar";
+export type CreateTaskSheetCandidate = {
+	_id: Id<"extractionCandidates">;
+	actionability: MobilePlanningFormState["actionability"];
+	itemType: MobilePlanningFormState["itemType"];
+	title: string;
+	summary?: string;
+	location?: string;
+	confidenceScore?: number;
+	evidenceText?: string;
+	allDay?: boolean;
+	startAt?: number;
+	endAt?: number;
+	dueAt?: number;
+};
 type CreateTaskSheetCreateRequest = {
 	mode: "create";
 	source: CreateTaskSheetSource;
@@ -79,9 +93,17 @@ type CreateTaskSheetItemRequest = {
 	requestId: number;
 };
 
+type CreateTaskSheetCandidateRequest = {
+	mode: "candidate";
+	source: CreateTaskSheetSource;
+	candidate: CreateTaskSheetCandidate;
+	requestId: number;
+};
+
 export type CreateTaskSheetRequest =
 	| CreateTaskSheetCreateRequest
-	| CreateTaskSheetItemRequest;
+	| CreateTaskSheetItemRequest
+	| CreateTaskSheetCandidateRequest;
 
 type ItemDetail = FunctionReturnType<typeof api.items.getById>;
 
@@ -131,6 +153,21 @@ const createFormFromItem = (item: NonNullable<ItemDetail>): MobilePlanningFormSt
 		dueAt: item.dueAt
 	});
 
+const createFormFromCandidate = (
+	candidate: CreateTaskSheetCandidate
+): MobilePlanningFormState =>
+	createFormState<Id<"users">>({
+		title: candidate.title,
+		summary: candidate.summary,
+		location: candidate.location,
+		itemType: candidate.itemType,
+		actionability: candidate.actionability,
+		allDay: candidate.allDay,
+		startAt: candidate.startAt,
+		endAt: candidate.endAt,
+		dueAt: candidate.dueAt
+	});
+
 const valueToDate = (value: string, allDay: boolean) => {
 	const timestamp = parseInputValue(value, allDay);
 	return timestamp === null ? defaultDate() : new Date(timestamp);
@@ -166,10 +203,15 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 	);
 	const createItem = useMutation(api.items.create);
 	const updateItem = useMutation(api.items.update);
+	const updateCandidate = useMutation(api.ingestion.updateCandidate);
+	const approveCandidate = useMutation(api.ingestion.approveCandidate);
+	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
 
 	const [form, setForm] = useState<MobilePlanningFormState>(() =>
 		request.mode === "create"
 			? createFormFromDraft(request.initialValues)
+			: request.mode === "candidate"
+				? createFormFromCandidate(request.candidate)
 			: createEmptyForm()
 	);
 	const [isSaving, setIsSaving] = useState(false);
@@ -191,6 +233,12 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 		if (request.mode !== "item" || item !== null) return;
 		setError("This item is no longer available.");
 	}, [item, request.mode]);
+
+	useEffect(() => {
+		if (request.mode !== "candidate") return;
+		setForm(createFormFromCandidate(request.candidate));
+		setError(null);
+	}, [request]);
 
 	const resetForm = () => {
 		setForm(createEmptyForm());
@@ -245,6 +293,19 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 					endAt: payload.endAt,
 					dueAt: payload.dueAt
 				});
+			} else if (request.mode === "candidate") {
+				await updateCandidate({
+					candidateId: request.candidate._id,
+					itemType: payload.type,
+					title: payload.title,
+					actionability: payload.actionability,
+					summary: payload.summary,
+					location: payload.location,
+					allDay: payload.allDay,
+					startAt: payload.startAt,
+					endAt: payload.endAt,
+					dueAt: payload.dueAt
+				});
 			} else if (household) {
 				await createItem({
 					householdId: household._id,
@@ -269,7 +330,51 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 		}
 	};
 
-	const isEditing = request.mode === "item";
+	const handleApproveCandidate = async () => {
+		if (request.mode !== "candidate") return;
+
+		try {
+			const payload = buildEditablePlanningPayload(form);
+			setIsSaving(true);
+			setError(null);
+			await updateCandidate({
+				candidateId: request.candidate._id,
+				itemType: payload.type,
+				title: payload.title,
+				actionability: payload.actionability,
+				summary: payload.summary,
+				location: payload.location,
+				allDay: payload.allDay,
+				startAt: payload.startAt,
+				endAt: payload.endAt,
+				dueAt: payload.dueAt
+			});
+			await approveCandidate({ candidateId: request.candidate._id });
+			sheetRef.current?.dismiss();
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Something went wrong.");
+		} finally {
+			setIsSaving(false);
+		}
+	};
+
+	const handleDismissCandidate = async () => {
+		if (request.mode !== "candidate") return;
+
+		try {
+			setIsSaving(true);
+			setError(null);
+			await dismissCandidate({ candidateId: request.candidate._id });
+			sheetRef.current?.dismiss();
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Something went wrong.");
+		} finally {
+			setIsSaving(false);
+		}
+	};
+
+	const isEditing = request.mode === "item" || request.mode === "candidate";
+	const isCandidate = request.mode === "candidate";
 	const isItemLoading = request.mode === "item" && item === undefined;
 	const showAssignee = members !== undefined && members.length >= 2;
 	const hasTiming = form.timingMode !== "none";
@@ -278,7 +383,11 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 	const dueValue = valueToDate(form.dueAt, form.allDay);
 
 	return (
-		<Sheet ref={sheetRef} onDismiss={resetForm} title={isEditing ? "Edit item" : "New item"}>
+		<Sheet
+			ref={sheetRef}
+			onDismiss={resetForm}
+			title={isCandidate ? "Review item" : isEditing ? "Edit item" : "New item"}
+		>
 			{isItemLoading ? (
 				<Text className="text-espresso-50 font-body-medium text-[13px] leading-[18px]">
 					Loading item...
@@ -571,6 +680,26 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 							onChangeText={(text) => updateField("summary", text)}
 						/>
 					</View>
+
+					{isCandidate &&
+					(request.candidate.confidenceScore !== undefined ||
+						request.candidate.evidenceText) ? (
+						<View className="gap-2">
+							<Text className="text-sage-dark font-mono-medium text-[10px] tracking-[1.4px] uppercase">
+								Extraction
+							</Text>
+							{request.candidate.confidenceScore !== undefined ? (
+								<Text className="text-espresso-50 font-body text-[13px] leading-[18px]">
+									{Math.round(request.candidate.confidenceScore * 100)}% confidence
+								</Text>
+							) : null}
+							{request.candidate.evidenceText ? (
+								<Text className="text-espresso-75 font-body text-[13px] leading-[19px]">
+									{request.candidate.evidenceText}
+								</Text>
+							) : null}
+						</View>
+					) : null}
 				</View>
 			</ScrollView>
 
@@ -578,15 +707,37 @@ export const CreateTaskSheet = ({ sheetRef, request }: CreateTaskSheetProps) => 
 				<Text className="text-[#a14545] font-body text-[13px] leading-[18px]">{error}</Text>
 			) : null}
 
-			<Button
-				disabled={isEditing ? isItemLoading || item === null : !household}
-				isLoading={isSaving}
-				onPress={() => {
-					void handleSave();
-				}}
-			>
-				{isEditing ? "Save changes" : "Create item"}
-			</Button>
+			{isCandidate ? (
+				<View className="gap-2">
+					<Button
+						isLoading={isSaving}
+						onPress={() => {
+							void handleApproveCandidate();
+						}}
+					>
+						Add to calendar
+					</Button>
+					<Button
+						disabled={isSaving}
+						variant="dangerGhost"
+						onPress={() => {
+							void handleDismissCandidate();
+						}}
+					>
+						Dismiss
+					</Button>
+				</View>
+			) : (
+				<Button
+					disabled={isEditing ? isItemLoading || item === null : !household}
+					isLoading={isSaving}
+					onPress={() => {
+						void handleSave();
+					}}
+				>
+					{isEditing ? "Save changes" : "Create item"}
+				</Button>
+			)}
 		</Sheet>
 	);
 };

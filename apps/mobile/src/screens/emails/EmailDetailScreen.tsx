@@ -1,22 +1,59 @@
 import { Feather } from "@expo/vector-icons";
+import type { Id } from "@convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
 import { Stack } from "expo-router";
-import { Text, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Text, View } from "react-native";
 
-import { Card } from "@/design/primitives";
+import { api } from "@/convex/api";
 import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors, solenneSpacing } from "@/design/tokens";
+import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 
-import { findMessageView, formatFullDate } from "./data";
+import { EmailBodyViewer } from "./EmailBodyViewer";
 import { EmailCandidatesSection } from "./EmailCandidatesSection";
 
 type EmailDetailScreenProps = {
 	messageId: string;
+	from?: "inbox" | "emails";
+	highlight?: string;
 };
 
-export const EmailDetailScreen = ({ messageId }: EmailDetailScreenProps) => {
-	const message = findMessageView(messageId);
+const formatFullDate = (timestamp: number) =>
+	new Date(timestamp).toLocaleString("en-US", {
+		weekday: "short",
+		month: "short",
+		day: "numeric",
+		year: "numeric",
+		hour: "numeric",
+		minute: "2-digit"
+	});
 
-	if (!message) {
+export const EmailDetailScreen = ({
+	messageId,
+	from,
+	highlight
+}: EmailDetailScreenProps) => {
+	const message = useQuery(
+		api.ingestion.getMessageForReview,
+		messageId ? { messageId: messageId as Id<"messages"> } : "skip"
+	);
+	const approveCandidate = useMutation(api.ingestion.approveCandidate);
+	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
+	const { openCandidateTaskSheet, openItemTaskSheet } = useCreateTaskSheet();
+	const [inflightCandidateId, setInflightCandidateId] =
+		useState<Id<"extractionCandidates"> | null>(null);
+	const [candidateError, setCandidateError] = useState<string | null>(null);
+
+	if (message === undefined) {
+		return (
+			<View className="flex-1 items-center justify-center py-12">
+				<ActivityIndicator size="large" color={solenneColors.espresso50} />
+			</View>
+		);
+	}
+
+	if (message === null) {
 		return (
 			<View className="gap-4">
 				<Text style={[{ fontFamily: fontFamilies.bodyRegular }]} className="text-espresso-50 text-[13px] leading-[18px]">
@@ -27,10 +64,23 @@ export const EmailDetailScreen = ({ messageId }: EmailDetailScreenProps) => {
 	}
 
 	const subject = message.subject?.trim() ? message.subject : "(no subject)";
+	const senderLabel = message.fromName?.trim() || message.fromAddress;
+	const hasSenderMeta = Boolean(senderLabel || message.fromAddress);
+	const showAddressLine =
+		Boolean(message.fromAddress) && message.fromAddress !== senderLabel;
+	const attachmentNames =
+		message.attachmentDescriptors?.map(
+			(attachment) => attachment.filename ?? attachment.contentType ?? "attachment"
+		) ?? [];
 
 	return (
 		<View className="gap-4">
-			<Stack.Screen options={{ title: subject }} />
+			<Stack.Screen
+				options={{
+					title: subject,
+					headerBackTitle: from === "inbox" ? "Inbox" : "Emails"
+				}}
+			/>
 			<View style={{ gap: 4 }}>
 				<Text
 					style={[{ fontFamily: fontFamilies.displayBold }]}
@@ -42,20 +92,22 @@ export const EmailDetailScreen = ({ messageId }: EmailDetailScreenProps) => {
 					className="flex-row flex-wrap gap-1"
 					style={{ alignItems: "baseline", marginTop: solenneSpacing[2] }}
 				>
-					{message.fromName ? (
+					{senderLabel ? (
 						<Text
 							style={[{ fontFamily: fontFamilies.bodyBold }]}
 							className="text-espresso text-[14px] leading-[20px]"
 						>
-							{message.fromName}
+							{senderLabel}
 						</Text>
 					) : null}
-					<Text
-						style={[{ fontFamily: fontFamilies.bodyRegular }]}
-						className="text-espresso-50 text-[13px] leading-[18px]"
-					>
-						·
-					</Text>
+					{hasSenderMeta ? (
+						<Text
+							style={[{ fontFamily: fontFamilies.bodyRegular }]}
+							className="text-espresso-50 text-[13px] leading-[18px]"
+						>
+							·
+						</Text>
+					) : null}
 					<Text
 						style={[{ fontFamily: fontFamilies.bodyRegular }]}
 						className="text-espresso-50 text-[13px] leading-[18px]"
@@ -63,13 +115,24 @@ export const EmailDetailScreen = ({ messageId }: EmailDetailScreenProps) => {
 						{formatFullDate(message.receivedAt)}
 					</Text>
 				</View>
-				<Text
-					style={[{ fontFamily: fontFamilies.monoRegular }]}
-					className="text-espresso-50 text-[12px] leading-[16px]"
-					numberOfLines={1}
-				>
-					{message.fromAddress}
-				</Text>
+				{showAddressLine ? (
+					<Text
+						style={[{ fontFamily: fontFamilies.monoRegular }]}
+						className="text-espresso-50 text-[12px] leading-[16px]"
+						numberOfLines={1}
+					>
+						{message.fromAddress}
+					</Text>
+				) : null}
+				{message.toAddresses && message.toAddresses.length > 0 ? (
+					<Text
+						style={[{ fontFamily: fontFamilies.bodyRegular }]}
+						className="text-espresso-50 text-[12px] leading-[16px]"
+						numberOfLines={2}
+					>
+						to {message.toAddresses.join(", ")}
+					</Text>
+				) : null}
 			</View>
 
 			{message.hasAttachments ? (
@@ -88,13 +151,13 @@ export const EmailDetailScreen = ({ messageId }: EmailDetailScreenProps) => {
 						{message.attachmentCount} attachment
 						{message.attachmentCount === 1 ? "" : "s"}
 					</Text>
-					{message.attachmentNames.length > 0 ? (
+					{attachmentNames.length > 0 ? (
 						<Text
 							style={[{ fontFamily: fontFamilies.monoRegular }]}
 							className="text-espresso-50 shrink text-[11px] leading-[16px]"
 							numberOfLines={1}
 						>
-							{message.attachmentNames.join(", ")}
+							{attachmentNames.join(", ")}
 						</Text>
 					) : null}
 				</View>
@@ -118,16 +181,64 @@ export const EmailDetailScreen = ({ messageId }: EmailDetailScreenProps) => {
 				</View>
 			) : null}
 
-			<Card padding="lg" style={{ gap: solenneSpacing[3] }}>
-				<Text
-					style={[{ fontFamily: fontFamilies.bodyRegular }]}
-					className="text-espresso-75 text-[15px] leading-[24px]"
-				>
-					{message.normalizedText}
-				</Text>
-			</Card>
+			<EmailBodyViewer
+				normalizedHtml={message.normalizedHtml}
+				normalizedText={message.normalizedText}
+				highlight={highlight}
+			/>
 
-			<EmailCandidatesSection candidates={message.candidates} />
+			{candidateError ? (
+				<View className="rounded-lg border border-[#d8aaa1] bg-[#fff7f4] px-3 py-2">
+					<Text className="text-[#9b3d32] font-body text-[13px] leading-[18px]">
+						{candidateError}
+					</Text>
+				</View>
+			) : null}
+
+			<EmailCandidatesSection
+				messageId={message._id}
+				candidates={message.candidates}
+				extractionRun={message.extractionRun}
+				isExtractionProcessing={message.isExtractionProcessing}
+				missedExtractionFeedbackSubmitted={
+					message.missedExtractionFeedbackSubmitted
+				}
+				inflightCandidateId={inflightCandidateId}
+				onReviewCandidate={(candidate) =>
+					openCandidateTaskSheet(candidate, { source: "inbox" })
+				}
+				onOpenPromotedItem={(itemId) =>
+					openItemTaskSheet(itemId, { source: "inbox" })
+				}
+				onApproveCandidate={(candidateId) => {
+					if (inflightCandidateId) return;
+					setCandidateError(null);
+					setInflightCandidateId(candidateId);
+					void approveCandidate({ candidateId })
+						.catch((error) => {
+							setCandidateError(
+								error instanceof Error
+									? error.message
+									: "Could not approve candidate."
+							);
+						})
+						.finally(() => setInflightCandidateId(null));
+				}}
+				onDismissCandidate={(candidateId) => {
+					if (inflightCandidateId) return;
+					setCandidateError(null);
+					setInflightCandidateId(candidateId);
+					void dismissCandidate({ candidateId })
+						.catch((error) => {
+							setCandidateError(
+								error instanceof Error
+									? error.message
+									: "Could not dismiss candidate."
+							);
+						})
+						.finally(() => setInflightCandidateId(null));
+				}}
+			/>
 		</View>
 	);
 };

@@ -254,15 +254,22 @@ Acceptance criteria:
 
 ### M09: Emails
 
-- [ ] Port paginated ingested email list.
-- [ ] Port email list row metadata.
-- [ ] Port email detail header.
-- [ ] Port normalized email body rendering.
-- [ ] Decide and document whether mobile uses a constrained WebView, sanitized text fallback, or both for HTML email bodies.
-- [ ] Port candidate review from email detail.
-- [ ] Port promoted item open behavior.
-- [ ] Port missed extraction feedback.
-- [ ] Preserve highlight support when opening an email from a planning item.
+- [x] Port paginated ingested email list.
+- [x] Port email list row metadata.
+- [x] Port email detail header.
+- [x] Port normalized email body rendering.
+- [x] Decide and document whether mobile uses a constrained WebView, sanitized text fallback, or both for HTML email bodies.
+- [x] Port candidate review from email detail.
+- [x] Port promoted item open behavior.
+- [x] Port missed extraction feedback.
+- [x] Preserve highlight support when opening an email from a planning item.
+
+Completed: 2026-05-09 - Replaced the mobile Emails list demo source with `api.households.getCurrentHousehold` and paginated `api.ingestion.listMessagesByHousehold`, preserving the `EmailCard` render path through a data adapter. Added a native "Load more" `Button` (shown when `status === "CanLoadMore"`) and an unobtrusive loading text (shown when `status === "LoadingMore"`). Loading, empty, and no-household states are simple and consistent. No demo-data dependency remains for the list view. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Progress: 2026-05-09 - Replaced the mobile Email detail demo lookup with `api.ingestion.getMessageForReview`, preserving the existing detail layout while loading real subject, sender, dates, attachment descriptors, normalized text, and candidates for selected real emails. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Completed: 2026-05-09 - Added list-row attachment metadata, completed the real-data detail header with `toAddresses` and defensive sender/date separator rendering, wired source-aware native back labels, ported email-detail approve/dismiss actions with busy/error state, added candidate-row confidence display and row tap review behavior through the native planning sheet, opened promoted items through item mode, and added missed-extraction feedback via `api.ingestion.flagMissedExtraction`. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Completed: 2026-05-09 - Documented and implemented the mobile body-rendering decision: mobile uses `react-native-render-html` as a constrained native HTML renderer when `normalizedHtml` is present, falls back to `normalizedText`, blocks email images by default with a privacy toggle, opens only `http`, `https`, and `mailto` links through native Linking, and supports first-match highlighting for planning-item evidence text. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Left out: None.
+Follow-up: None.
 
 Acceptance criteria:
 

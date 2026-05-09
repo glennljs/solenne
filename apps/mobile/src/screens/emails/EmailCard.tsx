@@ -1,23 +1,50 @@
+import { Feather } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
 
 import { Card } from "@/design/primitives";
 import { fontFamilies } from "@/design/fonts";
-import { solenneSpacing } from "@/design/tokens";
+import { solenneColors, solenneSpacing } from "@/design/tokens";
 
-import type { MessageView } from "./data";
 import { EmailStatusChip } from "./EmailStatusChip";
 
+export type EmailCardMessage = {
+	_id: string;
+	status: "received" | "processed" | "needsReview" | "archived" | "error";
+	subject?: string | null;
+	snippet?: string | null;
+	dateLabel: string;
+	extractionRun: {
+		status: "running" | "completed" | "failed";
+		candidateCount: number;
+		noExtractionReason?:
+			| "no_relevance_found"
+			| "no_actionable_items_found"
+			| "insufficient_content"
+			| "unclear_or_ambiguous"
+			| "no_candidates_found"
+			| "other";
+	} | null;
+	isExtractionProcessing: boolean;
+	pendingCount: number;
+	promotedCount: number;
+	dismissedCount: number;
+	hasAttachments: boolean;
+	attachmentCount: number;
+};
+
 type EmailCardProps = {
-	message: MessageView;
+	message: EmailCardMessage;
 	onPress: () => void;
 };
 
 export const EmailCard = ({ message, onPress }: EmailCardProps) => {
 	const subject = message.subject?.trim() ? message.subject : "(no subject)";
 	const hasChips =
+		message.isExtractionProcessing ||
 		message.pendingCount > 0 ||
 		message.promotedCount > 0 ||
-		message.dismissedCount > 0;
+		message.dismissedCount > 0 ||
+		message.hasAttachments;
 
 	return (
 		<Pressable
@@ -51,6 +78,9 @@ export const EmailCard = ({ message, onPress }: EmailCardProps) => {
 				</Text>
 				{hasChips ? (
 					<View className="flex-row flex-wrap gap-2" style={{ marginTop: 2 }}>
+						{message.isExtractionProcessing ? (
+							<EmailStatusChip tone="processing" label="Processing" />
+						) : null}
 						{message.pendingCount > 0 ? (
 							<EmailStatusChip tone="pending" label={`${message.pendingCount} pending`} />
 						) : null}
@@ -62,6 +92,21 @@ export const EmailCard = ({ message, onPress }: EmailCardProps) => {
 								tone="dismissed"
 								label={`${message.dismissedCount} dismissed`}
 							/>
+						) : null}
+						{message.hasAttachments ? (
+							<View className="items-center flex-row gap-1">
+								<Feather
+									name="paperclip"
+									size={12}
+									color={solenneColors.espresso50}
+								/>
+								<Text
+									style={[{ fontFamily: fontFamilies.bodyRegular }]}
+									className="text-espresso-50 text-[12px] leading-[16px]"
+								>
+									{message.attachmentCount}
+								</Text>
+							</View>
 						) : null}
 					</View>
 				) : null}

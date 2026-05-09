@@ -4,11 +4,19 @@ import { EmailDetailScreen } from "@/screens/emails/EmailDetailScreen";
 import { ScreenScaffold } from "@/screens/ScreenScaffold";
 
 export default function EmailDetailRoute() {
-	const { messageId } = useLocalSearchParams<{ messageId: string }>();
+	const { messageId, from, highlight } = useLocalSearchParams<{
+		messageId: string;
+		from?: "inbox" | "emails";
+		highlight?: string;
+	}>();
 
 	return (
 		<ScreenScaffold>
-			<EmailDetailScreen messageId={messageId ?? ""} />
+			<EmailDetailScreen
+				messageId={messageId ?? ""}
+				from={from}
+				highlight={highlight}
+			/>
 		</ScreenScaffold>
 	);
 }

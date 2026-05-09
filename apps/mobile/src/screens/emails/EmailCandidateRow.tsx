@@ -1,18 +1,49 @@
 import { Feather } from "@expo/vector-icons";
-import { Text, View } from "react-native";
+import type { Id } from "@convex/_generated/dataModel";
+import type { FunctionReturnType } from "convex/server";
+import { Pressable, Text, View } from "react-native";
 
+import { api } from "@/convex/api";
 import { IconButton, TypeBadge } from "@/design/primitives";
 import { solenneColors } from "@/design/tokens";
 
-import type { CandidateView } from "./data";
 import { EmailStatusChip } from "./EmailStatusChip";
 
+type EmailDetail = NonNullable<
+	FunctionReturnType<typeof api.ingestion.getMessageForReview>
+>;
+type EmailCandidate = EmailDetail["candidates"][number];
+
 type EmailCandidateRowProps = {
-	candidate: CandidateView;
+	candidate: EmailCandidate;
+	isBusy?: boolean;
+	onApprove: (candidateId: Id<"extractionCandidates">) => void;
+	onDismiss: (candidateId: Id<"extractionCandidates">) => void;
+	onOpenCandidate: (candidate: EmailCandidate) => void;
+	onOpenPromotedItem: (itemId: Id<"items">) => void;
 };
 
-export const EmailCandidateRow = ({ candidate }: EmailCandidateRowProps) => {
+const getConfidenceColor = (score: number) => {
+	if (score >= 0.9) return solenneColors.sage;
+	if (score >= 0.7) return solenneColors.typePayment;
+	return solenneColors.stone;
+};
+
+export const EmailCandidateRow = ({
+	candidate,
+	isBusy = false,
+	onApprove,
+	onDismiss,
+	onOpenCandidate,
+	onOpenPromotedItem
+}: EmailCandidateRowProps) => {
 	const isPending = candidate.status === "pendingReview";
+	const promotedItemId =
+		candidate.status === "promoted" ? candidate.promotedItemId : null;
+	const confidencePct =
+		typeof candidate.confidenceScore === "number"
+			? Math.round(candidate.confidenceScore * 100)
+			: null;
 	const statusMeta =
 		candidate.status === "promoted"
 			? { label: "Added", tone: "added" as const }
@@ -22,9 +53,35 @@ export const EmailCandidateRow = ({ candidate }: EmailCandidateRowProps) => {
 
 	return (
 		<View className="items-start flex-row gap-3 px-4 py-4">
-			<View className="flex-1 shrink gap-2">
+			<Pressable
+				accessibilityRole={isPending || promotedItemId ? "button" : undefined}
+				className="flex-1 shrink gap-2"
+				disabled={!isPending && !promotedItemId}
+				onPress={() => {
+					if (isPending) {
+						onOpenCandidate(candidate);
+					} else if (promotedItemId) {
+						onOpenPromotedItem(promotedItemId);
+					}
+				}}
+			>
 				<View className="items-center flex-row flex-wrap gap-2">
 					<TypeBadge itemType={candidate.itemType} />
+					{confidencePct !== null ? (
+						<View className="items-center flex-row gap-1">
+							<View
+								className="rounded-full h-[6px] w-[6px]"
+								style={{
+									backgroundColor: getConfidenceColor(
+										candidate.confidenceScore ?? 0
+									)
+								}}
+							/>
+							<Text className="text-espresso-50 font-body text-[11px] leading-[15px]">
+								{confidencePct}%
+							</Text>
+						</View>
+					) : null}
 					{statusMeta ? (
 						<EmailStatusChip tone={statusMeta.tone} label={statusMeta.label} />
 					) : null}
@@ -37,13 +94,25 @@ export const EmailCandidateRow = ({ candidate }: EmailCandidateRowProps) => {
 						{candidate.summary}
 					</Text>
 				) : null}
-			</View>
+			</Pressable>
 			{isPending ? (
 				<View className="items-center flex-row shrink-0 gap-[6px] pt-1">
-					<IconButton size="sm" variant="outline" accessibilityLabel="Add to calendar">
+					<IconButton
+						size="sm"
+						variant="outline"
+						accessibilityLabel="Add to calendar"
+						disabled={isBusy}
+						onPress={() => onApprove(candidate._id)}
+					>
 						<Feather name="check" size={15} color={solenneColors.sageDark} />
 					</IconButton>
-					<IconButton size="sm" variant="ghost" accessibilityLabel="Dismiss">
+					<IconButton
+						size="sm"
+						variant="ghost"
+						accessibilityLabel="Dismiss"
+						disabled={isBusy}
+						onPress={() => onDismiss(candidate._id)}
+					>
 						<Feather name="x" size={15} color={solenneColors.espresso50} />
 					</IconButton>
 				</View>

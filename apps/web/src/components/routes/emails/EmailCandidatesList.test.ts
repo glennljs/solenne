@@ -61,6 +61,7 @@ describe("EmailCandidatesList", () => {
 				messageId: "message1" as Id<"messages">,
 				candidates: [promotedCandidate],
 				extractionRun: null,
+				isExtractionProcessing: false,
 				missedExtractionFeedbackSubmitted: false,
 				inflightCandidateId: null,
 				onReviewCandidate: vi.fn(),

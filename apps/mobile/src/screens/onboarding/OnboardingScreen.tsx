@@ -60,7 +60,7 @@ export const OnboardingScreen = () => {
 		(shouldForceForwardingStep && stepState.applicability === "completed")
 	) {
 		return (
-			<ScreenScaffold ref={scrollRef}>
+			<ScreenScaffold ref={scrollRef} respectSafeArea>
 				<View className="gap-2">
 					<OnboardingHeader />
 					<EmailSetupWizard
@@ -78,7 +78,7 @@ export const OnboardingScreen = () => {
 	}
 
 	return (
-		<ScreenScaffold>
+		<ScreenScaffold respectSafeArea>
 			<OnboardingHeader />
 			<HouseholdChooser
 				initialInviteHandoffId={invite}

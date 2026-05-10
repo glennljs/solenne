@@ -5,11 +5,12 @@
 		"paths": {
 			"@/*": ["./src/*"],
 			"@convex/*": ["../../convex/*"],
+			"@solenne/analytics": ["../../packages/analytics/src/index.ts"],
 			"@solenne/calendar": ["../../packages/calendar/src/index.ts"],
 			"@solenne/invites": ["../../packages/invites/src/index.ts"],
 			"@solenne/planning": ["../../packages/planning/src/index.ts"],
 			"@solenne/ui": ["../../packages/ui/src/index.ts"]
 		}
 	},
-	"include": ["src", "../../packages/calendar/src", "../../packages/invites/src", "../../packages/planning/src", "../../packages/ui/src"]
+	"include": ["src", "../../packages/analytics/src", "../../packages/calendar/src", "../../packages/invites/src", "../../packages/planning/src", "../../packages/ui/src"]
 }

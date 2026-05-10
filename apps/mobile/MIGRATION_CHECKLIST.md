@@ -133,11 +133,15 @@ Acceptance criteria:
 
 ### M04: Analytics And Logging
 
-- [ ] Port the typed analytics event surface from `apps/web/src/lib/analytics.ts`.
-- [ ] Replace `posthog-js` with the native PostHog SDK.
-- [ ] Add platform, app version, and build number to mobile events.
-- [ ] Port user identification/reset behavior from the web telemetry bridge.
-- [ ] Add a mobile logger abstraction that avoids browser-only APIs.
+- [x] Port the typed analytics event surface from `apps/web/src/lib/analytics.ts`.
+- [x] Replace `posthog-js` with the native PostHog SDK.
+- [x] Add platform, app version, and build number to mobile events.
+- [x] Port user identification/reset behavior from the web telemetry bridge.
+- [x] Add a mobile logger abstraction that avoids browser-only APIs.
+
+Completed: 2026-05-10 - Added `posthog-react-native` with Expo support dependencies, centralized the analytics event contract in `@solenne/analytics`, added a typed mobile analytics wrapper matching the web event surface, mobile event metadata (`runtime`, `platform`, app id/version/build), a conditional native PostHog provider, a TelemetryBridge for manual page views plus user identify/household group/reset behavior, sign-out analytics reset, and a browser-free redacting logger. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm typecheck`, and `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-m04-ios-export`.
+Left out: Individual screen-level event calls for Inbox, Calendar, Emails, Settings, onboarding, product tour, and beta feedback remain with their owning migration slices now that the mobile analytics surface exists.
+Follow-up: Instrument the deferred analytics calls listed in M06, M08, M10, and M11 as those slices resume.
 
 Acceptance criteria:
 
@@ -349,6 +353,7 @@ Left out: Calendar helpers, inbox grouping/display helpers, item date labels, it
 Follow-up: Add focused unit tests for `@solenne/planning` as part of M14 planning validation coverage.
 Completed: 2026-05-08 - Added the runtime-neutral `@solenne/calendar` workspace package for calendar view modes, date keys, visible ranges, offset ranges, month/week grids, item time formatting, and grouping by calendar date. Verified with `pnpm --filter @solenne/web exec vitest run src/components/routes/calendar/calendarModel.test.ts`, `pnpm --filter @solenne/web typecheck`, `pnpm --filter @solenne/mobile typecheck`, and `pnpm typecheck`.
 Completed: 2026-05-10 - Extracted invite status helpers (`InviteRole`, `InviteLookupStatus`, `InviteLookupInfo`, `PendingInviteView`, `formatInviteRole`, `formatInviteTimestamp`, `normalizeInviteEmail`, `isDuplicateInviteError`, `getInviteLookupMessage`, `getInviteActionMessage`) into new `packages/invites` workspace package (`@solenne/invites`). `PendingInviteView` is parameterized as `PendingInviteView<TInviteId = string>` for cross-platform use. `apps/web/src/lib/invites.ts` collapsed to a re-export shim. Verified with `pnpm --filter @solenne/web typecheck` and `pnpm --filter @solenne/mobile typecheck`.
+Completed: 2026-05-10 - Extracted the typed analytics event contract into new `packages/analytics` workspace package (`@solenne/analytics`) so web and mobile share event names and payload shapes while keeping platform-specific PostHog clients separate. Verified with `pnpm --filter @solenne/web typecheck` and `pnpm --filter @solenne/mobile typecheck`.
 Left out: Inbox grouping/display helpers, item date labels, and item type config remain in their current app-local modules.
 Follow-up: Consider moving item type config only when both web and mobile need the same non-style item metadata.
 

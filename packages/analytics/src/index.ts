@@ -1,0 +1,103 @@
+export type AnalyticsEvents = {
+	user_signed_in: { method?: "password" | "email_verification" };
+	user_signed_up: {
+		method?: "password" | "google";
+		verificationRequired?: boolean;
+	};
+	user_signed_out: Record<string, never>;
+	google_auth_started: { flow: "sign_in" | "sign_up" };
+	auth_failed: {
+		flow:
+			| "email_verification"
+			| "google_sign_in"
+			| "google_sign_up"
+			| "password_sign_in"
+			| "password_sign_up"
+			| "verification_resend";
+		source: "password_form" | "verify_email_route";
+	};
+	verification_email_resent: { source: "password_form" | "verify_email_route" };
+	email_verification_completed: { destination: "inbox" | "onboarding" };
+	email_verification_failed: { source: "verify_email_route" };
+	invite_redirect_processed: {
+		outcome:
+			| "accepted"
+			| "error"
+			| "expired"
+			| "missing"
+			| "pending"
+			| "revoked";
+		authenticated: boolean;
+	};
+	household_created: { householdId: string };
+	household_name_updated: Record<string, never>;
+	household_timezone_updated: Record<string, never>;
+	invite_sent: { householdId: string };
+	invite_resent: { householdId: string };
+	invite_revoked: { householdId: string };
+	invite_accepted: { householdId: string };
+	forwarding_filter_onboarding_viewed: Record<string, never>;
+	forwarding_filter_address_copied: Record<string, never>;
+	forwarding_filter_verification_surfaced: Record<string, never>;
+	forwarding_filter_onboarding_confirmed: Record<string, never>;
+	forwarding_filter_onboarding_skipped: Record<string, never>;
+	onboarding_tab_selected: { tab: "create" | "join" };
+	email_setup_option_selected: {
+		option: "advanced" | "simple";
+		source: "chooser" | "switch";
+	};
+	forwarding_address_copied: {
+		kind: "address" | "confirmation_code";
+		source: "onboarding_advanced" | "onboarding_simple" | "settings" | "inbox";
+	};
+	gmail_setup_opened: { source: "onboarding_advanced" | "settings" };
+	gmail_verification_check_requested: Record<string, never>;
+	gmail_confirmation_link_opened: Record<string, never>;
+	member_removed: { householdId: string };
+	profile_updated: Record<string, never>;
+	account_deleted: Record<string, never>;
+	settings_viewed: {
+		tab: "account" | "notifications" | "connected" | "household";
+	};
+	page_viewed: { path: string; title?: string };
+	inbox_candidate_filter_changed: { filter: string };
+	inbox_candidate_opened: { itemType: string };
+	inbox_candidate_approved: { itemType: string };
+	inbox_candidate_dismissed: { itemType: string };
+	inbox_item_opened: { source: "calendar" | "inbox" };
+	inbox_item_status_changed: {
+		source: "drawer" | "quick_action";
+		status: "active" | "done" | "waiting";
+	};
+	inbox_assignee_filter_changed: { value: "mine" | "everyone" | "user" };
+	calendar_assignee_filter_changed: { value: "mine" | "everyone" | "user" };
+	item_created: { source: "calendar" | "inbox" };
+	item_updated: { source: "drawer" };
+	item_dismissed: { source: "drawer" };
+	item_flagged: { source: "drawer" };
+	missed_extraction_feedback_submitted: { hasComment: boolean };
+	calendar_view_changed: { view: "month" | "week" | "day" };
+	calendar_range_navigated: {
+		direction: "next" | "previous";
+		view: "month" | "week" | "day";
+	};
+	calendar_create_started: { source: "toolbar" | "calendar_cell" | "fab" };
+	calendar_item_opened: { view: "month" | "week" | "day" };
+	candidate_view_full_email_clicked: {
+		mode: "candidate" | "item" | "create";
+	};
+	beta_feedback_prompt_shown: Record<string, never>;
+	beta_feedback_prompt_dismissed: { reason: "snoozed" | "closed" };
+	beta_feedback_submitted: { rating: number; hasComment: boolean };
+	product_tour_started: { trigger: "auto" | "manual" };
+	product_tour_step_viewed: { stepId: string; stepIndex: number };
+	product_tour_completed: Record<string, never>;
+	product_tour_skipped: { atStepIndex: number };
+	inbox_empty_state_viewed: Record<string, never>;
+	inbox_first_candidate_banner_shown: Record<string, never>;
+	inbox_first_candidate_banner_dismissed: Record<string, never>;
+};
+
+export type AnalyticsEventName = keyof AnalyticsEvents;
+export type AnalyticsProperties<T extends AnalyticsEventName> = AnalyticsEvents[T];
+

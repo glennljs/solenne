@@ -19,6 +19,8 @@ import { solenneColors } from "@/design/tokens";
 import { getMobileEnv } from "@/env";
 import { LoadingFonts } from "@/navigation/LoadingFonts";
 import { MissingConfig } from "@/navigation/MissingConfig";
+import { MobilePostHogProvider } from "@/telemetry/MobilePostHogProvider";
+import { TelemetryBridge } from "@/telemetry/TelemetryBridge";
 
 const headerScreenOptions = {
 	headerShown: true,
@@ -62,43 +64,56 @@ export default function RootLayout() {
 								<LoadingFonts />
 							</SafeAreaView>
 						) : convex ? (
-							<ConvexAuthProvider
-								client={convex}
-								storage={secureTokenStorage}
-								storageNamespace={env.convexUrl}
+							<MobilePostHogProvider
+								apiKey={env.posthogKey}
+								host={env.posthogHost}
 							>
-								<Stack
-									initialRouteName="(tabs)"
-									screenOptions={{ contentStyle: { backgroundColor: solenneColors.cream }, headerShown: false }}
+								<ConvexAuthProvider
+									client={convex}
+									storage={secureTokenStorage}
+									storageNamespace={env.convexUrl}
 								>
-									<Stack.Screen name="index" />
-									<Stack.Screen name="(tabs)" />
-									<Stack.Screen name="sign-in" />
-									<Stack.Screen name="sign-up" />
-									<Stack.Screen name="accept-invite" />
-									<Stack.Screen name="onboarding" />
-									<Stack.Screen
-										name="gallery"
-										options={{ ...headerScreenOptions, title: "Design gallery", headerBackTitle: "Settings" }}
-									/>
-									<Stack.Screen
-										name="settings/account"
-										options={{ ...headerScreenOptions, title: "Account" }}
-									/>
-									<Stack.Screen
-										name="settings/notifications"
-										options={{ ...headerScreenOptions, title: "Notifications" }}
-									/>
-									<Stack.Screen
-										name="settings/connections"
-										options={{ ...headerScreenOptions, title: "Connections" }}
-									/>
-									<Stack.Screen
-										name="settings/household"
-										options={{ ...headerScreenOptions, title: "Household" }}
-									/>
-								</Stack>
-							</ConvexAuthProvider>
+									<TelemetryBridge />
+									<Stack
+										initialRouteName="(tabs)"
+										screenOptions={{
+											contentStyle: { backgroundColor: solenneColors.cream },
+											headerShown: false
+										}}
+									>
+										<Stack.Screen name="index" />
+										<Stack.Screen name="(tabs)" />
+										<Stack.Screen name="sign-in" />
+										<Stack.Screen name="sign-up" />
+										<Stack.Screen name="accept-invite" />
+										<Stack.Screen name="onboarding" />
+										<Stack.Screen
+											name="gallery"
+											options={{
+												...headerScreenOptions,
+												title: "Design gallery",
+												headerBackTitle: "Settings"
+											}}
+										/>
+										<Stack.Screen
+											name="settings/account"
+											options={{ ...headerScreenOptions, title: "Account" }}
+										/>
+										<Stack.Screen
+											name="settings/notifications"
+											options={{ ...headerScreenOptions, title: "Notifications" }}
+										/>
+										<Stack.Screen
+											name="settings/connections"
+											options={{ ...headerScreenOptions, title: "Connections" }}
+										/>
+										<Stack.Screen
+											name="settings/household"
+											options={{ ...headerScreenOptions, title: "Household" }}
+										/>
+									</Stack>
+								</ConvexAuthProvider>
+							</MobilePostHogProvider>
 						) : (
 							<SafeAreaView className="flex-1 bg-cream">
 								<MissingConfig missingKeys={["EXPO_PUBLIC_CONVEX_URL"]} />
@@ -110,4 +125,3 @@ export default function RootLayout() {
 		</SafeAreaProvider>
 	);
 }
-

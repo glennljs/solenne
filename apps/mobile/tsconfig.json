@@ -12,6 +12,9 @@
       "@convex/*": [
         "../../convex/*"
       ],
+      "@solenne/analytics": [
+        "../../packages/analytics/src/index.ts"
+      ],
       "@solenne/calendar": [
         "../../packages/calendar/src/index.ts"
       ],
@@ -27,6 +30,7 @@
     "app",
     "index.ts",
     "src",
+    "../../packages/analytics/src",
     "../../packages/calendar/src",
     "../../packages/invites/src",
     "nativewind-env.d.ts",

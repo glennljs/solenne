@@ -1,4 +1,6 @@
 PODS:
+  - EXApplication (55.0.14):
+    - ExpoModulesCore
   - EXConstants (55.0.15):
     - ExpoModulesCore
   - EXJSONUtils (55.0.2)
@@ -181,6 +183,8 @@ PODS:
     - ExpoModulesCore
   - ExpoClipboard (55.0.13):
     - ExpoModulesCore
+  - ExpoDevice (55.0.16):
+    - ExpoModulesCore
   - ExpoDomWebView (55.0.5):
     - ExpoModulesCore
   - ExpoFileSystem (55.0.19):
@@ -199,6 +203,8 @@ PODS:
   - ExpoKeepAwake (55.0.8):
     - ExpoModulesCore
   - ExpoLinking (55.0.14):
+    - ExpoModulesCore
+  - ExpoLocalization (55.0.13):
     - ExpoModulesCore
   - ExpoLogBox (55.0.11):
     - React-Core
@@ -2257,6 +2263,51 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - RNSVG (15.15.4):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-Core
+    - React-Core-prebuilt
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/bridging
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - RNSVG/common (= 15.15.4)
+    - Yoga
+  - RNSVG/common (15.15.4):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-Core
+    - React-Core-prebuilt
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/bridging
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - RNWorklets (0.7.4):
     - hermes-engine
     - RCTRequired
@@ -2342,6 +2393,7 @@ PODS:
   - Yoga (0.0.0)
 
 DEPENDENCIES:
+  - "EXApplication (from `../../../node_modules/.pnpm/expo-application@55.0.14_expo@55.0.23/node_modules/expo-application/ios`)"
   - "EXConstants (from `../../../node_modules/.pnpm/expo-constants@55.0.15_expo@55.0.23_react-native@0.83.6_@babel+core@7.29.0_@react-nativ_d0216b176e18fec224bd61b08935e156/node_modules/expo-constants/ios`)"
   - "EXJSONUtils (from `../../../node_modules/.pnpm/expo-json-utils@55.0.2/node_modules/expo-json-utils/ios`)"
   - "EXManifests (from `../../../node_modules/.pnpm/expo-manifests@55.0.16_expo@55.0.23/node_modules/expo-manifests/ios`)"
@@ -2352,6 +2404,7 @@ DEPENDENCIES:
   - "expo-dev-menu-interface (from `../../../node_modules/.pnpm/expo-dev-menu-interface@55.0.2_expo@55.0.23/node_modules/expo-dev-menu-interface/ios`)"
   - "ExpoAsset (from `../../../node_modules/.pnpm/expo-asset@55.0.17_expo@55.0.23_react-native@0.83.6_@babel+core@7.29.0_@react-native+me_16bbd0c380c07caa9dd6e4f164f2a4ea/node_modules/expo-asset/ios`)"
   - "ExpoClipboard (from `../../../node_modules/.pnpm/expo-clipboard@55.0.13_expo@55.0.23_react-native@0.83.6_@babel+core@7.29.0_@react-nativ_c1dc80ea9eca407e5b528c8e38284eb2/node_modules/expo-clipboard/ios`)"
+  - "ExpoDevice (from `../../../node_modules/.pnpm/expo-device@55.0.16_expo@55.0.23/node_modules/expo-device/ios`)"
   - "ExpoDomWebView (from `../../../node_modules/.pnpm/@expo+dom-webview@55.0.5_expo@55.0.23_react-native@0.83.6_@babel+core@7.29.0_@react-nat_773cd48fedce9c584718d3bd2f07764f/node_modules/@expo/dom-webview/ios`)"
   - "ExpoFileSystem (from `../../../node_modules/.pnpm/expo-file-system@55.0.19_expo@55.0.23_react-native@0.83.6_@babel+core@7.29.0_@react-nat_447ad362864c1090e378f070ac3c301c/node_modules/expo-file-system/ios`)"
   - "ExpoFont (from `../../../node_modules/.pnpm/expo-font@55.0.6_expo@55.0.23_react-native@0.83.6_@babel+core@7.29.0_@react-native+metr_50b0d89ab2945d96522a7e6684b18155/node_modules/expo-font/ios`)"
@@ -2359,6 +2412,7 @@ DEPENDENCIES:
   - "ExpoImage (from `../../../node_modules/.pnpm/expo-image@55.0.9_expo@55.0.23_react-native@0.83.6_@babel+core@7.29.0_@react-native+met_7f84589eee23d3c90c8e7172894ef55e/node_modules/expo-image/ios`)"
   - "ExpoKeepAwake (from `../../../node_modules/.pnpm/expo-keep-awake@55.0.8_expo@55.0.23_react@19.2.0/node_modules/expo-keep-awake/ios`)"
   - "ExpoLinking (from `../../../node_modules/.pnpm/expo-linking@55.0.14_expo@55.0.23_react-native@0.83.6_@babel+core@7.29.0_@react-native+_0ae25ccc63463ca6a39cfb75efc5f212/node_modules/expo-linking/ios`)"
+  - "ExpoLocalization (from `../../../node_modules/.pnpm/expo-localization@55.0.13_expo@55.0.23_react@19.2.0/node_modules/expo-localization/ios`)"
   - "ExpoLogBox (from `../../../node_modules/.pnpm/@expo+log-box@55.0.11_@expo+dom-webview@55.0.5_expo@55.0.23_react-native@0.83.6_@babel+_962106aa131ea04042504324d63631e8/node_modules/@expo/log-box`)"
   - "ExpoModulesCore (from `../../../node_modules/.pnpm/expo-modules-core@55.0.25_react-native-worklets@0.7.4_@babel+core@7.29.0_react-native@0_bda948201c801e6ed4cf1803208c21fd/node_modules/expo-modules-core`)"
   - "ExpoModulesJSI (from `../../../node_modules/.pnpm/expo-modules-core@55.0.25_react-native-worklets@0.7.4_@babel+core@7.29.0_react-native@0_bda948201c801e6ed4cf1803208c21fd/node_modules/expo-modules-core`)"
@@ -2445,6 +2499,7 @@ DEPENDENCIES:
   - "RNGestureHandler (from `../../../node_modules/.pnpm/react-native-gesture-handler@2.30.1_react-native@0.83.6_@babel+core@7.29.0_@react-nativ_11db2c2c908d0e50f19629385cde51cf/node_modules/react-native-gesture-handler`)"
   - "RNReanimated (from `../../../node_modules/.pnpm/react-native-reanimated@4.2.1_react-native-worklets@0.7.4_@babel+core@7.29.0_react-nati_7788199cd51bb47d93791accb38b25f4/node_modules/react-native-reanimated`)"
   - "RNScreens (from `../../../node_modules/.pnpm/react-native-screens@4.23.0_react-native@0.83.6_@babel+core@7.29.0_@react-native+metro-_1baf3b7ae0c93b27a13b81207fe4196e/node_modules/react-native-screens`)"
+  - "RNSVG (from `../../../node_modules/.pnpm/react-native-svg@15.15.4_react-native@0.83.6_@babel+core@7.29.0_@react-native+metro-con_c9593976d3b1fb291f21d11e33745567/node_modules/react-native-svg`)"
   - "RNWorklets (from `../../../node_modules/.pnpm/react-native-worklets@0.7.4_@babel+core@7.29.0_react-native@0.83.6_@babel+core@7.29.0_@_4bb70e7169f4222917306907b2ffa989/node_modules/react-native-worklets`)"
   - "Yoga (from `../../../node_modules/.pnpm/react-native@0.83.6_@babel+core@7.29.0_@react-native+metro-config@0.85.2_@babel+core@7._6831c2261ba1b8afd7455b0049d40233/node_modules/react-native/ReactCommon/yoga`)"
 
@@ -2459,6 +2514,8 @@ SPEC REPOS:
     - SDWebImageWebPCoder
 
 EXTERNAL SOURCES:
+  EXApplication:
+    :path: "../../../node_modules/.pnpm/expo-application@55.0.14_expo@55.0.23/node_modules/expo-application/ios"
   EXConstants:
     :path: "../../../node_modules/.pnpm/expo-constants@55.0.15_expo@55.0.23_react-native@0.83.6_@babel+core@7.29.0_@react-nativ_d0216b176e18fec224bd61b08935e156/node_modules/expo-constants/ios"
   EXJSONUtils:
@@ -2479,6 +2536,8 @@ EXTERNAL SOURCES:
     :path: "../../../node_modules/.pnpm/expo-asset@55.0.17_expo@55.0.23_react-native@0.83.6_@babel+core@7.29.0_@react-native+me_16bbd0c380c07caa9dd6e4f164f2a4ea/node_modules/expo-asset/ios"
   ExpoClipboard:
     :path: "../../../node_modules/.pnpm/expo-clipboard@55.0.13_expo@55.0.23_react-native@0.83.6_@babel+core@7.29.0_@react-nativ_c1dc80ea9eca407e5b528c8e38284eb2/node_modules/expo-clipboard/ios"
+  ExpoDevice:
+    :path: "../../../node_modules/.pnpm/expo-device@55.0.16_expo@55.0.23/node_modules/expo-device/ios"
   ExpoDomWebView:
     :path: "../../../node_modules/.pnpm/@expo+dom-webview@55.0.5_expo@55.0.23_react-native@0.83.6_@babel+core@7.29.0_@react-nat_773cd48fedce9c584718d3bd2f07764f/node_modules/@expo/dom-webview/ios"
   ExpoFileSystem:
@@ -2493,6 +2552,8 @@ EXTERNAL SOURCES:
     :path: "../../../node_modules/.pnpm/expo-keep-awake@55.0.8_expo@55.0.23_react@19.2.0/node_modules/expo-keep-awake/ios"
   ExpoLinking:
     :path: "../../../node_modules/.pnpm/expo-linking@55.0.14_expo@55.0.23_react-native@0.83.6_@babel+core@7.29.0_@react-native+_0ae25ccc63463ca6a39cfb75efc5f212/node_modules/expo-linking/ios"
+  ExpoLocalization:
+    :path: "../../../node_modules/.pnpm/expo-localization@55.0.13_expo@55.0.23_react@19.2.0/node_modules/expo-localization/ios"
   ExpoLogBox:
     :path: "../../../node_modules/.pnpm/@expo+log-box@55.0.11_@expo+dom-webview@55.0.5_expo@55.0.23_react-native@0.83.6_@babel+_962106aa131ea04042504324d63631e8/node_modules/@expo/log-box"
   ExpoModulesCore:
@@ -2664,12 +2725,15 @@ EXTERNAL SOURCES:
     :path: "../../../node_modules/.pnpm/react-native-reanimated@4.2.1_react-native-worklets@0.7.4_@babel+core@7.29.0_react-nati_7788199cd51bb47d93791accb38b25f4/node_modules/react-native-reanimated"
   RNScreens:
     :path: "../../../node_modules/.pnpm/react-native-screens@4.23.0_react-native@0.83.6_@babel+core@7.29.0_@react-native+metro-_1baf3b7ae0c93b27a13b81207fe4196e/node_modules/react-native-screens"
+  RNSVG:
+    :path: "../../../node_modules/.pnpm/react-native-svg@15.15.4_react-native@0.83.6_@babel+core@7.29.0_@react-native+metro-con_c9593976d3b1fb291f21d11e33745567/node_modules/react-native-svg"
   RNWorklets:
     :path: "../../../node_modules/.pnpm/react-native-worklets@0.7.4_@babel+core@7.29.0_react-native@0.83.6_@babel+core@7.29.0_@_4bb70e7169f4222917306907b2ffa989/node_modules/react-native-worklets"
   Yoga:
     :path: "../../../node_modules/.pnpm/react-native@0.83.6_@babel+core@7.29.0_@react-native+metro-config@0.85.2_@babel+core@7._6831c2261ba1b8afd7455b0049d40233/node_modules/react-native/ReactCommon/yoga"
 
 SPEC CHECKSUMS:
+  EXApplication: ab5a9ca485adce8be81309a5172d1565e9d7467f
   EXConstants: 5caf448ff399f60be9d1053e77aed32e39411900
   EXJSONUtils: 04bc3807d351331a5fe154ce1da596ec15d99169
   EXManifests: f4e50a54115948e206f4c2391bdea755a1aa74ec
@@ -2680,6 +2744,7 @@ SPEC CHECKSUMS:
   expo-dev-menu-interface: 833795f4c98a674d36cbc12b11b21756c38e01e8
   ExpoAsset: 7721c5c4ae2a7c3c8147a046727ac6c020b05648
   ExpoClipboard: 5d1b0cd2686406f21e616f2d9b3431259dee2e6a
+  ExpoDevice: 4c6425237cc10a3e5905323c5aa87e244d7b0017
   ExpoDomWebView: 2b2fbd9a07de8790569257cbf9dfdaa31cf95c70
   ExpoFileSystem: 0b73b097e67c83622640168f620defc65a1a6f70
   ExpoFont: cdd7a1d574a376fa003c713eff49e0a4df8672c7
@@ -2687,6 +2752,7 @@ SPEC CHECKSUMS:
   ExpoImage: bd9e9c5bc4eff7a6883339be305f8b0bb5a0cf1c
   ExpoKeepAwake: d0eb7a0719500d2a43fbf29b6f79e84d70c75ebf
   ExpoLinking: f9e01f5182f2653ea9d90f18fb47f1913e2f99ef
+  ExpoLocalization: c5cd7fa65c797d3a2f1adbd1fd4c601c524fd677
   ExpoLogBox: 617da77cbc083627692b2ea050a3666808aef2cd
   ExpoModulesCore: 5e1ad569ce7cf8d35c0737585f34cc299fc3f0ca
   ExpoModulesJSI: 964334271fc77832736f66ee1785761cdc778dbe
@@ -2775,6 +2841,7 @@ SPEC CHECKSUMS:
   RNGestureHandler: 0ea8153746a92b3744d4eaadade647debedf646e
   RNReanimated: 5831e1efcbc804865c71ce96bf90662a0457e2b2
   RNScreens: 02e62f995ceb94ea465864b3bf4d4767b87f0362
+  RNSVG: 7bf7808626c62cdf93911573b9358f1601d58003
   RNWorklets: f963fb4403fac30f700de5da8e66e5eb8f17d435
   SDWebImage: e9c98383c7572d713c1a0d7dd2783b10599b9838
   SDWebImageAVIFCoder: afe194a084e851f70228e4be35ef651df0fc5c57

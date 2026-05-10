@@ -2,6 +2,10 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 
+import { trackEvent } from "@/lib/analytics";
+import { log } from "@/lib/logger";
+import { resetUser } from "@/lib/posthog";
+
 export const useMobileSignOut = () => {
 	const { signOut } = useAuthActions();
 	const router = useRouter();
@@ -13,9 +17,11 @@ export const useMobileSignOut = () => {
 		setIsSigningOut(true);
 		try {
 			await signOut();
+			trackEvent("user_signed_out");
+			resetUser();
 			router.replace("/sign-in");
 		} catch (err) {
-			console.warn("Sign out failed", {
+			log.error("Sign out failed", {
 				error: err instanceof Error ? err.message : String(err ?? "")
 			});
 			setIsSigningOut(false);

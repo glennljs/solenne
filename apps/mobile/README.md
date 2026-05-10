@@ -18,7 +18,7 @@ Configured app scheme:
 EXPO_PUBLIC_AUTH_REDIRECT_SCHEME=solenne
 ```
 
-Optional analytics values for the future native PostHog integration:
+Optional analytics values for the native PostHog integration:
 
 ```sh
 EXPO_PUBLIC_POSTHOG_KEY=phc_your_posthog_key

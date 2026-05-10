@@ -75,6 +75,7 @@ export default function RootLayout() {
 									<Stack.Screen name="(tabs)" />
 									<Stack.Screen name="sign-in" />
 									<Stack.Screen name="sign-up" />
+									<Stack.Screen name="accept-invite" />
 									<Stack.Screen name="onboarding" />
 									<Stack.Screen
 										name="gallery"

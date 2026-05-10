@@ -1,0 +1,102 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useMutation } from "convex/react";
+import { useState } from "react";
+import { Text, View } from "react-native";
+
+import { api } from "@/convex/api";
+import { Button, Input } from "@/design/primitives";
+import { mixColor, solenneColors } from "@/design/tokens";
+
+function getDetectedTimezone() {
+	return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+}
+
+const errorTint = mixColor(solenneColors.typeDeadline, 0.08);
+const errorBorder = mixColor(solenneColors.typeDeadline, 0.2);
+
+export const CreateHouseholdForm = () => {
+	const createHousehold = useMutation(api.households.createHousehold);
+	const [displayName, setDisplayName] = useState("");
+	const [name, setName] = useState("");
+	const [error, setError] = useState<string | null>(null);
+	const [loading, setLoading] = useState(false);
+
+	const handleSubmit = async () => {
+		if (loading) return;
+		setError(null);
+		setLoading(true);
+		try {
+			await createHousehold({
+				name,
+				timezone: getDetectedTimezone(),
+				displayName: displayName.trim() || undefined,
+			});
+			// Navigation is handled by OnboardingScreen via query state change
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Failed to create household.");
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	const canSubmit = displayName.trim().length > 0 && name.trim().length > 0 && !loading;
+
+	return (
+		<View className="gap-4">
+			<View className="gap-2">
+				<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase tracking-wider">
+					Your name
+				</Text>
+				<Input
+					autoCapitalize="words"
+					autoComplete="name"
+					onChangeText={setDisplayName}
+					placeholder="Jane Smith"
+					returnKeyType="next"
+					value={displayName}
+				/>
+			</View>
+
+			<View className="gap-2">
+				<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase tracking-wider">
+					Household name
+				</Text>
+				<Input
+					autoCapitalize="words"
+					onChangeText={setName}
+					placeholder="The Smith Family"
+					returnKeyType="done"
+					value={name}
+					onSubmitEditing={() => {
+						void handleSubmit();
+					}}
+				/>
+			</View>
+
+			{error ? (
+				<View
+					style={{ backgroundColor: errorTint, borderColor: errorBorder }}
+					className="rounded-lg border px-4 py-3"
+				>
+					<Text className="font-body text-[14px] leading-[20px]" style={{ color: solenneColors.typeDeadline }}>
+						{error}
+					</Text>
+				</View>
+			) : null}
+
+			<Button
+				disabled={!canSubmit}
+				isLoading={loading}
+				onPress={() => {
+					void handleSubmit();
+				}}
+				size="lg"
+				trailingIcon={
+					<Ionicons name="arrow-forward" size={18} color={solenneColors.surface} />
+				}
+			>
+				{loading ? "Creating…" : "Create household"}
+			</Button>
+		</View>
+	);
+};

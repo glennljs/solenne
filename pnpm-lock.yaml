@@ -182,6 +182,9 @@ importers:
       '@solenne/calendar':
         specifier: workspace:*
         version: link:../../packages/calendar
+      '@solenne/invites':
+        specifier: workspace:*
+        version: link:../../packages/invites
       '@solenne/planning':
         specifier: workspace:*
         version: link:../../packages/planning
@@ -279,6 +282,9 @@ importers:
       '@solenne/calendar':
         specifier: workspace:*
         version: link:../../packages/calendar
+      '@solenne/invites':
+        specifier: workspace:*
+        version: link:../../packages/invites
       '@solenne/planning':
         specifier: workspace:*
         version: link:../../packages/planning
@@ -387,6 +393,8 @@ importers:
       luxon:
         specifier: ^3.7.2
         version: 3.7.2
+
+  packages/invites: {}
 
   packages/planning: {}
 

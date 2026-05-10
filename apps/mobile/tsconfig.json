@@ -15,6 +15,9 @@
       "@solenne/calendar": [
         "../../packages/calendar/src/index.ts"
       ],
+      "@solenne/invites": [
+        "../../packages/invites/src/index.ts"
+      ],
       "@solenne/planning": [
         "../../packages/planning/src/index.ts"
       ]
@@ -25,6 +28,7 @@
     "index.ts",
     "src",
     "../../packages/calendar/src",
+    "../../packages/invites/src",
     "nativewind-env.d.ts",
     "app.json"
   ]

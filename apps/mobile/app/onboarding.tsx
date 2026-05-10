@@ -1,5 +1,5 @@
-import { AuthPlaceholderScreen } from "@/screens/auth/AuthPlaceholderScreen";
+import { OnboardingScreen } from "@/screens/onboarding/OnboardingScreen";
 
 export default function OnboardingRoute() {
-	return <AuthPlaceholderScreen mode="onboarding" />;
+	return <OnboardingScreen />;
 }

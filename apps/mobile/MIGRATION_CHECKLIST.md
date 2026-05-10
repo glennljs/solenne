@@ -91,7 +91,7 @@ Acceptance criteria:
 - [x] Keep the temporary native design gallery accessible during the migration.
 - [x] Implement authenticated route gating equivalent to web `_auth`.
 - [x] Implement no-household redirect behavior to onboarding.
-- [ ] Preserve deep-linkable paths for invite acceptance, email verification, email detail, and onboarding targets.
+- [x] Preserve deep-linkable paths for invite acceptance, email verification, email detail, and onboarding targets.
 
 Progress: 2026-05-01 - Upgraded `apps/mobile` to Expo SDK 55, added a temporary signed-in demo shell with Expo Router native tabs for Inbox, Calendar, Emails, and Settings, platform-native tab icons, screen scaffolds backed by schema-shaped local fake data, native product-tour `testID` equivalents for forwarding/candidates/sections, and a Settings entrypoint to the design gallery. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-sdk55-ios-export`, `pnpm --filter @solenne/mobile exec expo export --platform android --output-dir /tmp/solenne-mobile-sdk55-android-export`, and `pnpm typecheck`.
 Progress: 2026-05-05 - Wrapped signed-in tabs in Convex-authenticated route gating, routed unauthenticated users to Sign In, and routed authenticated users without a default household to Onboarding. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-auth-ios-export`, and `pnpm typecheck`.
@@ -114,7 +114,7 @@ Acceptance criteria:
 - [x] Port password sign in and sign up.
 - [ ] Port email verification and resend verification.
 - [ ] Port Google auth with native redirect handling.
-- [ ] Port invite handoff from `/accept-invite`.
+- [x] Port invite handoff from `/accept-invite`.
 - [ ] Port sign out and analytics reset behavior.
 
 Progress: 2026-05-01 - Added local demo users, household, members, forwarding source, messages, extraction candidates, items, invites, and notification preferences so the mobile screens can be built before authentication. Verified with `pnpm --filter @solenne/mobile typecheck`.
@@ -122,8 +122,9 @@ Progress: 2026-05-05 - Added the mobile Convex Auth provider, Expo SecureStore-b
 Completed: 2026-05-05 - Ported native password sign in and sign up screens from the web password auth flow, including Convex `signIn("password", ...)`, matching error copy, secure-session handoff, verification-required messaging, and resend from the auth form. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-password-auth-ios-export`.
 Progress: 2026-05-05 - Email verification route handling intentionally skipped by product direction so the next slice can focus on signed-in app usage.
 Progress: 2026-05-05 - Wired mobile Settings and Account sign-out through Convex Auth, route replacement back to `/sign-in`, and real current-user display from `api.users.getCurrentUser`. Verified with `pnpm --filter @solenne/mobile typecheck`.
-Left out: Email verification route handling, Google auth, invite handoff, analytics reset behavior, and replacing the remaining demo screen data with real Convex queries remain deferred.
-Follow-up: Resume with invite handoff or onboarding create/join flows before Google auth; port `/verify-email` later when email-verification deep links become the active migration slice.
+Completed: 2026-05-10 - Ported invite handoff as `app/accept-invite.tsx`. Reads `?token=`, calls `api.invites.prepareInviteRedirect`, then routes authenticated users to `/onboarding?invite=<id>` and unauthenticated users to `/sign-up?postAuth=onboarding&invite=<id>`. Status error branches (expired/accepted/revoked/missing) route to `/onboarding?inviteStatus=<status>`. Registered `accept-invite` in the root `Stack`. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Left out: Email verification route handling, Google auth, analytics reset behavior, and replacing the remaining demo screen data with real Convex queries remain deferred.
+Follow-up: Port `/verify-email` later when email-verification deep links become the active migration slice.
 
 Acceptance criteria:
 
@@ -145,13 +146,15 @@ Acceptance criteria:
 
 ### M05: Onboarding Port
 
-- [ ] Port create household flow.
-- [ ] Port join household by invite flow, including pending/accepted/expired/missing/revoked states.
-- [ ] Port onboarding tab/choice behavior for create versus join.
-- [ ] Port forwarding setup chooser.
-- [ ] Port simple forwarding setup.
-- [ ] Port advanced Gmail filter setup and forwarding completion state.
-- [ ] Replace browser clipboard/link handling with native clipboard and linking APIs.
+- [x] Port create household flow.
+- [x] Port join household by invite flow, including pending/accepted/expired/missing/revoked states.
+- [x] Port onboarding tab/choice behavior for create versus join.
+- [x] Port forwarding setup chooser.
+- [x] Port simple forwarding setup.
+- [x] Port advanced Gmail filter setup and forwarding completion state.
+- [x] Replace browser clipboard/link handling with native clipboard and linking APIs.
+
+Completed: 2026-05-10 - Replaced the `AuthPlaceholderScreen` onboarding route with a real `OnboardingScreen`. New components under `src/screens/onboarding/`: `HouseholdChooser`, `OnboardingTabSwitcher`, `CreateHouseholdForm`, `JoinHouseholdForm`, `InvitePreviewCard` (handles pending/accepted/expired/missing/revoked), `EmailSetupWizard`, `SetupChooser`, `SimpleForwarding`, `AdvancedForwarding`, `ForwardingAddressCard`, `ForwardingStepLayout`, `CopyButton`, `CopyInline`. Native APIs: `expo-clipboard` for copy, `expo-linking` for external URLs. Invite status helpers imported from new `@solenne/invites` shared package. Verified with `pnpm --filter @solenne/mobile typecheck`.
 
 Acceptance criteria:
 
@@ -337,7 +340,7 @@ Acceptance criteria:
 - [ ] Move inbox grouping/display helpers to a runtime-neutral package or module.
 - [ ] Move item date labels to a runtime-neutral package or module.
 - [ ] Move item type config to a runtime-neutral package or module.
-- [ ] Move invite/auth error mapping to a runtime-neutral package or module.
+- [x] Move invite/auth error mapping to a runtime-neutral package or module.
 - [x] Move planning payload validation to a runtime-neutral package or module.
 - [x] Keep DOM, Tailwind, and React DOM-specific code out of shared modules.
 
@@ -345,7 +348,8 @@ Progress: 2026-05-06 - Added the runtime-neutral `@solenne/planning` workspace p
 Left out: Calendar helpers, inbox grouping/display helpers, item date labels, item type config, and invite/auth error mapping remain in their current app-local modules.
 Follow-up: Add focused unit tests for `@solenne/planning` as part of M14 planning validation coverage.
 Completed: 2026-05-08 - Added the runtime-neutral `@solenne/calendar` workspace package for calendar view modes, date keys, visible ranges, offset ranges, month/week grids, item time formatting, and grouping by calendar date. Verified with `pnpm --filter @solenne/web exec vitest run src/components/routes/calendar/calendarModel.test.ts`, `pnpm --filter @solenne/web typecheck`, `pnpm --filter @solenne/mobile typecheck`, and `pnpm typecheck`.
-Left out: Inbox grouping/display helpers, item date labels, item type config, and invite/auth error mapping remain in their current app-local modules.
+Completed: 2026-05-10 - Extracted invite status helpers (`InviteRole`, `InviteLookupStatus`, `InviteLookupInfo`, `PendingInviteView`, `formatInviteRole`, `formatInviteTimestamp`, `normalizeInviteEmail`, `isDuplicateInviteError`, `getInviteLookupMessage`, `getInviteActionMessage`) into new `packages/invites` workspace package (`@solenne/invites`). `PendingInviteView` is parameterized as `PendingInviteView<TInviteId = string>` for cross-platform use. `apps/web/src/lib/invites.ts` collapsed to a re-export shim. Verified with `pnpm --filter @solenne/web typecheck` and `pnpm --filter @solenne/mobile typecheck`.
+Left out: Inbox grouping/display helpers, item date labels, and item type config remain in their current app-local modules.
 Follow-up: Consider moving item type config only when both web and mobile need the same non-style item metadata.
 
 Acceptance criteria:

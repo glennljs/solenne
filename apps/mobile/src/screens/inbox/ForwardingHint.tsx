@@ -3,6 +3,7 @@ import * as Clipboard from "expo-clipboard";
 import { Pressable, Text, View } from "react-native";
 
 import { mixColor, solenneColors } from "@/design/tokens";
+import { trackEvent } from "@/lib/analytics";
 
 type ForwardingHintProps = {
 	address: string;
@@ -26,7 +27,13 @@ export const ForwardingHint = ({ address }: ForwardingHintProps) => (
 			accessibilityLabel={`Copy forwarding address ${address}`}
 			className="items-center rounded-full flex-row shrink-0 gap-1 px-3 py-[6px]"
 			style={{ backgroundColor: mixColor(solenneColors.sage, 0.12) }}
-			onPress={() => Clipboard.setStringAsync(address)}
+			onPress={() => {
+				void Clipboard.setStringAsync(address);
+				trackEvent("forwarding_address_copied", {
+					kind: "address",
+					source: "inbox"
+				});
+			}}
 		>
 			<Feather name="copy" size={14} color={solenneColors.sageDark} />
 			<Text className="text-sage-dark font-body-medium text-[12px] leading-[16px]">Copy</Text>

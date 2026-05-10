@@ -97,6 +97,18 @@ export const resetProductTour = mutation({
 	},
 });
 
+export const markFirstCandidateBannerSeen = mutation({
+	args: {},
+	returns: v.boolean(),
+	handler: async (ctx) => {
+		const { userId } = await requireUser(ctx);
+		const user = await ctx.db.get(userId);
+		if (!user || user.firstCandidateBannerSeenAt !== undefined) return false;
+		await ctx.db.patch(userId, { firstCandidateBannerSeenAt: Date.now() });
+		return true;
+	},
+});
+
 export const updateProfile = mutation({
 	args: {
 		name: v.optional(v.string()),

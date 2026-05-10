@@ -1,11 +1,13 @@
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import type { Id } from "@convex/_generated/dataModel";
 
 import { api } from "@/convex/api";
 import { typography } from "@/design/typography";
+import { trackEvent } from "@/lib/analytics";
+import { log } from "@/lib/logger";
 import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 
 import { InboxItemRow } from "./inbox/InboxItemRow";
@@ -57,10 +59,13 @@ export const InboxScreen = () => {
 	const approveCandidate = useMutation(api.ingestion.approveCandidate);
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
 	const setItemStatus = useMutation(api.items.setStatus);
-	const { openItemTaskSheet } = useCreateTaskSheet();
+	const { openCandidateTaskSheet, openItemTaskSheet } = useCreateTaskSheet();
 	const [busyCandidateId, setBusyCandidateId] =
 		useState<Id<"extractionCandidates"> | null>(null);
 	const [busyItemId, setBusyItemId] = useState<Id<"items"> | null>(null);
+	const [candidateFilter, setCandidateFilter] = useState("all");
+	const [isFirstCandidateBannerVisible, setIsFirstCandidateBannerVisible] =
+		useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	const mobileItems = useMemo(() => items?.map(toInboxItem) ?? [], [items]);
@@ -75,6 +80,30 @@ export const InboxScreen = () => {
 			),
 		[members]
 	);
+	const isInboxEmpty =
+		candidates !== undefined &&
+		items !== undefined &&
+		candidates.length === 0 &&
+		mobileItems.length === 0;
+
+	useEffect(() => {
+		if (isInboxEmpty) {
+			trackEvent("inbox_empty_state_viewed");
+		}
+	}, [isInboxEmpty]);
+
+	const shouldPresentFirstCandidateBanner =
+		candidates !== undefined &&
+		candidates.length > 0 &&
+		currentUser !== undefined &&
+		currentUser !== null &&
+		currentUser.firstCandidateBannerSeenAt === undefined;
+
+	useEffect(() => {
+		if (shouldPresentFirstCandidateBanner) {
+			setIsFirstCandidateBannerVisible(true);
+		}
+	}, [shouldPresentFirstCandidateBanner]);
 
 	if (
 		household === undefined ||
@@ -111,7 +140,17 @@ export const InboxScreen = () => {
 			setError(null);
 			setBusyCandidateId(candidateId);
 			await approveCandidate({ candidateId });
+			const candidate = candidates.find((item) => item._id === candidateId);
+			if (candidate) {
+				trackEvent("inbox_candidate_approved", {
+					itemType: candidate.itemType
+				});
+			}
 		} catch (e) {
+			log.error("Approve candidate failed", {
+				candidateId,
+				error: e instanceof Error ? e.message : String(e)
+			});
 			setError(e instanceof Error ? e.message : "Could not approve candidate.");
 		} finally {
 			setBusyCandidateId(null);
@@ -124,7 +163,17 @@ export const InboxScreen = () => {
 			setError(null);
 			setBusyCandidateId(candidateId);
 			await dismissCandidate({ candidateId });
+			const candidate = candidates.find((item) => item._id === candidateId);
+			if (candidate) {
+				trackEvent("inbox_candidate_dismissed", {
+					itemType: candidate.itemType
+				});
+			}
 		} catch (e) {
+			log.error("Dismiss candidate failed", {
+				candidateId,
+				error: e instanceof Error ? e.message : String(e)
+			});
 			setError(e instanceof Error ? e.message : "Could not dismiss candidate.");
 		} finally {
 			setBusyCandidateId(null);
@@ -140,7 +189,16 @@ export const InboxScreen = () => {
 			setError(null);
 			setBusyItemId(itemId);
 			await setItemStatus({ itemId, status });
+			trackEvent("inbox_item_status_changed", {
+				source: "quick_action",
+				status
+			});
 		} catch (e) {
+			log.error("Set item status failed", {
+				itemId,
+				status,
+				error: e instanceof Error ? e.message : String(e)
+			});
 			setError(e instanceof Error ? e.message : "Could not update item.");
 		} finally {
 			setBusyItemId(null);
@@ -187,6 +245,12 @@ export const InboxScreen = () => {
 		currentUser?._id !== undefined && item.ownerUserId === currentUser._id;
 	const hasCandidates = candidates.length > 0;
 	const hasItems = mobileItems.length > 0;
+	const showFirstCandidateBanner =
+		hasCandidates && isFirstCandidateBannerVisible;
+	const openInboxItem = (itemId: Id<"items">) => {
+		trackEvent("inbox_item_opened", { source: "inbox" });
+		openItemTaskSheet(itemId, { source: "inbox" });
+	};
 
 	return (
 		<View className="gap-5">
@@ -209,12 +273,22 @@ export const InboxScreen = () => {
 
 			{hasCandidates ? (
 				<>
-					<FirstCandidateBanner
-						firstName={firstName(currentUser?.name ?? currentUser?.email)}
-					/>
+					{showFirstCandidateBanner ? (
+						<FirstCandidateBanner
+							onDismiss={() => setIsFirstCandidateBannerVisible(false)}
+						/>
+					) : null}
 					<CandidateSection
 						candidates={candidates}
+						filter={candidateFilter}
+						onFilterChange={setCandidateFilter}
 						busyCandidateId={busyCandidateId}
+						onOpen={(candidate) => {
+							trackEvent("inbox_candidate_opened", {
+								itemType: candidate.itemType
+							});
+							openCandidateTaskSheet(candidate, { source: "inbox" });
+						}}
 						onApprove={(candidateId) => {
 							void handleCandidateApprove(candidateId);
 						}}
@@ -253,7 +327,7 @@ export const InboxScreen = () => {
 						item={item}
 						assigneeLabel={getAssigneeLabel(item)}
 						isMine={isMine(item)}
-						onOpen={(itemId) => openItemTaskSheet(itemId, { source: "inbox" })}
+						onOpen={openInboxItem}
 						meta={
 							<>
 								<RowMeta
@@ -286,7 +360,7 @@ export const InboxScreen = () => {
 						item={item}
 						assigneeLabel={getAssigneeLabel(item)}
 						isMine={isMine(item)}
-						onOpen={(itemId) => openItemTaskSheet(itemId, { source: "inbox" })}
+						onOpen={openInboxItem}
 						meta={
 							<RowMeta
 								icon="calendar"
@@ -311,7 +385,7 @@ export const InboxScreen = () => {
 						item={item}
 						assigneeLabel={getAssigneeLabel(item)}
 						isMine={isMine(item)}
-						onOpen={(itemId) => openItemTaskSheet(itemId, { source: "inbox" })}
+						onOpen={openInboxItem}
 						meta={<UpcomingEventMeta item={item} />}
 					/>
 				))}
@@ -329,7 +403,7 @@ export const InboxScreen = () => {
 						key={item._id}
 						item={item}
 						hideAssignee
-						onOpen={(itemId) => openItemTaskSheet(itemId, { source: "inbox" })}
+						onOpen={openInboxItem}
 						meta={
 							<RowMeta
 								icon="pause-circle"
@@ -359,7 +433,7 @@ export const InboxScreen = () => {
 							item={item}
 							assigneeLabel={getAssigneeLabel(item)}
 							isMine={isMine(item)}
-							onOpen={(itemId) => openItemTaskSheet(itemId, { source: "inbox" })}
+							onOpen={openInboxItem}
 							meta={
 								<RowMeta
 									icon="check-circle"

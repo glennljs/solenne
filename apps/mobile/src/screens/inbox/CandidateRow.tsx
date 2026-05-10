@@ -19,6 +19,7 @@ export type InboxCandidate = FunctionReturnType<
 
 type CandidateRowProps = {
 	candidate: InboxCandidate;
+	onOpen: (candidate: InboxCandidate) => void;
 	onApprove: (candidateId: Id<"extractionCandidates">) => void;
 	onDismiss: (candidateId: Id<"extractionCandidates">) => void;
 	isBusy?: boolean;
@@ -26,13 +27,20 @@ type CandidateRowProps = {
 
 export const CandidateRow = ({
 	candidate,
+	onOpen,
 	onApprove,
 	onDismiss,
 	isBusy = false
 }: CandidateRowProps) => {
 	const message = candidate.message;
 	const sender = message?.fromName ?? message?.fromAddress ?? "Email";
-	const dateLabel = candidate.dueAt ? formatRelativeDay(candidate.dueAt) : null;
+	const dateLabel = candidate.startAt
+		? formatRelativeDay(candidate.startAt)
+		: candidate.dueAt
+			? formatRelativeDay(candidate.dueAt)
+			: candidate.allDay
+				? "All day"
+				: null;
 	const itemType = isTypeBadgeItemType(candidate.itemType)
 		? candidate.itemType
 		: "other";
@@ -43,7 +51,11 @@ export const CandidateRow = ({
 				className="self-center rounded-full shrink-0 h-[10px] w-[10px]"
 				style={{ backgroundColor: getTypeDotColor(itemType) }}
 			/>
-			<Pressable accessibilityRole="button" className="flex-1 shrink gap-1">
+			<Pressable
+				accessibilityRole="button"
+				className="flex-1 shrink gap-1"
+				onPress={() => onOpen(candidate)}
+			>
 				<View className="items-center flex-row gap-2">
 					<Text className="text-espresso shrink font-body-medium text-[14px] leading-[20px]" numberOfLines={1}>
 						{candidate.title}

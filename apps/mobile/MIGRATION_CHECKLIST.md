@@ -170,9 +170,9 @@ Acceptance criteria:
 
 - [x] Port household forwarding hint.
 - [x] Port empty inbox state.
-- [ ] Port first candidate banner behavior.
-- [ ] Port candidate queue with type filtering.
-- [ ] Port candidate approve, dismiss, and open actions.
+- [x] Port first candidate banner behavior.
+- [x] Port candidate queue with type filtering.
+- [x] Port candidate approve, dismiss, and open actions.
 - [x] Port grouped item sections: overdue, due soon, upcoming events, waiting on, and done.
 - [x] Port quick actions: mark done, move to waiting, reopen.
 - [x] Port create item entrypoint.
@@ -182,6 +182,9 @@ Progress: 2026-05-06 - Added a native create-item FAB entrypoint to the Inbox ta
 Progress: 2026-05-08 - Replaced the mobile Inbox demo scaffold with real Convex forwarding, pending candidate, member, and item queries; grouped real items into overdue/needs action/upcoming/waiting/done sections; wired item open plus mark done, move waiting, reopen, candidate approve, and candidate dismiss actions; and preserved native tour `testID` anchors for forwarding, candidate queue, and inbox sections. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm typecheck`.
 Left out: Analytics parity, candidate detail/open-in-sheet mode, candidate type filtering, assignee filtering, persistent first-candidate banner dismissal, and native product tour demo rows remain deferred.
 Follow-up: Wire the FAB/source tracking and inbox candidate/item events into M04 analytics once the mobile analytics surface exists.
+Completed: 2026-05-11 - Finished the remaining inbox candidate behavior: shared user-scoped first-candidate banner state with show/dismiss analytics, native candidate type filtering, candidate open into the planning sheet, approve/dismiss/open/filter analytics, and matching inbox item/empty/forwarding analytics. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm typecheck`.
+Left out: Native product tour demo rows and assignee filtering remain deferred because they are not part of the M06 checklist rows.
+Follow-up: None.
 
 Acceptance criteria:
 

@@ -13,7 +13,7 @@ import {
 	Plus,
 	RotateCcw,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AssigneeFilterToggle } from "@/components/AssigneeFilterToggle";
 import { useProductTour } from "@/components/ProductTour";
 import { PlanningItemDrawer } from "@/components/planning/PlanningItemDrawer";
@@ -84,6 +84,8 @@ export const OperationalInboxPage = () => {
 	const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilterValue>(
 		readPersistedAssigneeFilter,
 	);
+	const [isFirstCandidateBannerVisible, setIsFirstCandidateBannerVisible] =
+		useState(false);
 
 	const demoOwnerUserId = members?.[0]?.user._id;
 	const demoCandidates = useMemo(() => buildTourDemoCandidates(), []);
@@ -91,6 +93,18 @@ export const OperationalInboxPage = () => {
 		() => buildTourDemoItems(demoOwnerUserId),
 		[demoOwnerUserId],
 	);
+	const shouldPresentFirstCandidateBanner =
+		!tour.isDemoPreviewActive &&
+		(candidates?.length ?? 0) > 0 &&
+		currentUser !== undefined &&
+		currentUser !== null &&
+		currentUser.firstCandidateBannerSeenAt === undefined;
+
+	useEffect(() => {
+		if (shouldPresentFirstCandidateBanner) {
+			setIsFirstCandidateBannerVisible(true);
+		}
+	}, [shouldPresentFirstCandidateBanner]);
 
 	if (household === undefined) {
 		return <LoadingScreen />;
@@ -265,7 +279,9 @@ export const OperationalInboxPage = () => {
 						?.label ?? "this person"
 				}.`;
 	const showFirstCandidateBanner =
-		!tour.isDemoPreviewActive && candidates.length > 0;
+		!tour.isDemoPreviewActive &&
+		candidates.length > 0 &&
+		isFirstCandidateBannerVisible;
 
 	return (
 		<div className="mx-auto w-full max-w-6xl space-y-6 pb-24 lg:pb-0">
@@ -277,7 +293,9 @@ export const OperationalInboxPage = () => {
 			{isInboxEmpty ? null : (
 				<div data-tour-id="tour-candidate-queue" className="space-y-3">
 					{showFirstCandidateBanner ? (
-						<FirstCandidateBanner householdId={household._id} />
+						<FirstCandidateBanner
+							onDismiss={() => setIsFirstCandidateBannerVisible(false)}
+						/>
 					) : null}
 					<CandidateQueue
 						candidates={visibleCandidates}

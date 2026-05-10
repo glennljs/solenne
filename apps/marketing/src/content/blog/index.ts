@@ -1,12 +1,18 @@
 import organiseFamilyTasks from "./posts/best-way-to-organise-family-tasks.json";
+import bestAppsFamilyTaskManagement from "./posts/best-apps-family-task-management.json";
+import divideFamilyAdminWithYourPartner from "./posts/divide-family-admin-with-your-partner.json";
 import familyCalendarVsTaskList from "./posts/family-calendar-vs-family-task-list.json";
 import familyTaskManagement from "./posts/family-task-management-system-busy-parents.json";
 import forgotPermissionSlipAgain from "./posts/forgot-the-permission-slip-again.json";
 import shareSchoolEmailsWithYourPartner from "./posts/how-to-share-school-emails-with-your-partner.json";
+import reduceInvisibleHouseholdLabor from "./posts/reduce-invisible-household-labor-busy-parents.json";
 import trackSchoolEmails from "./posts/the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines.json";
 import type { BlogPost } from "./types";
 
 export const blogPosts: BlogPost[] = [
+	reduceInvisibleHouseholdLabor,
+	divideFamilyAdminWithYourPartner,
+	bestAppsFamilyTaskManagement,
 	organiseFamilyTasks,
 	familyTaskManagement,
 	familyCalendarVsTaskList,

@@ -30,3 +30,6 @@ evals/email/cache
 .env
 .env.local
 .env.production
+
+apps/mobile/ios
+apps/mobile/android

@@ -1,0 +1,182 @@
+{
+  "cta": {
+    "body": "Solenne helps parents turn school communication into shared dates, tasks, reminders, and clear ownership without forwarding every message manually.",
+    "href": "/coparenting-school-emails",
+    "label": "Learn more about Solenne",
+    "title": "Make family admin easier to share"
+  },
+  "description": "A practical way to divide family admin with your partner using ownership, source context, reminders, and a short weekly review.",
+  "faq": [
+    {
+      "answer": "Start by listing the recurring admin areas, then assign whole domains instead of individual favors. Each domain needs one owner for noticing, planning, doing, and follow-up.",
+      "question": "How do you divide family admin fairly?"
+    },
+    {
+      "answer": "Use one shared plan that includes the action, owner, due date, reminder, and source. Then the answer to most questions becomes visible without one parent acting as the help desk.",
+      "question": "How do I stop being the family reminder system?"
+    },
+    {
+      "answer": "No. The goal is not to forward every message. The goal is to extract the useful dates, tasks, decisions, and source links into a shared plan both adults can review.",
+      "question": "Should both parents get every school email?"
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/coparenting-school-emails",
+      "label": "Coparenting school emails"
+    },
+    {
+      "href": "/blog/how-to-share-school-emails-with-your-partner",
+      "label": "Share school emails without forwarding everything"
+    },
+    {
+      "href": "/blog/reduce-invisible-household-labor-busy-parents",
+      "label": "Reduce invisible household labor"
+    },
+    {
+      "href": "/blog/family-task-management-system-busy-parents",
+      "label": "Build a family task management system"
+    }
+  ],
+  "metaTitle": "Divide Family Admin With Your Partner",
+  "primaryKeyword": "divide family admin with partner",
+  "relatedPostSlugs": [
+    "how-to-share-school-emails-with-your-partner",
+    "reduce-invisible-household-labor-busy-parents",
+    "family-task-management-system-busy-parents"
+  ],
+  "publishedAt": "2026-05-10",
+  "secondaryKeywords": [
+    "family admin",
+    "shared parenting tasks",
+    "mental load partner",
+    "coparenting school emails",
+    "household task ownership"
+  ],
+  "sections": [
+    {
+      "blocks": [
+        {
+          "body": "Your partner says, Just tell me what needs doing. You know they mean well, and you also know why the sentence lands badly. If you have to notice the work, decide the next step, explain it, remind them, and check whether it happened, you are still managing the task.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Family admin becomes exhausting when one adult owns the thinking and the other adult only receives assignments.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "When Helping Still Leaves One Parent in Charge"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The failure pattern is dividing doing while leaving management in one place. One parent signs forms, books appointments, buys supplies, and remembers deadlines. The other parent helps when asked. On paper, both adults are doing tasks. In real life, one adult is still the operating system.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "A better division includes the whole loop: notice, decide, do, remind, and close. If only the doing is shared, the mental load stays mostly unchanged.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Failure Pattern: Splitting Tasks, Not Ownership"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Start by naming the family admin domains. Common ones include school forms, school calendar, daycare messages, medical appointments, activity logistics, birthday parties, clothes and gear, meal planning, groceries, bills, childcare coverage, and travel.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Then decide who owns each domain for the next month. Ownership can rotate later, but short trials work better than permanent debates. The owner is responsible for checking the relevant source, turning updates into tasks, setting reminders, and asking for help early when needed.",
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            "List the recurring admin domains.",
+            "Assign one owner to each domain for a trial period.",
+            "Give each owner access to the source inboxes, apps, calendars, and logins they need.",
+            "Write tasks in a shared place with owner, due date, reminder, and source.",
+            "Review the next seven days together once a week.",
+            "Adjust domains when workload or schedules change."
+          ],
+          "kind": "checklist",
+          "title": "Family admin division checklist"
+        }
+      ],
+      "heading": "A Manual System for Dividing Family Admin"
+    },
+    {
+      "blocks": [
+        {
+          "body": "A domain handoff needs more than a sentence. If one parent takes school forms, they need to know where forms arrive, which deadlines matter, whether paper copies come home in backpacks, how payments work, and where completed forms go.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Write the domain rules once. For example: Check school email Monday and Thursday. Add dates to family calendar. Add actions to shared task list. Keep the email link or subject line in the source note. Flag anything requiring both parents at the weekly review.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "The handoff should make the new owner independent enough to act, not dependent on constant coaching.",
+          "kind": "callout",
+          "title": "Make ownership executable"
+        }
+      ],
+      "heading": "Make the Handoff Specific"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Watch for silent ownership drift. If one adult keeps answering all the questions because it is faster, the system returns to the old pattern. Use phrases that point back to the shared plan: Is it in the task list? Did you check the school email source? Who owns that domain this month?",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Also watch for perfection traps. The new owner may pack the bag differently, choose a different birthday gift, or set reminders at a different time. Step in only when the difference affects the child, the deadline, the budget, or the household agreement.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "If an area repeatedly fails, fix the system before blaming memory. The owner may need earlier reminders, better source access, a smaller domain, or a clearer definition of done.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "What to Watch Out For"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Solenne helps with the intake and translation work behind family admin. Instead of one parent forwarding school emails and then explaining what matters, Solenne helps turn messages into a reviewable plan.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "A school update can become a calendar date, a permission slip task, a fee reminder, a bring item, and an assigned owner. Parents can review the source and adjust ownership before the item becomes part of the household plan.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "That makes it easier for both adults to work from the same facts instead of relying on one parent to remember and repeat them.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Solenne Helps"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Dividing family admin with your partner works best when you divide ownership along with tasks. Name the domains, assign the whole loop, keep source context visible, and review the week together.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "The manual version can start with a shared note and a weekly check-in. Solenne helps when the hard part is turning constant family communication into clear actions both adults can trust.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Practical Takeaway"
+    }
+  ],
+  "slug": "divide-family-admin-with-your-partner",
+  "summary": "A practical workflow for dividing family admin by domains, with clear owners, source context, reminders, and a weekly review.",
+  "supportPath": "/coparenting-school-emails",
+  "tags": [
+    "Household labor",
+    "Coparenting"
+  ],
+  "title": "How to Divide Family Admin With Your Partner Without Constant Reminders"
+}

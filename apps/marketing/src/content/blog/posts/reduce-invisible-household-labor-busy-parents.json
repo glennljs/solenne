@@ -1,0 +1,190 @@
+{
+  "cta": {
+    "body": "Solenne helps turn school emails, coach updates, forms, fees, and schedule changes into reviewable tasks with owners, dates, reminders, and source context.",
+    "href": "/",
+    "label": "See how Solenne works",
+    "title": "Make invisible family admin easier to see"
+  },
+  "description": "A practical system for busy parents to reduce invisible household labor by making intake, ownership, reminders, and review visible.",
+  "faq": [
+    {
+      "answer": "Invisible household labor is the planning, noticing, remembering, deciding, and follow-up work that keeps family life moving. It includes tracking school emails, forms, deadlines, appointments, supplies, meals, activities, and reminders.",
+      "question": "What is invisible household labor?"
+    },
+    {
+      "answer": "Make the work visible before trying to divide it. Capture incoming tasks in one shared place, name the next action, assign one owner, add a reminder, and review the list together.",
+      "question": "How can busy parents reduce invisible household labor?"
+    },
+    {
+      "answer": "A calendar helps with dates and events, but it does not capture all the decisions, tasks, source messages, and follow-up work. Most families need both a calendar and a shared action list.",
+      "question": "Can a shared calendar solve invisible labor?"
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/",
+      "label": "How Solenne turns family communication into a plan"
+    },
+    {
+      "href": "/blog/best-way-to-organise-family-tasks",
+      "label": "Organise family tasks without relying on memory"
+    },
+    {
+      "href": "/blog/family-task-management-system-busy-parents",
+      "label": "Build a family task management system"
+    },
+    {
+      "href": "/blog/how-to-share-school-emails-with-your-partner",
+      "label": "Share school emails with your partner"
+    }
+  ],
+  "metaTitle": "Reduce Invisible Household Labor",
+  "primaryKeyword": "reduce invisible household labor",
+  "relatedPostSlugs": [
+    "best-way-to-organise-family-tasks",
+    "divide-family-admin-with-your-partner",
+    "family-task-management-system-busy-parents"
+  ],
+  "publishedAt": "2026-05-10",
+  "secondaryKeywords": [
+    "invisible household labor",
+    "mental load parents",
+    "default parent",
+    "household admin",
+    "family task ownership"
+  ],
+  "sections": [
+    {
+      "blocks": [
+        {
+          "body": "You are making dinner when a school email lands about picture day. Before the pasta is drained, you have already noticed the date, checked whether clean uniform clothes are ready, remembered that one child needs a haircut, wondered whether the order form is online, and made a mental note to tell your partner.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "None of that looks like a task from the outside. It is the thinking around the task, and it is often the part that makes parents feel so tired.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Work Nobody Sees"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The failure pattern is treating invisible household labor as a personality trait. One parent is organized, so they become the family router. They notice the email, decode it, decide what matters, remind everyone, and absorb the blame when something slips.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "The issue is usually not that the other adult cannot help. It is that the system hides the management work until someone asks, forgets, or gets frustrated.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "If the household can only see finished chores, it cannot divide the earlier work of noticing, planning, deciding, and following up.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Failure Pattern: Hidden Management"
+    },
+    {
+      "blocks": [
+        {
+          "body": "For one week, make the invisible work visible without trying to fix everything at once. Keep one shared note called Family admin intake. Every time something enters your head, write it as a plain action or decision.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Use simple labels: school, health, activities, home, money, meals, travel, or childcare. Add the source when there is one, such as school email, coach text, backpack form, or doctor portal.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "At the end of the week, sort the list together. Some items are real tasks. Some are decisions. Some are recurring areas that need a permanent owner.",
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            "Capture the item when it first appears.",
+            "Rewrite vague worry as a next action or decision.",
+            "Add the source so the original detail can be checked.",
+            "Assign one owner for the next step.",
+            "Add a due date or review date.",
+            "Set a reminder before the task becomes urgent."
+          ],
+          "kind": "checklist",
+          "title": "Invisible work capture checklist"
+        }
+      ],
+      "heading": "A Manual System to Start This Week"
+    },
+    {
+      "blocks": [
+        {
+          "body": "A fairer split usually comes from domains, not one-off helping. Instead of asking your partner to help with school forms when you are overwhelmed, assign a whole area with clear boundaries.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "For example, one parent owns school lunch accounts, library reminders, and permission slips. The other owns sports gear, activity fees, and weekend transport. Ownership means noticing, planning, doing, and following up.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "A person who owns a domain should not need a project manager at home. They may need access to the inbox, the calendar, the school app, and the shared task list.",
+          "kind": "callout",
+          "title": "Ownership means the whole loop"
+        }
+      ],
+      "heading": "Move From Helping to Owning"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Watch for systems that create more management for the already overloaded parent. If one person builds the spreadsheet, maintains the calendar, sends reminders, and checks whether everyone used the tool, the invisible labor has only changed shape.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Also watch for tasks with unclear standards. Buy birthday gift can mean very different things to two adults. Add enough context for the owner to act independently: budget, deadline, delivery method, and whether the child should help choose.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Finally, leave room for different execution styles. Shared ownership does not mean every task will be done exactly the way the previous default parent would have done it.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "What to Watch Out For"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Solenne helps with the part of invisible household labor that starts with incoming communication. School emails, coach updates, newsletters, fees, bring lists, and schedule changes often hide several tasks inside one message.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Solenne helps extract those pieces into a reviewable household plan with dates, tasks, reminders, owners, and source context. Parents can confirm the plan instead of rereading the same email later or translating it into reminders by hand.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "That does not remove judgment from the household. It makes the work visible early enough for adults to share it.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Solenne Helps"
+    },
+    {
+      "blocks": [
+        {
+          "body": "To reduce invisible household labor, start by making the intake visible. Capture the work before it becomes resentment, assign ownership before reminders begin, and review the plan before the week gets away from you.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "A shared list can teach the habit. Solenne can make the habit easier by turning messy family communication into the tasks, dates, reminders, and ownership that parents need to review together.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Practical Takeaway"
+    }
+  ],
+  "slug": "reduce-invisible-household-labor-busy-parents",
+  "summary": "A practical parent workflow for reducing invisible household labor by making intake, next actions, owners, reminders, and review visible.",
+  "supportPath": "/",
+  "tags": [
+    "Household labor",
+    "Mental load"
+  ],
+  "title": "How Busy Parents Can Reduce Invisible Household Labor"
+}

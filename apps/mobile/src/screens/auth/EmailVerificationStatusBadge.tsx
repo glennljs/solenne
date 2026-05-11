@@ -3,19 +3,25 @@ import { Text, View } from "react-native";
 
 import { mixColor, solenneColors } from "@/design/tokens";
 
-export type EmailVerificationStatus = "verifying" | "success" | "error";
+export type EmailVerificationStatus =
+	| "awaiting-code"
+	| "verifying"
+	| "success"
+	| "error";
 
 type EmailVerificationStatusBadgeProps = {
 	status: EmailVerificationStatus;
 };
 
 const statusCopy: Record<EmailVerificationStatus, string> = {
+	"awaiting-code": "Code sent",
 	verifying: "Verifying",
 	success: "Verified",
 	error: "Link invalid"
 };
 
 const iconNames: Record<EmailVerificationStatus, keyof typeof Ionicons.glyphMap> = {
+	"awaiting-code": "mail-outline",
 	verifying: "sync-outline",
 	success: "checkmark-circle-outline",
 	error: "mail-unread-outline"
@@ -25,6 +31,11 @@ const statusColors: Record<
 	EmailVerificationStatus,
 	{ backgroundColor: string; borderColor: string; color: string }
 > = {
+	"awaiting-code": {
+		backgroundColor: mixColor(solenneColors.sage, 0.08),
+		borderColor: mixColor(solenneColors.sage, 0.2),
+		color: solenneColors.sage
+	},
 	verifying: {
 		backgroundColor: mixColor(solenneColors.sage, 0.08),
 		borderColor: mixColor(solenneColors.sage, 0.2),

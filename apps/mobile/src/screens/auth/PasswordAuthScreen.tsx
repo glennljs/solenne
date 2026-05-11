@@ -159,11 +159,21 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 			});
 
 			if (!result.signingIn) {
-				setInfo(
-					flow === "signIn"
-						? "Check your email to verify your address before signing in."
-						: "Account created. Check your email to verify your address and finish signing in."
-				);
+				router.replace({
+					pathname: "/verify-email",
+					params: {
+						email: trimmedEmail,
+						next:
+							copy.defaultTo === "/onboarding" ? "onboarding" : "inbox",
+						...(redirectState.postAuth
+							? { postAuth: redirectState.postAuth }
+							: {}),
+						...(redirectState.invite ? { invite: redirectState.invite } : {}),
+						...(redirectState.inviteStatus
+							? { inviteStatus: redirectState.inviteStatus }
+							: {})
+					}
+				});
 				return;
 			}
 

@@ -1,5 +1,5 @@
 import { useAuthActions } from "@convex-dev/auth/react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -87,6 +87,7 @@ export const PasswordAuthForm = ({
 }: PasswordAuthFormProps) => {
 	const authRedirectState = useResolvedAuthRedirectState(searchState);
 	const { signIn } = useAuthActions();
+	const navigate = useNavigate();
 	const signInRef = useRef(signIn);
 	signInRef.current = signIn;
 	const { persistence, setPersistence } = useAuthSessionPersistence();
@@ -141,12 +142,16 @@ export const PasswordAuthForm = ({
 						verificationRequired: true,
 					});
 				}
-				setInfo(
-					isSignIn
-						? "Check your email to verify your address before signing in."
-						: "Account created. Check your email to verify your address and finish signing in.",
-				);
-				setLoading(false);
+				void navigate({
+					to: "/verify-email",
+					search: {
+						email,
+						next: config.defaultTo === "/onboarding" ? "onboarding" : "inbox",
+						postAuth: authRedirectState.postAuth,
+						invite: authRedirectState.invite,
+						inviteStatus: authRedirectState.inviteStatus,
+					},
+				});
 				return;
 			}
 			trackEvent(config.successEvent, { method: "password" });

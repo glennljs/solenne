@@ -23,6 +23,40 @@ const resend = new Resend(components.resend, {
 	testMode: process.env.RESEND_API_KEY === undefined,
 });
 
+const PASSWORD_VERIFICATION_MAX_AGE_SECONDS = 15 * 60;
+const PASSWORD_VERIFICATION_CODE_DIGITS = 6;
+const PASSWORD_VERIFICATION_CODE_LIMIT =
+	10 ** PASSWORD_VERIFICATION_CODE_DIGITS;
+const PASSWORD_VERIFICATION_CODE_REJECTION_LIMIT =
+	Math.floor(2 ** 32 / PASSWORD_VERIFICATION_CODE_LIMIT) *
+	PASSWORD_VERIFICATION_CODE_LIMIT;
+const TEST_PASSWORD_VERIFICATION_TOKEN_ENV =
+	"SOLENNE_TEST_PASSWORD_VERIFICATION_TOKEN";
+
+export async function generatePasswordVerificationToken() {
+	const testToken = process.env[TEST_PASSWORD_VERIFICATION_TOKEN_ENV];
+	if (isTestEnv && testToken !== undefined) {
+		if (!/^\d{6}$/.test(testToken)) {
+			throw new Error(
+				`${TEST_PASSWORD_VERIFICATION_TOKEN_ENV} must be a 6-digit code`,
+			);
+		}
+		return testToken;
+	}
+
+	const buffer = new Uint32Array(1);
+	while (true) {
+		crypto.getRandomValues(buffer);
+		const value = buffer[0];
+		if (value < PASSWORD_VERIFICATION_CODE_REJECTION_LIMIT) {
+			return String(value % PASSWORD_VERIFICATION_CODE_LIMIT).padStart(
+				PASSWORD_VERIFICATION_CODE_DIGITS,
+				"0",
+			);
+		}
+	}
+}
+
 function validatePasswordRequirements(password: string) {
 	if (!password || password.length < 8) {
 		throw new Error("Invalid password");
@@ -70,7 +104,7 @@ async function hasNonPasswordAuthAccount(
 }
 
 const sendPasswordVerificationRequest = (async (...args: unknown[]) => {
-	const [{ identifier, url }, ctx] = args as [
+	const [{ identifier, url, token }, ctx] = args as [
 		Parameters<EmailConfig<DataModel>["sendVerificationRequest"]>[0],
 		GenericActionCtxWithAuthConfig<DataModel>,
 	];
@@ -78,18 +112,32 @@ const sendPasswordVerificationRequest = (async (...args: unknown[]) => {
 		return;
 	}
 	const safeUrl = escapeHtml(url);
+	const safeToken = escapeHtml(token);
 	await resend.sendEmail(ctx, {
 		from: getNoreplyFromAddress(),
 		to: identifier,
 		subject: "Verify your email for Solenne",
-		html: `<p>Verify your email to continue with Solenne.</p><p><a href="${safeUrl}">Verify email</a></p><p>If the button does not work, paste this URL into your browser:</p><p>${safeUrl}</p>`,
-		text: `Verify your email for Solenne.\n\nOpen this link: ${url}`,
+		html: `<p>Verify your email to continue with Solenne.</p><p>Enter this code in Solenne: <strong>${safeToken}</strong></p><p>This code expires in 15 minutes.</p><p>Or open this link: <a href="${safeUrl}">${safeUrl}</a></p>`,
+		text: `Verify your email for Solenne.\n\nEnter this code in Solenne: ${token}\n\nThis code expires in 15 minutes.\n\nOr open this link: ${url}`,
 	});
 }) satisfies EmailConfig<DataModel>["sendVerificationRequest"];
 
 const passwordVerificationEmail = Email({
 	id: "password-verification",
-	authorize: undefined,
+	maxAge: PASSWORD_VERIFICATION_MAX_AGE_SECONDS,
+	generateVerificationToken: generatePasswordVerificationToken,
+	authorize: async (params, account) => {
+		if (typeof params.email !== "string") {
+			throw new Error(
+				"Token verification requires an `email` in params of `signIn`.",
+			);
+		}
+		if (account.providerAccountId !== normalizeEmailAddress(params.email)) {
+			throw new Error(
+				"Short verification code requires a matching `email` in params of `signIn`.",
+			);
+		}
+	},
 	sendVerificationRequest: sendPasswordVerificationRequest,
 });
 

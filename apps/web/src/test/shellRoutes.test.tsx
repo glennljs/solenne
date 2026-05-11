@@ -9,6 +9,7 @@ const queryRefs = {
 	currentHousehold: { name: "currentHousehold" },
 	householdMembers: { name: "householdMembers" },
 	forwardingInbox: { name: "forwardingInbox" },
+	inboxBadge: { name: "inboxBadge" },
 	pendingInvites: { name: "pendingInvites" },
 	candidates: { name: "candidates" },
 	items: { name: "items" },
@@ -21,6 +22,9 @@ const prefetchQueryCalls: string[] = [];
 const authState = {
 	isLoading: false,
 	isAuthenticated: true,
+};
+const shellQueryState = {
+	inboxBadgeCount: 0,
 };
 
 vi.mock("@convex/_generated/api", () => ({
@@ -36,6 +40,9 @@ vi.mock("@convex/_generated/api", () => ({
 		},
 		forwarding: {
 			getCurrentHouseholdForwardingInbox: queryRefs.forwardingInbox,
+		},
+		inbox: {
+			getActionableBadgeCount: queryRefs.inboxBadge,
 		},
 		invites: {
 			listPendingInvites: queryRefs.pendingInvites,
@@ -105,6 +112,15 @@ vi.mock("@/lib/convexQuery", () => ({
 				};
 			}
 
+			if (reference === queryRefs.inboxBadge) {
+				return {
+					count: shellQueryState.inboxBadgeCount,
+					candidateCount: shellQueryState.inboxBadgeCount,
+					overdueCount: 0,
+					needsActionCount: 0,
+				};
+			}
+
 			if (reference === queryRefs.pendingInvites) {
 				return [];
 			}
@@ -163,6 +179,15 @@ vi.mock("@/lib/convexQuery", () => ({
 					},
 				},
 			];
+		}
+
+		if (reference === queryRefs.inboxBadge) {
+			return {
+				count: shellQueryState.inboxBadgeCount,
+				candidateCount: shellQueryState.inboxBadgeCount,
+				overdueCount: 0,
+				needsActionCount: 0,
+			};
 		}
 
 		if (reference === queryRefs.notificationPrefs) {
@@ -237,6 +262,7 @@ describe("signed-in shell routes", () => {
 	beforeEach(() => {
 		authState.isLoading = false;
 		authState.isAuthenticated = true;
+		shellQueryState.inboxBadgeCount = 0;
 		prefetchQueryCalls.length = 0;
 	});
 
@@ -249,6 +275,7 @@ describe("signed-in shell routes", () => {
 		expect(
 			screen.getAllByRole("link", { name: "Inbox" }).length,
 		).toBeGreaterThan(0);
+		expect(screen.queryByText("1")).not.toBeInTheDocument();
 		expect(
 			screen.getAllByRole("link", { name: "Calendar" }).length,
 		).toBeGreaterThan(0);
@@ -262,6 +289,30 @@ describe("signed-in shell routes", () => {
 
 		await screen.findByText("Operational inbox page");
 		expect(router.state.location.pathname).toBe("/inbox");
+	});
+
+	test("renders inbox badge counts in desktop and mobile shell navigation", async () => {
+		shellQueryState.inboxBadgeCount = 7;
+		renderRoute("/inbox");
+
+		expect(
+			await screen.findByText("Operational inbox page"),
+		).toBeInTheDocument();
+		expect(screen.getAllByRole("link", { name: "Inbox" })).toHaveLength(1);
+		expect(screen.getAllByText("7")).toHaveLength(1);
+
+		fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
+
+		expect(screen.getAllByRole("link", { name: "Inbox" })).toHaveLength(2);
+		expect(screen.getAllByText("7")).toHaveLength(2);
+		expect(
+			screen
+				.getAllByRole("link", { name: "Calendar" })
+				.some(
+					(link) =>
+						link.getAttribute("data-tour-id") === "tour-nav-calendar-mobile",
+				),
+		).toBe(true);
 	});
 
 	test("preloads settings data on settings navigation intent", async () => {

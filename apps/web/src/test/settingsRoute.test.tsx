@@ -8,6 +8,7 @@ const queryRefs = {
 	currentUser: { name: "currentUser" },
 	currentHousehold: { name: "currentHousehold" },
 	householdMembers: { name: "householdMembers" },
+	inboxBadge: { name: "inboxBadge" },
 	pendingInvites: { name: "pendingInvites" },
 	notificationPrefs: { name: "notificationPrefs" },
 	betaFeedbackPrompt: { name: "betaFeedbackPrompt" },
@@ -32,6 +33,9 @@ vi.mock("@convex/_generated/api", () => ({
 		household_members: {
 			getMembersWithUsers: queryRefs.householdMembers,
 			removeMember: { name: "removeMember" },
+		},
+		inbox: {
+			getActionableBadgeCount: queryRefs.inboxBadge,
 		},
 		invites: {
 			listPendingInvites: queryRefs.pendingInvites,
@@ -100,6 +104,15 @@ vi.mock("@/lib/convexQuery", () => ({
 				return [];
 			}
 
+			if (reference === queryRefs.inboxBadge) {
+				return {
+					count: 0,
+					candidateCount: 0,
+					overdueCount: 0,
+					needsActionCount: 0,
+				};
+			}
+
 			if (reference === queryRefs.notificationPrefs) {
 				return {
 					emailEnabled: true,
@@ -155,6 +168,15 @@ vi.mock("@/lib/convexQuery", () => ({
 
 		if (reference === queryRefs.pendingInvites) {
 			return [];
+		}
+
+		if (reference === queryRefs.inboxBadge) {
+			return {
+				count: 0,
+				candidateCount: 0,
+				overdueCount: 0,
+				needsActionCount: 0,
+			};
 		}
 
 		if (reference === queryRefs.notificationPrefs) {
@@ -222,6 +244,13 @@ function renderRoute(initialPath: string) {
 	return router;
 }
 
+const clickHouseholdSettingsButton = async () => {
+	const householdButtons = await screen.findAllByRole("button", {
+		name: "Household",
+	});
+	fireEvent.click(householdButtons[0]);
+};
+
 describe("settings route", () => {
 	beforeEach(() => {
 		authState.isLoading = false;
@@ -232,7 +261,7 @@ describe("settings route", () => {
 	test("opens the invite composer inline from household settings", async () => {
 		const router = renderRoute("/settings");
 
-		fireEvent.click(await screen.findByRole("button", { name: "Household" }));
+		await clickHouseholdSettingsButton();
 		fireEvent.click(
 			await screen.findByRole("button", { name: "Invite member" }),
 		);
@@ -246,7 +275,7 @@ describe("settings route", () => {
 	test("shows household timezone in household settings", async () => {
 		renderRoute("/settings");
 
-		fireEvent.click(await screen.findByRole("button", { name: "Household" }));
+		await clickHouseholdSettingsButton();
 
 		expect(await screen.findByText("Household timezone")).toBeInTheDocument();
 		expect(screen.getByText(/Singapore/)).toBeInTheDocument();

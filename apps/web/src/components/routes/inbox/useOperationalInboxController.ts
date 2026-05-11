@@ -1,0 +1,276 @@
+import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
+import { useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "convex/react";
+import { Check, PauseCircle, RotateCcw } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useProductTour } from "@/components/ProductTour";
+import { trackEvent } from "@/lib/analytics";
+import {
+	type AssigneeFilterValue,
+	getAssigneeFilterAnalyticsValue,
+	matchesAssigneeFilter,
+	readPersistedAssigneeFilter,
+	writePersistedAssigneeFilter,
+} from "@/lib/assigneeFilter";
+import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
+import { log } from "@/lib/logger";
+import type { InboxRowQuickAction } from "./InboxItemRow";
+import type { InboxDrawerState } from "./InboxPlanningDrawerHost";
+import { groupItemsIntoSections, type InboxSections } from "./inboxSections";
+import type { InboxItem } from "./inboxTypes";
+import {
+	buildTourDemoCandidates,
+	buildTourDemoItems,
+	getTourPreviewRows,
+} from "./tourDemoData";
+
+type StatusChange = "done" | "waiting" | "active";
+
+export const useOperationalInboxController = () => {
+	const queryClient = useQueryClient();
+	const setItemStatus = useMutation(api.items.setStatus);
+	const tour = useProductTour();
+	const currentUser = useQuery(api.users.getCurrentUser);
+	const household = useQuery(api.households.getCurrentHousehold);
+	const members = useQuery(
+		api.household_members.getMembersWithUsers,
+		household ? { householdId: household._id } : "skip",
+	);
+	const candidates = useQuery(
+		api.ingestion.listCandidatesByHousehold,
+		household ? { householdId: household._id, limit: 100 } : "skip",
+	);
+	const items = useQuery(
+		api.items.listByHousehold,
+		household ? { householdId: household._id, limit: 100 } : "skip",
+	);
+	const [drawerState, setDrawerState] = useState<InboxDrawerState>({
+		type: "closed",
+	});
+	const [pendingStatusItemId, setPendingStatusItemId] =
+		useState<Id<"items"> | null>(null);
+	const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilterValue>(
+		readPersistedAssigneeFilter,
+	);
+	const [isFirstCandidateBannerDismissed, setIsFirstCandidateBannerDismissed] =
+		useState(false);
+
+	const demoOwnerUserId = members?.[0]?.user._id;
+	const demoCandidates = useMemo(() => buildTourDemoCandidates(), []);
+	const demoItems = useMemo(
+		() => buildTourDemoItems(demoOwnerUserId),
+		[demoOwnerUserId],
+	);
+	const isLoading =
+		household === undefined ||
+		(household !== null &&
+			(members === undefined ||
+				candidates === undefined ||
+				items === undefined));
+
+	const loadedState = useMemo(() => {
+		if (!household || !members || !candidates || !items) return null;
+
+		const assigneeNameByUserId = new Map(
+			members.map(({ user }) => [
+				user._id,
+				user.name?.split(/\s+/)[0] ?? user.email ?? "Member",
+			]),
+		);
+		const realSections = groupItemsIntoSections(items as InboxItem[]);
+		const hasVisibleTourSectionItems =
+			realSections.overdue.length > 0 ||
+			realSections.needsAction.length > 0 ||
+			realSections.upcomingEvents.length > 0 ||
+			realSections.waitingOn.length > 0;
+		const { candidates: visibleCandidates, items: visibleItems } =
+			getTourPreviewRows({
+				isDemoPreviewActive: tour.isDemoPreviewActive,
+				candidates,
+				items,
+				demoCandidates,
+				demoItems,
+				hasVisibleItems: hasVisibleTourSectionItems,
+			});
+
+		const currentUserId = currentUser?._id;
+		const showAssigneeFilter = members.length > 1;
+		const otherMembers = members
+			.filter(({ user }) => user._id !== currentUserId)
+			.map(({ user }) => ({
+				userId: user._id,
+				label: user.name?.split(/\s+/)[0] ?? user.email ?? "Member",
+			}));
+		const filterIsActive =
+			showAssigneeFilter &&
+			assigneeFilter !== "everyone" &&
+			!tour.isDemoPreviewActive;
+		const filteredItems = filterIsActive
+			? (visibleItems as InboxItem[]).filter((item) =>
+					matchesAssigneeFilter(
+						item.ownerUserId,
+						assigneeFilter,
+						currentUserId,
+					),
+				)
+			: (visibleItems as InboxItem[]);
+		const sections: InboxSections =
+			filteredItems === items
+				? realSections
+				: groupItemsIntoSections(filteredItems);
+		const hasAnyUnfilteredItems = (visibleItems as InboxItem[]).length > 0;
+		const hasVisibleSectionItems =
+			sections.overdue.length > 0 ||
+			sections.needsAction.length > 0 ||
+			sections.upcomingEvents.length > 0 ||
+			sections.waitingOn.length > 0 ||
+			sections.done.length > 0;
+		const isInboxEmpty =
+			!tour.isDemoPreviewActive &&
+			candidates.length === 0 &&
+			!hasAnyUnfilteredItems;
+		const showFilterEmptyNotice =
+			filterIsActive && hasAnyUnfilteredItems && !hasVisibleSectionItems;
+		const filterEmptyLabel =
+			assigneeFilter === "mine"
+				? "Nothing assigned to you."
+				: `Nothing assigned to ${
+						otherMembers.find((member) => member.userId === assigneeFilter)
+							?.label ?? "this person"
+					}.`;
+		const shouldPresentFirstCandidateBanner =
+			!tour.isDemoPreviewActive &&
+			candidates.length > 0 &&
+			currentUser !== undefined &&
+			currentUser !== null &&
+			currentUser.firstCandidateBannerSeenAt === undefined;
+
+		return {
+			assigneeNameByUserId,
+			currentUserId,
+			filterEmptyLabel,
+			isInboxEmpty,
+			otherMembers,
+			sections,
+			showAssigneeFilter,
+			showFilterEmptyNotice,
+			showFirstCandidateBanner:
+				shouldPresentFirstCandidateBanner && !isFirstCandidateBannerDismissed,
+			visibleCandidates,
+		};
+	}, [
+		assigneeFilter,
+		candidates,
+		currentUser,
+		demoCandidates,
+		demoItems,
+		household,
+		isFirstCandidateBannerDismissed,
+		items,
+		members,
+		tour.isDemoPreviewActive,
+	]);
+
+	const getAssigneeLabel = (item: InboxItem) =>
+		loadedState && item.ownerUserId
+			? (loadedState.assigneeNameByUserId.get(item.ownerUserId) ?? null)
+			: null;
+	const getWaitingOnLabel = (item: InboxItem) =>
+		loadedState && item.ownerUserId
+			? (loadedState.assigneeNameByUserId.get(item.ownerUserId) ?? null)
+			: null;
+	const getIsMine = (item: InboxItem) =>
+		loadedState?.currentUserId !== undefined &&
+		item.ownerUserId === loadedState.currentUserId;
+
+	const prefetchItem = (itemId: Id<"items">) => {
+		void queryClient.prefetchQuery(convexQuery(api.items.getById, { itemId }));
+	};
+	const openCreateDrawer = () => setDrawerState({ type: "create" });
+	const openItem = (itemId: Id<"items">) => {
+		trackEvent("inbox_item_opened", { source: "inbox" });
+		setDrawerState({ type: "item", itemId });
+	};
+	const closeDrawer = () => setDrawerState({ type: "closed" });
+	const handleAssigneeFilterChange = (value: AssigneeFilterValue) => {
+		setAssigneeFilter(value);
+		writePersistedAssigneeFilter(value);
+		trackEvent("inbox_assignee_filter_changed", {
+			value: getAssigneeFilterAnalyticsValue(value),
+		});
+	};
+
+	const handleStatusChange = async (
+		itemId: Id<"items">,
+		status: StatusChange,
+	) => {
+		if (pendingStatusItemId) return;
+		setPendingStatusItemId(itemId);
+		try {
+			await setItemStatus({ itemId, status });
+			trackEvent("inbox_item_status_changed", {
+				source: "quick_action",
+				status,
+			});
+		} catch (error) {
+			log.error("Inbox item status update failed", {
+				itemId,
+				status,
+				error: error instanceof Error ? error.message : String(error),
+			});
+		} finally {
+			setPendingStatusItemId(null);
+		}
+	};
+
+	const buildOpenActions = (item: InboxItem): InboxRowQuickAction[] => [
+		{
+			key: "done",
+			label: "Mark done",
+			icon: Check,
+			tone: "success",
+			onClick: (id) => void handleStatusChange(id, "done"),
+			pending: pendingStatusItemId === item._id,
+		},
+		{
+			key: "waiting",
+			label: "Move to waiting",
+			icon: PauseCircle,
+			tone: "muted",
+			onClick: (id) => void handleStatusChange(id, "waiting"),
+			pending: pendingStatusItemId === item._id,
+		},
+	];
+
+	const buildReopenActions = (item: InboxItem): InboxRowQuickAction[] => [
+		{
+			key: "reopen",
+			label: "Reopen",
+			icon: RotateCcw,
+			tone: "neutral",
+			onClick: (id) => void handleStatusChange(id, "active"),
+			pending: pendingStatusItemId === item._id,
+		},
+	];
+
+	return {
+		assigneeFilter,
+		buildOpenActions,
+		buildReopenActions,
+		closeDrawer,
+		drawerState,
+		getAssigneeLabel,
+		getIsMine,
+		getWaitingOnLabel,
+		handleAssigneeFilterChange,
+		household,
+		isLoading,
+		loadedState,
+		openCreateDrawer,
+		openItem,
+		prefetchItem,
+		setDrawerState,
+		setIsFirstCandidateBannerDismissed,
+	};
+};

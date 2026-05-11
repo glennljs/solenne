@@ -26,6 +26,7 @@ import {
 	solenneColors
 } from "@/design/tokens";
 import { ScreenScaffold } from "@/screens/ScreenScaffold";
+import { PasswordAuthMessages } from "./PasswordAuthMessages";
 
 type PasswordAuthFlow = "signIn" | "signUp";
 
@@ -281,45 +282,19 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 						</View>
 					</View>
 
-					{error ? (
-						<View
-							accessibilityRole="alert"
-							style={{ backgroundColor: errorTint, borderColor: errorBorder }}
-							className="rounded-lg border px-4 py-3"
-						>
-							<Text className="font-body text-[14px] leading-[20px]" style={{ color: solenneColors.typeDeadline }}>
-								{error}
-							</Text>
-						</View>
-					) : null}
-
-					{info ? (
-						<View
-							style={{ backgroundColor: infoTint, borderColor: infoBorder }}
-							className="rounded-lg border gap-2 px-4 py-3"
-						>
-							<View className="items-start flex-row gap-2">
-								<Ionicons
-									name="mail-open-outline"
-									size={18}
-									color={solenneColors.sage}
-								/>
-								<Text accessibilityLiveRegion="polite" className="text-espresso flex-1 font-body text-[14px] leading-[21px]">
-									{info}
-								</Text>
-							</View>
-							<Pressable
-								accessibilityRole="button"
-								disabled={submitting || trimmedEmail.length === 0}
-								onPress={() => {
-									void handleResendVerification();
-								}}
-								className="self-start pl-[26px] py-1"
-							>
-								<Text className="text-espresso font-body-medium text-[13px] underline">Resend email</Text>
-							</Pressable>
-						</View>
-					) : null}
+					<PasswordAuthMessages
+						error={error}
+						info={info}
+						submitting={submitting}
+						canResend={trimmedEmail.length > 0}
+						errorTint={errorTint}
+						errorBorder={errorBorder}
+						infoTint={infoTint}
+						infoBorder={infoBorder}
+						onResendVerification={() => {
+							void handleResendVerification();
+						}}
+					/>
 
 					<Button
 						accessibilityLabel={copy.submitLabel}

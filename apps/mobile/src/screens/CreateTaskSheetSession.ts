@@ -49,6 +49,14 @@ export const firstInitial = (name: string) =>
 
 export type MobilePlanningFormState = PlanningFormState<Id<"users">>;
 export type CreateTaskSheetSource = "inbox" | "calendar";
+export type CreateTaskSheetMessageContext = {
+	_id: Id<"messages">;
+	subject?: string;
+	fromName?: string;
+	fromAddress?: string;
+	receivedAt: number;
+	snippet?: string;
+} | null;
 export type CreateTaskSheetCandidate = {
 	_id: Id<"extractionCandidates">;
 	actionability: MobilePlanningFormState["actionability"];
@@ -58,6 +66,7 @@ export type CreateTaskSheetCandidate = {
 	location?: string;
 	confidenceScore?: number;
 	evidenceText?: string;
+	message?: CreateTaskSheetMessageContext;
 	allDay?: boolean;
 	startAt?: number;
 	endAt?: number;
@@ -90,6 +99,15 @@ export type CreateTaskSheetRequest =
 	| CreateTaskSheetCandidateRequest;
 
 type ItemDetail = FunctionReturnType<typeof api.items.getById>;
+export type CreateTaskSheetItemDetail = NonNullable<ItemDetail>;
+
+export const FLAG_CATEGORIES = [
+	{ value: "wrong_date", label: "Wrong date/time" },
+	{ value: "wrong_type", label: "Wrong type" },
+	{ value: "doesnt_exist", label: "Doesn't exist" },
+	{ value: "duplicate", label: "Duplicate" },
+	{ value: "other", label: "Other" },
+] as const;
 
 export const createEmptyForm = (): MobilePlanningFormState => ({
 	title: EMPTY_FORM.title,

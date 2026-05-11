@@ -194,7 +194,7 @@ Acceptance criteria:
 
 ### M07: Planning Item Native Sheet
 
-- [ ] Port candidate, item, and create modes into a native bottom sheet or full-height modal.
+- [x] Port candidate, item, and create modes into a native bottom sheet or full-height modal.
 - [x] Port title editing.
 - [x] Port item type selection.
 - [x] Port actionability/category selection.
@@ -203,24 +203,27 @@ Acceptance criteria:
 - [x] Port start/end/due native date/time inputs.
 - [x] Port assignee selection.
 - [x] Port location and summary fields.
-- [ ] Port confidence display for candidates.
-- [ ] Port extracted source/evidence display.
-- [ ] Port view full email behavior.
-- [ ] Port save, approve, dismiss candidate, flag candidate, create item, dismiss item, mark done, move waiting, and reopen actions.
+- [x] Port confidence display for candidates.
+- [x] Port extracted source/evidence display.
+- [x] Port view full email behavior.
+- [x] Port save, approve, dismiss candidate, flag candidate, create item, dismiss item, mark done, move waiting, and reopen actions.
 - [x] Port planning validation from the web shared logic.
 
 Progress: 2026-05-06 - Added `@gorhom/bottom-sheet` infrastructure, converted the mobile Sheet primitive and dependent Select/DateTimePicker/settings sheets to the bottom-sheet API, and added the first create-only planning sheet with title, type, category, timing, all-day, native date/time pickers, assignee, location, notes, and `api.items.create`. Verified with `pnpm --filter @solenne/mobile typecheck`.
-Left out: Candidate and existing-item modes, non-create item/candidate actions, evidence and email context, analytics parity, and source-specific close/reset behavior remain deferred.
-Follow-up: Use the shared validation in candidate and existing-item modes when those modes are ported.
+Left out: Candidate and existing-item modes, non-create item/candidate actions, evidence and email context, analytics parity, and source-specific close/reset behavior were deferred at this stage.
+Follow-up: Resolved by later M07 progress and the 2026-05-12 completion below.
 Progress: 2026-05-06 - Extracted the web planning form and editable payload helpers to `@solenne/planning`, kept the web DOM focus behavior in the web adapter, and wired the mobile create sheet through the shared payload builder so create-mode date and range validation match web. Verified with `pnpm --filter @solenne/web typecheck` and `pnpm --filter @solenne/mobile typecheck`.
-Left out: Candidate and existing-item modes still need to consume the same shared validation when those mobile modes are implemented.
-Follow-up: Replace the remaining create-sheet local date state transitions with shared form-state transitions when date-seeded calendar creation is added.
+Left out: Candidate and existing-item modes still needed to consume the same shared validation when those mobile modes were implemented.
+Follow-up: Resolved by later M07 progress.
 Progress: 2026-05-06 - Refactored the mobile create sheet to keep one shared `PlanningFormState`, use `setPlanningTimingMode` and shared all-day formatting transitions, accept create-sheet source and initial draft values, and seed all-day start dates from Calendar day/cell create actions. Verified with `pnpm --filter @solenne/mobile typecheck`.
-Left out: Candidate and existing-item modes, source analytics, and non-create item/candidate actions remain deferred.
-Follow-up: Revisit source-specific close/reset behavior when candidate and existing-item modes are ported.
+Left out: Candidate and existing-item modes, source analytics, and non-create item/candidate actions were deferred at this stage.
+Follow-up: Resolved by the 2026-05-12 completion below.
 Progress: 2026-05-08 - Added existing-item mode to the native planning sheet, loading item details with `api.items.getById`, hydrating the shared planning form state, and saving edits through `api.items.update`. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm typecheck`, and `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-calendar-item-ios-export`.
-Left out: Candidate mode, evidence/email context, analytics parity, dismiss item, mark done, move waiting, and reopen actions remain deferred.
-Follow-up: Add item status actions after the native detail footer/action layout is designed.
+Left out: Candidate mode, evidence/email context, analytics parity, dismiss item, mark done, move waiting, and reopen actions were deferred at this stage.
+Follow-up: Resolved by the 2026-05-12 completion below.
+Completed: 2026-05-12 - Completed candidate/item/create native sheet parity by adding candidate and approved-item email source/evidence context, candidate confidence context, full-email navigation with highlight params, candidate save/approve/dismiss/flag actions, create-item tracking, item save/dismiss actions, and item status actions for mark done, move waiting, and reopen. Verified with `pnpm --filter @solenne/mobile typecheck`.
+Left out: None.
+Follow-up: None.
 
 Acceptance criteria:
 

@@ -3,7 +3,7 @@ import clsx from "clsx";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, Switch, Text, View } from "react-native";
 
-import { Input, Textarea } from "@/design/primitives";
+import { Input } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
 
 import {
@@ -51,9 +51,9 @@ export const CreateTaskSheetFormFields = ({
 		<ScrollView
 			keyboardShouldPersistTaps="handled"
 			showsVerticalScrollIndicator={false}
-			style={{ maxHeight: SCREEN_HEIGHT * 0.45 }}
+			style={{ flexGrow: 0, maxHeight: SCREEN_HEIGHT * 0.5 }}
 		>
-			<View className="gap-4 pb-2">
+			<View className="gap-4">
 				<View className="gap-2">
 					<Text className="text-sage-dark font-mono-medium text-[10px] tracking-[1.4px] uppercase">
 						Type
@@ -328,9 +328,12 @@ export const CreateTaskSheetFormFields = ({
 					<Text className="text-sage-dark font-mono-medium text-[10px] tracking-[1.4px] uppercase">
 						Notes
 					</Text>
-					<Textarea
+					<Input
+						multiline
+						numberOfLines={2}
 						placeholder="Add notes or details"
 						value={form.summary}
+						style={{ minHeight: 68, textAlignVertical: "top" }}
 						onChangeText={(text) => onFieldChange("summary", text)}
 					/>
 				</View>

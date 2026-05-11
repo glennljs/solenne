@@ -59,6 +59,8 @@ export const CreateTaskSheet = ({
 	return (
 		<Sheet
 			ref={sheetRef}
+			enableDynamicSizing={false}
+			snapPoints={["82%"]}
 			title={isCandidate ? "Review item" : isEditing ? "Edit item" : "New item"}
 		>
 			{isItemLoading ? (
@@ -81,6 +83,7 @@ export const CreateTaskSheet = ({
 					initialForm={initialForm}
 					household={household}
 					members={members}
+					itemDetail={request.mode === "item" ? item : null}
 				/>
 			) : null}
 		</Sheet>

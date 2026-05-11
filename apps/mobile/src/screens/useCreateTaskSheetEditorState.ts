@@ -1,17 +1,22 @@
 import {
 	buildEditablePlanningPayload,
 	formatInputValue,
+	formStatesMatch,
 	type PlanningTimingMode,
 	parseInputValue,
 	setPlanningTimingMode,
 } from "@solenne/planning";
 import { useMutation } from "convex/react";
+import { useRouter } from "expo-router";
 import { type RefObject, useState } from "react";
 
 import { api } from "@/convex/api";
 import type { SheetRef } from "@/design/primitives/Sheet";
+import { trackEvent } from "@/lib/analytics";
 
 import {
+	type CreateTaskSheetItemDetail,
+	type CreateTaskSheetMessageContext,
 	type CreateTaskSheetRequest,
 	type MobilePlanningFormState,
 } from "./CreateTaskSheetSession";
@@ -22,36 +27,60 @@ type UseCreateTaskSheetEditorStateProps = {
 	request: CreateTaskSheetRequest;
 	initialForm: MobilePlanningFormState;
 	household: CreateTaskSheetHousehold;
+	itemDetail?: CreateTaskSheetItemDetail | null;
 };
+
+type ItemStatusChange = "active" | "done" | "waiting";
 
 export const useCreateTaskSheetEditorState = ({
 	sheetRef,
 	request,
 	initialForm,
 	household,
+	itemDetail,
 }: UseCreateTaskSheetEditorStateProps) => {
+	const router = useRouter();
 	const createItem = useMutation(api.items.create);
 	const updateItem = useMutation(api.items.update);
+	const dismissItem = useMutation(api.items.dismiss);
+	const setItemStatus = useMutation(api.items.setStatus);
 	const updateCandidate = useMutation(api.ingestion.updateCandidate);
 	const approveCandidate = useMutation(api.ingestion.approveCandidate);
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
+	const flagCandidate = useMutation(api.ingestion.flagCandidate);
 
 	const [form, setForm] = useState<MobilePlanningFormState>(() => initialForm);
+	const [baselineForm, setBaselineForm] =
+		useState<MobilePlanningFormState>(() => initialForm);
 	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [saveMessage, setSaveMessage] = useState<string | null>(null);
+	const [showFlagForm, setShowFlagForm] = useState(false);
+	const [flagCategory, setFlagCategory] = useState<string | null>(null);
+	const [flagComment, setFlagComment] = useState("");
+
+	const hasChanges = !formStatesMatch(form, baselineForm);
+
+	const resetMessages = () => {
+		setError(null);
+		setSaveMessage(null);
+	};
 
 	const updateField = <K extends keyof MobilePlanningFormState>(
 		key: K,
 		value: MobilePlanningFormState[K],
 	) => {
+		resetMessages();
 		setForm((current) => ({ ...current, [key]: value }));
 	};
 
 	const handleTimingModeChange = (mode: PlanningTimingMode) => {
+		resetMessages();
 		setForm((current) => setPlanningTimingMode(current, mode));
 	};
 
 	const handleAllDayChange = (checked: boolean) => {
+		resetMessages();
 		setForm((current) => {
 			const startAt = parseInputValue(current.startAt, current.allDay);
 			const endAt = parseInputValue(current.endAt, current.allDay);
@@ -72,7 +101,7 @@ export const useCreateTaskSheetEditorState = ({
 		try {
 			const payload = buildEditablePlanningPayload(form);
 			setIsSaving(true);
-			setError(null);
+			resetMessages();
 			if (request.mode === "item") {
 				await updateItem({
 					itemId: request.itemId,
@@ -87,6 +116,9 @@ export const useCreateTaskSheetEditorState = ({
 					endAt: payload.endAt,
 					dueAt: payload.dueAt,
 				});
+				trackEvent("item_updated", { source: "drawer" });
+				setBaselineForm(form);
+				setSaveMessage("Changes saved.");
 			} else if (request.mode === "candidate") {
 				await updateCandidate({
 					candidateId: request.candidate._id,
@@ -100,6 +132,9 @@ export const useCreateTaskSheetEditorState = ({
 					endAt: payload.endAt,
 					dueAt: payload.dueAt,
 				});
+				trackEvent("item_updated", { source: "drawer" });
+				setBaselineForm(form);
+				setSaveMessage("Changes saved.");
 			} else if (household) {
 				await createItem({
 					householdId: household._id,
@@ -114,8 +149,9 @@ export const useCreateTaskSheetEditorState = ({
 					endAt: payload.endAt,
 					dueAt: payload.dueAt,
 				});
+				trackEvent("item_created", { source: request.source });
+				sheetRef.current?.dismiss();
 			}
-			sheetRef.current?.dismiss();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");
 		} finally {
@@ -129,7 +165,7 @@ export const useCreateTaskSheetEditorState = ({
 		try {
 			const payload = buildEditablePlanningPayload(form);
 			setIsSaving(true);
-			setError(null);
+			resetMessages();
 			await updateCandidate({
 				candidateId: request.candidate._id,
 				itemType: payload.type,
@@ -143,6 +179,9 @@ export const useCreateTaskSheetEditorState = ({
 				dueAt: payload.dueAt,
 			});
 			await approveCandidate({ candidateId: request.candidate._id });
+			trackEvent("inbox_candidate_approved", {
+				itemType: request.candidate.itemType,
+			});
 			sheetRef.current?.dismiss();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -156,8 +195,11 @@ export const useCreateTaskSheetEditorState = ({
 
 		try {
 			setIsSaving(true);
-			setError(null);
+			resetMessages();
 			await dismissCandidate({ candidateId: request.candidate._id });
+			trackEvent("inbox_candidate_dismissed", {
+				itemType: request.candidate.itemType,
+			});
 			sheetRef.current?.dismiss();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -166,16 +208,136 @@ export const useCreateTaskSheetEditorState = ({
 		}
 	};
 
+	const handleFlagCategoryChange = (category: string) => {
+		resetMessages();
+		setFlagCategory((current) => (current === category ? null : category));
+	};
+
+	const handleFlagCommentChange = (comment: string) => {
+		resetMessages();
+		setFlagComment(comment);
+	};
+
+	const handleFlagCandidate = async () => {
+		if (request.mode !== "candidate") return;
+
+		try {
+			setIsSaving(true);
+			resetMessages();
+			await flagCandidate({
+				candidateId: request.candidate._id,
+				category: flagCategory ?? undefined,
+				comment: flagComment.trim() || undefined,
+			});
+			trackEvent("item_flagged", { source: "drawer" });
+			sheetRef.current?.dismiss();
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Something went wrong.");
+		} finally {
+			setIsSaving(false);
+		}
+	};
+
+	const handleDismissItem = async () => {
+		if (request.mode !== "item") return;
+
+		try {
+			setIsSaving(true);
+			resetMessages();
+			await dismissItem({ itemId: request.itemId });
+			trackEvent("item_dismissed", { source: "drawer" });
+			sheetRef.current?.dismiss();
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Something went wrong.");
+		} finally {
+			setIsSaving(false);
+		}
+	};
+
+	const handleStatusChange = async (status: ItemStatusChange) => {
+		if (request.mode !== "item") return;
+
+		try {
+			setIsSaving(true);
+			resetMessages();
+			await setItemStatus({ itemId: request.itemId, status });
+			trackEvent("inbox_item_status_changed", {
+				source: "drawer",
+				status,
+			});
+			if (status === "active") {
+				setSaveMessage("Item reopened.");
+			} else {
+				sheetRef.current?.dismiss();
+			}
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Something went wrong.");
+		} finally {
+			setIsSaving(false);
+		}
+	};
+
+	const getMessageContext = (): {
+		message: CreateTaskSheetMessageContext;
+		evidenceText?: string;
+		mode: "candidate" | "item" | "create";
+	} => {
+		if (request.mode === "candidate") {
+			return {
+				message: request.candidate.message ?? null,
+				evidenceText: request.candidate.evidenceText,
+				mode: "candidate",
+			};
+		}
+		if (request.mode === "item") {
+			return {
+				message: itemDetail?.message ?? null,
+				evidenceText: itemDetail?.evidenceText,
+				mode: "item",
+			};
+		}
+		return { message: null, mode: "create" };
+	};
+
+	const handleViewFullEmail = () => {
+		const { message, evidenceText, mode } = getMessageContext();
+		if (!message) return;
+
+		trackEvent("candidate_view_full_email_clicked", { mode });
+		sheetRef.current?.dismiss();
+		const params: { messageId: string; from: "inbox"; highlight?: string } = {
+			messageId: message._id,
+			from: "inbox",
+		};
+		if (evidenceText) params.highlight = evidenceText;
+		router.push({
+			pathname: "/emails/[messageId]",
+			params,
+		});
+	};
+
 	return {
 		form,
+		hasChanges,
 		isSaving,
 		error,
+		saveMessage,
+		showFlagForm,
+		flagCategory,
+		flagComment,
 		setError,
+		setShowFlagForm,
 		updateField,
 		handleTimingModeChange,
 		handleAllDayChange,
 		handleSave,
 		handleApproveCandidate,
 		handleDismissCandidate,
+		handleFlagCategoryChange,
+		handleFlagCommentChange,
+		handleFlagCandidate,
+		handleDismissItem,
+		handleStatusChange,
+		handleViewFullEmail,
 	};
 };

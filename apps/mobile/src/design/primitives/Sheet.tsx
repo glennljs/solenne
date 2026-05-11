@@ -1,11 +1,11 @@
 import {
 	BottomSheetModal,
 	BottomSheetBackdrop,
-	BottomSheetView
+	BottomSheetView,
 } from "@gorhom/bottom-sheet";
 import type {
 	BottomSheetBackdropProps,
-	BottomSheetModalProps
+	BottomSheetModalProps,
 } from "@gorhom/bottom-sheet";
 import { type ComponentRef, forwardRef, type ReactNode } from "react";
 import { useCallback, useMemo } from "react";
@@ -19,18 +19,29 @@ export type SheetRef = ComponentRef<typeof BottomSheetModal>;
 
 type SheetProps = {
 	children: ReactNode;
+	enableDynamicSizing?: BottomSheetModalProps["enableDynamicSizing"];
 	onDismiss?: () => void;
+	snapPoints?: BottomSheetModalProps["snapPoints"];
 	stackBehavior?: BottomSheetModalProps["stackBehavior"];
 	title?: string;
 	style?: StyleProp<ViewStyle>;
 };
 
 export const Sheet = forwardRef<SheetRef, SheetProps>(function Sheet(
-	{ children, onDismiss, stackBehavior, title, style },
-	ref
+	{
+		children,
+		enableDynamicSizing,
+		onDismiss,
+		snapPoints: providedSnapPoints,
+		stackBehavior,
+		title,
+		style,
+	},
+	ref,
 ) {
 	const insets = useSafeAreaInsets();
-	const snapPoints = useMemo(() => ["88%"], []);
+	const defaultSnapPoints = useMemo(() => ["88%"], []);
+	const snapPoints = providedSnapPoints ?? defaultSnapPoints;
 
 	const renderBackdrop = useCallback(
 		(props: BottomSheetBackdropProps) => (
@@ -49,6 +60,7 @@ export const Sheet = forwardRef<SheetRef, SheetProps>(function Sheet(
 		<BottomSheetModal
 			ref={ref}
 			snapPoints={snapPoints}
+			enableDynamicSizing={enableDynamicSizing}
 			backdropComponent={renderBackdrop}
 			handleIndicatorStyle={{
 				backgroundColor: solenneColors.stone,

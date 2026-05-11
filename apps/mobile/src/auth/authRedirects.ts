@@ -10,6 +10,12 @@ export type AuthRedirectState = {
 	inviteStatus?: InviteRedirectStatus;
 };
 
+export type EmailVerificationRedirectState = AuthRedirectState & {
+	code?: string;
+	email?: string;
+	next: AuthCompletionTarget;
+};
+
 type SearchParamValue = string | string[] | undefined;
 
 type SearchParams = Record<string, SearchParamValue>;
@@ -55,6 +61,23 @@ export const readAuthRedirectState = (
 		postAuth,
 		invite: typeof invite === "string" ? invite : undefined,
 		inviteStatus
+	};
+};
+
+export const readEmailVerificationRedirectState = (
+	searchParams: SearchParams
+): EmailVerificationRedirectState => {
+	const redirectState = readAuthRedirectState(searchParams);
+	const code = firstString(searchParams.code);
+	const email = firstString(searchParams.email);
+	const next =
+		firstString(searchParams.next) === "onboarding" ? "/onboarding" : "/inbox";
+
+	return {
+		...redirectState,
+		code: typeof code === "string" ? code : undefined,
+		email: typeof email === "string" ? email : undefined,
+		next
 	};
 };
 

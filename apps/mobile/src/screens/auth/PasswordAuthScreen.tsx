@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth } from "convex/react";
+import * as Linking from "expo-linking";
 import { Link, Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { useEffect, useMemo, useState } from "react";
 import {
 	KeyboardAvoidingView,
@@ -12,7 +14,11 @@ import {
 	View
 } from "react-native";
 
-import { getSignInErrorMessage, getSignUpErrorMessage } from "@/auth/authErrors";
+import {
+	getGoogleAuthErrorMessage,
+	getSignInErrorMessage,
+	getSignUpErrorMessage
+} from "@/auth/authErrors";
 import {
 	buildEmailVerificationRedirectTo,
 	getAlternateAuthHref,
@@ -25,7 +31,11 @@ import {
 	mixColor,
 	solenneColors
 } from "@/design/tokens";
+import { getMobileEnv } from "@/env";
+import { trackEvent } from "@/lib/analytics";
+import { log } from "@/lib/logger";
 import { ScreenScaffold } from "@/screens/ScreenScaffold";
+import { GoogleAuthButton } from "./GoogleAuthButton";
 import { PasswordAuthMessages } from "./PasswordAuthMessages";
 
 type PasswordAuthFlow = "signIn" | "signUp";
@@ -77,6 +87,11 @@ const authCopy = {
 	}
 >;
 
+type NativeOAuthSignIn = (
+	provider: string | undefined,
+	params: { code: string }
+) => Promise<{ signingIn: boolean; redirect?: URL }>;
+
 const errorTint = mixColor(solenneColors.typeDeadline, 0.08);
 const errorBorder = mixColor(solenneColors.typeDeadline, 0.2);
 const infoTint = mixColor(solenneColors.sage, 0.1);
@@ -84,6 +99,7 @@ const infoBorder = mixColor(solenneColors.sage, 0.25);
 
 export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 	const copy = authCopy[flow];
+	const env = getMobileEnv();
 	const router = useRouter();
 	const searchParams = useLocalSearchParams();
 	const redirectState = useMemo(
@@ -98,14 +114,17 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 	const [error, setError] = useState<string | null>(null);
 	const [info, setInfo] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
+	const [googleLoading, setGoogleLoading] = useState(false);
 	const [waitingForSession, setWaitingForSession] = useState(false);
 
 	const trimmedEmail = email.trim();
-	const submitting = loading || waitingForSession;
+	const submitting = loading || googleLoading || waitingForSession;
 	const completionHref = useMemo(
 		() => getAuthCompletionHref(copy.defaultTo, redirectState),
 		[copy.defaultTo, redirectState]
 	);
+	const authRedirectScheme =
+		env.status === "ready" ? env.authRedirectScheme : "solenne";
 
 	useEffect(() => {
 		if (!waitingForSession || !isAuthenticated) return;
@@ -191,6 +210,77 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 		}
 	};
 
+	const handleGoogleSignIn = async () => {
+		if (submitting) return;
+
+		setError(null);
+		setInfo(null);
+		setGoogleLoading(true);
+		try {
+			const redirectTo = Linking.createURL("auth-callback", {
+				scheme: authRedirectScheme,
+				queryParams: {
+					next: copy.defaultTo === "/onboarding" ? "onboarding" : "inbox",
+					...(redirectState.postAuth ? { postAuth: redirectState.postAuth } : {}),
+					...(redirectState.invite ? { invite: redirectState.invite } : {}),
+					...(redirectState.inviteStatus
+						? { inviteStatus: redirectState.inviteStatus }
+						: {})
+				}
+			});
+
+			trackEvent("google_auth_started", {
+				flow: flow === "signIn" ? "sign_in" : "sign_up"
+			});
+			const result = await signIn("google", { redirectTo });
+
+			if (!result.redirect) {
+				if (result.signingIn) {
+					setWaitingForSession(true);
+				}
+				return;
+			}
+
+			const authResult = await WebBrowser.openAuthSessionAsync(
+				result.redirect.toString(),
+				redirectTo
+			);
+			if (authResult.type !== "success") {
+				return;
+			}
+
+			const code = new URL(authResult.url).searchParams.get("code");
+			if (!code) {
+				throw new Error("Google OAuth callback is missing a callback code");
+			}
+
+			const completeOAuthSignIn = signIn as NativeOAuthSignIn;
+			const completionResult = await completeOAuthSignIn(undefined, { code });
+			if (!completionResult.signingIn) {
+				throw new Error("Google OAuth callback did not create a session");
+			}
+
+			trackEvent(flow === "signIn" ? "user_signed_in" : "user_signed_up", {
+				method: "google"
+			});
+			setWaitingForSession(true);
+		} catch (err) {
+			const message = getGoogleAuthErrorMessage(err);
+			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
+			setError(message);
+			trackEvent("auth_failed", {
+				flow: flow === "signIn" ? "google_sign_in" : "google_sign_up",
+				source: "password_form"
+			});
+			log.warn(flow === "signIn" ? "Google sign in failed" : "Google sign up failed", {
+				message,
+				rawMessage
+			});
+		} finally {
+			setGoogleLoading(false);
+		}
+	};
+
 	return (
 		<KeyboardAvoidingView
 			behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -217,7 +307,22 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 					</Text>
 				</View>
 
-				<Card padding="lg" className="gap-4">
+				<Card padding="lg" className="gap-5">
+					<GoogleAuthButton
+						disabled={submitting}
+						isLoading={googleLoading}
+						label="Continue with Google"
+						onPress={() => {
+							void handleGoogleSignIn();
+						}}
+					/>
+
+					<View className="items-center flex-row gap-3">
+						<View className="flex-1" style={{ height: StyleSheet.hairlineWidth, backgroundColor: solenneColors.oat }} />
+						<Text className="text-espresso-50 font-mono-medium text-[11px] uppercase tracking-wider">Or with email</Text>
+						<View className="flex-1" style={{ height: StyleSheet.hairlineWidth, backgroundColor: solenneColors.oat }} />
+					</View>
+
 					<View className="gap-2">
 						<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase">Email</Text>
 						<View className="relative">

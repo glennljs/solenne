@@ -1,6 +1,28 @@
 const getErrorMessage = (error: unknown) =>
 	error instanceof Error ? error.message : String(error ?? "");
 
+export const getGoogleAuthErrorMessage = (error: unknown) => {
+	const rawMessage = getErrorMessage(error);
+
+	if (rawMessage.includes("Provider `google` is not configured")) {
+		return "Google sign-in isn't configured yet.";
+	}
+
+	if (rawMessage.includes("Invalid `redirectTo`")) {
+		return "We couldn't complete Google sign-in from this device.";
+	}
+
+	if (rawMessage.includes("OAuthAccountNotLinked")) {
+		return "That Google account couldn't be linked automatically. Sign in with email instead.";
+	}
+
+	if (rawMessage.includes("missing a callback code")) {
+		return "We couldn't complete Google sign-in from the browser. Please try again.";
+	}
+
+	return "We couldn't start Google sign-in right now. Please try again.";
+};
+
 export const getSignInErrorMessage = (error: unknown) => {
 	const rawMessage = getErrorMessage(error);
 

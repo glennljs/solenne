@@ -22,10 +22,10 @@ const cardPaddingClasses: Record<"none" | "sm" | "md" | "lg", string> = {
 	lg: "p-5"
 };
 
-export const Card = ({ children, padding = "md", style, ...viewProps }: CardProps) => (
+export const Card = ({ children, className, padding = "md", style, ...viewProps }: CardProps) => (
 	<View
 		{...viewProps}
-		className={clsx("bg-surface border-oat rounded-xl border", cardPaddingClasses[padding])}
+		className={clsx("bg-surface border-oat rounded-xl border", cardPaddingClasses[padding], className)}
 		style={[{ ...solenneShadows.sm }, style]}
 	>
 		{children}

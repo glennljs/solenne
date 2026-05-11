@@ -108,6 +108,39 @@ const googleAuthProvider =
 			})
 		: null;
 
+const mobileAuthRedirectScheme =
+	process.env.AUTH_MOBILE_REDIRECT_SCHEME ?? "solenne";
+
+async function redirect({ redirectTo }: { redirectTo: string }) {
+	const siteUrl = process.env.SITE_URL;
+
+	try {
+		const url = new URL(redirectTo);
+		const isSiteUrl =
+			siteUrl !== undefined &&
+			redirectTo.startsWith(siteUrl) &&
+			["/", "?", "#", undefined].includes(redirectTo[siteUrl.length]);
+		const isMobileAuthCallback =
+			url.protocol === `${mobileAuthRedirectScheme}:` &&
+			(url.hostname === "auth-callback" || url.pathname === "/auth-callback");
+
+		if (isSiteUrl || isMobileAuthCallback) {
+			return redirectTo;
+		}
+	} catch {
+		if (
+			siteUrl !== undefined &&
+			(redirectTo.startsWith("/") || redirectTo.startsWith("?"))
+		) {
+			return new URL(redirectTo, siteUrl).toString();
+		}
+	}
+
+	throw new Error(
+		`Invalid \`redirectTo\` ${redirectTo} for configured SITE_URL: ${siteUrl}`,
+	);
+}
+
 export const { auth, signIn, signOut, store } = convexAuth({
 	providers: [
 		...(googleAuthProvider ? [googleAuthProvider] : []),
@@ -118,6 +151,7 @@ export const { auth, signIn, signOut, store } = convexAuth({
 		}),
 	],
 	callbacks: {
+		redirect,
 		createOrUpdateUser: async (ctx, args) => {
 			const now = Date.now();
 			const linkArgs = args as typeof args & {

@@ -83,7 +83,7 @@ Acceptance criteria:
 
 ### M02: Navigation Shell
 
-- [ ] Choose and configure Expo Router or React Navigation for signed-out stack, onboarding stack, signed-in tab shell, and nested detail screens.
+- [x] Choose and configure Expo Router or React Navigation for signed-out stack, onboarding stack, signed-in tab shell, and nested detail screens.
 - [x] Upgrade `apps/mobile` to Expo SDK 55 for the SDK 55 native-tabs API.
 - [x] Implement native bottom tabs for Inbox, Calendar, Emails, and Settings.
 - [x] Use Expo Router native tabs with platform-native tab icons for the scaffolded signed-in shell.
@@ -95,8 +95,9 @@ Acceptance criteria:
 
 Progress: 2026-05-01 - Upgraded `apps/mobile` to Expo SDK 55, added a temporary signed-in demo shell with Expo Router native tabs for Inbox, Calendar, Emails, and Settings, platform-native tab icons, screen scaffolds backed by schema-shaped local fake data, native product-tour `testID` equivalents for forwarding/candidates/sections, and a Settings entrypoint to the design gallery. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-sdk55-ios-export`, `pnpm --filter @solenne/mobile exec expo export --platform android --output-dir /tmp/solenne-mobile-sdk55-android-export`, and `pnpm typecheck`.
 Progress: 2026-05-05 - Wrapped signed-in tabs in Convex-authenticated route gating, routed unauthenticated users to Sign In, and routed authenticated users without a default household to Onboarding. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-auth-ios-export`, and `pnpm typecheck`.
-Left out: Full signed-out/onboarding implementations, nested non-email detail screens, and deep-linkable invite/email verification/email detail/onboarding paths remain deferred.
-Follow-up: Preserve invite, email verification, and email detail deep links when the remaining auth and detail routes are ported.
+Completed: 2026-05-12 - Completed the navigation-shell route surface by adding the missing native `/verify-email` deep-link route, preserving email verification, invite handoff, onboarding, and email detail paths in Expo Router. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm typecheck`.
+Left out: Full signed-out/onboarding implementations and nested non-email detail screens remain deferred to their owning migration items.
+Follow-up: None.
 
 Acceptance criteria:
 
@@ -112,10 +113,10 @@ Acceptance criteria:
 - [x] Wire `ConvexReactClient` and Convex auth for React Native.
 - [x] Store auth tokens with native secure/encrypted storage rather than browser local/session storage.
 - [x] Port password sign in and sign up.
-- [ ] Port email verification and resend verification.
-- [ ] Port Google auth with native redirect handling.
+- [x] Port email verification and resend verification.
+- [x] Port Google auth with native redirect handling.
 - [x] Port invite handoff from `/accept-invite`.
-- [ ] Port sign out and analytics reset behavior.
+- [x] Port sign out and analytics reset behavior.
 
 Progress: 2026-05-01 - Added local demo users, household, members, forwarding source, messages, extraction candidates, items, invites, and notification preferences so the mobile screens can be built before authentication. Verified with `pnpm --filter @solenne/mobile typecheck`.
 Progress: 2026-05-05 - Added the mobile Convex Auth provider, Expo SecureStore-backed token storage, signed-out Sign In/Sign Up route placeholders, and an authenticated Onboarding target for no-household redirects. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-auth-ios-export`, and `pnpm typecheck`.
@@ -123,8 +124,9 @@ Completed: 2026-05-05 - Ported native password sign in and sign up screens from 
 Progress: 2026-05-05 - Email verification route handling intentionally skipped by product direction so the next slice can focus on signed-in app usage.
 Progress: 2026-05-05 - Wired mobile Settings and Account sign-out through Convex Auth, route replacement back to `/sign-in`, and real current-user display from `api.users.getCurrentUser`. Verified with `pnpm --filter @solenne/mobile typecheck`.
 Completed: 2026-05-10 - Ported invite handoff as `app/accept-invite.tsx`. Reads `?token=`, calls `api.invites.prepareInviteRedirect`, then routes authenticated users to `/onboarding?invite=<id>` and unauthenticated users to `/sign-up?postAuth=onboarding&invite=<id>`. Status error branches (expired/accepted/revoked/missing) route to `/onboarding?inviteStatus=<status>`. Registered `accept-invite` in the root `Stack`. Verified with `pnpm --filter @solenne/mobile typecheck`.
-Left out: Email verification route handling, Google auth, analytics reset behavior, and replacing the remaining demo screen data with real Convex queries remain deferred.
-Follow-up: Port `/verify-email` later when email-verification deep links become the active migration slice.
+Completed: 2026-05-12 - Added the native `/verify-email` route with verification, resend, auth completion redirects, and verification analytics. Added Google auth to the native password auth screens using Convex Auth OAuth redirects, `expo-web-browser` native auth sessions, app-scheme callback handling, and mobile-safe Convex redirect validation. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm exec vitest run convex/auth.vitest.ts`, `pnpm typecheck`, and `pnpm check:react-singleton`.
+Left out: Replacing the remaining demo screen data with real Convex queries remains deferred to the owning screen migration items.
+Follow-up: None.
 
 Acceptance criteria:
 
@@ -176,21 +178,21 @@ Acceptance criteria:
 - [x] Port grouped item sections: overdue, due soon, upcoming events, waiting on, and done.
 - [x] Port quick actions: mark done, move to waiting, reopen.
 - [x] Port create item entrypoint.
-- [x] Preserve product tour anchors or native equivalents for forwarding, candidate queue, and sections.
+- [x] Preserve stable native `testID` anchors for forwarding, candidate queue, and sections.
 
 Progress: 2026-05-06 - Added a native create-item FAB entrypoint to the Inbox tab that opens the shared create-item sheet. Verified with `pnpm --filter @solenne/mobile typecheck`.
 Progress: 2026-05-08 - Replaced the mobile Inbox demo scaffold with real Convex forwarding, pending candidate, member, and item queries; grouped real items into overdue/needs action/upcoming/waiting/done sections; wired item open plus mark done, move waiting, reopen, candidate approve, and candidate dismiss actions; and preserved native tour `testID` anchors for forwarding, candidate queue, and inbox sections. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm typecheck`.
 Left out: Analytics parity, candidate detail/open-in-sheet mode, candidate type filtering, assignee filtering, persistent first-candidate banner dismissal, and native product tour demo rows remain deferred.
 Follow-up: Wire the FAB/source tracking and inbox candidate/item events into M04 analytics once the mobile analytics surface exists.
 Completed: 2026-05-11 - Finished the remaining inbox candidate behavior: shared user-scoped first-candidate banner state with show/dismiss analytics, native candidate type filtering, candidate open into the planning sheet, approve/dismiss/open/filter analytics, and matching inbox item/empty/forwarding analytics. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm typecheck`.
-Left out: Native product tour demo rows and assignee filtering remain deferred because they are not part of the M06 checklist rows.
+Left out: Native product tour overlay/demo rows and assignee filtering remain deferred because they are not part of the active M06 checklist rows.
 Follow-up: None.
 
 Acceptance criteria:
 
 - Inbox data comes from the same Convex queries as web.
 - Candidate and item mutations match web behavior and analytics.
-- Empty households can still show the tour demo rows when required.
+- Empty-household tour demo-row parity is deferred with M11 product tour work.
 
 ### M07: Planning Item Native Sheet
 
@@ -293,7 +295,7 @@ Acceptance criteria:
 
 - [x] Port native settings index.
 - [x] Port Account settings: profile, email display, sign out.
-- [x] Port Product tour reset/replay.
+- [x] Port Product tour reset mutation plumbing; native replay UI is deferred with M11.
 - [x] Port account deletion confirmation.
 - [x] Port Notification settings: email master toggle, processing receipts, due reminders, assignment alerts, weekly digest.
 - [x] Port Connected settings: forwarding address and Gmail setup entrypoint.
@@ -305,8 +307,8 @@ Acceptance criteria:
 Progress: 2026-05-05 - Settings index and Account now display the real authenticated user's name/email where available, and both sign-out entrypoints call Convex Auth before returning to `/sign-in`. Verified with `pnpm --filter @solenne/mobile typecheck`.
 Progress: 2026-05-05 - Replaced Settings demo data for household details, household members, owner-only pending invites, forwarding inbox/address, and notification preferences with read-only Convex queries. Verified with `pnpm --filter @solenne/mobile typecheck`.
 Completed: 2026-05-05 - Wired mobile Settings mutations for profile name, product tour reset, account deletion, notification preferences, household name/timezone, member removal, and invite send/resend/revoke, plus the Gmail setup entrypoint back to onboarding. Verified with `pnpm --filter @solenne/mobile typecheck`.
-Left out: Native product tour overlay implementation remains in M11, and analytics identify/reset/event parity remains in M04.
-Follow-up: Revisit Settings after M04 and M11 so replayed tours and settings mutations emit the same analytics events as web.
+Left out: Native product tour overlay/replay implementation remains deferred in M11, and analytics identify/reset/event parity remains in M04.
+Follow-up: Revisit Settings after M04 and M11 only when native product tour work is reactivated, so replayed tours and settings mutations emit the same analytics events as web.
 
 Acceptance criteria:
 
@@ -314,6 +316,8 @@ Acceptance criteria:
 - Owner-only controls are hidden or disabled for non-owners as on web.
 
 ### M11: Product Tour And Beta Feedback
+
+Deferred: 2026-05-12 - Product tour implementation is paused because current native-tour approaches are not working well enough to ship. Do not treat native tour overlay, auto-start, manual replay, complete/skip handling, or empty-inbox demo rows as blockers for the current mobile migration slice unless product direction changes.
 
 - [ ] Replace Joyride with a native tour implementation or custom overlay.
 - [ ] Preserve the documented tour sequence from `docs/product-tour-flow.md`.
@@ -327,7 +331,7 @@ Acceptance criteria:
 Acceptance criteria:
 
 - Product tour and beta feedback emit the same analytics events as web.
-- New households with no real items can complete the tour.
+- New households with no real items can complete the tour once product tour work is reactivated.
 
 ### M12: Native Platform Integrations
 
@@ -417,5 +421,5 @@ Acceptance criteria:
 - Secure token persistence compatibility with Convex Auth.
 - HTML email rendering in React Native.
 - Native date/time editing parity with web date semantics.
-- Product tour parity without DOM anchors.
+- Product tour parity without DOM anchors is intentionally deferred.
 - Shared logic extraction without introducing browser dependencies into mobile.

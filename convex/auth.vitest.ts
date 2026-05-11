@@ -131,6 +131,22 @@ describe("auth.signIn", () => {
 		);
 		expect(result.verifier).toBeTypeOf("string");
 	});
+
+	test("allows mobile google oauth callback redirect", async () => {
+		const t = convexTest(schema, modules);
+
+		const result = await t.action(api.auth.signIn, {
+			provider: "google",
+			params: {
+				redirectTo: "solenne://auth-callback?next=onboarding",
+			},
+		});
+
+		expect(result.redirect).toContain(
+			"redirectTo=solenne%3A%2F%2Fauth-callback%3Fnext%3Donboarding",
+		);
+		expect(result.verifier).toBeTypeOf("string");
+	});
 });
 
 describe("buildGoogleAuthProfile", () => {

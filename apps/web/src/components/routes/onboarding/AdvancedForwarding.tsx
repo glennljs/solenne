@@ -10,7 +10,7 @@ import {
 	Mail,
 	Zap,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { trackEvent } from "../../../lib/analytics";
 import { CopyInline } from "./CopyInline";
 import { ForwardingAddressCard } from "./ForwardingAddressCard";
@@ -41,14 +41,19 @@ type VerificationState =
 	| "email-received"
 	| "verified"
 	| "error";
+type VerificationProgress = "idle" | "checking" | "verified" | "error";
 type FilterState = "not-started" | "in-progress" | "done";
 
 const FALLBACK_FORWARDING_ADDRESS = "lee-family@solenne.app";
 
-function getVerificationState(
+function getVerificationDisplayState(
+	progress: VerificationProgress,
 	gmailVerification: GmailVerification,
 ): VerificationState {
+	if (progress === "verified") return "verified";
+	if (progress === "error") return "error";
 	if (gmailVerification) return "email-received";
+	if (progress === "checking") return "waiting";
 	return "pending";
 }
 
@@ -60,30 +65,23 @@ export const AdvancedForwarding = ({
 	onSkip,
 	onSwitchToSimple,
 }: AdvancedForwardingProps) => {
-	const [verificationState, setVerificationState] = useState<VerificationState>(
-		() => getVerificationState(gmailVerification),
-	);
+	const [verificationProgress, setVerificationProgress] =
+		useState<VerificationProgress>("idle");
 	const [filterState, setFilterState] = useState<FilterState>("not-started");
 	const [saving, setSaving] = useState(false);
 	const [errorMessage, setErrorMessage] = useState("");
 	const [filterExpanded, setFilterExpanded] = useState(false);
 	const hasConfirmationLink = Boolean(gmailVerification?.confirmationUrl);
 	const hasConfirmationCode = Boolean(gmailVerification?.confirmationCode);
-
-	useEffect(() => {
-		if (gmailVerification) {
-			setVerificationState("email-received");
-		}
-	}, [gmailVerification]);
+	const verificationState = getVerificationDisplayState(
+		verificationProgress,
+		gmailVerification,
+	);
 
 	const handleSendVerification = () => {
 		setErrorMessage("");
-		if (gmailVerification) {
-			setVerificationState("email-received");
-			return;
-		}
 		trackEvent("gmail_verification_check_requested");
-		setVerificationState("waiting");
+		setVerificationProgress(gmailVerification ? "idle" : "checking");
 	};
 
 	const handleConfirmLink = () => {
@@ -97,7 +95,7 @@ export const AdvancedForwarding = ({
 			);
 		}
 		window.setTimeout(() => {
-			setVerificationState("verified");
+			setVerificationProgress("verified");
 			setSaving(false);
 		}, 2000);
 	};
@@ -293,7 +291,7 @@ export const AdvancedForwarding = ({
 
 								<button
 									type="button"
-									onClick={() => setVerificationState("verified")}
+									onClick={() => setVerificationProgress("verified")}
 									className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-oat bg-transparent px-4 py-2.5 text-sm font-medium text-espresso transition-colors hover:text-sage"
 								>
 									I've confirmed it in Gmail
@@ -326,7 +324,7 @@ export const AdvancedForwarding = ({
 								<button
 									type="button"
 									onClick={() => {
-										setVerificationState("pending");
+										setVerificationProgress("idle");
 										setErrorMessage("");
 									}}
 									className="inline-flex cursor-pointer items-center gap-2 rounded-lg border-none bg-sage px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-sage-dark"

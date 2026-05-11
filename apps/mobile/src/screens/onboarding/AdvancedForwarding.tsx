@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Linking from "expo-linking";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
 	ActivityIndicator,
 	Pressable,
@@ -33,6 +33,7 @@ interface AdvancedForwardingProps {
 }
 
 type VerificationState = "pending" | "waiting" | "email-received" | "verified" | "error";
+type VerificationProgress = "idle" | "checking" | "verified" | "error";
 type FilterState = "not-started" | "in-progress" | "done";
 
 const FALLBACK_FORWARDING_ADDRESS = "lee-family@solenne.app";
@@ -46,6 +47,17 @@ const FILTER_EXAMPLES = [
 const errorBg = mixColor(solenneColors.typeDeadline, 0.05);
 const stepDoneBorder = mixColor(solenneColors.sage, 0.4);
 
+function getVerificationDisplayState(
+	progress: VerificationProgress,
+	gmailVerification: GmailVerification,
+): VerificationState {
+	if (progress === "verified") return "verified";
+	if (progress === "error") return "error";
+	if (gmailVerification) return "email-received";
+	if (progress === "checking") return "waiting";
+	return "pending";
+}
+
 export const AdvancedForwarding = ({
 	forwardingAddress = FALLBACK_FORWARDING_ADDRESS,
 	gmailVerification,
@@ -54,9 +66,8 @@ export const AdvancedForwarding = ({
 	onSkip,
 	onSwitchToSimple,
 }: AdvancedForwardingProps) => {
-	const [verificationState, setVerificationState] = useState<VerificationState>(
-		gmailVerification ? "email-received" : "pending",
-	);
+	const [verificationProgress, setVerificationProgress] =
+		useState<VerificationProgress>("idle");
 	const [filterState, setFilterState] = useState<FilterState>("not-started");
 	const [saving, setSaving] = useState(false);
 	const [errorMessage, setErrorMessage] = useState("");
@@ -64,21 +75,15 @@ export const AdvancedForwarding = ({
 
 	const hasConfirmationLink = Boolean(gmailVerification?.confirmationUrl);
 	const hasConfirmationCode = Boolean(gmailVerification?.confirmationCode);
+	const verificationState = getVerificationDisplayState(
+		verificationProgress,
+		gmailVerification,
+	);
 	const isVerified = verificationState === "verified";
-
-	useEffect(() => {
-		if (gmailVerification) {
-			setVerificationState("email-received");
-		}
-	}, [gmailVerification]);
 
 	const handleSendVerification = () => {
 		setErrorMessage("");
-		if (gmailVerification) {
-			setVerificationState("email-received");
-			return;
-		}
-		setVerificationState("waiting");
+		setVerificationProgress(gmailVerification ? "idle" : "checking");
 	};
 
 	const handleConfirmLink = () => {
@@ -87,7 +92,7 @@ export const AdvancedForwarding = ({
 			void Linking.openURL(gmailVerification.confirmationUrl);
 		}
 		setTimeout(() => {
-			setVerificationState("verified");
+			setVerificationProgress("verified");
 			setSaving(false);
 		}, 2000);
 	};
@@ -274,7 +279,7 @@ export const AdvancedForwarding = ({
 
 							<Pressable
 								accessibilityRole="button"
-								onPress={() => setVerificationState("verified")}
+								onPress={() => setVerificationProgress("verified")}
 								className="flex-row items-center gap-2 rounded-lg border px-4 py-2.5"
 								style={{ borderColor: solenneColors.oat }}
 							>
@@ -316,7 +321,7 @@ export const AdvancedForwarding = ({
 							<Pressable
 								accessibilityRole="button"
 								onPress={() => {
-									setVerificationState("pending");
+									setVerificationProgress("idle");
 									setErrorMessage("");
 								}}
 								className="flex-row items-center gap-2 rounded-lg px-4 py-2.5"

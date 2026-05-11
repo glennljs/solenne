@@ -64,7 +64,7 @@ export const InboxScreen = () => {
 		useState<Id<"extractionCandidates"> | null>(null);
 	const [busyItemId, setBusyItemId] = useState<Id<"items"> | null>(null);
 	const [candidateFilter, setCandidateFilter] = useState("all");
-	const [isFirstCandidateBannerVisible, setIsFirstCandidateBannerVisible] =
+	const [isFirstCandidateBannerDismissed, setIsFirstCandidateBannerDismissed] =
 		useState(false);
 	const [error, setError] = useState<string | null>(null);
 
@@ -98,12 +98,6 @@ export const InboxScreen = () => {
 		currentUser !== undefined &&
 		currentUser !== null &&
 		currentUser.firstCandidateBannerSeenAt === undefined;
-
-	useEffect(() => {
-		if (shouldPresentFirstCandidateBanner) {
-			setIsFirstCandidateBannerVisible(true);
-		}
-	}, [shouldPresentFirstCandidateBanner]);
 
 	if (
 		household === undefined ||
@@ -246,7 +240,7 @@ export const InboxScreen = () => {
 	const hasCandidates = candidates.length > 0;
 	const hasItems = mobileItems.length > 0;
 	const showFirstCandidateBanner =
-		hasCandidates && isFirstCandidateBannerVisible;
+		shouldPresentFirstCandidateBanner && !isFirstCandidateBannerDismissed;
 	const openInboxItem = (itemId: Id<"items">) => {
 		trackEvent("inbox_item_opened", { source: "inbox" });
 		openItemTaskSheet(itemId, { source: "inbox" });
@@ -275,7 +269,7 @@ export const InboxScreen = () => {
 				<>
 					{showFirstCandidateBanner ? (
 						<FirstCandidateBanner
-							onDismiss={() => setIsFirstCandidateBannerVisible(false)}
+							onDismiss={() => setIsFirstCandidateBannerDismissed(true)}
 						/>
 					) : null}
 					<CandidateSection

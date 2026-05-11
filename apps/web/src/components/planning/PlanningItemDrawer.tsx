@@ -1,6 +1,6 @@
 import { api } from "@convex/_generated/api";
 import { Sheet } from "@solenne/ui";
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { PlanningItemDrawerSession } from "./PlanningItemDrawerSession";
 import {
@@ -22,6 +22,8 @@ export const PlanningItemDrawer = ({
 	householdId,
 	initialValues,
 }: PlanningItemDrawerProps) => {
+	const [sessionId, setSessionId] = useState(0);
+	const previousOpenRef = useRef(open);
 	const item = useQuery(
 		api.items.getById,
 		mode === "item" && itemId ? { itemId } : "skip",
@@ -42,6 +44,14 @@ export const PlanningItemDrawer = ({
 		return itemId ? `item:${itemId}` : null;
 	}, [candidate, initialValues, itemId, mode]);
 
+	useLayoutEffect(() => {
+		const previousOpen = previousOpenRef.current;
+		previousOpenRef.current = open;
+		if (open && !previousOpen) {
+			setSessionId((current) => current + 1);
+		}
+	}, [open]);
+
 	useEffect(() => {
 		if (mode === "item" && open && itemId && item === null) {
 			onOpenChange(false);
@@ -60,7 +70,7 @@ export const PlanningItemDrawer = ({
 		<Sheet open={open} onOpenChange={onOpenChange}>
 			{recordIdentity ? (
 				<PlanningItemDrawerSession
-					key={recordIdentity}
+					key={`${recordIdentity}:${sessionId}`}
 					mode={mode}
 					candidate={candidate}
 					item={item}

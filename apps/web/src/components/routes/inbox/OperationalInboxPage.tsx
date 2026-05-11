@@ -13,7 +13,7 @@ import {
 	Plus,
 	RotateCcw,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { AssigneeFilterToggle } from "@/components/AssigneeFilterToggle";
 import { useProductTour } from "@/components/ProductTour";
 import { PlanningItemDrawer } from "@/components/planning/PlanningItemDrawer";
@@ -84,7 +84,7 @@ export const OperationalInboxPage = () => {
 	const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilterValue>(
 		readPersistedAssigneeFilter,
 	);
-	const [isFirstCandidateBannerVisible, setIsFirstCandidateBannerVisible] =
+	const [isFirstCandidateBannerDismissed, setIsFirstCandidateBannerDismissed] =
 		useState(false);
 
 	const demoOwnerUserId = members?.[0]?.user._id;
@@ -99,12 +99,6 @@ export const OperationalInboxPage = () => {
 		currentUser !== undefined &&
 		currentUser !== null &&
 		currentUser.firstCandidateBannerSeenAt === undefined;
-
-	useEffect(() => {
-		if (shouldPresentFirstCandidateBanner) {
-			setIsFirstCandidateBannerVisible(true);
-		}
-	}, [shouldPresentFirstCandidateBanner]);
 
 	if (household === undefined) {
 		return <LoadingScreen />;
@@ -279,9 +273,7 @@ export const OperationalInboxPage = () => {
 						?.label ?? "this person"
 				}.`;
 	const showFirstCandidateBanner =
-		!tour.isDemoPreviewActive &&
-		candidates.length > 0 &&
-		isFirstCandidateBannerVisible;
+		shouldPresentFirstCandidateBanner && !isFirstCandidateBannerDismissed;
 
 	return (
 		<div className="mx-auto w-full max-w-6xl space-y-6 pb-24 lg:pb-0">
@@ -294,7 +286,7 @@ export const OperationalInboxPage = () => {
 				<div data-tour-id="tour-candidate-queue" className="space-y-3">
 					{showFirstCandidateBanner ? (
 						<FirstCandidateBanner
-							onDismiss={() => setIsFirstCandidateBannerVisible(false)}
+							onDismiss={() => setIsFirstCandidateBannerDismissed(true)}
 						/>
 					) : null}
 					<CandidateQueue

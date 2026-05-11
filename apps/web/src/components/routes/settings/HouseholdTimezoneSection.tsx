@@ -2,7 +2,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { Button } from "@solenne/ui";
 import { useMutation } from "convex/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { trackEvent } from "../../../lib/analytics";
 import { log } from "../../../lib/logger";
 import { SettingsSection } from "./SettingsSection";
@@ -43,11 +43,6 @@ export const HouseholdTimezoneSection = ({
 	const [draftTimezone, setDraftTimezone] = useState(timezone);
 	const [savingTimezone, setSavingTimezone] = useState(false);
 
-	useEffect(() => {
-		if (editingTimezone) return;
-		setDraftTimezone(timezone);
-	}, [editingTimezone, timezone]);
-
 	const handleSaveTimezone = async () => {
 		setSavingTimezone(true);
 		try {
@@ -61,6 +56,14 @@ export const HouseholdTimezoneSection = ({
 		} finally {
 			setSavingTimezone(false);
 		}
+	};
+	const handleEditTimezone = () => {
+		setDraftTimezone(timezone);
+		setEditingTimezone(true);
+	};
+	const handleCancelTimezone = () => {
+		setDraftTimezone(timezone);
+		setEditingTimezone(false);
 	};
 
 	return (
@@ -85,7 +88,7 @@ export const HouseholdTimezoneSection = ({
 							</p>
 							<div className="flex items-center justify-end gap-2">
 								<Button
-									onClick={() => setEditingTimezone(false)}
+									onClick={handleCancelTimezone}
 									className={settingsSmallButtonClass}
 									size="sm"
 									variant="ghost"
@@ -115,7 +118,7 @@ export const HouseholdTimezoneSection = ({
 						</div>
 						{isOwner && (
 							<Button
-								onClick={() => setEditingTimezone(true)}
+								onClick={handleEditTimezone}
 								className={settingsTextActionClass}
 								size="sm"
 								variant="accent"

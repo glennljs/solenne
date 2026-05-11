@@ -1,7 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { Button } from "@solenne/ui";
 import { useMutation } from "convex/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { trackEvent } from "../../../lib/analytics";
 import { useConvexQuery as useQuery } from "../../../lib/convexQuery";
 import { log } from "../../../lib/logger";
@@ -19,11 +19,6 @@ export const AccountProfileSection = () => {
 	const [editingProfile, setEditingProfile] = useState(false);
 	const [name, setName] = useState("");
 	const [saving, setSaving] = useState(false);
-
-	useEffect(() => {
-		if (editingProfile || !user) return;
-		setName(user.name ?? "");
-	}, [editingProfile, user]);
 
 	const handleSaveProfile = async () => {
 		setSaving(true);
@@ -48,7 +43,10 @@ export const AccountProfileSection = () => {
 					description={user?.name ?? "Add your name"}
 					action={
 						<Button
-							onClick={() => setEditingProfile(true)}
+							onClick={() => {
+								setName(user?.name ?? "");
+								setEditingProfile(true);
+							}}
 							className={settingsTextActionClass}
 							size="sm"
 							variant="accent"

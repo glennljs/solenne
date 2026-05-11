@@ -1,6 +1,6 @@
 import { useConvexAuth, useQuery } from "convex/react";
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useRef } from "react";
+import { Redirect, useLocalSearchParams } from "expo-router";
+import { useCallback, useRef } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { api } from "@/convex/api";
@@ -15,7 +15,6 @@ export const OnboardingScreen = () => {
 		inviteStatus?: string;
 		step?: string;
 	}>();
-	const router = useRouter();
 	const { isAuthenticated, isLoading } = useConvexAuth();
 	const scrollRef = useRef<ScrollView>(null);
 	const scrollToTop = useCallback(() => {
@@ -36,12 +35,6 @@ export const OnboardingScreen = () => {
 		inviteStatus === "revoked"
 			? inviteStatus
 			: undefined;
-
-	useEffect(() => {
-		if (!isLoading && !isAuthenticated) {
-			router.replace("/sign-in");
-		}
-	}, [isAuthenticated, isLoading, router]);
 
 	if (isLoading) {
 		return <FullScreenStatus title="Loading Solenne" body="Checking your session." />;

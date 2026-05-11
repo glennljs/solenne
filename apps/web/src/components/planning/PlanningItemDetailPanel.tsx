@@ -7,6 +7,7 @@ import type {
 	PlanningItemDetailMode,
 } from "./PlanningItemDetailPanel.shared";
 import {
+	createFormState,
 	type DrawerRecord,
 	focusPlanningValidationField,
 	getPlanningFormValidationError,
@@ -86,19 +87,6 @@ export const PlanningItemDetailPanel = ({
 	onViewFullEmail,
 }: PlanningItemDetailPanelProps) => {
 	const flagFormRef = useRef<HTMLDivElement>(null);
-	const [showErrors, setShowErrors] = useState(false);
-	const {
-		form,
-		isDirty,
-		updateField,
-		updateTimingMode,
-		handleAllDayChange,
-		markSaved,
-	} = usePlanningItemDrawerDraft({
-		record: loading ? null : record,
-		recordIdentity: loading ? null : recordIdentity,
-		open,
-	});
 
 	useScrollToElement(showFlagForm, flagFormRef);
 
@@ -111,6 +99,84 @@ export const PlanningItemDetailPanel = ({
 	}
 
 	if (!record) return null;
+
+	return (
+		<PlanningItemDetailPanelEditor
+			mode={mode}
+			record={record}
+			recordIdentity={recordIdentity}
+			open={open}
+			householdMembers={householdMembers}
+			inflightAction={inflightAction}
+			actionError={actionError}
+			saveMessage={saveMessage}
+			confidencePercent={confidencePercent}
+			showFlagForm={showFlagForm}
+			flagCategory={flagCategory}
+			flagComment={flagComment}
+			onClose={onClose}
+			onViewFullEmail={onViewFullEmail}
+			onInteraction={onInteraction}
+			onSave={onSave}
+			onApprove={onApprove}
+			onDismissCandidate={onDismissCandidate}
+			onDismissItem={onDismissItem}
+			onMarkDone={onMarkDone}
+			onMoveToWaiting={onMoveToWaiting}
+			onReopen={onReopen}
+			onFlagCategoryChange={onFlagCategoryChange}
+			onFlagCommentChange={onFlagCommentChange}
+			onShowFlagFormChange={onShowFlagFormChange}
+			onFlagSubmit={onFlagSubmit}
+			flagFormRef={flagFormRef}
+		/>
+	);
+};
+
+interface PlanningItemDetailPanelEditorProps
+	extends Omit<PlanningItemDetailPanelProps, "loading" | "record"> {
+	record: DrawerRecord;
+	flagFormRef: RefObject<HTMLDivElement | null>;
+}
+
+const PlanningItemDetailPanelEditor = ({
+	mode,
+	record,
+	householdMembers,
+	inflightAction,
+	actionError,
+	saveMessage,
+	confidencePercent,
+	showFlagForm,
+	flagCategory,
+	flagComment,
+	onClose,
+	onInteraction,
+	onSave,
+	onApprove,
+	onDismissCandidate,
+	onDismissItem,
+	onMarkDone,
+	onMoveToWaiting,
+	onReopen,
+	onFlagCategoryChange,
+	onFlagCommentChange,
+	onShowFlagFormChange,
+	onFlagSubmit,
+	onViewFullEmail,
+	flagFormRef,
+}: PlanningItemDetailPanelEditorProps) => {
+	const [showErrors, setShowErrors] = useState(false);
+	const {
+		form,
+		isDirty,
+		updateField,
+		updateTimingMode,
+		handleAllDayChange,
+		markSaved,
+	} = usePlanningItemDrawerDraft({
+		initialForm: createFormState(record),
+	});
 
 	const members = householdMembers ?? [];
 	const validationError = getPlanningFormValidationError(form);

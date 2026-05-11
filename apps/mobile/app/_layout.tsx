@@ -52,27 +52,27 @@ export default function RootLayout() {
 	return (
 		<SafeAreaProvider>
 			<GestureHandlerRootView className="flex-1 bg-cream">
-				<BottomSheetModalProvider>
-					<StatusBar style="dark" />
-					<View className="flex-1 bg-cream">
-						{env.status === "missing" ? (
-							<SafeAreaView className="flex-1 bg-cream">
-								<MissingConfig missingKeys={env.missingKeys} />
-							</SafeAreaView>
-						) : !fonts.loaded && !fonts.error ? (
-							<SafeAreaView className="flex-1 bg-cream">
-								<LoadingFonts />
-							</SafeAreaView>
-						) : convex ? (
-							<MobilePostHogProvider
-								apiKey={env.posthogKey}
-								host={env.posthogHost}
+				<StatusBar style="dark" />
+				<View className="flex-1 bg-cream">
+					{env.status === "missing" ? (
+						<SafeAreaView className="flex-1 bg-cream">
+							<MissingConfig missingKeys={env.missingKeys} />
+						</SafeAreaView>
+					) : !fonts.loaded && !fonts.error ? (
+						<SafeAreaView className="flex-1 bg-cream">
+							<LoadingFonts />
+						</SafeAreaView>
+					) : convex ? (
+						<MobilePostHogProvider
+							apiKey={env.posthogKey}
+							host={env.posthogHost}
+						>
+							<ConvexAuthProvider
+								client={convex}
+								storage={secureTokenStorage}
+								storageNamespace={env.convexUrl}
 							>
-								<ConvexAuthProvider
-									client={convex}
-									storage={secureTokenStorage}
-									storageNamespace={env.convexUrl}
-								>
+								<BottomSheetModalProvider>
 									<TelemetryBridge />
 									<Stack
 										initialRouteName="(tabs)"
@@ -112,15 +112,15 @@ export default function RootLayout() {
 											options={{ ...headerScreenOptions, title: "Household" }}
 										/>
 									</Stack>
-								</ConvexAuthProvider>
-							</MobilePostHogProvider>
-						) : (
-							<SafeAreaView className="flex-1 bg-cream">
-								<MissingConfig missingKeys={["EXPO_PUBLIC_CONVEX_URL"]} />
-							</SafeAreaView>
-						)}
-					</View>
-				</BottomSheetModalProvider>
+								</BottomSheetModalProvider>
+							</ConvexAuthProvider>
+						</MobilePostHogProvider>
+					) : (
+						<SafeAreaView className="flex-1 bg-cream">
+							<MissingConfig missingKeys={["EXPO_PUBLIC_CONVEX_URL"]} />
+						</SafeAreaView>
+					)}
+				</View>
 			</GestureHandlerRootView>
 		</SafeAreaProvider>
 	);

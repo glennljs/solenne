@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { api } from "@/convex/api";
 import { trackEvent } from "@/lib/analytics";
+import { hapticSuccess, hapticWarning } from "@/lib/haptics";
 import { log } from "@/lib/logger";
 import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 
@@ -111,6 +112,7 @@ export const useMobileInboxController = () => {
 					itemType: candidate.itemType,
 				});
 			}
+			hapticSuccess();
 		} catch (e) {
 			log.error("Approve candidate failed", {
 				candidateId,
@@ -136,6 +138,7 @@ export const useMobileInboxController = () => {
 					itemType: candidate.itemType,
 				});
 			}
+			hapticWarning();
 		} catch (e) {
 			log.error("Dismiss candidate failed", {
 				candidateId,
@@ -160,6 +163,7 @@ export const useMobileInboxController = () => {
 				source: "quick_action",
 				status,
 			});
+			hapticSuccess();
 		} catch (e) {
 			log.error("Set item status failed", {
 				itemId,

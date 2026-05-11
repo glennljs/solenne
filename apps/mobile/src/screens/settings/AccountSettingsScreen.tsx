@@ -7,6 +7,7 @@ import { api } from "@/convex/api";
 import { useMobileSignOut } from "@/auth/useMobileSignOut";
 import { AlertDialog, Avatar, Button, Input, Sheet } from "@/design/primitives";
 import type { SheetRef } from "@/design/primitives/Sheet";
+import { hapticSuccess, hapticWarning } from "@/lib/haptics";
 
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsRow } from "./SettingsRow";
@@ -41,6 +42,7 @@ export const AccountSettingsScreen = () => {
 		setSavingProfile(true);
 		try {
 			await updateProfile({ name: draftName });
+			hapticSuccess();
 			editProfileRef.current?.dismiss();
 		} catch (error) {
 			console.warn("Profile update failed", {
@@ -56,6 +58,7 @@ export const AccountSettingsScreen = () => {
 		setResettingTour(true);
 		try {
 			await resetProductTour({});
+			hapticSuccess();
 			router.replace("/inbox");
 		} catch (error) {
 			console.warn("Product tour reset failed", {
@@ -70,6 +73,7 @@ export const AccountSettingsScreen = () => {
 		setDeletingAccount(true);
 		try {
 			await deleteAccount({});
+			hapticWarning();
 			await signOut();
 		} catch (error) {
 			console.warn("Delete account failed", {

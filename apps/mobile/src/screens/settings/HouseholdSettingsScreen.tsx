@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { api } from "@/convex/api";
 import type { SheetRef } from "@/design/primitives/Sheet";
 import { mixColor, solenneColors } from "@/design/tokens";
+import { hapticSuccess, hapticWarning } from "@/lib/haptics";
 
 import { HouseholdSettingsSheets } from "./HouseholdSettingsSheets";
 import { MemberRow } from "./MemberRow";
@@ -67,6 +68,7 @@ export const HouseholdSettingsScreen = () => {
 		setSavingName(true);
 		try {
 			await updateName({ householdId: household._id, name: draftName });
+			hapticSuccess();
 			editNameRef.current?.dismiss();
 		} catch (error) {
 			console.warn("Household name update failed", {
@@ -85,6 +87,7 @@ export const HouseholdSettingsScreen = () => {
 				householdId: household._id,
 				timezone: draftTimezone
 			});
+			hapticSuccess();
 			editTimezoneRef.current?.dismiss();
 		} catch (error) {
 			console.warn("Household timezone update failed", {
@@ -103,6 +106,7 @@ export const HouseholdSettingsScreen = () => {
 		try {
 			const email = inviteEmail.trim();
 			await sendInvite({ householdId: household._id, email, role: "member" });
+			hapticSuccess();
 			setInviteFeedback(`Invite sent to ${email}.`);
 			setInviteEmail("");
 			inviteComposerRef.current?.dismiss();
@@ -126,6 +130,7 @@ export const HouseholdSettingsScreen = () => {
 		setInviteFeedback(null);
 		try {
 			await resendPendingInvite({ householdId: household._id, inviteId });
+			hapticSuccess();
 			setInviteFeedback("Invite resent. The expiry was extended.");
 		} catch (error) {
 			const message =
@@ -143,6 +148,7 @@ export const HouseholdSettingsScreen = () => {
 		setInviteFeedback(null);
 		try {
 			await revokePendingInvite({ householdId: household._id, inviteId });
+			hapticWarning();
 			setInviteFeedback("Invite canceled.");
 			setDuplicateEmail(null);
 		} catch (error) {
@@ -163,6 +169,7 @@ export const HouseholdSettingsScreen = () => {
 				householdId: household._id,
 				targetUserId: pendingRemoval.userId
 			});
+			hapticWarning();
 			setPendingRemoval(null);
 		} catch (error) {
 			console.warn("Remove member failed", {

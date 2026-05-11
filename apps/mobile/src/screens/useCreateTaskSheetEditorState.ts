@@ -13,6 +13,7 @@ import { type RefObject, useState } from "react";
 import { api } from "@/convex/api";
 import type { SheetRef } from "@/design/primitives/Sheet";
 import { trackEvent } from "@/lib/analytics";
+import { hapticSuccess, hapticWarning } from "@/lib/haptics";
 
 import {
 	type CreateTaskSheetItemDetail,
@@ -117,6 +118,7 @@ export const useCreateTaskSheetEditorState = ({
 					dueAt: payload.dueAt,
 				});
 				trackEvent("item_updated", { source: "drawer" });
+				hapticSuccess();
 				setBaselineForm(form);
 				setSaveMessage("Changes saved.");
 			} else if (request.mode === "candidate") {
@@ -133,6 +135,7 @@ export const useCreateTaskSheetEditorState = ({
 					dueAt: payload.dueAt,
 				});
 				trackEvent("item_updated", { source: "drawer" });
+				hapticSuccess();
 				setBaselineForm(form);
 				setSaveMessage("Changes saved.");
 			} else if (household) {
@@ -150,6 +153,7 @@ export const useCreateTaskSheetEditorState = ({
 					dueAt: payload.dueAt,
 				});
 				trackEvent("item_created", { source: request.source });
+				hapticSuccess();
 				sheetRef.current?.dismiss();
 			}
 		} catch (e) {
@@ -182,6 +186,7 @@ export const useCreateTaskSheetEditorState = ({
 			trackEvent("inbox_candidate_approved", {
 				itemType: request.candidate.itemType,
 			});
+			hapticSuccess();
 			sheetRef.current?.dismiss();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -200,6 +205,7 @@ export const useCreateTaskSheetEditorState = ({
 			trackEvent("inbox_candidate_dismissed", {
 				itemType: request.candidate.itemType,
 			});
+			hapticWarning();
 			sheetRef.current?.dismiss();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -230,6 +236,7 @@ export const useCreateTaskSheetEditorState = ({
 				comment: flagComment.trim() || undefined,
 			});
 			trackEvent("item_flagged", { source: "drawer" });
+			hapticWarning();
 			sheetRef.current?.dismiss();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -246,6 +253,7 @@ export const useCreateTaskSheetEditorState = ({
 			resetMessages();
 			await dismissItem({ itemId: request.itemId });
 			trackEvent("item_dismissed", { source: "drawer" });
+			hapticWarning();
 			sheetRef.current?.dismiss();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -265,6 +273,7 @@ export const useCreateTaskSheetEditorState = ({
 				source: "drawer",
 				status,
 			});
+			hapticSuccess();
 			if (status === "active") {
 				setSaveMessage("Item reopened.");
 			} else {

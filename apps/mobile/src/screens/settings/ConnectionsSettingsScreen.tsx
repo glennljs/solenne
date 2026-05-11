@@ -1,13 +1,12 @@
-import { Feather } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
 import { useRouter } from "expo-router";
-import * as Clipboard from "expo-clipboard";
-import { Pressable, Text, View } from "react-native";
-import clsx from "clsx";
+import { Text, View } from "react-native";
 
 import { api } from "@/convex/api";
 import { StatusPill } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
+import { MARKETING_HOME_URL, openExternalUrl } from "@/lib/externalLinks";
+import { CopyTextButton } from "@/screens/CopyTextButton";
 
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsRow } from "./SettingsRow";
@@ -38,20 +37,13 @@ export const ConnectionsSettingsScreen = () => {
 				<Text className="text-espresso font-mono-medium text-[13px] leading-[18px]" numberOfLines={1} ellipsizeMode="middle">
 					{forwardingAddress}
 				</Text>
-				<Pressable
-					accessibilityRole="button"
+				<CopyTextButton
 					accessibilityLabel="Copy forwarding address"
+					className="self-start mt-1"
 					disabled={!forwardingInbox?.forwardingAddress}
-					onPress={() => Clipboard.setStringAsync(forwardingAddress)}
-					style={{ backgroundColor: mixColor(solenneColors.sage, 0.12) }}
-					className={clsx(
-						"items-center self-start rounded-full flex-row gap-[6px] mt-1 px-3 py-[6px]",
-						!forwardingInbox?.forwardingAddress && "opacity-50"
-					)}
-				>
-					<Feather name="copy" size={14} color={solenneColors.sageDark} />
-					<Text className="text-sage-dark font-body-medium text-[12px] leading-[16px]">Copy address</Text>
-				</Pressable>
+					label="Copy address"
+					text={forwardingInbox?.forwardingAddress ?? ""}
+				/>
 			</View>
 
 			<SettingsGroup
@@ -79,7 +71,9 @@ export const ConnectionsSettingsScreen = () => {
 					label="Other email providers"
 					description="Outlook, Yahoo, iCloud, and more."
 					showChevron
-					onPress={() => undefined}
+					onPress={() => {
+						void openExternalUrl(MARKETING_HOME_URL);
+					}}
 				/>
 			</SettingsGroup>
 

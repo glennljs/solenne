@@ -6,8 +6,6 @@ import { Link, Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useMemo, useState } from "react";
 import {
-	KeyboardAvoidingView,
-	Platform,
 	Pressable,
 	StyleSheet,
 	Text,
@@ -26,13 +24,18 @@ import {
 	readAuthRedirectState,
 	type AuthCompletionTarget
 } from "@/auth/authRedirects";
-import { Button, Card, Input } from "@/design/primitives";
+import { Button, Card, Input, KeyboardAvoidingContainer } from "@/design/primitives";
 import {
 	mixColor,
 	solenneColors
 } from "@/design/tokens";
 import { getMobileEnv } from "@/env";
 import { trackEvent } from "@/lib/analytics";
+import {
+	MARKETING_PRIVACY_URL,
+	MARKETING_TERMS_URL,
+	openExternalUrl,
+} from "@/lib/externalLinks";
 import { log } from "@/lib/logger";
 import { ScreenScaffold } from "@/screens/ScreenScaffold";
 import { GoogleAuthButton } from "./GoogleAuthButton";
@@ -292,10 +295,7 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 	};
 
 	return (
-		<KeyboardAvoidingView
-			behavior={Platform.OS === "ios" ? "padding" : undefined}
-			className="bg-cream flex-1"
-		>
+		<KeyboardAvoidingContainer className="bg-cream flex-1">
 			<ScreenScaffold>
 				<View className="items-center flex-row gap-2 pt-8">
 					<View className="items-center bg-sage rounded-full h-[28px] justify-center w-[28px]">
@@ -442,10 +442,30 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 				</Card>
 
 				<Text className="text-espresso-50 font-body text-[12px] leading-[18px] px-4 text-center">
-					By continuing, you agree to Solenne's Terms and Privacy Policy.
+					By continuing, you agree to Solenne's{" "}
+					<Text
+						accessibilityRole="link"
+						className="text-sage font-body-bold"
+						onPress={() => {
+							void openExternalUrl(MARKETING_TERMS_URL);
+						}}
+					>
+						Terms
+					</Text>{" "}
+					and{" "}
+					<Text
+						accessibilityRole="link"
+						className="text-sage font-body-bold"
+						onPress={() => {
+							void openExternalUrl(MARKETING_PRIVACY_URL);
+						}}
+					>
+						Privacy Policy
+					</Text>
+					.
 				</Text>
 			</ScreenScaffold>
-		</KeyboardAvoidingView>
+		</KeyboardAvoidingContainer>
 	);
 };
 

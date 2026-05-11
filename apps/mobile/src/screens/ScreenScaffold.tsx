@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 import { ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { KeyboardAvoidingContainer } from "@/design/primitives/KeyboardAvoidingContainer";
+
 type ScreenScaffoldProps = {
+	avoidKeyboard?: boolean;
 	children: ReactNode;
 	respectSafeArea?: boolean;
 };
@@ -12,10 +15,10 @@ const TOP_CONTENT_PADDING = 12;
 const BOTTOM_SCROLL_PADDING = 120;
 
 export const ScreenScaffold = forwardRef<ScrollView, ScreenScaffoldProps>(
-	({ children, respectSafeArea = false }, ref) => {
+	({ avoidKeyboard = false, children, respectSafeArea = false }, ref) => {
 		const insets = useSafeAreaInsets();
 
-		return (
+		const scrollView = (
 			<ScrollView
 				ref={ref}
 				className="bg-cream flex-1"
@@ -33,10 +36,21 @@ export const ScreenScaffold = forwardRef<ScrollView, ScreenScaffoldProps>(
 						: undefined
 				}
 				contentInsetAdjustmentBehavior={respectSafeArea ? "never" : "automatic"}
+				keyboardShouldPersistTaps="handled"
 				showsVerticalScrollIndicator={false}
 			>
 				{children}
 			</ScrollView>
 		);
+
+		if (avoidKeyboard) {
+			return (
+				<KeyboardAvoidingContainer className="bg-cream flex-1">
+					{scrollView}
+				</KeyboardAvoidingContainer>
+			);
+		}
+
+		return scrollView;
 	},
 );

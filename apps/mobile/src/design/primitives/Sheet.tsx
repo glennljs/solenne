@@ -73,6 +73,9 @@ export const Sheet = forwardRef<SheetRef, SheetProps>(function Sheet(
 				borderTopRightRadius: 16
 			}}
 			enablePanDownToClose
+			keyboardBehavior="interactive"
+			keyboardBlurBehavior="restore"
+			android_keyboardInputMode="adjustResize"
 			onDismiss={onDismiss}
 			stackBehavior={stackBehavior}
 		>

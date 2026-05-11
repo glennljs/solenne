@@ -8,6 +8,7 @@ import { ActivityIndicator, Text, View } from "react-native";
 import { api } from "@/convex/api";
 import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors, solenneSpacing } from "@/design/tokens";
+import { hapticSuccess, hapticWarning } from "@/lib/haptics";
 import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 
 import { EmailBodyViewer } from "./EmailBodyViewer";
@@ -215,6 +216,9 @@ export const EmailDetailScreen = ({
 					setCandidateError(null);
 					setInflightCandidateId(candidateId);
 					void approveCandidate({ candidateId })
+						.then(() => {
+							hapticSuccess();
+						})
 						.catch((error) => {
 							setCandidateError(
 								error instanceof Error
@@ -229,6 +233,9 @@ export const EmailDetailScreen = ({
 					setCandidateError(null);
 					setInflightCandidateId(candidateId);
 					void dismissCandidate({ candidateId })
+						.then(() => {
+							hapticWarning();
+						})
 						.catch((error) => {
 							setCandidateError(
 								error instanceof Error

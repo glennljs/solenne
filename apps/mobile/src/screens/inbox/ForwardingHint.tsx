@@ -1,9 +1,7 @@
-import { Feather } from "@expo/vector-icons";
-import * as Clipboard from "expo-clipboard";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { mixColor, solenneColors } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
+import { CopyTextButton } from "@/screens/CopyTextButton";
 
 type ForwardingHintProps = {
 	address: string;
@@ -22,21 +20,17 @@ export const ForwardingHint = ({ address }: ForwardingHintProps) => (
 				{address}
 			</Text>
 		</View>
-		<Pressable
-			accessibilityRole="button"
+		<CopyTextButton
 			accessibilityLabel={`Copy forwarding address ${address}`}
-			className="items-center rounded-full flex-row shrink-0 gap-1 px-3 py-[6px]"
-			style={{ backgroundColor: mixColor(solenneColors.sage, 0.12) }}
-			onPress={() => {
-				void Clipboard.setStringAsync(address);
+			className="shrink-0"
+			label="Copy"
+			onCopied={() => {
 				trackEvent("forwarding_address_copied", {
 					kind: "address",
 					source: "inbox"
 				});
 			}}
-		>
-			<Feather name="copy" size={14} color={solenneColors.sageDark} />
-			<Text className="text-sage-dark font-body-medium text-[12px] leading-[16px]">Copy</Text>
-		</Pressable>
+			text={address}
+		/>
 	</View>
 );

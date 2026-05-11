@@ -8,6 +8,7 @@ import { api } from "@/convex/api";
 import { Button, Textarea } from "@/design/primitives";
 import { fontFamilies } from "@/design/fonts";
 import { solenneColors } from "@/design/tokens";
+import { hapticSuccess } from "@/lib/haptics";
 
 type EmailExtractionFeedbackProps = {
 	messageId: Id<"messages">;
@@ -67,6 +68,7 @@ export const EmailExtractionFeedback = ({
 				messageId,
 				comment: trimmed ? trimmed : undefined
 			});
+			hapticSuccess();
 			setSubmitted(true);
 		} catch (_error) {
 			setError("Couldn't send feedback. Try again.");

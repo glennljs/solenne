@@ -335,12 +335,16 @@ Acceptance criteria:
 
 ### M12: Native Platform Integrations
 
-- [ ] Add clipboard support for forwarding addresses and relevant setup values.
-- [ ] Add linking support for Gmail confirmation URLs and external legal/marketing URLs.
-- [ ] Add keyboard avoidance across auth, onboarding, planning, email feedback, and settings forms.
-- [ ] Add safe-area handling across all screens and modals.
-- [ ] Add native haptics for high-value actions where appropriate.
-- [ ] Decide whether push notifications are in scope for 1.0 or deferred after email notification parity.
+- [x] Add clipboard support for forwarding addresses and relevant setup values.
+- [x] Add linking support for Gmail confirmation URLs and external legal/marketing URLs.
+- [x] Add keyboard avoidance across auth, onboarding, planning, email feedback, and settings forms.
+- [x] Add safe-area handling across all screens and modals.
+- [x] Add native haptics for high-value actions where appropriate.
+- [x] Decide whether push notifications are in scope for 1.0 or deferred after email notification parity.
+
+Completed: 2026-05-12 - Finished the M12 native platform integration pass: added native haptics for successful copy/save/approve/dismiss/flag/status/settings actions, linked the native auth legal footer to the marketing Terms and Privacy pages, wired the remaining settings marketing link, extended keyboard avoidance to onboarding, email feedback, and settings form surfaces, and configured bottom sheets for keyboard resizing while preserving existing safe-area handling. Decided to defer push notification runtime/infrastructure until after email notification parity. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm typecheck`, and `pnpm check:react-singleton`.
+Left out: Native push notification permissions, device-token registration, delivery pipeline, and enabled push settings UI remain deferred after email notification parity.
+Follow-up: Validate keyboard behavior and haptic feel on physical iOS/Android internal builds during M15 smoke testing.
 
 Acceptance criteria:
 

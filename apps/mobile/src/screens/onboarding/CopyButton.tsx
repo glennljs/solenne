@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pressable, Text } from "react-native";
 
 import { solenneColors } from "@/design/tokens";
+import { hapticSelection } from "@/lib/haptics";
 
 interface CopyButtonProps {
 	onCopy?: () => void;
@@ -17,6 +18,7 @@ export const CopyButton = ({ onCopy, text }: CopyButtonProps) => {
 		Clipboard.setStringAsync(text)
 			.then(() => {
 				onCopy?.();
+				hapticSelection();
 				setCopied(true);
 				setTimeout(() => setCopied(false), 2000);
 			})

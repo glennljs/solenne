@@ -11,7 +11,7 @@ export default function EmailDetailRoute() {
 	}>();
 
 	return (
-		<ScreenScaffold>
+		<ScreenScaffold avoidKeyboard>
 			<EmailDetailScreen
 				messageId={messageId ?? ""}
 				from={from}

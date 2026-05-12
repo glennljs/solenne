@@ -1,6 +1,5 @@
 import { useRouter } from "expo-router";
-import { View } from "react-native";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
 
 import { Button, Card } from "@/design/primitives";
 import { ScreenScaffold } from "@/screens/ScreenScaffold";
@@ -13,18 +12,18 @@ const copy = {
 	signIn: {
 		eyebrow: "Sign in",
 		title: "Welcome back to Solenne.",
-		body: "Password, email verification, and Google sign-in controls are the next M03 slice. This route is ready for the real auth form."
+		body: "Password, email verification, and Google sign-in controls are the next M03 slice. This route is ready for the real auth form.",
 	},
 	signUp: {
 		eyebrow: "Sign up",
 		title: "Create your Solenne account.",
-		body: "This signed-out route is in place so native auth can be wired without changing the router shape again."
+		body: "This signed-out route is in place so native auth can be wired without changing the router shape again.",
 	},
 	onboarding: {
 		eyebrow: "Onboarding",
 		title: "Set up your household.",
-		body: "Authenticated users without a household now land here. The full create/join flow remains in M05."
-	}
+		body: "Authenticated users without a household now land here. The full create/join flow remains in M05.",
+	},
 } as const;
 
 export const AuthPlaceholderScreen = ({ mode }: AuthPlaceholderScreenProps) => {

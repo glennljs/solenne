@@ -1,5 +1,5 @@
-import { forwardRef } from "react";
 import type { ReactNode } from "react";
+import { forwardRef } from "react";
 import { ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 

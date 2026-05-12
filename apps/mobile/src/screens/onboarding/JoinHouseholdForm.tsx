@@ -1,15 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useMutation, useQuery } from "convex/react";
-import { useState } from "react";
-import { Text, View } from "react-native";
-
-import { api } from "@/convex/api";
-import { Button, Input } from "@/design/primitives";
-import { mixColor, solenneColors } from "@/design/tokens";
 import {
 	getInviteLookupMessage,
 	type InviteLookupInfo,
 } from "@solenne/invites";
+import { useMutation, useQuery } from "convex/react";
+import { useState } from "react";
+import { Text, View } from "react-native";
+import { api } from "@/convex/api";
+import { Button, Input } from "@/design/primitives";
+import { mixColor, solenneColors } from "@/design/tokens";
 import { InvitePreviewCard } from "./InvitePreviewCard";
 
 interface JoinHouseholdFormProps {
@@ -45,7 +44,9 @@ export const JoinHouseholdForm = ({
 	const isCheckingInvite = Boolean(
 		initialInviteHandoffId && resolvedInviteInfo === undefined,
 	);
-	const hasInviteContext = Boolean(initialInviteHandoffId || initialInviteStatus);
+	const hasInviteContext = Boolean(
+		initialInviteHandoffId || initialInviteStatus,
+	);
 	const canSubmit =
 		Boolean(initialInviteHandoffId) &&
 		inviteInfo?.status === "pending" &&
@@ -117,7 +118,10 @@ export const JoinHouseholdForm = ({
 					style={{ backgroundColor: errorTint, borderColor: errorBorder }}
 					className="rounded-lg border px-4 py-3"
 				>
-					<Text className="font-body text-[14px] leading-[20px]" style={{ color: solenneColors.typeDeadline }}>
+					<Text
+						className="font-body text-[14px] leading-[20px]"
+						style={{ color: solenneColors.typeDeadline }}
+					>
 						{error}
 					</Text>
 				</View>
@@ -132,11 +136,19 @@ export const JoinHouseholdForm = ({
 				size="lg"
 				trailingIcon={
 					loading || isCheckingInvite ? undefined : (
-						<Ionicons name="arrow-forward" size={18} color={solenneColors.surface} />
+						<Ionicons
+							name="arrow-forward"
+							size={18}
+							color={solenneColors.surface}
+						/>
 					)
 				}
 			>
-				{loading ? "Joining…" : isCheckingInvite ? "Checking invite…" : "Join household"}
+				{loading
+					? "Joining…"
+					: isCheckingInvite
+						? "Checking invite…"
+						: "Join household"}
 			</Button>
 		</View>
 	);

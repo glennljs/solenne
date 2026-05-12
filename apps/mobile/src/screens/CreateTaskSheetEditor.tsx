@@ -1,21 +1,20 @@
-import { type RefObject } from "react";
+import type { RefObject } from "react";
 import { Text } from "react-native";
 
 import { Input } from "@/design/primitives";
 import type { SheetRef } from "@/design/primitives/Sheet";
-
-import {
-	type CreateTaskSheetItemDetail,
-	type CreateTaskSheetRequest,
-	type MobilePlanningFormState,
-} from "./CreateTaskSheetSession";
 import { CreateTaskSheetCandidateEvidence } from "./CreateTaskSheetCandidateEvidence";
-import { CreateTaskSheetFooter } from "./CreateTaskSheetFooter";
-import { CreateTaskSheetFormFields } from "./CreateTaskSheetFormFields";
 import type {
 	CreateTaskSheetHousehold,
 	CreateTaskSheetMembers,
 } from "./CreateTaskSheetEditorTypes";
+import { CreateTaskSheetFooter } from "./CreateTaskSheetFooter";
+import { CreateTaskSheetFormFields } from "./CreateTaskSheetFormFields";
+import type {
+	CreateTaskSheetItemDetail,
+	CreateTaskSheetRequest,
+	MobilePlanningFormState,
+} from "./CreateTaskSheetSession";
 import { useCreateTaskSheetEditorState } from "./useCreateTaskSheetEditorState";
 
 type CreateTaskSheetEditorProps = {

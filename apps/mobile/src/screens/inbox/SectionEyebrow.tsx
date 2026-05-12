@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import { type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import { Text, View } from "react-native";
 
 import { mixColor, solenneColors } from "@/design/tokens";
@@ -15,20 +15,20 @@ const sectionTonePalette: Record<
 		icon: solenneColors.typeDeadline,
 		title: solenneColors.espresso,
 		countBg: mixColor(solenneColors.typeDeadline, 0.14),
-		countText: solenneColors.typeDeadline
+		countText: solenneColors.typeDeadline,
 	},
 	neutral: {
 		icon: solenneColors.espresso50,
 		title: solenneColors.espresso,
 		countBg: solenneColors.oatLight,
-		countText: solenneColors.espresso75
+		countText: solenneColors.espresso75,
 	},
 	muted: {
 		icon: solenneColors.espresso50,
 		title: solenneColors.espresso75,
 		countBg: solenneColors.oat,
-		countText: solenneColors.espresso50
-	}
+		countText: solenneColors.espresso50,
+	},
 };
 
 type SectionEyebrowProps = {
@@ -38,7 +38,12 @@ type SectionEyebrowProps = {
 	icon: FeatherIconName;
 };
 
-export const SectionEyebrow = ({ title, count, tone, icon }: SectionEyebrowProps) => {
+export const SectionEyebrow = ({
+	title,
+	count,
+	tone,
+	icon,
+}: SectionEyebrowProps) => {
 	const palette = sectionTonePalette[tone];
 	return (
 		<View className="items-center flex-row gap-2 pb-2 px-1">
@@ -49,7 +54,10 @@ export const SectionEyebrow = ({ title, count, tone, icon }: SectionEyebrowProps
 			>
 				{title}
 			</Text>
-			<View className="rounded-full px-2 py-[2px]" style={{ backgroundColor: palette.countBg }}>
+			<View
+				className="rounded-full px-2 py-[2px]"
+				style={{ backgroundColor: palette.countBg }}
+			>
 				<Text
 					className="font-body-bold text-[11px] leading-[14px]"
 					style={{ color: palette.countText }}

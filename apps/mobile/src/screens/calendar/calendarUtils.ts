@@ -1,8 +1,9 @@
-import type { ComponentProps } from "react";
-import type { Feather } from "@expo/vector-icons";
 import type { Id } from "@convex/_generated/dataModel";
+import type { Feather } from "@expo/vector-icons";
 import {
 	addDays,
+	type CalendarItem,
+	type CalendarItemsByDate,
 	calendarWeekdayLabels,
 	formatDateKey,
 	formatItemTime,
@@ -14,16 +15,15 @@ import {
 	isSameDay,
 	isSameMonth,
 	startOfDay,
-	type CalendarItem,
-	type CalendarItemsByDate,
-	type ViewMode
+	type ViewMode,
 } from "@solenne/calendar";
 import {
 	CALENDAR_LEGEND_ITEM_TYPES,
 	getItemType,
 	getItemTypeLabel,
-	type ItemType
+	type ItemType,
 } from "@solenne/items";
+import type { ComponentProps } from "react";
 
 import { mixColor, solenneColors, solenneSpacing } from "@/design/tokens";
 
@@ -49,7 +49,11 @@ export const groupItemsByDate = groupCalendarItemsByDate;
 export const formatRangeLabel = getCalendarRangeLabel;
 
 export const formatLongDay = (date: Date) =>
-	date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+	date.toLocaleDateString("en-US", {
+		weekday: "long",
+		month: "long",
+		day: "numeric",
+	});
 
 export const formatShortWeekday = (date: Date) =>
 	date.toLocaleDateString("en-US", { weekday: "short" });
@@ -65,7 +69,7 @@ const typeDotColors: Record<ItemType, string> = {
 	pickup: solenneColors.typePickup,
 	bring: solenneColors.typeBring,
 	fyi: solenneColors.typeFyi,
-	other: solenneColors.stone
+	other: solenneColors.stone,
 };
 
 export const calendarLegendItemTypes = CALENDAR_LEGEND_ITEM_TYPES;
@@ -83,9 +87,9 @@ export const getTypeSoftColor = (type: string) =>
 export {
 	addDays,
 	formatDateKey,
+	getVisibleRange,
 	isSameDay,
 	isSameMonth,
 	startOfDay,
-	getVisibleRange,
-	type ViewMode
+	type ViewMode,
 };

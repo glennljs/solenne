@@ -21,8 +21,8 @@ import {
 	VERIFICATION_CODE_LENGTH,
 } from "./EmailVerificationCodeInput";
 import {
-	EmailVerificationStatusBadge,
 	type EmailVerificationStatus,
+	EmailVerificationStatusBadge,
 } from "./EmailVerificationStatusBadge";
 
 export const EmailVerificationScreen = () => {

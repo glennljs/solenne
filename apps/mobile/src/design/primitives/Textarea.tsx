@@ -1,4 +1,4 @@
-import { type TextInputProps } from "react-native";
+import type { TextInputProps } from "react-native";
 
 import { Input } from "@/design/primitives/Input";
 

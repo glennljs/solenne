@@ -17,7 +17,7 @@ export const DateTimeField = ({
 	timeValue,
 	allDay,
 	onDateChange,
-	onTimeChange
+	onTimeChange,
 }: DateTimeFieldProps) => (
 	<View className="gap-2">
 		<Text className="text-sage-dark font-mono-medium text-[10px] tracking-[1.4px] uppercase">

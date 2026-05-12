@@ -16,7 +16,11 @@ export const ForwardingHint = ({ address }: ForwardingHintProps) => (
 			<Text className="text-espresso-50 font-body-medium text-[10px] tracking-[0.8px] uppercase">
 				Forward emails to
 			</Text>
-			<Text className="text-espresso font-mono-medium text-[12px] leading-[16px]" numberOfLines={1} ellipsizeMode="middle">
+			<Text
+				className="text-espresso font-mono-medium text-[12px] leading-[16px]"
+				numberOfLines={1}
+				ellipsizeMode="middle"
+			>
 				{address}
 			</Text>
 		</View>
@@ -27,7 +31,7 @@ export const ForwardingHint = ({ address }: ForwardingHintProps) => (
 			onCopied={() => {
 				trackEvent("forwarding_address_copied", {
 					kind: "address",
-					source: "inbox"
+					source: "inbox",
 				});
 			}}
 			text={address}

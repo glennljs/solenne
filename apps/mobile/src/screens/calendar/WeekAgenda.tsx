@@ -6,14 +6,14 @@ import { mixColor, solenneColors } from "@/design/tokens";
 
 import { AgendaRow } from "./AgendaRow";
 import {
-	TODAY,
 	addDays,
 	formatDateKey,
 	formatLongDay,
 	formatShortWeekday,
 	isSameDay,
 	type MobileCalendarItem,
-	type MobileCalendarItemsByDate
+	type MobileCalendarItemsByDate,
+	TODAY,
 } from "./calendarUtils";
 
 type WeekAgendaProps = {
@@ -31,9 +31,11 @@ export const WeekAgenda = ({
 	selectedDate,
 	onSelect,
 	onCreate,
-	onOpenItem
+	onOpenItem,
 }: WeekAgendaProps) => {
-	const days = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
+	const days = Array.from({ length: 7 }, (_, index) =>
+		addDays(weekStart, index),
+	);
 
 	return (
 		<View className="gap-3">
@@ -49,22 +51,26 @@ export const WeekAgenda = ({
 						accessibilityRole="button"
 						accessibilityLabel={formatLongDay(date)}
 						className="border-oat border rounded-lg mb-2 px-3 py-3 active:bg-surface-hover"
-						style={isSelected ? {
-							backgroundColor: mixColor(solenneColors.sage, 0.06),
-							borderColor: mixColor(solenneColors.sage, 0.32)
-						} : undefined}
+						style={
+							isSelected
+								? {
+										backgroundColor: mixColor(solenneColors.sage, 0.06),
+										borderColor: mixColor(solenneColors.sage, 0.32),
+									}
+								: undefined
+						}
 					>
 						<View className="flex-row gap-3">
 							<View
 								className={clsx(
 									"items-center rounded-md gap-[2px] min-w-[44px] py-1",
-									isToday && "bg-sage"
+									isToday && "bg-sage",
 								)}
 							>
 								<Text
 									className={clsx(
 										"text-espresso-50 font-mono-medium text-[10px] tracking-[0.6px] uppercase",
-										isToday && "text-surface"
+										isToday && "text-surface",
 									)}
 								>
 									{formatShortWeekday(date)}
@@ -72,7 +78,7 @@ export const WeekAgenda = ({
 								<Text
 									className={clsx(
 										"text-espresso font-display text-[18px] leading-[22px]",
-										isToday && "text-surface"
+										isToday && "text-surface",
 									)}
 								>
 									{date.getDate()}
@@ -86,7 +92,11 @@ export const WeekAgenda = ({
 										onPress={() => onCreate(date)}
 										className="items-center self-start rounded-full flex-row gap-1 px-2 py-[4px] active:bg-surface-hover"
 									>
-										<Feather name="plus" size={13} color={solenneColors.sageDark} />
+										<Feather
+											name="plus"
+											size={13}
+											color={solenneColors.sageDark}
+										/>
 										<Text className="text-espresso-50 font-body text-[13px] leading-[18px]">
 											Create item
 										</Text>

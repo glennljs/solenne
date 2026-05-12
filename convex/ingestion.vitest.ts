@@ -414,13 +414,12 @@ describe("ingestion candidate editing", () => {
 			});
 		});
 
-		const list = await t.withIdentity(asUserIdentity(userId)).query(
-			api.ingestion.listMessagesByHousehold,
-			{
+		const list = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.ingestion.listMessagesByHousehold, {
 				householdId,
 				paginationOpts: { numItems: 10, cursor: null },
-			},
-		);
+			});
 
 		expect(list.page[0]).toMatchObject({
 			_id: messageId,

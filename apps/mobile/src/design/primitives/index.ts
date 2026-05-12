@@ -13,5 +13,5 @@ export { Separator } from "@/design/primitives/Separator";
 export { Sheet } from "@/design/primitives/Sheet";
 export { StatusPill } from "@/design/primitives/StatusPill";
 export { Textarea } from "@/design/primitives/Textarea";
-export { TypeBadge } from "@/design/primitives/TypeBadge";
 export type { TypeBadgeItemType } from "@/design/primitives/TypeBadge";
+export { TypeBadge } from "@/design/primitives/TypeBadge";

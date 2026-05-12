@@ -14,7 +14,7 @@ export const fontFamilies = {
 	displaySemiBold: "Fraunces SemiBold",
 	displayBold: "Fraunces",
 	monoRegular: "IBM Plex Mono",
-	monoMedium: "IBM Plex Mono Medium"
+	monoMedium: "IBM Plex Mono Medium",
 } as const;
 
 export const useSolenneFonts = () => {
@@ -25,11 +25,11 @@ export const useSolenneFonts = () => {
 		[fontFamilies.bodyMedium]: DMSans_500Medium,
 		[fontFamilies.bodyBold]: DMSans_700Bold,
 		[fontFamilies.monoRegular]: IBMPlexMono_400Regular,
-		[fontFamilies.monoMedium]: IBMPlexMono_500Medium
+		[fontFamilies.monoMedium]: IBMPlexMono_500Medium,
 	});
 
 	return {
 		loaded,
-		error
+		error,
 	};
 };

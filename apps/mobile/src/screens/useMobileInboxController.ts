@@ -11,8 +11,8 @@ import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 
 import {
 	groupItems,
-	isTypeBadgeItemType,
 	type InboxItem,
+	isTypeBadgeItemType,
 } from "./inbox/inboxUtils";
 
 type ItemRow = FunctionReturnType<typeof api.items.listByHousehold>[number];
@@ -211,7 +211,9 @@ export const useMobileInboxController = () => {
 	];
 
 	const getAssigneeLabel = (item: { ownerUserId?: Id<"users"> }) =>
-		item.ownerUserId ? (assigneeNameByUserId.get(item.ownerUserId) ?? null) : null;
+		item.ownerUserId
+			? (assigneeNameByUserId.get(item.ownerUserId) ?? null)
+			: null;
 	const isMine = (item: { ownerUserId?: Id<"users"> }) =>
 		currentUser?._id !== undefined && item.ownerUserId === currentUser._id;
 	const openInboxItem = (itemId: Id<"items">) => {

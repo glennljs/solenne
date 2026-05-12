@@ -3,9 +3,12 @@ import * as Linking from "expo-linking";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { mixColor, solenneColors } from "@/design/tokens";
+import type {
+	GmailVerification,
+	VerificationState,
+} from "./AdvancedForwardingTypes";
 import { CopyInline } from "./CopyInline";
 import { ForwardingAddressCard } from "./ForwardingAddressCard";
-import type { GmailVerification, VerificationState } from "./AdvancedForwardingTypes";
 
 type AdvancedForwardingVerificationStepProps = {
 	forwardingAddress: string;
@@ -130,7 +133,10 @@ export const AdvancedForwardingVerificationStep = ({
 			)}
 
 			{verificationState === "pending" && (
-				<View className="border-t pt-3" style={{ borderColor: solenneColors.oat }}>
+				<View
+					className="border-t pt-3"
+					style={{ borderColor: solenneColors.oat }}
+				>
 					<Text className="font-body text-[13px] text-espresso-50 mb-3">
 						After you add the address in Gmail, tap below so we can look for the
 						verification.
@@ -175,7 +181,10 @@ export const AdvancedForwardingVerificationStep = ({
 			)}
 
 			{verificationState === "email-received" && (
-				<View className="border-t pt-3" style={{ borderColor: solenneColors.oat }}>
+				<View
+					className="border-t pt-3"
+					style={{ borderColor: solenneColors.oat }}
+				>
 					<View className="flex-row items-start gap-3 mb-4">
 						<Ionicons
 							name="checkmark-circle-outline"
@@ -221,7 +230,10 @@ export const AdvancedForwardingVerificationStep = ({
 								style={{ backgroundColor: solenneColors.sage }}
 							>
 								{saving ? (
-									<ActivityIndicator color={solenneColors.surface} size="small" />
+									<ActivityIndicator
+										color={solenneColors.surface}
+										size="small"
+									/>
 								) : (
 									<Ionicons
 										name="open-outline"
@@ -291,7 +303,10 @@ export const AdvancedForwardingVerificationStep = ({
 			)}
 
 			{verificationState === "error" && (
-				<View className="border-t pt-3" style={{ borderColor: solenneColors.oat }}>
+				<View
+					className="border-t pt-3"
+					style={{ borderColor: solenneColors.oat }}
+				>
 					<View
 						className="flex-row items-start gap-3 rounded-lg p-3 mb-4"
 						style={{ backgroundColor: errorBg }}

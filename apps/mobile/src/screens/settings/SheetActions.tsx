@@ -15,7 +15,7 @@ export const SheetActions = ({
 	onCancel,
 	onSave,
 	saveLabel = "Save",
-	saving
+	saving,
 }: SheetActionsProps) => (
 	<View className="flex-row gap-3 justify-end">
 		<Button

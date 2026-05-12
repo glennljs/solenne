@@ -38,21 +38,21 @@ const pillTones: Record<
 	neutral: {
 		background: solenneColors.oatLight,
 		dot: solenneColors.espresso50,
-		text: solenneColors.espresso50
+		text: solenneColors.espresso50,
 	},
 	success: {
 		background: solenneColors.sageLight,
 		dot: solenneColors.sage,
-		text: solenneColors.sageDark
+		text: solenneColors.sageDark,
 	},
 	warning: {
 		background: mixColor(solenneColors.typePayment, 0.12),
 		dot: solenneColors.typePayment,
-		text: solenneColors.typePayment
+		text: solenneColors.typePayment,
 	},
 	danger: {
 		background: mixColor(solenneColors.typeDeadline, 0.12),
 		dot: solenneColors.typeDeadline,
-		text: solenneColors.typeDeadline
-	}
+		text: solenneColors.typeDeadline,
+	},
 };

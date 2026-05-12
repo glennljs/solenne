@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import { type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import { Text, View } from "react-native";
 
 import { solenneColors } from "@/design/tokens";
@@ -13,7 +13,8 @@ type RowMetaProps = {
 };
 
 export const RowMeta = ({ icon, label, tone = "muted" }: RowMetaProps) => {
-	const color = tone === "alert" ? solenneColors.typeDeadline : solenneColors.espresso50;
+	const color =
+		tone === "alert" ? solenneColors.typeDeadline : solenneColors.espresso50;
 	return (
 		<View className="items-center flex-row gap-1">
 			<Feather name={icon} size={11} color={color} />

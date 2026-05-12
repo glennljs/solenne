@@ -1,10 +1,9 @@
 import { View } from "react-native";
 
 import { Button } from "@/design/primitives";
-
+import type { CreateTaskSheetHousehold } from "./CreateTaskSheetEditorTypes";
 import { CreateTaskSheetFlagForm } from "./CreateTaskSheetFlagForm";
 import type { CreateTaskSheetRequest } from "./CreateTaskSheetSession";
-import type { CreateTaskSheetHousehold } from "./CreateTaskSheetEditorTypes";
 
 type CreateTaskSheetFooterProps = {
 	request: CreateTaskSheetRequest;

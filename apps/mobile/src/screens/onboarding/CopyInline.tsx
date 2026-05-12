@@ -40,7 +40,9 @@ export const CopyInline = ({ onCopy, text }: CopyInlineProps) => {
 			/>
 			<Text
 				className="font-body-medium text-[11px]"
-				style={{ color: copied ? solenneColors.sage : solenneColors.espresso50 }}
+				style={{
+					color: copied ? solenneColors.sage : solenneColors.espresso50,
+				}}
 			>
 				{copied ? "Copied" : "Copy"}
 			</Text>

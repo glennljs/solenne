@@ -95,13 +95,13 @@ export const demoUser: DemoUser = {
 	_id: "users:olivia",
 	email: "olivia@riverbend.test",
 	name: "Olivia Lee",
-	onboardingCompletedAt: now - 20 * day
+	onboardingCompletedAt: now - 20 * day,
 };
 
 export const demoHousehold: DemoHousehold = {
 	_id: "households:riverbend",
 	name: "Riverbend House",
-	timezone: "Asia/Singapore"
+	timezone: "Asia/Singapore",
 };
 
 export const demoMembers: DemoMember[] = [
@@ -110,15 +110,15 @@ export const demoMembers: DemoMember[] = [
 		role: "owner",
 		status: "active",
 		userEmail: "olivia@riverbend.test",
-		userName: "Olivia Lee"
+		userName: "Olivia Lee",
 	},
 	{
 		_id: "householdMembers:marcus",
 		role: "member",
 		status: "active",
 		userEmail: "marcus@riverbend.test",
-		userName: "Marcus Tan"
-	}
+		userName: "Marcus Tan",
+	},
 ];
 
 export const demoSource: DemoSource = {
@@ -127,7 +127,7 @@ export const demoSource: DemoSource = {
 	kind: "forwardingEmail",
 	label: "Household forwarding",
 	lastReceivedAt: now - 2 * 60 * 60 * 1000,
-	status: "active"
+	status: "active",
 };
 
 export const demoMessages: DemoMessage[] = [
@@ -143,7 +143,7 @@ export const demoMessages: DemoMessage[] = [
 		receivedAt: now - 2 * 60 * 60 * 1000,
 		snippet: "Camp permission form is due Monday before 5 PM.",
 		status: "needsReview",
-		subject: "Camp permission form deadline"
+		subject: "Camp permission form deadline",
 	},
 	{
 		_id: "messages:dentist",
@@ -157,7 +157,7 @@ export const demoMessages: DemoMessage[] = [
 		receivedAt: now - 7 * 60 * 60 * 1000,
 		snippet: "Family cleaning appointments confirmed for Tuesday at 3:30 PM.",
 		status: "processed",
-		subject: "Appointment confirmation"
+		subject: "Appointment confirmation",
 	},
 	{
 		_id: "messages:groceries",
@@ -171,8 +171,8 @@ export const demoMessages: DemoMessage[] = [
 		receivedAt: now - day,
 		snippet: "Pickup window is Friday from 6 PM to 7 PM.",
 		status: "processed",
-		subject: "Pickup window confirmed"
-	}
+		subject: "Pickup window confirmed",
+	},
 ];
 
 export const demoCandidates: DemoCandidate[] = [
@@ -186,7 +186,7 @@ export const demoCandidates: DemoCandidate[] = [
 		requiresReview: true,
 		status: "pendingReview",
 		summary: "Submit signed camp permission form before the Monday deadline.",
-		title: "Submit camp permission form"
+		title: "Submit camp permission form",
 	},
 	{
 		_id: "extractionCandidates:team-potluck",
@@ -198,8 +198,8 @@ export const demoCandidates: DemoCandidate[] = [
 		requiresReview: true,
 		status: "pendingReview",
 		summary: "Bring dessert to the class potluck.",
-		title: "Bring dessert for class potluck"
-	}
+		title: "Bring dessert for class potluck",
+	},
 ];
 
 export const demoItems: DemoItem[] = [
@@ -211,7 +211,7 @@ export const demoItems: DemoItem[] = [
 		status: "active",
 		summary: "Pay the utility invoice from the forwarded bill reminder.",
 		title: "Pay water bill",
-		type: "payment"
+		type: "payment",
 	},
 	{
 		_id: "items:dental",
@@ -223,7 +223,7 @@ export const demoItems: DemoItem[] = [
 		status: "active",
 		summary: "Family cleaning appointments.",
 		title: "Dental cleaning",
-		type: "event"
+		type: "event",
 	},
 	{
 		_id: "items:groceries",
@@ -235,7 +235,7 @@ export const demoItems: DemoItem[] = [
 		status: "active",
 		summary: "Pickup window for the weekly grocery order.",
 		title: "Pick up grocery order",
-		type: "pickup"
+		type: "pickup",
 	},
 	{
 		_id: "items:uniform",
@@ -243,7 +243,7 @@ export const demoItems: DemoItem[] = [
 		status: "active",
 		summary: "Check sizes and order the replacement school polo.",
 		title: "Order replacement school uniform",
-		type: "task"
+		type: "task",
 	},
 	{
 		_id: "items:passport",
@@ -253,7 +253,7 @@ export const demoItems: DemoItem[] = [
 		status: "waiting",
 		summary: "Waiting for the updated passport scan from the travel agent.",
 		title: "Send passport scan",
-		type: "task"
+		type: "task",
 	},
 	{
 		_id: "items:soccer",
@@ -264,8 +264,8 @@ export const demoItems: DemoItem[] = [
 		status: "active",
 		summary: "Registration closes next week.",
 		title: "Register for soccer season",
-		type: "deadline"
-	}
+		type: "deadline",
+	},
 ];
 
 export const demoInvites: DemoInvite[] = [
@@ -273,8 +273,8 @@ export const demoInvites: DemoInvite[] = [
 		_id: "invites:grandma",
 		email: "mei@example.test",
 		expiresAt: now + 5 * day,
-		status: "pending"
-	}
+		status: "pending",
+	},
 ];
 
 export const demoNotificationPrefs: DemoNotificationPrefs = {
@@ -283,5 +283,5 @@ export const demoNotificationPrefs: DemoNotificationPrefs = {
 	dueSoonEnabled: true,
 	emailEnabled: true,
 	ingestionReceiptEnabled: false,
-	pushEnabled: false
+	pushEnabled: false,
 };

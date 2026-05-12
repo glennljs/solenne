@@ -1,14 +1,13 @@
-import { Pressable, Text, View } from "react-native";
-import type { FunctionReturnType } from "convex/server";
 import type { Id } from "@convex/_generated/dataModel";
-
+import type { FunctionReturnType } from "convex/server";
+import { Pressable, Text, View } from "react-native";
+import type { api } from "@/convex/api";
 import { TypeBadge } from "@/design/primitives";
-import { api } from "@/convex/api";
 
 import {
 	formatRelativeDay,
 	getTypeDotColor,
-	isTypeBadgeItemType
+	isTypeBadgeItemType,
 } from "./inboxUtils";
 import { QuickActionButton } from "./QuickActionButton";
 import { RowMeta } from "./RowMeta";
@@ -30,7 +29,7 @@ export const CandidateRow = ({
 	onOpen,
 	onApprove,
 	onDismiss,
-	isBusy = false
+	isBusy = false,
 }: CandidateRowProps) => {
 	const message = candidate.message;
 	const sender = message?.fromName ?? message?.fromAddress ?? "Email";
@@ -57,7 +56,10 @@ export const CandidateRow = ({
 				onPress={() => onOpen(candidate)}
 			>
 				<View className="items-center flex-row gap-2">
-					<Text className="text-espresso shrink font-body-medium text-[14px] leading-[20px]" numberOfLines={1}>
+					<Text
+						className="text-espresso shrink font-body-medium text-[14px] leading-[20px]"
+						numberOfLines={1}
+					>
 						{candidate.title}
 					</Text>
 					<TypeBadge itemType={itemType} />

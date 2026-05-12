@@ -1,7 +1,6 @@
 import { View } from "react-native";
-
-import { CreateTaskFab } from "@/screens/CreateTaskFab";
 import { CalendarScreen } from "@/screens/CalendarScreen";
+import { CreateTaskFab } from "@/screens/CreateTaskFab";
 import { ScreenScaffold } from "@/screens/ScreenScaffold";
 
 export default function CalendarRoute() {

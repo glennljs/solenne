@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 import {
 	Modal,
 	Pressable,
+	type StyleProp,
 	Text,
 	View,
-	type StyleProp,
-	type ViewStyle
+	type ViewStyle,
 } from "react-native";
 
 import { Button } from "@/design/primitives/Button";
@@ -33,9 +33,14 @@ export const AlertDialog = ({
 	onOpenChange,
 	open,
 	style,
-	title
+	title,
 }: AlertDialogProps) => (
-	<Modal animationType="fade" onRequestClose={() => onOpenChange(false)} transparent visible={open}>
+	<Modal
+		animationType="fade"
+		onRequestClose={() => onOpenChange(false)}
+		transparent
+		visible={open}
+	>
 		<View className="flex-1 items-center justify-center p-5">
 			<Pressable
 				className="absolute inset-0"
@@ -53,7 +58,11 @@ export const AlertDialog = ({
 					{children}
 				</View>
 				<View className="flex-row gap-3">
-					<Button style={{ flex: 1 }} variant="outline" onPress={() => onOpenChange(false)}>
+					<Button
+						style={{ flex: 1 }}
+						variant="outline"
+						onPress={() => onOpenChange(false)}
+					>
 						{cancelLabel}
 					</Button>
 					<Button style={{ flex: 1 }} variant="danger" onPress={onConfirm}>

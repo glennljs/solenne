@@ -1,12 +1,12 @@
 import clsx from "clsx";
-import { useState, type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import {
 	ActivityIndicator,
 	Pressable,
-	Text,
 	type PressableProps,
 	type StyleProp,
-	type ViewStyle
+	Text,
+	type ViewStyle,
 } from "react-native";
 
 import { mixColor, solenneColors } from "@/design/tokens";
@@ -36,13 +36,13 @@ const dangerTint = mixColor(solenneColors.typeDeadline, 0.12);
 const buttonSizeClasses: Record<"sm" | "md" | "lg", string> = {
 	sm: "min-h-[32px] px-[14px] py-[6px]",
 	md: "min-h-[40px] px-4 py-[9px]",
-	lg: "min-h-[48px] px-5 py-3"
+	lg: "min-h-[48px] px-5 py-3",
 };
 
 const buttonTextSizeClasses: Record<"sm" | "md" | "lg", string> = {
 	sm: "text-[13px] leading-[18px]",
 	md: "text-[15px] leading-[20px]",
-	lg: "text-[16px] leading-[22px]"
+	lg: "text-[16px] leading-[22px]",
 };
 
 // Variants that can be fully expressed as className
@@ -53,12 +53,14 @@ const buttonVariantContainerClasses: Partial<Record<ButtonVariant, string>> = {
 	ghost: "bg-transparent border-transparent",
 	muted: "bg-oat-light border-oat-light",
 	accent: "bg-transparent border-transparent",
-	dangerGhost: "bg-transparent border-transparent"
+	dangerGhost: "bg-transparent border-transparent",
 };
 
 // Variants that need computed colors as inline style
-const buttonVariantContainerStyles: Partial<Record<ButtonVariant, { backgroundColor: string; borderColor: string }>> = {
-	danger: { backgroundColor: dangerTint, borderColor: dangerTint }
+const buttonVariantContainerStyles: Partial<
+	Record<ButtonVariant, { backgroundColor: string; borderColor: string }>
+> = {
+	danger: { backgroundColor: dangerTint, borderColor: dangerTint },
 };
 
 const buttonVariantTextClasses: Partial<Record<ButtonVariant, string>> = {
@@ -67,7 +69,7 @@ const buttonVariantTextClasses: Partial<Record<ButtonVariant, string>> = {
 	outline: "text-espresso",
 	ghost: "text-espresso-50",
 	muted: "text-espresso-50",
-	accent: "text-sage"
+	accent: "text-sage",
 };
 
 // Full color map for all variants (used for ActivityIndicator)
@@ -79,13 +81,13 @@ const buttonVariantTextColors: Record<ButtonVariant, string> = {
 	muted: solenneColors.espresso50,
 	accent: solenneColors.sage,
 	danger: solenneColors.typeDeadline,
-	dangerGhost: solenneColors.typeDeadline
+	dangerGhost: solenneColors.typeDeadline,
 };
 
 // Variants where text color is not in theme (needs inline style on Text)
 const buttonVariantInlineTextColors: Partial<Record<ButtonVariant, string>> = {
 	danger: solenneColors.typeDeadline,
-	dangerGhost: solenneColors.typeDeadline
+	dangerGhost: solenneColors.typeDeadline,
 };
 
 export const Button = ({
@@ -109,7 +111,7 @@ export const Button = ({
 		buttonSizeClasses[size],
 		buttonVariantContainerClasses[variant],
 		isPressed && !isDisabled && "opacity-70",
-		isDisabled && "opacity-[0.55]"
+		isDisabled && "opacity-[0.55]",
 	);
 
 	const activityColor = buttonVariantTextColors[variant];
@@ -117,7 +119,7 @@ export const Button = ({
 	const textClassName = clsx(
 		"font-body-medium tracking-[0.1px] text-center",
 		buttonTextSizeClasses[size],
-		buttonVariantTextClasses[variant]
+		buttonVariantTextClasses[variant],
 	);
 
 	return (

@@ -1,6 +1,6 @@
 import type { Id } from "@convex/_generated/dataModel";
-import { View } from "react-native";
 import clsx from "clsx";
+import { View } from "react-native";
 
 import { Badge, Button } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
@@ -24,10 +24,14 @@ export const PendingInviteRow = ({
 	expiresAt,
 	inviteId,
 	onResend,
-	onRevoke
+	onRevoke,
 }: PendingInviteRowProps) => (
 	<View
-		style={duplicate ? { backgroundColor: mixColor(solenneColors.typePayment, 0.08) } : undefined}
+		style={
+			duplicate
+				? { backgroundColor: mixColor(solenneColors.typePayment, 0.08) }
+				: undefined
+		}
 		className={clsx("bg-transparent", duplicate && "bg-transparent")}
 	>
 		<View className="bg-transparent">

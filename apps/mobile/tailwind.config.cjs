@@ -2,7 +2,7 @@ const {
 	solenneColors,
 	solenneFonts,
 	solenneRadii,
-	solenneSpacing
+	solenneSpacing,
 } = require("@solenne/ui/tokens");
 
 /** @type {import("tailwindcss").Config} */
@@ -23,7 +23,7 @@ module.exports = {
 				"sage-light": solenneColors.sageLight,
 				"sage-dark": solenneColors.sageDark,
 				surface: solenneColors.surface,
-				"surface-hover": solenneColors.surfaceHover
+				"surface-hover": solenneColors.surfaceHover,
 			},
 			fontFamily: {
 				display: [solenneFonts.display],
@@ -32,13 +32,13 @@ module.exports = {
 				"body-medium": [`${solenneFonts.body} Medium`],
 				"body-bold": [`${solenneFonts.body} Bold`],
 				mono: [solenneFonts.mono],
-				"mono-medium": [`${solenneFonts.mono} Medium`]
+				"mono-medium": [`${solenneFonts.mono} Medium`],
 			},
 			borderRadius: {
 				sm: solenneRadii.sm,
 				md: solenneRadii.md,
 				lg: solenneRadii.lg,
-				xl: solenneRadii.xl
+				xl: solenneRadii.xl,
 			},
 			spacing: {
 				1: solenneSpacing[1],
@@ -48,9 +48,9 @@ module.exports = {
 				5: solenneSpacing[5],
 				6: solenneSpacing[6],
 				8: solenneSpacing[8],
-				10: solenneSpacing[10]
-			}
-		}
+				10: solenneSpacing[10],
+			},
+		},
 	},
-	plugins: []
+	plugins: [],
 };

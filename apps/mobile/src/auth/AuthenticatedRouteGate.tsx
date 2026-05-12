@@ -1,5 +1,5 @@
-import { Redirect } from "expo-router";
 import { useConvexAuth, useQuery } from "convex/react";
+import { Redirect } from "expo-router";
 import type { ReactNode } from "react";
 
 import { api } from "@/convex/api";
@@ -10,16 +10,18 @@ type AuthenticatedRouteGateProps = {
 };
 
 export const AuthenticatedRouteGate = ({
-	children
+	children,
 }: AuthenticatedRouteGateProps) => {
 	const { isAuthenticated, isLoading } = useConvexAuth();
 	const currentHousehold = useQuery(
 		api.households.getCurrentHousehold,
-		isAuthenticated ? {} : "skip"
+		isAuthenticated ? {} : "skip",
 	);
 
 	if (isLoading || (isAuthenticated && currentHousehold === undefined)) {
-		return <FullScreenStatus title="Loading Solenne" body="Checking your session." />;
+		return (
+			<FullScreenStatus title="Loading Solenne" body="Checking your session." />
+		);
 	}
 
 	if (!isAuthenticated) {

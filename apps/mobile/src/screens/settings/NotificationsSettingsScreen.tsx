@@ -19,7 +19,7 @@ export const NotificationsSettingsScreen = () => {
 			| "digestEnabled"
 			| "assignmentAlertEnabled"
 			| "ingestionReceiptEnabled",
-		value: boolean
+		value: boolean,
 	) => {
 		setSavingKey(key);
 		try {
@@ -27,7 +27,7 @@ export const NotificationsSettingsScreen = () => {
 		} catch (error) {
 			console.warn("Notification preference update failed", {
 				key,
-				error: error instanceof Error ? error.message : String(error)
+				error: error instanceof Error ? error.message : String(error),
 			});
 		} finally {
 			setSavingKey(null);

@@ -1,11 +1,11 @@
-import clsx from "clsx";
 import DateTimePicker from "@expo/ui/datetimepicker";
+import clsx from "clsx";
 import { useRef, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 
 import { Label } from "@/design/primitives/Label";
-import { Sheet } from "@/design/primitives/Sheet";
 import type { SheetRef } from "@/design/primitives/Sheet";
+import { Sheet } from "@/design/primitives/Sheet";
 
 type NativeDateTimePickerProps = {
 	label?: string;
@@ -18,7 +18,7 @@ export const NativeDateTimePicker = ({
 	label,
 	mode = "date",
 	onValueChange,
-	value
+	value,
 }: NativeDateTimePickerProps) => {
 	const sheetRef = useRef<SheetRef>(null);
 	const [androidOpen, setAndroidOpen] = useState(false);
@@ -28,11 +28,11 @@ export const NativeDateTimePicker = ({
 			? value.toLocaleDateString(undefined, {
 					month: "short",
 					day: "numeric",
-					year: "numeric"
+					year: "numeric",
 				})
 			: value.toLocaleTimeString(undefined, {
 					hour: "numeric",
-					minute: "2-digit"
+					minute: "2-digit",
 				});
 
 	return (
@@ -41,7 +41,7 @@ export const NativeDateTimePicker = ({
 			<Pressable
 				className={clsx(
 					"bg-surface border-oat border rounded-lg justify-center min-h-[44px] px-[14px] py-[10px]",
-					isTriggerPressed && "bg-surface-hover"
+					isTriggerPressed && "bg-surface-hover",
 				)}
 				onPressIn={() => setIsTriggerPressed(true)}
 				onPressOut={() => setIsTriggerPressed(false)}
@@ -53,7 +53,9 @@ export const NativeDateTimePicker = ({
 					}
 				}}
 			>
-				<Text className="text-espresso font-body text-[16px]">{formattedValue}</Text>
+				<Text className="text-espresso font-body text-[16px]">
+					{formattedValue}
+				</Text>
 			</Pressable>
 			{Platform.OS === "ios" ? (
 				<Sheet

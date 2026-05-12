@@ -18,7 +18,7 @@ const SENSITIVE_KEYS = new Set([
 	"errorStack",
 	"message",
 	"stack",
-	"componentStack"
+	"componentStack",
 ]);
 
 function toErrorCode(message: string): string {
@@ -31,7 +31,10 @@ function toErrorCode(message: string): string {
 	return normalized.length > 0 ? normalized : "UNSPECIFIED_ERROR";
 }
 
-function sanitizeContextValue(value: unknown, seen: WeakSet<object>): JsonValue {
+function sanitizeContextValue(
+	value: unknown,
+	seen: WeakSet<object>,
+): JsonValue {
 	if (
 		value === null ||
 		typeof value === "string" ||
@@ -52,7 +55,7 @@ function sanitizeContextValue(value: unknown, seen: WeakSet<object>): JsonValue 
 	if (value instanceof Error) {
 		return {
 			message: REDACTED,
-			name: value.name
+			name: value.name,
 		};
 	}
 
@@ -78,7 +81,9 @@ function sanitizeContextValue(value: unknown, seen: WeakSet<object>): JsonValue 
 	return REDACTED;
 }
 
-function sanitizeContext(context?: LogContext): SanitizedLogContext | undefined {
+function sanitizeContext(
+	context?: LogContext,
+): SanitizedLogContext | undefined {
 	if (!context) return undefined;
 	return sanitizeContextValue(context, new WeakSet()) as SanitizedLogContext;
 }
@@ -102,9 +107,9 @@ export const log = {
 			captureException(new Error(code), {
 				extra: {
 					code,
-					context: sanitizeContext(context) ?? null
-				}
+					context: sanitizeContext(context) ?? null,
+				},
 			});
 		}
-	}
+	},
 };

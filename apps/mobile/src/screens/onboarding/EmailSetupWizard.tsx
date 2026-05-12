@@ -36,13 +36,13 @@ export const EmailSetupWizard = ({
 		api.onboarding.completeForwardingFilterStep,
 	);
 	const [step, setStep] = useState<EmailSetupStep>("chooser");
-	const hasMounted = useRef(false);
+	const previousStep = useRef(step);
 
 	useEffect(() => {
-		if (!hasMounted.current) {
-			hasMounted.current = true;
+		if (previousStep.current === step) {
 			return;
 		}
+		previousStep.current = step;
 		scrollToTop?.();
 	}, [step, scrollToTop]);
 

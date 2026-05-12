@@ -22,7 +22,7 @@ export const useMobileSignOut = () => {
 			router.replace("/sign-in");
 		} catch (err) {
 			log.error("Sign out failed", {
-				error: err instanceof Error ? err.message : String(err ?? "")
+				error: err instanceof Error ? err.message : String(err ?? ""),
 			});
 			setIsSigningOut(false);
 		}

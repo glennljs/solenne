@@ -1,15 +1,20 @@
-import {
-	BottomSheetModal,
-	BottomSheetBackdrop,
-	BottomSheetView,
-} from "@gorhom/bottom-sheet";
 import type {
 	BottomSheetBackdropProps,
 	BottomSheetModalProps,
 } from "@gorhom/bottom-sheet";
-import { type ComponentRef, forwardRef, type ReactNode } from "react";
-import { useCallback, useMemo } from "react";
-import { Text, type StyleProp, type ViewStyle } from "react-native";
+import {
+	BottomSheetBackdrop,
+	BottomSheetModal,
+	BottomSheetView,
+} from "@gorhom/bottom-sheet";
+import {
+	type ComponentRef,
+	forwardRef,
+	type ReactNode,
+	useCallback,
+	useMemo,
+} from "react";
+import { type StyleProp, Text, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { solenneColors, solenneSpacing } from "@/design/tokens";
@@ -53,7 +58,7 @@ export const Sheet = forwardRef<SheetRef, SheetProps>(function Sheet(
 				pressBehavior="close"
 			/>
 		),
-		[]
+		[],
 	);
 
 	return (
@@ -65,12 +70,12 @@ export const Sheet = forwardRef<SheetRef, SheetProps>(function Sheet(
 			handleIndicatorStyle={{
 				backgroundColor: solenneColors.stone,
 				height: 4,
-				width: 44
+				width: 44,
 			}}
 			backgroundStyle={{
 				backgroundColor: solenneColors.cream,
 				borderTopLeftRadius: 16,
-				borderTopRightRadius: 16
+				borderTopRightRadius: 16,
 			}}
 			enablePanDownToClose
 			keyboardBehavior="interactive"
@@ -81,10 +86,7 @@ export const Sheet = forwardRef<SheetRef, SheetProps>(function Sheet(
 		>
 			<BottomSheetView
 				className="gap-4 px-5 pt-3"
-				style={[
-					{ paddingBottom: solenneSpacing[4] + insets.bottom },
-					style
-				]}
+				style={[{ paddingBottom: solenneSpacing[4] + insets.bottom }, style]}
 			>
 				{title ? <Text style={typography.sectionTitle}>{title}</Text> : null}
 				{children}

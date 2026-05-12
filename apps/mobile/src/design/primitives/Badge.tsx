@@ -30,18 +30,18 @@ export const Badge = ({ children, tone = "neutral" }: BadgeProps) => {
 const badgeTones: Record<BadgeTone, { background: string; text: string }> = {
 	neutral: {
 		background: solenneColors.oatLight,
-		text: solenneColors.espresso50
+		text: solenneColors.espresso50,
 	},
 	success: {
 		background: solenneColors.sageLight,
-		text: solenneColors.sageDark
+		text: solenneColors.sageDark,
 	},
 	warning: {
 		background: mixColor(solenneColors.typePayment, 0.12),
-		text: solenneColors.typePayment
+		text: solenneColors.typePayment,
 	},
 	danger: {
 		background: mixColor(solenneColors.typeDeadline, 0.12),
-		text: solenneColors.typeDeadline
-	}
+		text: solenneColors.typeDeadline,
+	},
 };

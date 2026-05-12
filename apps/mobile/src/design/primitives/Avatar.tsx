@@ -10,13 +10,13 @@ type AvatarProps = {
 const containerSizeClasses: Record<AvatarSize, string> = {
 	sm: "h-6 w-6",
 	md: "h-8 w-8",
-	lg: "h-[44px] w-[44px]"
+	lg: "h-[44px] w-[44px]",
 };
 
 const textSizeClasses: Record<AvatarSize, string> = {
 	sm: "text-[11px]",
 	md: "text-xs",
-	lg: "text-base"
+	lg: "text-base",
 };
 
 export const Avatar = ({ initials, size = "md" }: AvatarProps) => (

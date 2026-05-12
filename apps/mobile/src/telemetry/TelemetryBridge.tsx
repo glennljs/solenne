@@ -24,7 +24,7 @@ function serializeSearchParams(params: Record<string, unknown>): string {
 		.sort(([leftKey], [rightKey]) => leftKey.localeCompare(rightKey));
 
 	const query = new URLSearchParams(
-		entries.map(([key, value]) => [key, value])
+		entries.map(([key, value]) => [key, value]),
 	).toString();
 	return query ? `?${query}` : "";
 }
@@ -37,7 +37,7 @@ export const TelemetryBridge = () => {
 	const household = useQuery(api.households.getCurrentHousehold);
 	const href = useMemo(
 		() => `${pathname}${serializeSearchParams(searchParams)}`,
-		[pathname, searchParams]
+		[pathname, searchParams],
 	);
 	const lastTrackedHrefRef = useRef<string | null>(null);
 	const identifiedUserIdRef = useRef<string | null>(null);
@@ -56,7 +56,7 @@ export const TelemetryBridge = () => {
 		const emailDomain = getEmailDomain(user.email ?? undefined);
 		identifyUser(user._id, {
 			...(emailDomain ? { email_domain: emailDomain } : {}),
-			has_name: Boolean(user.name?.trim())
+			has_name: Boolean(user.name?.trim()),
 		});
 		identifiedUserIdRef.current = user._id;
 	}, [user?._id, user?.email, user?.name]);
@@ -68,7 +68,7 @@ export const TelemetryBridge = () => {
 
 		groupHousehold(household._id, {
 			household_name: household.name,
-			timezone: household.timezone
+			timezone: household.timezone,
 		});
 		groupedHouseholdIdRef.current = household._id;
 	}, [household?._id, household?.name, household?.timezone]);

@@ -6,28 +6,27 @@ import { api } from "@/convex/api";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { typography } from "@/design/typography";
 import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
-
-import { CalendarLegend } from "./calendar/CalendarLegend";
 import { MonthGrid } from "./calendar/CalendarGrid";
+import { CalendarLegend } from "./calendar/CalendarLegend";
+import {
+	addDays,
+	formatDateKey,
+	formatRangeLabel,
+	getVisibleRange,
+	groupItemsByDate,
+	isSameDay,
+	type MobileCalendarItem,
+	startOfDay,
+	startOfWeekMonday,
+	TODAY,
+	type ViewMode,
+} from "./calendar/calendarUtils";
 import { DayAgenda } from "./calendar/DayAgenda";
 import { LoadingCalendar } from "./calendar/LoadingCalendar";
 import { NavButton } from "./calendar/NavButton";
 import { RefreshStatus } from "./calendar/RefreshStatus";
 import { SegmentedControl } from "./calendar/SegmentedControl";
 import { WeekAgenda } from "./calendar/WeekAgenda";
-import {
-	TODAY,
-	startOfDay,
-	addDays,
-	isSameDay,
-	startOfWeekMonday,
-	groupItemsByDate,
-	formatDateKey,
-	formatRangeLabel,
-	getVisibleRange,
-	type MobileCalendarItem,
-	type ViewMode
-} from "./calendar/calendarUtils";
 
 type CalendarRangeCacheEntry = {
 	rangeStart: number;
@@ -38,7 +37,7 @@ type CalendarRangeCacheEntry = {
 const findCoveringRangeItems = (
 	cache: Map<string, CalendarRangeCacheEntry>,
 	rangeStart: number,
-	rangeEnd: number
+	rangeEnd: number,
 ) => {
 	for (const entry of cache.values()) {
 		if (entry.rangeStart <= rangeStart && entry.rangeEnd >= rangeEnd) {
@@ -50,22 +49,27 @@ const findCoveringRangeItems = (
 
 export const CalendarScreen = () => {
 	const [view, setView] = useState<ViewMode>("month");
-	const [selectedDate, setSelectedDate] = useState<Date>(() => startOfDay(TODAY));
+	const [selectedDate, setSelectedDate] = useState<Date>(() =>
+		startOfDay(TODAY),
+	);
 	const { openCreateTaskSheet, openItemTaskSheet } = useCreateTaskSheet();
 	const household = useQuery(api.households.getCurrentHousehold);
 
 	const monthAnchor = useMemo(
 		() => new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1),
-		[selectedDate]
+		[selectedDate],
 	);
-	const weekStart = useMemo(() => startOfWeekMonday(selectedDate), [selectedDate]);
+	const weekStart = useMemo(
+		() => startOfWeekMonday(selectedDate),
+		[selectedDate],
+	);
 	const { rangeStart, rangeEnd } = useMemo(
 		() => getVisibleRange(view, monthAnchor, selectedDate, selectedDate),
-		[monthAnchor, selectedDate, view]
+		[monthAnchor, selectedDate, view],
 	);
 	const items = useQuery(
 		api.items.listByHouseholdAndDateRange,
-		household ? { householdId: household._id, rangeStart, rangeEnd } : "skip"
+		household ? { householdId: household._id, rangeStart, rangeEnd } : "skip",
 	);
 	const rangeKey = `${rangeStart}-${rangeEnd}`;
 	const itemsCacheRef = useRef(new Map<string, CalendarRangeCacheEntry>());
@@ -76,7 +80,7 @@ export const CalendarScreen = () => {
 		itemsCacheRef.current.set(rangeKey, {
 			rangeStart,
 			rangeEnd,
-			items
+			items,
 		});
 		hasLoadedItemsRef.current = true;
 	}, [items, rangeEnd, rangeKey, rangeStart]);
@@ -84,8 +88,7 @@ export const CalendarScreen = () => {
 	const cachedItems =
 		itemsCacheRef.current.get(rangeKey)?.items ??
 		findCoveringRangeItems(itemsCacheRef.current, rangeStart, rangeEnd);
-	const visibleItems =
-		items ?? cachedItems ?? [];
+	const visibleItems = items ?? cachedItems ?? [];
 	const hasCachedVisibleItems = cachedItems !== undefined;
 	const isInitialItemsLoading =
 		household !== undefined &&
@@ -98,12 +101,22 @@ export const CalendarScreen = () => {
 		items === undefined &&
 		hasLoadedItemsRef.current &&
 		!hasCachedVisibleItems;
-	const itemsByDate = useMemo(() => groupItemsByDate(visibleItems), [visibleItems]);
-	const rangeLabel = formatRangeLabel(view, monthAnchor, selectedDate, selectedDate);
+	const itemsByDate = useMemo(
+		() => groupItemsByDate(visibleItems),
+		[visibleItems],
+	);
+	const rangeLabel = formatRangeLabel(
+		view,
+		monthAnchor,
+		selectedDate,
+		selectedDate,
+	);
 
 	const handlePrevious = () => {
 		if (view === "month") {
-			setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth() - 1, 1));
+			setSelectedDate(
+				new Date(selectedDate.getFullYear(), selectedDate.getMonth() - 1, 1),
+			);
 			return;
 		}
 		setSelectedDate(addDays(selectedDate, view === "week" ? -7 : -1));
@@ -111,7 +124,9 @@ export const CalendarScreen = () => {
 
 	const handleNext = () => {
 		if (view === "month") {
-			setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 1));
+			setSelectedDate(
+				new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 1),
+			);
 			return;
 		}
 		setSelectedDate(addDays(selectedDate, view === "week" ? 7 : 1));
@@ -123,7 +138,7 @@ export const CalendarScreen = () => {
 			source: "calendar",
 			initialValues: date
 				? { allDay: true, startAt: startOfDay(date).getTime() }
-				: undefined
+				: undefined,
 		});
 	};
 
@@ -142,9 +157,7 @@ export const CalendarScreen = () => {
 					{household?.timezone ?? "Calendar"}
 				</Text>
 				<View className="items-center flex-row gap-2 justify-between">
-					<Text
-						className="text-espresso shrink font-display text-[26px] tracking-[-0.3px] leading-[32px]"
-					>
+					<Text className="text-espresso shrink font-display text-[26px] tracking-[-0.3px] leading-[32px]">
 						{rangeLabel}
 					</Text>
 					<View className="items-center flex-row gap-2">
@@ -161,8 +174,16 @@ export const CalendarScreen = () => {
 								</Text>
 							</Pressable>
 						) : null}
-						<NavButton icon="plus" onPress={handleToolbarCreate} label="Create item" />
-						<NavButton icon="chevron-left" onPress={handlePrevious} label="Previous" />
+						<NavButton
+							icon="plus"
+							onPress={handleToolbarCreate}
+							label="Create item"
+						/>
+						<NavButton
+							icon="chevron-left"
+							onPress={handlePrevious}
+							label="Previous"
+						/>
 						<NavButton icon="chevron-right" onPress={handleNext} label="Next" />
 					</View>
 				</View>

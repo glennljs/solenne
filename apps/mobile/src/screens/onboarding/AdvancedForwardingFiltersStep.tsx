@@ -58,16 +58,14 @@ export const AdvancedForwardingFiltersStep = ({
 				}}
 			>
 				{filterState === "done" ? (
-					<Ionicons
-						name="checkmark"
-						size={14}
-						color={solenneColors.surface}
-					/>
+					<Ionicons name="checkmark" size={14} color={solenneColors.surface} />
 				) : (
 					<Text
 						className="font-body-medium text-[11px]"
 						style={{
-							color: isVerified ? solenneColors.sageDark : solenneColors.espresso50,
+							color: isVerified
+								? solenneColors.sageDark
+								: solenneColors.espresso50,
 						}}
 					>
 						2

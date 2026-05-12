@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import { type ComponentProps, type ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { solenneColors } from "@/design/tokens";
@@ -32,7 +32,7 @@ export const SettingsRow = ({
 	onPress,
 	disabled,
 	showChevron,
-	tone = "neutral"
+	tone = "neutral",
 }: SettingsRowProps) => {
 	const labelColor =
 		tone === "danger"
@@ -42,13 +42,19 @@ export const SettingsRow = ({
 				: solenneColors.espresso;
 
 	const content = (
-		<View className={`flex-row items-center gap-3 min-h-[48px] px-3 py-3${!icon ? " pl-4" : ""}`}>
+		<View
+			className={`flex-row items-center gap-3 min-h-[48px] px-3 py-3${!icon ? " pl-4" : ""}`}
+		>
 			{icon ? (
 				<View
 					className="items-center justify-center rounded-md h-[28px] w-[28px]"
 					style={{ backgroundColor: iconBackground ?? solenneColors.oatLight }}
 				>
-					<Feather name={icon} size={15} color={iconColor ?? solenneColors.espresso} />
+					<Feather
+						name={icon}
+						size={15}
+						color={iconColor ?? solenneColors.espresso}
+					/>
 				</View>
 			) : null}
 			<View className="flex-1 gap-[2px]">

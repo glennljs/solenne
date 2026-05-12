@@ -48,7 +48,9 @@ const TabItem = ({
 	>
 		<Text
 			className="font-body-medium text-[13px] text-center"
-			style={{ color: active ? solenneColors.espresso : solenneColors.espresso50 }}
+			style={{
+				color: active ? solenneColors.espresso : solenneColors.espresso50,
+			}}
 		>
 			{label}
 		</Text>

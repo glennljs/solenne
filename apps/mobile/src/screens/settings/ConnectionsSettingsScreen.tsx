@@ -17,7 +17,7 @@ export const ConnectionsSettingsScreen = () => {
 	const household = useQuery(api.households.getCurrentHousehold);
 	const forwardingInbox = useQuery(
 		api.forwarding.getCurrentHouseholdForwardingInbox,
-		household ? { householdId: household._id } : "skip"
+		household ? { householdId: household._id } : "skip",
 	);
 	const isLoading = household === undefined || forwardingInbox === undefined;
 	const isActive = forwardingInbox?.status === "active";
@@ -29,12 +29,18 @@ export const ConnectionsSettingsScreen = () => {
 		<SettingsSubScreen>
 			<View className="bg-surface border-oat border rounded-xl gap-2 p-4">
 				<View className="items-center flex-row justify-between">
-					<Text className="text-espresso font-body-bold text-[14px] leading-[20px]">Forwarding address</Text>
+					<Text className="text-espresso font-body-bold text-[14px] leading-[20px]">
+						Forwarding address
+					</Text>
 					<StatusPill tone={isActive ? "success" : "neutral"}>
 						{isLoading ? "Loading" : isActive ? "Active" : "Pending"}
 					</StatusPill>
 				</View>
-				<Text className="text-espresso font-mono-medium text-[13px] leading-[18px]" numberOfLines={1} ellipsizeMode="middle">
+				<Text
+					className="text-espresso font-mono-medium text-[13px] leading-[18px]"
+					numberOfLines={1}
+					ellipsizeMode="middle"
+				>
 					{forwardingAddress}
 				</Text>
 				<CopyTextButton
@@ -60,7 +66,7 @@ export const ConnectionsSettingsScreen = () => {
 					onPress={() =>
 						router.push({
 							pathname: "/onboarding",
-							params: { step: "forwarding-filter" }
+							params: { step: "forwarding-filter" },
 						})
 					}
 				/>
@@ -87,7 +93,7 @@ export const ConnectionsSettingsScreen = () => {
 									month: "short",
 									day: "numeric",
 									hour: "numeric",
-									minute: "2-digit"
+									minute: "2-digit",
 								})
 							: isLoading
 								? "Loading"

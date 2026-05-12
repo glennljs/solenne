@@ -13,7 +13,7 @@ type FirstCandidateBannerProps = {
 };
 
 export const FirstCandidateBanner = ({
-	onDismiss
+	onDismiss,
 }: FirstCandidateBannerProps) => {
 	const markSeen = useMutation(api.users.markFirstCandidateBannerSeen);
 
@@ -25,7 +25,7 @@ export const FirstCandidateBanner = ({
 				trackEvent("inbox_first_candidate_banner_shown");
 			} catch (error) {
 				log.warn("First candidate banner state update failed", {
-					error: error instanceof Error ? error.message : String(error)
+					error: error instanceof Error ? error.message : String(error),
 				});
 			}
 		};
@@ -43,7 +43,7 @@ export const FirstCandidateBanner = ({
 			className="items-start flex-row gap-3 rounded-lg border px-3 py-3"
 			style={{
 				backgroundColor: mixColor(solenneColors.sage, 0.1),
-				borderColor: mixColor(solenneColors.sage, 0.22)
+				borderColor: mixColor(solenneColors.sage, 0.22),
 			}}
 		>
 			<View className="items-center rounded-full h-7 justify-center w-7 bg-sage-light">
@@ -54,7 +54,8 @@ export const FirstCandidateBanner = ({
 					Your first extracted item
 				</Text>
 				<Text className="text-espresso-75 font-body text-[13px] leading-[18px]">
-					Review and approve below. Solenne never adds anything without your tap.
+					Review and approve below. Solenne never adds anything without your
+					tap.
 				</Text>
 			</View>
 			<Pressable

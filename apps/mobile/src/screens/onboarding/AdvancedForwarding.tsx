@@ -143,7 +143,10 @@ export const AdvancedForwarding = ({
 				/>
 				<Text className="flex-1 font-body text-[13px] text-espresso-50">
 					Too much setup?{" "}
-					<Text className="font-body-medium text-sage" onPress={onSwitchToSimple}>
+					<Text
+						className="font-body-medium text-sage"
+						onPress={onSwitchToSimple}
+					>
 						Switch to simple forwarding
 					</Text>
 				</Text>

@@ -8,12 +8,12 @@ module.exports = function babelConfig(api) {
 				"module-resolver",
 				{
 					alias: {
-						"@": "./src"
+						"@": "./src",
 					},
-					extensions: [".ios.ts", ".android.ts", ".ts", ".tsx", ".js", ".jsx"]
-				}
+					extensions: [".ios.ts", ".android.ts", ".ts", ".tsx", ".js", ".jsx"],
+				},
 			],
-			"react-native-worklets/plugin"
-		]
+			"react-native-worklets/plugin",
+		],
 	};
 };

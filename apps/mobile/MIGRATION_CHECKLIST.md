@@ -70,11 +70,13 @@ Acceptance criteria:
 - [x] Extract or mirror Solenne tokens from `packages/ui/src/tokens.css` into a runtime-neutral source consumable by React Native.
 - [x] Add native primitives for button, icon button, input, textarea, card, badge, status pill, type badge, avatar, separator, sheet, alert dialog, select, and date/time picker.
 - [x] Configure native font loading for Fraunces, DM Sans, and IBM Plex Mono or documented closest acceptable fallbacks.
-- [x] Build a temporary native design gallery for visual QA during migration.
+- [x] Build a temporary native design gallery during migration.
+- [x] Remove the temporary native design gallery once primitives are in active use.
 
 Completed: 2026-05-01 - Added mobile frontend conventions, Nativewind/Metro/Tailwind setup, runtime-neutral Solenne tokens, native typography/font loading, core mobile primitives, and a temporary design gallery wired into the current mobile shell. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-m01-export`, and `pnpm typecheck`.
-Left out: Visual screenshot QA on device/simulator is deferred because the project owner keeps mobile dev servers running and this item only required a temporary gallery anchor.
-Follow-up: Root Biome is currently scoped to `apps/web/src` and `convex/**`, so mobile files are not processed by `pnpm exec biome check apps/mobile ...`.
+Completed: 2026-05-13 - Removed the temporary design gallery route, Settings entrypoint, and gallery-only components now that primitives are exercised in the live mobile screens. Added `apps/mobile` to root Biome coverage and changed the mobile lint script to run Biome against the mobile app. Verified with `pnpm --filter @solenne/mobile lint` and `pnpm --filter @solenne/mobile typecheck`.
+Left out: Visual screenshot QA on device/simulator is intentionally not required for this milestone.
+Follow-up: None.
 
 Acceptance criteria:
 
@@ -88,12 +90,13 @@ Acceptance criteria:
 - [x] Implement native bottom tabs for Inbox, Calendar, Emails, and Settings.
 - [x] Use Expo Router native tabs with platform-native tab icons for the scaffolded signed-in shell.
 - [x] Scaffold Inbox, Calendar, Emails, and Settings pages with fake data shaped after the Convex schema.
-- [x] Keep the temporary native design gallery accessible during the migration.
+- [x] Remove the temporary native design gallery after the migrated screens exercise the primitives.
 - [x] Implement authenticated route gating equivalent to web `_auth`.
 - [x] Implement no-household redirect behavior to onboarding.
 - [x] Preserve deep-linkable paths for invite acceptance, email verification, email detail, and onboarding targets.
 
 Progress: 2026-05-01 - Upgraded `apps/mobile` to Expo SDK 55, added a temporary signed-in demo shell with Expo Router native tabs for Inbox, Calendar, Emails, and Settings, platform-native tab icons, screen scaffolds backed by schema-shaped local fake data, native product-tour `testID` equivalents for forwarding/candidates/sections, and a Settings entrypoint to the design gallery. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-sdk55-ios-export`, `pnpm --filter @solenne/mobile exec expo export --platform android --output-dir /tmp/solenne-mobile-sdk55-android-export`, and `pnpm typecheck`.
+Progress: 2026-05-13 - Removed the temporary design gallery route and Settings entrypoint after the signed-in screens replaced the scaffold as the active primitive coverage surface. Verified with `pnpm --filter @solenne/mobile lint` and `pnpm --filter @solenne/mobile typecheck`.
 Progress: 2026-05-05 - Wrapped signed-in tabs in Convex-authenticated route gating, routed unauthenticated users to Sign In, and routed authenticated users without a default household to Onboarding. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-auth-ios-export`, and `pnpm typecheck`.
 Completed: 2026-05-12 - Completed the navigation-shell route surface by adding the missing native `/verify-email` deep-link route, preserving email verification, invite handoff, onboarding, and email detail paths in Expo Router. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm typecheck`.
 Left out: Full signed-out/onboarding implementations and nested non-email detail screens remain deferred to their owning migration items.

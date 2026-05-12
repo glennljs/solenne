@@ -2,10 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable } from "react-native";
 
-import {
-	solenneColors,
-	solenneShadows
-} from "@/design/tokens";
+import { solenneColors, solenneShadows } from "@/design/tokens";
 import type { CreateTaskSheetSource } from "@/screens/CreateTaskSheet";
 import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 
@@ -27,7 +24,7 @@ export const CreateTaskFab = ({ source = "inbox" }: CreateTaskFabProps) => {
 			style={[
 				solenneShadows.md,
 				{ bottom: nativeTabBarClearance, right: 16 },
-				isPressed ? { opacity: 0.75, transform: [{ scale: 0.98 }] } : null
+				isPressed ? { opacity: 0.75, transform: [{ scale: 0.98 }] } : null,
 			]}
 			onPress={() => openCreateTaskSheet({ source })}
 			onPressIn={() => setIsPressed(true)}

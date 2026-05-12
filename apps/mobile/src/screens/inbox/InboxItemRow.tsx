@@ -1,11 +1,11 @@
+import clsx from "clsx";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-import clsx from "clsx";
 
 import { mixColor, solenneColors } from "@/design/tokens";
 
 import { getTypeDotColor, type InboxItem } from "./inboxUtils";
-import { QuickActionButton, type QuickAction } from "./QuickActionButton";
+import { type QuickAction, QuickActionButton } from "./QuickActionButton";
 
 type InboxItemRowProps = {
 	item: InboxItem;
@@ -24,7 +24,7 @@ export const InboxItemRow = ({
 	hideAssignee = false,
 	assigneeLabel,
 	isMine = false,
-	onOpen
+	onOpen,
 }: InboxItemRowProps) => {
 	const ownerLabel = assigneeLabel ?? undefined;
 	const showAssignee = !hideAssignee && (isMine || ownerLabel !== undefined);
@@ -40,7 +40,10 @@ export const InboxItemRow = ({
 				className="flex-1 shrink gap-1"
 				onPress={() => onOpen?.(item._id)}
 			>
-				<Text className="text-espresso shrink font-body-medium text-[14px] leading-[20px]" numberOfLines={1}>
+				<Text
+					className="text-espresso shrink font-body-medium text-[14px] leading-[20px]"
+					numberOfLines={1}
+				>
 					{item.title}
 				</Text>
 				<View className="items-center flex-row flex-wrap gap-2">{meta}</View>
@@ -48,13 +51,20 @@ export const InboxItemRow = ({
 			<View className="items-center flex-row shrink-0 gap-1">
 				{showAssignee ? (
 					<View
-						className={clsx("rounded-full px-2 py-[2px]", !isMine && "bg-oat-light")}
-						style={isMine ? { backgroundColor: mixColor(solenneColors.sage, 0.16) } : undefined}
+						className={clsx(
+							"rounded-full px-2 py-[2px]",
+							!isMine && "bg-oat-light",
+						)}
+						style={
+							isMine
+								? { backgroundColor: mixColor(solenneColors.sage, 0.16) }
+								: undefined
+						}
 					>
 						<Text
 							className={clsx(
 								"font-body-medium text-[11px] leading-[14px]",
-								isMine ? "text-sage-dark" : "text-espresso-50"
+								isMine ? "text-sage-dark" : "text-espresso-50",
 							)}
 						>
 							{isMine ? "You" : ownerLabel}

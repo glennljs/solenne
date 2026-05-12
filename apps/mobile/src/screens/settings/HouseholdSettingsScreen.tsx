@@ -1,7 +1,7 @@
-import { Text } from "react-native";
-import { useMutation, useQuery } from "convex/react";
 import type { Id } from "@convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
 import { useRef, useState } from "react";
+import { Text } from "react-native";
 
 import { api } from "@/convex/api";
 import type { SheetRef } from "@/design/primitives/Sheet";
@@ -32,7 +32,7 @@ export const HouseholdSettingsScreen = () => {
 	const revokePendingInvite = useMutation(api.invites.revokePendingInvite);
 	const members = useQuery(
 		api.household_members.getMembersWithUsers,
-		household ? { householdId: household._id } : "skip"
+		household ? { householdId: household._id } : "skip",
 	);
 	const currentMembership =
 		currentUser && members
@@ -41,7 +41,7 @@ export const HouseholdSettingsScreen = () => {
 	const isOwner = currentMembership?.member.role === "owner";
 	const pendingInvites = useQuery(
 		api.invites.listPendingInvites,
-		household && isOwner ? { householdId: household._id } : "skip"
+		household && isOwner ? { householdId: household._id } : "skip",
 	);
 	const editNameRef = useRef<SheetRef>(null);
 	const editTimezoneRef = useRef<SheetRef>(null);
@@ -72,7 +72,7 @@ export const HouseholdSettingsScreen = () => {
 			editNameRef.current?.dismiss();
 		} catch (error) {
 			console.warn("Household name update failed", {
-				error: error instanceof Error ? error.message : String(error)
+				error: error instanceof Error ? error.message : String(error),
 			});
 		} finally {
 			setSavingName(false);
@@ -85,13 +85,13 @@ export const HouseholdSettingsScreen = () => {
 		try {
 			await updateTimezone({
 				householdId: household._id,
-				timezone: draftTimezone
+				timezone: draftTimezone,
 			});
 			hapticSuccess();
 			editTimezoneRef.current?.dismiss();
 		} catch (error) {
 			console.warn("Household timezone update failed", {
-				error: error instanceof Error ? error.message : String(error)
+				error: error instanceof Error ? error.message : String(error),
 			});
 		} finally {
 			setSavingTimezone(false);
@@ -167,13 +167,13 @@ export const HouseholdSettingsScreen = () => {
 		try {
 			await removeMember({
 				householdId: household._id,
-				targetUserId: pendingRemoval.userId
+				targetUserId: pendingRemoval.userId,
 			});
 			hapticWarning();
 			setPendingRemoval(null);
 		} catch (error) {
 			console.warn("Remove member failed", {
-				error: error instanceof Error ? error.message : String(error)
+				error: error instanceof Error ? error.message : String(error),
 			});
 		} finally {
 			setRemovingMember(false);
@@ -186,7 +186,9 @@ export const HouseholdSettingsScreen = () => {
 				<SettingsRow
 					label="Name"
 					value={
-						household === undefined ? "Loading" : household?.name ?? "No household"
+						household === undefined
+							? "Loading"
+							: (household?.name ?? "No household")
 					}
 					disabled={!isOwner || !household}
 					showChevron={isOwner}
@@ -282,7 +284,9 @@ export const HouseholdSettingsScreen = () => {
 				</SettingsGroup>
 			) : null}
 			{inviteFeedback ? (
-				<Text className="text-espresso-50 font-body text-[12px] leading-[16px] px-3">{inviteFeedback}</Text>
+				<Text className="text-espresso-50 font-body text-[12px] leading-[16px] px-3">
+					{inviteFeedback}
+				</Text>
 			) : null}
 
 			<HouseholdSettingsSheets

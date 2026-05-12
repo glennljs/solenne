@@ -1,17 +1,14 @@
 import "@/global.css";
 
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
+import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { ConvexReactClient } from "convex/react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import {
-	SafeAreaProvider,
-	SafeAreaView
-} from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { secureTokenStorage } from "@/auth/secureTokenStorage";
 import { fontFamilies, useSolenneFonts } from "@/design/fonts";
@@ -31,8 +28,8 @@ const headerScreenOptions = {
 	headerTitleStyle: {
 		color: solenneColors.espresso,
 		fontFamily: fontFamilies.bodyBold,
-		fontSize: 16
-	}
+		fontSize: 16,
+	},
 } as const;
 
 export default function RootLayout() {
@@ -43,10 +40,10 @@ export default function RootLayout() {
 		() =>
 			convexUrl
 				? new ConvexReactClient(convexUrl, {
-						unsavedChangesWarning: false
+						unsavedChangesWarning: false,
 					})
 				: null,
-		[convexUrl]
+		[convexUrl],
 	);
 
 	return (
@@ -78,7 +75,7 @@ export default function RootLayout() {
 										initialRouteName="(tabs)"
 										screenOptions={{
 											contentStyle: { backgroundColor: solenneColors.cream },
-											headerShown: false
+											headerShown: false,
 										}}
 									>
 										<Stack.Screen name="index" />
@@ -89,20 +86,15 @@ export default function RootLayout() {
 										<Stack.Screen name="verify-email" />
 										<Stack.Screen name="onboarding" />
 										<Stack.Screen
-											name="gallery"
-											options={{
-												...headerScreenOptions,
-												title: "Design gallery",
-												headerBackTitle: "Settings"
-											}}
-										/>
-										<Stack.Screen
 											name="settings/account"
 											options={{ ...headerScreenOptions, title: "Account" }}
 										/>
 										<Stack.Screen
 											name="settings/notifications"
-											options={{ ...headerScreenOptions, title: "Notifications" }}
+											options={{
+												...headerScreenOptions,
+												title: "Notifications",
+											}}
 										/>
 										<Stack.Screen
 											name="settings/connections"

@@ -1,12 +1,12 @@
-import { Feather } from "@expo/vector-icons";
 import type { Id } from "@convex/_generated/dataModel";
+import { Feather } from "@expo/vector-icons";
 import type { FunctionReturnType } from "convex/server";
 import { Fragment } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
-import { api } from "@/convex/api";
-import { Card } from "@/design/primitives";
+import type { api } from "@/convex/api";
 import { fontFamilies } from "@/design/fonts";
+import { Card } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
 
 import { EmailCandidateRow } from "./EmailCandidateRow";
@@ -29,16 +29,20 @@ type EmailCandidatesSectionProps = {
 	onOpenPromotedItem: (itemId: Id<"items">) => void;
 };
 
-type NoExtractionReason =
-	NonNullable<EmailDetail["extractionRun"]>["noExtractionReason"];
+type NoExtractionReason = NonNullable<
+	EmailDetail["extractionRun"]
+>["noExtractionReason"];
 
-const NO_EXTRACTION_REASON_LABELS: Record<NonNullable<NoExtractionReason>, string> = {
+const NO_EXTRACTION_REASON_LABELS: Record<
+	NonNullable<NoExtractionReason>,
+	string
+> = {
 	no_relevance_found: "Email did not look relevant to household planning.",
 	no_actionable_items_found: "No actionable household items found.",
 	insufficient_content: "Not enough email content to extract items.",
 	unclear_or_ambiguous: "No clear household items found.",
 	no_candidates_found: "No extractable items found.",
-	other: "No extractable items found."
+	other: "No extractable items found.",
 };
 
 const getNoExtractionReasonLabel = (reason: NoExtractionReason | undefined) => {
@@ -56,7 +60,7 @@ export const EmailCandidatesSection = ({
 	onApproveCandidate,
 	onDismissCandidate,
 	onReviewCandidate,
-	onOpenPromotedItem
+	onOpenPromotedItem,
 }: EmailCandidatesSectionProps) => {
 	if (candidates.length === 0) {
 		if (isExtractionProcessing) {
@@ -88,7 +92,10 @@ export const EmailCandidatesSection = ({
 				className="rounded-lg border border-dashed gap-4 px-4 py-4"
 				style={{ borderColor: mixColor(solenneColors.stone, 0.5) }}
 			>
-				<Text style={[{ fontFamily: fontFamilies.bodyRegular }]} className="text-espresso-50 text-[13px] leading-[18px]">
+				<Text
+					style={[{ fontFamily: fontFamilies.bodyRegular }]}
+					className="text-espresso-50 text-[13px] leading-[18px]"
+				>
 					{getNoExtractionReasonLabel(extractionRun?.noExtractionReason)}
 				</Text>
 				<EmailExtractionFeedback
@@ -103,7 +110,10 @@ export const EmailCandidatesSection = ({
 		<View>
 			<View className="items-center flex-row gap-2 pb-2 px-1">
 				<Feather name="star" size={13} color={solenneColors.sage} />
-				<Text style={[{ fontFamily: fontFamilies.bodyBold }]} className="text-espresso-75 text-[11px] tracking-[1.4px] uppercase">
+				<Text
+					style={[{ fontFamily: fontFamilies.bodyBold }]}
+					className="text-espresso-75 text-[11px] tracking-[1.4px] uppercase"
+				>
 					Extracted items
 				</Text>
 				<View className="items-center justify-center rounded-full bg-oat-light min-w-5 h-5 px-[6px]">

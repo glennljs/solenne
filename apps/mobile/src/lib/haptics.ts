@@ -9,9 +9,13 @@ export const hapticSelection = () => {
 };
 
 export const hapticSuccess = () => {
-	runHaptic(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+	runHaptic(
+		Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+	);
 };
 
 export const hapticWarning = () => {
-	runHaptic(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning));
+	runHaptic(
+		Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
+	);
 };

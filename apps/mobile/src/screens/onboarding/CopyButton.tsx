@@ -31,7 +31,9 @@ export const CopyButton = ({ onCopy, text }: CopyButtonProps) => {
 			accessibilityRole="button"
 			onPress={handleCopy}
 			className="flex-row items-center gap-1.5 rounded-lg px-3 py-2"
-			style={{ backgroundColor: copied ? solenneColors.sage : solenneColors.sageLight }}
+			style={{
+				backgroundColor: copied ? solenneColors.sage : solenneColors.sageLight,
+			}}
 		>
 			<Ionicons
 				name={copied ? "checkmark" : "copy-outline"}
@@ -40,7 +42,9 @@ export const CopyButton = ({ onCopy, text }: CopyButtonProps) => {
 			/>
 			<Text
 				className="font-body-medium text-[13px]"
-				style={{ color: copied ? solenneColors.surface : solenneColors.sageDark }}
+				style={{
+					color: copied ? solenneColors.surface : solenneColors.sageDark,
+				}}
 			>
 				{copied ? "Copied!" : "Copy address"}
 			</Text>

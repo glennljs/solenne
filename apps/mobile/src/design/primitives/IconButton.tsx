@@ -1,10 +1,10 @@
 import clsx from "clsx";
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
 	Pressable,
 	type PressableProps,
 	type StyleProp,
-	type ViewStyle
+	type ViewStyle,
 } from "react-native";
 
 type IconButtonProps = Omit<PressableProps, "children" | "style"> & {
@@ -17,13 +17,13 @@ type IconButtonProps = Omit<PressableProps, "children" | "style"> & {
 const sizeClasses: Record<"sm" | "md" | "lg", string> = {
 	sm: "h-8 w-8",
 	md: "h-10 w-10",
-	lg: "h-12 w-12"
+	lg: "h-12 w-12",
 };
 
 const variantClasses: Record<"solid" | "outline" | "ghost", string> = {
 	solid: "bg-sage",
 	outline: "bg-surface border border-oat",
-	ghost: "bg-transparent"
+	ghost: "bg-transparent",
 };
 
 export const IconButton = ({
@@ -45,7 +45,7 @@ export const IconButton = ({
 				"items-center justify-center rounded-lg",
 				sizeClasses[size],
 				variantClasses[variant],
-				disabled && "opacity-[0.55]"
+				disabled && "opacity-[0.55]",
 			)}
 			style={style}
 			onPressIn={onPressIn}

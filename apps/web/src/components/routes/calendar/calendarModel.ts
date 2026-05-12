@@ -1,13 +1,14 @@
 import {
 	addDays,
+	type CalendarItemsByDate,
 	calendarWeekdayFullLabels,
 	calendarWeekdayLabels,
 	formatDateKey,
 	formatItemTime,
 	getCalendarRangeLabel,
 	getCalendarShortRangeLabel,
-	getDaysInMonth,
 	getDayLabel,
+	getDaysInMonth,
 	getMondayOffset,
 	getMonthGridDays,
 	getMonthLabel,
@@ -19,7 +20,6 @@ import {
 	isSameDay,
 	isSameMonth,
 	startOfDay,
-	type CalendarItemsByDate,
 	type ViewMode,
 } from "@solenne/calendar";
 import {
@@ -54,6 +54,7 @@ export const getCalendarItemColor = (type: string) => getItemTypeColor(type);
 
 export {
 	addDays,
+	type CalendarItemsByDate,
 	calendarWeekdayFullLabels,
 	calendarWeekdayLabels,
 	formatDateKey,
@@ -73,6 +74,5 @@ export {
 	isSameDay,
 	isSameMonth,
 	startOfDay,
-	type CalendarItemsByDate,
 	type ViewMode,
 };

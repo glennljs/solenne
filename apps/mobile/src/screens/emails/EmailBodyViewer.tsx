@@ -3,9 +3,8 @@ import * as Linking from "expo-linking";
 import { useMemo, useState } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 import RenderHTML, { defaultSystemFonts } from "react-native-render-html";
-
-import { Button, Card } from "@/design/primitives";
 import { fontFamilies } from "@/design/fonts";
+import { Button, Card } from "@/design/primitives";
 import { mixColor, solenneColors, solenneSpacing } from "@/design/tokens";
 
 type EmailBodyViewerProps = {
@@ -21,7 +20,7 @@ const FORBIDDEN_TAGS = [
 	"object",
 	"embed",
 	"link",
-	"meta"
+	"meta",
 ];
 
 const escapeRegExp = (value: string) =>
@@ -32,7 +31,7 @@ const sanitizeHtml = (html: string) => {
 	for (const tag of FORBIDDEN_TAGS) {
 		const pairedTagPattern = new RegExp(
 			`<${tag}\\b[^>]*>[\\s\\S]*?<\\/${tag}>`,
-			"gi"
+			"gi",
 		);
 		const singleTagPattern = new RegExp(`<${tag}\\b[^>]*\\/?>`, "gi");
 		safeHtml = safeHtml
@@ -66,7 +65,7 @@ const addHtmlHighlight = (html: string, highlight: string | undefined) => {
 			didHighlight = true;
 			return `${part.slice(0, index)}<mark>${part.slice(
 				index,
-				index + trimmed.length
+				index + trimmed.length,
 			)}</mark>${part.slice(index + trimmed.length)}`;
 		})
 		.join("");
@@ -83,7 +82,7 @@ const isOpenableUrl = (href: string) => {
 
 const HighlightedText = ({
 	text,
-	highlight
+	highlight,
 }: {
 	text: string;
 	highlight?: string;
@@ -122,7 +121,7 @@ const HighlightedText = ({
 				style={{
 					backgroundColor: "rgb(255, 235, 130)",
 					borderRadius: 2,
-					color: solenneColors.espresso
+					color: solenneColors.espresso,
 				}}
 			>
 				{text.slice(index, index + trimmed.length)}
@@ -135,7 +134,7 @@ const HighlightedText = ({
 export const EmailBodyViewer = ({
 	normalizedHtml,
 	normalizedText,
-	highlight
+	highlight,
 }: EmailBodyViewerProps) => {
 	const { width } = useWindowDimensions();
 	const [showImages, setShowImages] = useState(false);
@@ -163,7 +162,7 @@ export const EmailBodyViewer = ({
 					className="items-center rounded-lg border flex-row justify-between gap-3 px-3 py-2"
 					style={{
 						backgroundColor: mixColor(solenneColors.oat, 0.4),
-						borderColor: solenneColors.oat
+						borderColor: solenneColors.oat,
 					}}
 				>
 					<View className="flex-1 shrink">
@@ -196,32 +195,34 @@ export const EmailBodyViewer = ({
 						color: solenneColors.espresso75,
 						fontFamily: fontFamilies.bodyRegular,
 						fontSize: 15,
-						lineHeight: 24
+						lineHeight: 24,
 					}}
 					contentWidth={contentWidth}
-					ignoredDomTags={showImages ? FORBIDDEN_TAGS : [...FORBIDDEN_TAGS, "img"]}
+					ignoredDomTags={
+						showImages ? FORBIDDEN_TAGS : [...FORBIDDEN_TAGS, "img"]
+					}
 					renderersProps={{
 						a: {
 							onPress: (_event, href) => {
 								if (!isOpenableUrl(href)) return;
 								void Linking.openURL(href);
-							}
+							},
 						},
 						img: {
-							enableExperimentalPercentWidth: true
-						}
+							enableExperimentalPercentWidth: true,
+						},
 					}}
 					source={{ html }}
 					systemFonts={[
 						...defaultSystemFonts,
 						fontFamilies.bodyRegular,
 						fontFamilies.bodyMedium,
-						fontFamilies.monoRegular
+						fontFamilies.monoRegular,
 					]}
 					tagsStyles={{
 						a: {
 							color: solenneColors.sageDark,
-							textDecorationLine: "underline"
+							textDecorationLine: "underline",
 						},
 						blockquote: {
 							borderLeftColor: solenneColors.oat,
@@ -229,22 +230,22 @@ export const EmailBodyViewer = ({
 							color: solenneColors.espresso50,
 							marginBottom: 8,
 							marginTop: 8,
-							paddingLeft: 12
+							paddingLeft: 12,
 						},
 						mark: {
 							backgroundColor: "rgb(255, 235, 130)",
 							borderRadius: 2,
-							color: solenneColors.espresso
+							color: solenneColors.espresso,
 						},
 						p: {
 							marginBottom: 8,
-							marginTop: 0
+							marginTop: 0,
 						},
 						pre: {
 							fontFamily: fontFamilies.monoRegular,
 							fontSize: 13,
-							lineHeight: 20
-						}
+							lineHeight: 20,
+						},
 					}}
 				/>
 			</Card>

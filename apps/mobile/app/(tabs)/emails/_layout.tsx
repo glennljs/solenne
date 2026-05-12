@@ -14,8 +14,8 @@ export default function EmailsLayout() {
 				headerTitleStyle: {
 					color: solenneColors.espresso,
 					fontFamily: fontFamilies.bodyBold,
-					fontSize: 16
-				}
+					fontSize: 16,
+				},
 			}}
 		>
 			<Stack.Screen name="index" options={{ headerShown: false }} />

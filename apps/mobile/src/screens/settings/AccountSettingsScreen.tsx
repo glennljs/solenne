@@ -2,9 +2,8 @@ import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { Text, View } from "react-native";
-
-import { api } from "@/convex/api";
 import { useMobileSignOut } from "@/auth/useMobileSignOut";
+import { api } from "@/convex/api";
 import { AlertDialog, Avatar, Button, Input, Sheet } from "@/design/primitives";
 import type { SheetRef } from "@/design/primitives/Sheet";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
@@ -46,7 +45,7 @@ export const AccountSettingsScreen = () => {
 			editProfileRef.current?.dismiss();
 		} catch (error) {
 			console.warn("Profile update failed", {
-				error: error instanceof Error ? error.message : String(error)
+				error: error instanceof Error ? error.message : String(error),
 			});
 		} finally {
 			setSavingProfile(false);
@@ -62,7 +61,7 @@ export const AccountSettingsScreen = () => {
 			router.replace("/inbox");
 		} catch (error) {
 			console.warn("Product tour reset failed", {
-				error: error instanceof Error ? error.message : String(error)
+				error: error instanceof Error ? error.message : String(error),
 			});
 		} finally {
 			setResettingTour(false);
@@ -77,7 +76,7 @@ export const AccountSettingsScreen = () => {
 			await signOut();
 		} catch (error) {
 			console.warn("Delete account failed", {
-				error: error instanceof Error ? error.message : String(error)
+				error: error instanceof Error ? error.message : String(error),
 			});
 			setDeletingAccount(false);
 			setConfirmDeleteOpen(false);
@@ -88,8 +87,12 @@ export const AccountSettingsScreen = () => {
 		<SettingsSubScreen>
 			<View className="items-center gap-2 py-3">
 				<Avatar initials={initialsFor(displayName)} size="lg" />
-				<Text className="text-espresso font-display text-[22px] leading-[28px]">{displayName}</Text>
-				<Text className="text-espresso-50 font-body text-[14px] leading-[20px]">{email}</Text>
+				<Text className="text-espresso font-display text-[22px] leading-[28px]">
+					{displayName}
+				</Text>
+				<Text className="text-espresso-50 font-body text-[14px] leading-[20px]">
+					{email}
+				</Text>
 			</View>
 
 			<SettingsGroup title="Profile">
@@ -128,7 +131,10 @@ export const AccountSettingsScreen = () => {
 				/>
 			</SettingsGroup>
 
-			<SettingsGroup title="Danger zone" footer="Permanently removes your account and household data.">
+			<SettingsGroup
+				title="Danger zone"
+				footer="Permanently removes your account and household data."
+			>
 				<SettingsRow
 					disabled={deletingAccount}
 					label={deletingAccount ? "Deleting account" : "Delete account"}
@@ -148,7 +154,9 @@ export const AccountSettingsScreen = () => {
 						returnKeyType="done"
 						value={draftName}
 					/>
-					<Text className="text-espresso-50 font-body text-[12px] leading-[16px]">Visible to household members.</Text>
+					<Text className="text-espresso-50 font-body text-[12px] leading-[16px]">
+						Visible to household members.
+					</Text>
 					<View className="flex-row gap-3 justify-end">
 						<Button
 							disabled={savingProfile}

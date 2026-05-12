@@ -4,8 +4,8 @@ import { typography } from "@/design/typography";
 
 import { AgendaRow } from "./AgendaRow";
 import { CreateDayButton } from "./CreateDayButton";
-import { EmptyDayState } from "./EmptyDayState";
 import { formatLongDay, type MobileCalendarItem } from "./calendarUtils";
+import { EmptyDayState } from "./EmptyDayState";
 
 type DayAgendaProps = {
 	date: Date;
@@ -14,7 +14,12 @@ type DayAgendaProps = {
 	onOpenItem: (item: MobileCalendarItem) => void;
 };
 
-export const DayAgenda = ({ date, items, onCreate, onOpenItem }: DayAgendaProps) => (
+export const DayAgenda = ({
+	date,
+	items,
+	onCreate,
+	onOpenItem,
+}: DayAgendaProps) => (
 	<View className="gap-3">
 		<View className="gap-[2px] px-1">
 			<View className="flex-row items-center gap-2 justify-between">
@@ -30,13 +35,19 @@ export const DayAgenda = ({ date, items, onCreate, onOpenItem }: DayAgendaProps)
 				</View>
 				<CreateDayButton date={date} onCreate={onCreate} />
 			</View>
-			{items.length === 0 ? <EmptyDayState date={date} onCreate={onCreate} /> : null}
+			{items.length === 0 ? (
+				<EmptyDayState date={date} onCreate={onCreate} />
+			) : null}
 		</View>
 		{items.length > 0 ? (
 			<View className="gap-2">
 				{items.map((item, index) => (
 					<View key={item._id}>
-						<AgendaRow item={item} isFirst={index === 0} onOpenItem={onOpenItem} />
+						<AgendaRow
+							item={item}
+							isFirst={index === 0}
+							onOpenItem={onOpenItem}
+						/>
 					</View>
 				))}
 			</View>

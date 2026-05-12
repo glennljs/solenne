@@ -26,13 +26,27 @@ export const ForwardingStepLayout = ({
 				onPress={onBack}
 				className="flex-row items-center gap-1.5"
 			>
-				<Ionicons name="arrow-back" size={16} color={solenneColors.espresso50} />
-				<Text className="font-body text-[13px] text-espresso-50">Back to options</Text>
+				<Ionicons
+					name="arrow-back"
+					size={16}
+					color={solenneColors.espresso50}
+				/>
+				<Text className="font-body text-[13px] text-espresso-50">
+					Back to options
+				</Text>
 			</Pressable>
 			<View className="flex-row items-center gap-2">
-				<View className="h-2 w-2 rounded-full" style={{ backgroundColor: solenneColors.sage }} />
-				<View className="h-2 w-2 rounded-full" style={{ backgroundColor: solenneColors.sage }} />
-				<Text className="font-body text-[11px] text-espresso-50 ml-1">Email setup</Text>
+				<View
+					className="h-2 w-2 rounded-full"
+					style={{ backgroundColor: solenneColors.sage }}
+				/>
+				<View
+					className="h-2 w-2 rounded-full"
+					style={{ backgroundColor: solenneColors.sage }}
+				/>
+				<Text className="font-body text-[11px] text-espresso-50 ml-1">
+					Email setup
+				</Text>
 			</View>
 		</View>
 

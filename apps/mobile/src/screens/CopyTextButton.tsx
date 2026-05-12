@@ -1,8 +1,8 @@
 import { Feather } from "@expo/vector-icons";
+import clsx from "clsx";
 import * as Clipboard from "expo-clipboard";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text } from "react-native";
-import clsx from "clsx";
 
 import { mixColor, solenneColors } from "@/design/tokens";
 import { hapticSelection } from "@/lib/haptics";

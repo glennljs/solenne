@@ -1,9 +1,9 @@
-import { Feather } from "@expo/vector-icons";
 import type { Id } from "@convex/_generated/dataModel";
+import { Feather } from "@expo/vector-icons";
 import type { FunctionReturnType } from "convex/server";
 import { Pressable, Text, View } from "react-native";
 
-import { api } from "@/convex/api";
+import type { api } from "@/convex/api";
 import { IconButton, TypeBadge } from "@/design/primitives";
 import { solenneColors } from "@/design/tokens";
 
@@ -35,7 +35,7 @@ export const EmailCandidateRow = ({
 	onApprove,
 	onDismiss,
 	onOpenCandidate,
-	onOpenPromotedItem
+	onOpenPromotedItem,
 }: EmailCandidateRowProps) => {
 	const isPending = candidate.status === "pendingReview";
 	const promotedItemId =
@@ -73,8 +73,8 @@ export const EmailCandidateRow = ({
 								className="rounded-full h-[6px] w-[6px]"
 								style={{
 									backgroundColor: getConfidenceColor(
-										candidate.confidenceScore ?? 0
-									)
+										candidate.confidenceScore ?? 0,
+									),
 								}}
 							/>
 							<Text className="text-espresso-50 font-body text-[11px] leading-[15px]">

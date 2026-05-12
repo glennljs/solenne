@@ -7,7 +7,9 @@ export default function IndexRoute() {
 	const { isAuthenticated, isLoading } = useConvexAuth();
 
 	if (isLoading) {
-		return <FullScreenStatus title="Loading Solenne" body="Checking your session." />;
+		return (
+			<FullScreenStatus title="Loading Solenne" body="Checking your session." />
+		);
 	}
 
 	return <Redirect href={isAuthenticated ? "/inbox" : "/sign-in"} />;

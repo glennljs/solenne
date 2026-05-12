@@ -1,13 +1,13 @@
 import { useConvexAuth, useQuery } from "convex/react";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { type ScrollView, Text, View } from "react-native";
 
 import { api } from "@/convex/api";
 import { FullScreenStatus } from "@/navigation/FullScreenStatus";
 import { ScreenScaffold } from "@/screens/ScreenScaffold";
-import { HouseholdChooser } from "./HouseholdChooser";
 import { EmailSetupWizard } from "./EmailSetupWizard";
+import { HouseholdChooser } from "./HouseholdChooser";
 
 export const OnboardingScreen = () => {
 	const { invite, inviteStatus, step } = useLocalSearchParams<{
@@ -37,7 +37,9 @@ export const OnboardingScreen = () => {
 			: undefined;
 
 	if (isLoading) {
-		return <FullScreenStatus title="Loading Solenne" body="Checking your session." />;
+		return (
+			<FullScreenStatus title="Loading Solenne" body="Checking your session." />
+		);
 	}
 
 	if (!isAuthenticated) {
@@ -45,7 +47,12 @@ export const OnboardingScreen = () => {
 	}
 
 	if (stepState === undefined) {
-		return <FullScreenStatus title="Setting up" body="Loading your onboarding status." />;
+		return (
+			<FullScreenStatus
+				title="Setting up"
+				body="Loading your onboarding status."
+			/>
+		);
 	}
 
 	if (
@@ -84,7 +91,9 @@ export const OnboardingScreen = () => {
 const OnboardingHeader = () => (
 	<View className="items-center flex-row gap-2 pt-4">
 		<View className="items-center bg-sage rounded-full h-[28px] justify-center w-[28px]">
-			<Text className="text-surface font-display text-[16px] leading-[20px]">S</Text>
+			<Text className="text-surface font-display text-[16px] leading-[20px]">
+				S
+			</Text>
 		</View>
 		<Text className="text-espresso font-display text-[20px]">Solenne</Text>
 	</View>

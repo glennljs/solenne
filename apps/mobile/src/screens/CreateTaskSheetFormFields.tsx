@@ -5,7 +5,7 @@ import { Pressable, ScrollView, Switch, Text, View } from "react-native";
 
 import { Input } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
-
+import type { CreateTaskSheetMembers } from "./CreateTaskSheetEditorTypes";
 import {
 	firstInitial,
 	ITEM_TYPES,
@@ -16,7 +16,6 @@ import {
 	TIMING_OPTIONS,
 	valueToDate,
 } from "./CreateTaskSheetSession";
-import type { CreateTaskSheetMembers } from "./CreateTaskSheetEditorTypes";
 import { DateTimeField } from "./DateTimeField";
 
 type CreateTaskSheetFormFieldsProps = {

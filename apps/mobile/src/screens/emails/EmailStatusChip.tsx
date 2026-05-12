@@ -31,21 +31,24 @@ export const EmailStatusChip = ({ tone, label }: EmailStatusChipProps) => {
 	);
 };
 
-const chipPalette: Record<EmailStatusChipTone, { background: string; text: string }> = {
+const chipPalette: Record<
+	EmailStatusChipTone,
+	{ background: string; text: string }
+> = {
 	pending: {
 		background: mixColor(solenneColors.typePayment, 0.16),
-		text: solenneColors.typePayment
+		text: solenneColors.typePayment,
 	},
 	added: {
 		background: solenneColors.sageLight,
-		text: solenneColors.sageDark
+		text: solenneColors.sageDark,
 	},
 	dismissed: {
 		background: solenneColors.oatLight,
-		text: solenneColors.espresso50
+		text: solenneColors.espresso50,
 	},
 	processing: {
 		background: mixColor(solenneColors.typePayment, 0.12),
-		text: solenneColors.typePayment
-	}
+		text: solenneColors.typePayment,
+	},
 };

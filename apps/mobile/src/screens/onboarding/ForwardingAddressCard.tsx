@@ -8,7 +8,10 @@ interface ForwardingAddressCardProps {
 	onCopy?: () => void;
 }
 
-export const ForwardingAddressCard = ({ address, onCopy }: ForwardingAddressCardProps) => (
+export const ForwardingAddressCard = ({
+	address,
+	onCopy,
+}: ForwardingAddressCardProps) => (
 	<View>
 		<Text className="font-mono-medium text-[10px] uppercase tracking-wider text-espresso-50 mb-3">
 			Your forwarding address

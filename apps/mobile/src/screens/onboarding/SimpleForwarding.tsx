@@ -43,13 +43,18 @@ export const SimpleForwarding = ({
 	>
 		<View
 			className="rounded-xl border p-4 mb-5"
-			style={{ borderColor: solenneColors.oat, backgroundColor: solenneColors.surface }}
+			style={{
+				borderColor: solenneColors.oat,
+				backgroundColor: solenneColors.surface,
+			}}
 		>
 			<ForwardingAddressCard address={forwardingAddress} />
 		</View>
 
 		<View className="mb-5">
-			<Text className="font-body-medium text-[13px] text-espresso mb-3">How it works</Text>
+			<Text className="font-body-medium text-[13px] text-espresso mb-3">
+				How it works
+			</Text>
 			<View className="gap-3">
 				{STEPS.map((item) => (
 					<View key={item.step} className="flex-row items-start gap-3">
@@ -57,7 +62,10 @@ export const SimpleForwarding = ({
 							className="h-6 w-6 rounded-full items-center justify-center shrink-0 mt-0.5"
 							style={{ backgroundColor: solenneColors.sageLight }}
 						>
-							<Text className="font-body-medium text-[11px]" style={{ color: solenneColors.sageDark }}>
+							<Text
+								className="font-body-medium text-[11px]"
+								style={{ color: solenneColors.sageDark }}
+							>
 								{item.step}
 							</Text>
 						</View>
@@ -71,11 +79,15 @@ export const SimpleForwarding = ({
 
 		<View
 			className="rounded-xl border px-4 py-4 mb-6"
-			style={{ borderColor: solenneColors.oat, backgroundColor: solenneColors.oatLight }}
+			style={{
+				borderColor: solenneColors.oat,
+				backgroundColor: solenneColors.oatLight,
+			}}
 		>
 			<Text className="font-body text-[13px] text-espresso-75">
-				<Text className="font-body-medium text-espresso">Tip:</Text>
-				{" "}Save the forwarding address as a contact called "Solenne" so it autocompletes when you forward.
+				<Text className="font-body-medium text-espresso">Tip:</Text> Save the
+				forwarding address as a contact called "Solenne" so it autocompletes
+				when you forward.
 			</Text>
 		</View>
 
@@ -85,7 +97,9 @@ export const SimpleForwarding = ({
 			className="flex-row items-center justify-center gap-2 rounded-xl py-3.5 mb-5"
 			style={{ backgroundColor: solenneColors.sage }}
 		>
-			<Text className="font-body-medium text-[15px] text-white">I'll forward emails manually</Text>
+			<Text className="font-body-medium text-[15px] text-white">
+				I'll forward emails manually
+			</Text>
 			<Ionicons name="arrow-forward" size={16} color="white" />
 		</Pressable>
 
@@ -93,7 +107,11 @@ export const SimpleForwarding = ({
 			className="flex-row items-center gap-3 border-t pt-5"
 			style={{ borderColor: solenneColors.oat }}
 		>
-			<Ionicons name="flash-outline" size={16} color={solenneColors.espresso50} />
+			<Ionicons
+				name="flash-outline"
+				size={16}
+				color={solenneColors.espresso50}
+			/>
 			<Text className="flex-1 font-body text-[13px] text-espresso-50">
 				Want emails to arrive automatically?{" "}
 				<Text

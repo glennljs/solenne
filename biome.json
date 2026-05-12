@@ -8,9 +8,16 @@
 	"files": {
 		"includes": [
 			"apps/web/src/**",
+			"apps/mobile/app/**",
+			"apps/mobile/src/**",
+			"apps/mobile/index.ts",
+			"apps/mobile/nativewind-env.d.ts",
+			"apps/mobile/*.cjs",
 			"convex/**",
 			"!convex/_generated",
 			"!apps/web/src/routeTree.gen.ts",
+			"!apps/mobile/.expo",
+			"!apps/mobile/ios",
 			"!convex/emails"
 		],
 		"ignoreUnknown": false
@@ -28,6 +35,9 @@
 			},
 			"style": {
 				"noNonNullAssertion": "off"
+			},
+			"suspicious": {
+				"noUnknownAtRules": "off"
 			}
 		}
 	},

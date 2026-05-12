@@ -1,12 +1,11 @@
 import { Feather } from "@expo/vector-icons";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useState } from "react";
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-
-import { api } from "@/convex/api";
 import { useMobileSignOut } from "@/auth/useMobileSignOut";
+import { api } from "@/convex/api";
 import { Avatar } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { typography } from "@/design/typography";
@@ -33,7 +32,7 @@ const enabledNotificationCount = (prefs: NotificationPrefs | undefined) => {
 		prefs.ingestionReceiptEnabled ?? true,
 		prefs.dueSoonEnabled,
 		prefs.assignmentAlertEnabled ?? false,
-		prefs.digestEnabled
+		prefs.digestEnabled,
 	];
 	return flags.filter(Boolean).length;
 };
@@ -46,11 +45,11 @@ export const SettingsScreen = () => {
 	const notificationPrefs = useQuery(api.notifications.getCurrentPreferences);
 	const members = useQuery(
 		api.household_members.getMembersWithUsers,
-		household ? { householdId: household._id } : "skip"
+		household ? { householdId: household._id } : "skip",
 	);
 	const forwardingInbox = useQuery(
 		api.forwarding.getCurrentHouseholdForwardingInbox,
-		household ? { householdId: household._id } : "skip"
+		household ? { householdId: household._id } : "skip",
 	);
 	const { isSigningOut, signOut } = useMobileSignOut();
 	const [resettingTour, setResettingTour] = useState(false);
@@ -86,7 +85,7 @@ export const SettingsScreen = () => {
 			router.replace("/inbox");
 		} catch (error) {
 			console.warn("Product tour reset failed", {
-				error: error instanceof Error ? error.message : String(error)
+				error: error instanceof Error ? error.message : String(error),
 			});
 		} finally {
 			setResettingTour(false);
@@ -171,15 +170,6 @@ export const SettingsScreen = () => {
 					onPress={() => {
 						void handleReplayTour();
 					}}
-				/>
-				<SettingsRow
-					icon="grid"
-					iconBackground={solenneColors.oatLight}
-					iconColor={solenneColors.espresso}
-					label="Design gallery"
-					description="Internal QA reference"
-					showChevron
-					onPress={() => router.push("/gallery")}
 				/>
 				<SettingsRow
 					icon="info"

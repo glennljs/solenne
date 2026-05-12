@@ -17,14 +17,17 @@ const statusCopy: Record<EmailVerificationStatus, string> = {
 	"awaiting-code": "Code sent",
 	verifying: "Verifying",
 	success: "Verified",
-	error: "Link invalid"
+	error: "Link invalid",
 };
 
-const iconNames: Record<EmailVerificationStatus, keyof typeof Ionicons.glyphMap> = {
+const iconNames: Record<
+	EmailVerificationStatus,
+	keyof typeof Ionicons.glyphMap
+> = {
 	"awaiting-code": "mail-outline",
 	verifying: "sync-outline",
 	success: "checkmark-circle-outline",
-	error: "mail-unread-outline"
+	error: "mail-unread-outline",
 };
 
 const statusColors: Record<
@@ -34,27 +37,27 @@ const statusColors: Record<
 	"awaiting-code": {
 		backgroundColor: mixColor(solenneColors.sage, 0.08),
 		borderColor: mixColor(solenneColors.sage, 0.2),
-		color: solenneColors.sage
+		color: solenneColors.sage,
 	},
 	verifying: {
 		backgroundColor: mixColor(solenneColors.sage, 0.08),
 		borderColor: mixColor(solenneColors.sage, 0.2),
-		color: solenneColors.sage
+		color: solenneColors.sage,
 	},
 	success: {
 		backgroundColor: mixColor(solenneColors.sage, 0.12),
 		borderColor: mixColor(solenneColors.sage, 0.3),
-		color: solenneColors.sage
+		color: solenneColors.sage,
 	},
 	error: {
 		backgroundColor: mixColor(solenneColors.typeDeadline, 0.08),
 		borderColor: mixColor(solenneColors.typeDeadline, 0.25),
-		color: solenneColors.typeDeadline
-	}
+		color: solenneColors.typeDeadline,
+	},
 };
 
 export const EmailVerificationStatusBadge = ({
-	status
+	status,
 }: EmailVerificationStatusBadgeProps) => {
 	const colors = statusColors[status];
 
@@ -63,7 +66,7 @@ export const EmailVerificationStatusBadge = ({
 			className="items-center self-start rounded-full border flex-row gap-2 px-3 py-1"
 			style={{
 				backgroundColor: colors.backgroundColor,
-				borderColor: colors.borderColor
+				borderColor: colors.borderColor,
 			}}
 		>
 			<Ionicons name={iconNames[status]} size={14} color={colors.color} />

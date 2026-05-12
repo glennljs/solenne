@@ -5,10 +5,10 @@ import { Pressable, Text, View } from "react-native";
 import { mixColor, solenneColors } from "@/design/tokens";
 
 import {
-	MAX_DOTS_PER_DAY,
 	formatLongDay,
 	getTypeDotColor,
-	type MobileCalendarItem
+	MAX_DOTS_PER_DAY,
+	type MobileCalendarItem,
 } from "./calendarUtils";
 import { MonthSlot } from "./MonthSlot";
 
@@ -29,7 +29,7 @@ export const MonthCell = ({
 	isSelected,
 	items,
 	onSelect,
-	onCreate
+	onCreate,
 }: MonthCellProps) => {
 	const visibleDots = items.slice(0, MAX_DOTS_PER_DAY);
 	const overflowCount = items.length - visibleDots.length;
@@ -48,17 +48,31 @@ export const MonthCell = ({
 					<View
 						className={clsx(
 							"items-center rounded-full h-[34px] justify-center w-[34px]",
-							isSelected && "bg-sage"
+							isSelected && "bg-sage",
 						)}
-						style={isToday && !isSelected ? { borderColor: solenneColors.sage, borderWidth: 1.5 } : undefined}
+						style={
+							isToday && !isSelected
+								? { borderColor: solenneColors.sage, borderWidth: 1.5 }
+								: undefined
+						}
 					>
 						<Text
 							className={clsx(
 								"font-body-medium text-[16px] leading-[22px]",
 								isToday && !isSelected && "text-sage-dark font-body-bold",
-								isSelected && "text-surface font-body-bold"
+								isSelected && "text-surface font-body-bold",
 							)}
-							style={!isCurrentMonth ? { color: mixColor(solenneColors.espresso50, 0.5, solenneColors.cream) } : undefined}
+							style={
+								!isCurrentMonth
+									? {
+											color: mixColor(
+												solenneColors.espresso50,
+												0.5,
+												solenneColors.cream,
+											),
+										}
+									: undefined
+							}
 						>
 							{date.getDate()}
 						</Text>

@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import { type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import { Pressable } from "react-native";
 
 import { solenneColors } from "@/design/tokens";
@@ -28,9 +28,10 @@ export const QuickActionButton = ({
 	label,
 	tone = "neutral",
 	onPress,
-	disabled = false
+	disabled = false,
 }: QuickActionButtonProps) => {
-	const color = tone === "success" ? solenneColors.sage : solenneColors.espresso50;
+	const color =
+		tone === "success" ? solenneColors.sage : solenneColors.espresso50;
 	return (
 		<Pressable
 			accessibilityRole="button"

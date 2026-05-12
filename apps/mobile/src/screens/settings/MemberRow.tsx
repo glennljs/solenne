@@ -33,7 +33,7 @@ export const MemberRow = ({
 	isOwner,
 	member,
 	onRemove,
-	user
+	user,
 }: MemberRowProps) => {
 	const name = user.name ?? member.userName ?? user.email ?? "Household member";
 	const email = user.email ?? member.userEmail ?? "No email on file";
@@ -43,10 +43,16 @@ export const MemberRow = ({
 		<View className="items-center flex-row gap-3 px-3 py-3">
 			<Avatar initials={initialsFor(name)} size="md" />
 			<View className="flex-1 gap-[2px]">
-				<Text className="text-espresso font-body-medium text-[15px] leading-[20px]" numberOfLines={1}>
+				<Text
+					className="text-espresso font-body-medium text-[15px] leading-[20px]"
+					numberOfLines={1}
+				>
 					{name}
 				</Text>
-				<Text className="text-espresso-50 font-body text-[12px] leading-[16px]" numberOfLines={1}>
+				<Text
+					className="text-espresso-50 font-body text-[12px] leading-[16px]"
+					numberOfLines={1}
+				>
 					{email}
 				</Text>
 			</View>

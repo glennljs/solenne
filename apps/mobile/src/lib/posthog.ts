@@ -14,7 +14,7 @@ let posthogClient: PostHog | null = null;
 
 export function createPostHogClient(
 	apiKey: string | undefined,
-	host: string | undefined
+	host: string | undefined,
 ): PostHog | null {
 	if (!apiKey || !host) {
 		posthogClient = null;
@@ -25,7 +25,7 @@ export function createPostHogClient(
 		captureAppLifecycleEvents: false,
 		disableSurveys: true,
 		host,
-		personProfiles: "identified_only"
+		personProfiles: "identified_only",
 	});
 
 	return posthogClient;
@@ -41,7 +41,7 @@ export function identifyUser(userId: string, traits?: PostHogTraits): void {
 
 export function groupHousehold(
 	householdId: string,
-	properties?: PostHogTraits
+	properties?: PostHogTraits,
 ): void {
 	posthogClient?.group("household", householdId, properties);
 }
@@ -52,7 +52,7 @@ export function resetUser(): void {
 
 export function captureException(
 	error: Error | unknown,
-	properties?: PostHogTraits
+	properties?: PostHogTraits,
 ): void {
 	posthogClient?.captureException(error, properties);
 }

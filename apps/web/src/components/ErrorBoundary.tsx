@@ -32,11 +32,12 @@ export class ErrorBoundary extends Component<Props, State> {
 							<h1 className="font-[var(--ui-font-display)] text-3xl text-[var(--ui-color-espresso)]">
 								Something went wrong.
 							</h1>
-								<p className="text-sm leading-6 text-[var(--ui-color-espresso-50)]">
-									We ran into a problem loading this page. Try again, or
-									refresh if it keeps happening. If the problem persists, please
-									reach out to <a href="mailto:support@solenne.life">support@solenne.life</a>.
-								</p>
+							<p className="text-sm leading-6 text-[var(--ui-color-espresso-50)]">
+								We ran into a problem loading this page. Try again, or refresh
+								if it keeps happening. If the problem persists, please reach out
+								to{" "}
+								<a href="mailto:support@solenne.life">support@solenne.life</a>.
+							</p>
 							<Button
 								variant="outline"
 								onClick={() => this.setState({ hasError: false })}

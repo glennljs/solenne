@@ -1,34 +1,31 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useAuthActions } from "@convex-dev/auth/react";
+import { Ionicons } from "@expo/vector-icons";
 import { useConvexAuth } from "convex/react";
 import * as Linking from "expo-linking";
 import { Link, Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useMemo, useState } from "react";
-import {
-	Pressable,
-	StyleSheet,
-	Text,
-	View
-} from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import {
 	getGoogleAuthErrorMessage,
 	getSignInErrorMessage,
-	getSignUpErrorMessage
+	getSignUpErrorMessage,
 } from "@/auth/authErrors";
 import {
+	type AuthCompletionTarget,
 	buildEmailVerificationRedirectTo,
 	getAlternateAuthHref,
 	getAuthCompletionHref,
 	readAuthRedirectState,
-	type AuthCompletionTarget
 } from "@/auth/authRedirects";
-import { Button, Card, Input, KeyboardAvoidingContainer } from "@/design/primitives";
 import {
-	mixColor,
-	solenneColors
-} from "@/design/tokens";
+	Button,
+	Card,
+	Input,
+	KeyboardAvoidingContainer,
+} from "@/design/primitives";
+import { mixColor, solenneColors } from "@/design/tokens";
 import { getMobileEnv } from "@/env";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -59,7 +56,7 @@ const authCopy = {
 		alternateActionLabel: "Create an account",
 		alternateTo: "/sign-up",
 		defaultTo: "/inbox",
-		failureLogMessage: "Sign in failed"
+		failureLogMessage: "Sign in failed",
 	},
 	signUp: {
 		pill: "Get started",
@@ -72,8 +69,8 @@ const authCopy = {
 		alternateActionLabel: "Sign in",
 		alternateTo: "/sign-in",
 		defaultTo: "/onboarding",
-		failureLogMessage: "Sign up failed"
-	}
+		failureLogMessage: "Sign up failed",
+	},
 } as const satisfies Record<
 	PasswordAuthFlow,
 	{
@@ -92,7 +89,7 @@ const authCopy = {
 
 type NativeOAuthSignIn = (
 	provider: string | undefined,
-	params: { code: string }
+	params: { code: string },
 ) => Promise<{ signingIn: boolean; redirect?: URL }>;
 
 const errorTint = mixColor(solenneColors.typeDeadline, 0.08);
@@ -107,7 +104,7 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 	const searchParams = useLocalSearchParams();
 	const redirectState = useMemo(
 		() => readAuthRedirectState(searchParams),
-		[searchParams]
+		[searchParams],
 	);
 	const { isAuthenticated } = useConvexAuth();
 	const { signIn } = useAuthActions();
@@ -124,7 +121,7 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 	const submitting = loading || googleLoading || waitingForSession;
 	const completionHref = useMemo(
 		() => getAuthCompletionHref(copy.defaultTo, redirectState),
-		[copy.defaultTo, redirectState]
+		[copy.defaultTo, redirectState],
 	);
 	const authRedirectScheme =
 		env.status === "ready" ? env.authRedirectScheme : "solenne";
@@ -157,8 +154,8 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 				redirectTo: buildEmailVerificationRedirectTo({
 					defaultTo: copy.defaultTo,
 					email: trimmedEmail,
-					redirectState
-				})
+					redirectState,
+				}),
 			});
 
 			if (!result.signingIn) {
@@ -166,16 +163,15 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 					pathname: "/verify-email",
 					params: {
 						email: trimmedEmail,
-						next:
-							copy.defaultTo === "/onboarding" ? "onboarding" : "inbox",
+						next: copy.defaultTo === "/onboarding" ? "onboarding" : "inbox",
 						...(redirectState.postAuth
 							? { postAuth: redirectState.postAuth }
 							: {}),
 						...(redirectState.invite ? { invite: redirectState.invite } : {}),
 						...(redirectState.inviteStatus
 							? { inviteStatus: redirectState.inviteStatus }
-							: {})
-					}
+							: {}),
+					},
 				});
 				return;
 			}
@@ -210,8 +206,8 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 				redirectTo: buildEmailVerificationRedirectTo({
 					defaultTo: copy.defaultTo,
 					email: trimmedEmail,
-					redirectState
-				})
+					redirectState,
+				}),
 			});
 			setInfo("Verification email sent. Check your inbox for a fresh link.");
 		} catch (err) {
@@ -234,16 +230,18 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 				scheme: authRedirectScheme,
 				queryParams: {
 					next: copy.defaultTo === "/onboarding" ? "onboarding" : "inbox",
-					...(redirectState.postAuth ? { postAuth: redirectState.postAuth } : {}),
+					...(redirectState.postAuth
+						? { postAuth: redirectState.postAuth }
+						: {}),
 					...(redirectState.invite ? { invite: redirectState.invite } : {}),
 					...(redirectState.inviteStatus
 						? { inviteStatus: redirectState.inviteStatus }
-						: {})
-				}
+						: {}),
+				},
 			});
 
 			trackEvent("google_auth_started", {
-				flow: flow === "signIn" ? "sign_in" : "sign_up"
+				flow: flow === "signIn" ? "sign_in" : "sign_up",
 			});
 			const result = await signIn("google", { redirectTo });
 
@@ -256,7 +254,7 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 
 			const authResult = await WebBrowser.openAuthSessionAsync(
 				result.redirect.toString(),
-				redirectTo
+				redirectTo,
 			);
 			if (authResult.type !== "success") {
 				return;
@@ -274,7 +272,7 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 			}
 
 			trackEvent(flow === "signIn" ? "user_signed_in" : "user_signed_up", {
-				method: "google"
+				method: "google",
 			});
 			setWaitingForSession(true);
 		} catch (err) {
@@ -283,12 +281,15 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 			setError(message);
 			trackEvent("auth_failed", {
 				flow: flow === "signIn" ? "google_sign_in" : "google_sign_up",
-				source: "password_form"
+				source: "password_form",
 			});
-			log.warn(flow === "signIn" ? "Google sign in failed" : "Google sign up failed", {
-				message,
-				rawMessage
-			});
+			log.warn(
+				flow === "signIn" ? "Google sign in failed" : "Google sign up failed",
+				{
+					message,
+					rawMessage,
+				},
+			);
 		} finally {
 			setGoogleLoading(false);
 		}
@@ -299,15 +300,21 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 			<ScreenScaffold>
 				<View className="items-center flex-row gap-2 pt-8">
 					<View className="items-center bg-sage rounded-full h-[28px] justify-center w-[28px]">
-						<Text className="text-surface font-display text-[16px] leading-[20px]">S</Text>
+						<Text className="text-surface font-display text-[16px] leading-[20px]">
+							S
+						</Text>
 					</View>
-					<Text className="text-espresso font-display text-[20px]">Solenne</Text>
+					<Text className="text-espresso font-display text-[20px]">
+						Solenne
+					</Text>
 				</View>
 
 				<View className="items-center gap-3 pt-3">
 					<View className="items-center bg-sage-light rounded-full flex-row gap-2 px-3 py-1">
 						<View className="bg-sage rounded-full h-[6px] w-[6px]" />
-						<Text className="text-sage-dark font-body-medium text-[12px]">{copy.pill}</Text>
+						<Text className="text-sage-dark font-body-medium text-[12px]">
+							{copy.pill}
+						</Text>
 					</View>
 					<Text className="text-espresso font-display text-[34px] leading-[40px] max-w-[340px] text-center">
 						{copy.title}
@@ -328,13 +335,29 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 					/>
 
 					<View className="items-center flex-row gap-3">
-						<View className="flex-1" style={{ height: StyleSheet.hairlineWidth, backgroundColor: solenneColors.oat }} />
-						<Text className="text-espresso-50 font-mono-medium text-[11px] uppercase tracking-wider">Or with email</Text>
-						<View className="flex-1" style={{ height: StyleSheet.hairlineWidth, backgroundColor: solenneColors.oat }} />
+						<View
+							className="flex-1"
+							style={{
+								height: StyleSheet.hairlineWidth,
+								backgroundColor: solenneColors.oat,
+							}}
+						/>
+						<Text className="text-espresso-50 font-mono-medium text-[11px] uppercase tracking-wider">
+							Or with email
+						</Text>
+						<View
+							className="flex-1"
+							style={{
+								height: StyleSheet.hairlineWidth,
+								backgroundColor: solenneColors.oat,
+							}}
+						/>
 					</View>
 
 					<View className="gap-2">
-						<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase">Email</Text>
+						<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase">
+							Email
+						</Text>
 						<View className="relative">
 							<Ionicons
 								name="mail-outline"
@@ -359,7 +382,9 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 					</View>
 
 					<View className="gap-2">
-						<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase">Password</Text>
+						<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase">
+							Password
+						</Text>
 						<View className="relative">
 							<Ionicons
 								name="lock-closed-outline"
@@ -369,7 +394,9 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 							/>
 							<Input
 								autoCapitalize="none"
-								autoComplete={flow === "signIn" ? "current-password" : "new-password"}
+								autoComplete={
+									flow === "signIn" ? "current-password" : "new-password"
+								}
 								onChangeText={setPassword}
 								placeholder="Enter your password"
 								returnKeyType="done"
@@ -382,7 +409,9 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 								}}
 							/>
 							<Pressable
-								accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+								accessibilityLabel={
+									showPassword ? "Hide password" : "Show password"
+								}
 								accessibilityRole="button"
 								hitSlop={8}
 								onPress={() => setShowPassword((visible) => !visible)}
@@ -419,7 +448,11 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 						}}
 						size="lg"
 						trailingIcon={
-							<Ionicons name="arrow-forward" size={18} color={solenneColors.surface} />
+							<Ionicons
+								name="arrow-forward"
+								size={18}
+								color={solenneColors.surface}
+							/>
 						}
 					>
 						{submitting ? copy.submittingLabel : copy.submitLabel}
@@ -427,15 +460,22 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 
 					<View
 						className="items-center flex-row justify-center pt-4"
-						style={{ borderTopColor: solenneColors.oat, borderTopWidth: StyleSheet.hairlineWidth }}
+						style={{
+							borderTopColor: solenneColors.oat,
+							borderTopWidth: StyleSheet.hairlineWidth,
+						}}
 					>
-						<Text className="text-espresso-75 font-body text-[14px]">{copy.alternatePrompt} </Text>
+						<Text className="text-espresso-75 font-body text-[14px]">
+							{copy.alternatePrompt}{" "}
+						</Text>
 						<Link
 							asChild
 							href={getAlternateAuthHref(copy.alternateTo, redirectState)}
 						>
 							<Pressable accessibilityRole="link">
-								<Text className="text-sage font-body-bold text-[14px]">{copy.alternateActionLabel}</Text>
+								<Text className="text-sage font-body-bold text-[14px]">
+									{copy.alternateActionLabel}
+								</Text>
 							</Pressable>
 						</Link>
 					</View>
@@ -474,13 +514,13 @@ const styles = StyleSheet.create({
 		left: 14,
 		position: "absolute",
 		top: 15,
-		zIndex: 1
+		zIndex: 1,
 	},
 	iconInput: {
-		paddingLeft: 42
+		paddingLeft: 42,
 	},
 	passwordInput: {
 		paddingLeft: 42,
-		paddingRight: 44
-	}
+		paddingRight: 44,
+	},
 });

@@ -27,15 +27,16 @@ export const getMobileEnv = (): MobileEnv => {
 	if (missingKeys.length > 0) {
 		return {
 			status: "missing",
-			missingKeys
+			missingKeys,
 		};
 	}
 
 	return {
 		status: "ready",
 		convexUrl,
-		authRedirectScheme: readEnv("EXPO_PUBLIC_AUTH_REDIRECT_SCHEME") || "solenne",
+		authRedirectScheme:
+			readEnv("EXPO_PUBLIC_AUTH_REDIRECT_SCHEME") || "solenne",
 		posthogHost: readEnv("EXPO_PUBLIC_POSTHOG_HOST") || undefined,
-		posthogKey: readEnv("EXPO_PUBLIC_POSTHOG_KEY") || undefined
+		posthogKey: readEnv("EXPO_PUBLIC_POSTHOG_KEY") || undefined,
 	};
 };

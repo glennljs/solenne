@@ -7,7 +7,11 @@ type SettingsGroupProps = {
 	children: ReactNode;
 };
 
-export const SettingsGroup = ({ title, footer, children }: SettingsGroupProps) => {
+export const SettingsGroup = ({
+	title,
+	footer,
+	children,
+}: SettingsGroupProps) => {
 	const items = Children.toArray(children).filter(Boolean);
 	return (
 		<View className="gap-2">
@@ -18,6 +22,7 @@ export const SettingsGroup = ({ title, footer, children }: SettingsGroupProps) =
 			) : null}
 			<View className="bg-surface border-oat border rounded-xl overflow-hidden">
 				{items.map((child, index) => (
+					// biome-ignore lint/suspicious/noArrayIndexKey: wraps an ordered Children.toArray list only to insert static dividers
 					<Fragment key={index}>
 						{index > 0 ? (
 							<View

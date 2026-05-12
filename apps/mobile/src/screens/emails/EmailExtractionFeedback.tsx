@@ -1,12 +1,12 @@
-import { Feather } from "@expo/vector-icons";
 import type { Id } from "@convex/_generated/dataModel";
+import { Feather } from "@expo/vector-icons";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { api } from "@/convex/api";
-import { Button, Textarea } from "@/design/primitives";
 import { fontFamilies } from "@/design/fonts";
+import { Button, Textarea } from "@/design/primitives";
 import { solenneColors } from "@/design/tokens";
 import { hapticSuccess } from "@/lib/haptics";
 
@@ -17,7 +17,7 @@ type EmailExtractionFeedbackProps = {
 
 export const EmailExtractionFeedback = ({
 	messageId,
-	alreadySubmitted
+	alreadySubmitted,
 }: EmailExtractionFeedbackProps) => {
 	const flagMissedExtraction = useMutation(api.ingestion.flagMissedExtraction);
 	const [open, setOpen] = useState(false);
@@ -47,7 +47,11 @@ export const EmailExtractionFeedback = ({
 				className="items-center self-start flex-row gap-[6px] active:opacity-70"
 				onPress={() => setOpen(true)}
 			>
-				<Feather name="message-square" size={13} color={solenneColors.sageDark} />
+				<Feather
+					name="message-square"
+					size={13}
+					color={solenneColors.sageDark}
+				/>
 				<Text
 					style={[{ fontFamily: fontFamilies.bodyMedium }]}
 					className="text-sage-dark text-[12px] leading-[16px]"
@@ -66,7 +70,7 @@ export const EmailExtractionFeedback = ({
 			setError(null);
 			await flagMissedExtraction({
 				messageId,
-				comment: trimmed ? trimmed : undefined
+				comment: trimmed ? trimmed : undefined,
 			});
 			hapticSuccess();
 			setSubmitted(true);

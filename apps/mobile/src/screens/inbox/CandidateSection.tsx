@@ -1,7 +1,7 @@
-import { Fragment } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
 import type { Id } from "@convex/_generated/dataModel";
 import clsx from "clsx";
+import { Fragment } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { Card } from "@/design/primitives";
 import { trackEvent } from "@/lib/analytics";
@@ -28,11 +28,11 @@ export const CandidateSection = ({
 	onOpen,
 	onApprove,
 	onDismiss,
-	busyCandidateId
+	busyCandidateId,
 }: CandidateSectionProps) => {
 	const types = [
 		"all",
-		...new Set(candidates.map((candidate) => candidate.itemType))
+		...new Set(candidates.map((candidate) => candidate.itemType)),
 	];
 	const filteredCandidates =
 		filter === "all"
@@ -76,14 +76,14 @@ export const CandidateSection = ({
 										"rounded-full border px-3 py-[6px]",
 										selected
 											? "bg-sage border-sage"
-											: "bg-oat-light border-oat-light"
+											: "bg-oat-light border-oat-light",
 									)}
 									onPress={() => handleFilterChange(type)}
 								>
 									<Text
 										className={clsx(
 											"font-body-medium text-[13px] leading-[18px]",
-											selected ? "text-surface" : "text-espresso-50"
+											selected ? "text-surface" : "text-espresso-50",
 										)}
 									>
 										{label}

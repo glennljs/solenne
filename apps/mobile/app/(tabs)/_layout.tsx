@@ -1,12 +1,11 @@
 import { useQuery } from "convex/react";
+import type { NativeTabsProps } from "expo-router/unstable-native-tabs";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import type { ComponentType, PropsWithChildren } from "react";
-import type { NativeTabsProps } from "expo-router/unstable-native-tabs";
-
+import { AuthenticatedRouteGate } from "@/auth/AuthenticatedRouteGate";
 import { api } from "@/convex/api";
 import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors } from "@/design/tokens";
-import { AuthenticatedRouteGate } from "@/auth/AuthenticatedRouteGate";
 import { CreateTaskSheetProvider } from "@/screens/CreateTaskSheetProvider";
 
 const NativeTabsWithChildren = NativeTabs as ComponentType<
@@ -30,7 +29,7 @@ const TabsContent = () => {
 	const household = useQuery(api.households.getCurrentHousehold);
 	const inboxBadge = useQuery(
 		api.inbox.getActionableBadgeCount,
-		household ? { householdId: household._id } : "skip"
+		household ? { householdId: household._id } : "skip",
 	);
 	const inboxBadgeLabel = getInboxBadgeLabel(inboxBadge?.count);
 
@@ -44,20 +43,20 @@ const TabsContent = () => {
 				blurEffect="systemMaterialLight"
 				iconColor={{
 					default: solenneColors.espresso50,
-					selected: solenneColors.sageDark
+					selected: solenneColors.sageDark,
 				}}
 				indicatorColor={mixColor(solenneColors.sage, 0.2)}
 				labelStyle={{
 					default: {
 						color: solenneColors.espresso50,
 						fontFamily: fontFamilies.bodyMedium,
-						fontSize: 11
+						fontSize: 11,
 					},
 					selected: {
 						color: solenneColors.sageDark,
 						fontFamily: fontFamilies.bodyBold,
-						fontSize: 11
-					}
+						fontSize: 11,
+					},
 				}}
 				labelVisibilityMode="labeled"
 				rippleColor={mixColor(solenneColors.sage, 0.14)}
@@ -71,7 +70,9 @@ const TabsContent = () => {
 					/>
 					<NativeTabs.Trigger.Label>Inbox</NativeTabs.Trigger.Label>
 					{inboxBadgeLabel ? (
-						<NativeTabs.Trigger.Badge>{inboxBadgeLabel}</NativeTabs.Trigger.Badge>
+						<NativeTabs.Trigger.Badge>
+							{inboxBadgeLabel}
+						</NativeTabs.Trigger.Badge>
 					) : null}
 				</NativeTabs.Trigger>
 				<NativeTabs.Trigger name="calendar">

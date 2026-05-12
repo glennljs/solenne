@@ -1,5 +1,6 @@
 import { api } from "@convex/_generated/api";
 import { Button } from "@solenne/ui";
+import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 import { useProductTour } from "../../ProductTour";
@@ -7,7 +8,6 @@ import { SettingsList } from "./SettingsList";
 import { SettingsRow } from "./SettingsRow";
 import { SettingsSection } from "./SettingsSection";
 import { settingsTextActionClass } from "./settingsStyles";
-import { useNavigate } from "@tanstack/react-router";
 
 export const ProductTourSection = () => {
 	const resetTour = useMutation(api.users.resetProductTour);
@@ -21,7 +21,7 @@ export const ProductTourSection = () => {
 		try {
 			await resetTour({});
 			tour.start();
-			void navigate({ to: "/inbox"});
+			void navigate({ to: "/inbox" });
 		} finally {
 			setPending(false);
 		}

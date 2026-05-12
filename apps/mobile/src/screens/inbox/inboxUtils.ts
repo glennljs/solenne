@@ -1,3 +1,4 @@
+import type { Id } from "@convex/_generated/dataModel";
 import {
 	formatCompletedLabel,
 	formatRelativeDay,
@@ -5,13 +6,12 @@ import {
 	getDaysOverdue,
 	getItemType,
 	groupItemsIntoInboxSections,
-	isItemType,
 	type InboxItemLike,
-	type InboxSections,
 	type InboxItemStatus,
+	type InboxSections,
 	type ItemType,
+	isItemType,
 } from "@solenne/items";
-import type { Id } from "@convex/_generated/dataModel";
 import { solenneColors } from "@/design/tokens";
 
 export type { InboxItemStatus };
@@ -22,8 +22,10 @@ export type InboxItem = InboxItemLike<Id<"items">, Id<"users">> & {
 
 export type GroupedItems = InboxSections<InboxItem>;
 
-export const groupItems = (items: InboxItem[], now = Date.now()): GroupedItems =>
-	groupItemsIntoInboxSections(items, now);
+export const groupItems = (
+	items: InboxItem[],
+	now = Date.now(),
+): GroupedItems => groupItemsIntoInboxSections(items, now);
 
 export { formatCompletedLabel, formatRelativeDay, formatTime };
 

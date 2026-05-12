@@ -3,11 +3,14 @@ import { Text, View } from "react-native";
 import {
 	calendarLegendItemTypes,
 	getTypeDotColor,
-	getTypeLabel
+	getTypeLabel,
 } from "./calendarUtils";
 
 export const CalendarLegend = () => (
-	<View accessibilityLabel="Calendar item types" className="flex-row items-center flex-wrap gap-3 px-1">
+	<View
+		accessibilityLabel="Calendar item types"
+		className="flex-row items-center flex-wrap gap-3 px-1"
+	>
 		{calendarLegendItemTypes.map((itemType) => (
 			<View key={itemType} className="flex-row items-center gap-[6px]">
 				<View

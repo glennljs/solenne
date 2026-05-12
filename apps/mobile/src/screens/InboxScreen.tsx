@@ -90,7 +90,7 @@ export const InboxScreen = () => {
 						busyCandidateId={busyCandidateId}
 						onOpen={(candidate) => {
 							trackEvent("inbox_candidate_opened", {
-								itemType: candidate.itemType
+								itemType: candidate.itemType,
 							});
 							openCandidateTaskSheet(candidate, { source: "inbox" });
 						}}
@@ -113,7 +113,8 @@ export const InboxScreen = () => {
 						Nothing in the inbox yet
 					</Text>
 					<Text className="text-espresso-50 font-body text-[13px] leading-[18px]">
-						Forward a school or household email to Solenne, or create an item manually.
+						Forward a school or household email to Solenne, or create an item
+						manually.
 					</Text>
 				</View>
 			) : null}

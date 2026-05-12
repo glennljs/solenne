@@ -1,8 +1,8 @@
 import { View } from "react-native";
 
 import { CreateTaskFab } from "@/screens/CreateTaskFab";
-import { ScreenScaffold } from "@/screens/ScreenScaffold";
 import { InboxScreen } from "@/screens/InboxScreen";
+import { ScreenScaffold } from "@/screens/ScreenScaffold";
 
 export default function InboxRoute() {
 	return (

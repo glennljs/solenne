@@ -33,13 +33,16 @@ export const CreateHouseholdForm = () => {
 			});
 			// Navigation is handled by OnboardingScreen via query state change
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Failed to create household.");
+			setError(
+				err instanceof Error ? err.message : "Failed to create household.",
+			);
 		} finally {
 			setLoading(false);
 		}
 	};
 
-	const canSubmit = displayName.trim().length > 0 && name.trim().length > 0 && !loading;
+	const canSubmit =
+		displayName.trim().length > 0 && name.trim().length > 0 && !loading;
 
 	return (
 		<View className="gap-4">
@@ -78,7 +81,10 @@ export const CreateHouseholdForm = () => {
 					style={{ backgroundColor: errorTint, borderColor: errorBorder }}
 					className="rounded-lg border px-4 py-3"
 				>
-					<Text className="font-body text-[14px] leading-[20px]" style={{ color: solenneColors.typeDeadline }}>
+					<Text
+						className="font-body text-[14px] leading-[20px]"
+						style={{ color: solenneColors.typeDeadline }}
+					>
 						{error}
 					</Text>
 				</View>
@@ -92,7 +98,11 @@ export const CreateHouseholdForm = () => {
 				}}
 				size="lg"
 				trailingIcon={
-					<Ionicons name="arrow-forward" size={18} color={solenneColors.surface} />
+					<Ionicons
+						name="arrow-forward"
+						size={18}
+						color={solenneColors.surface}
+					/>
 				}
 			>
 				{loading ? "Creating…" : "Create household"}

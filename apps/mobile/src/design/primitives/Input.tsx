@@ -12,7 +12,7 @@ export const Input = ({ onFocus, onBlur, style, ...props }: TextInputProps) => {
 			placeholderTextColor={solenneColors.espresso50}
 			className={clsx(
 				"bg-surface border border-oat rounded-lg text-espresso font-body text-[16px] min-h-[44px] px-[14px] py-[10px]",
-				focused && "border-sage"
+				focused && "border-sage",
 			)}
 			style={style}
 			onBlur={(event) => {

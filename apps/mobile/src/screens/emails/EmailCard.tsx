@@ -1,8 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
-
-import { Card } from "@/design/primitives";
 import { fontFamilies } from "@/design/fonts";
+import { Card } from "@/design/primitives";
 import { solenneColors, solenneSpacing } from "@/design/tokens";
 
 import { EmailStatusChip } from "./EmailStatusChip";
@@ -82,10 +81,16 @@ export const EmailCard = ({ message, onPress }: EmailCardProps) => {
 							<EmailStatusChip tone="processing" label="Processing" />
 						) : null}
 						{message.pendingCount > 0 ? (
-							<EmailStatusChip tone="pending" label={`${message.pendingCount} pending`} />
+							<EmailStatusChip
+								tone="pending"
+								label={`${message.pendingCount} pending`}
+							/>
 						) : null}
 						{message.promotedCount > 0 ? (
-							<EmailStatusChip tone="added" label={`${message.promotedCount} added`} />
+							<EmailStatusChip
+								tone="added"
+								label={`${message.promotedCount} added`}
+							/>
 						) : null}
 						{message.dismissedCount > 0 ? (
 							<EmailStatusChip

@@ -1,10 +1,10 @@
 import clsx from "clsx";
 import type { ReactNode } from "react";
 import {
-	View,
 	type StyleProp,
+	View,
 	type ViewProps,
-	type ViewStyle
+	type ViewStyle,
 } from "react-native";
 
 import { solenneShadows } from "@/design/tokens";
@@ -19,13 +19,23 @@ const cardPaddingClasses: Record<"none" | "sm" | "md" | "lg", string> = {
 	none: "p-0",
 	sm: "p-3",
 	md: "p-4",
-	lg: "p-5"
+	lg: "p-5",
 };
 
-export const Card = ({ children, className, padding = "md", style, ...viewProps }: CardProps) => (
+export const Card = ({
+	children,
+	className,
+	padding = "md",
+	style,
+	...viewProps
+}: CardProps) => (
 	<View
 		{...viewProps}
-		className={clsx("bg-surface border-oat rounded-xl border", cardPaddingClasses[padding], className)}
+		className={clsx(
+			"bg-surface border-oat rounded-xl border",
+			cardPaddingClasses[padding],
+			className,
+		)}
 		style={[{ ...solenneShadows.sm }, style]}
 	>
 		{children}

@@ -5,8 +5,8 @@ import { Pressable, Text, View } from "react-native";
 
 import { fontFamilies } from "@/design/fonts";
 import { Label } from "@/design/primitives/Label";
-import { Sheet } from "@/design/primitives/Sheet";
 import type { SheetRef } from "@/design/primitives/Sheet";
+import { Sheet } from "@/design/primitives/Sheet";
 import { solenneColors } from "@/design/tokens";
 
 type SelectOption = {
@@ -27,7 +27,7 @@ export const Select = ({
 	onValueChange,
 	options,
 	placeholder = "Select",
-	value
+	value,
 }: SelectProps) => {
 	const sheetRef = useRef<SheetRef>(null);
 	const [isTriggerPressed, setIsTriggerPressed] = useState(false);
@@ -40,7 +40,7 @@ export const Select = ({
 				accessibilityRole="button"
 				className={clsx(
 					"items-center bg-surface border border-oat rounded-lg flex-row justify-between min-h-[44px] px-[14px] py-[10px]",
-					isTriggerPressed && "bg-surface-hover"
+					isTriggerPressed && "bg-surface-hover",
 				)}
 				onPressIn={() => setIsTriggerPressed(true)}
 				onPressOut={() => setIsTriggerPressed(false)}
@@ -49,7 +49,7 @@ export const Select = ({
 				<Text
 					className={clsx(
 						"text-espresso flex-1 text-[16px]",
-						!selectedOption && "text-espresso-50"
+						!selectedOption && "text-espresso-50",
 					)}
 					style={{ fontFamily: fontFamilies.bodyRegular }}
 				>
@@ -67,7 +67,7 @@ export const Select = ({
 						borderTopWidth: 6,
 						height: 0,
 						marginLeft: 8,
-						width: 0
+						width: 0,
 					}}
 				/>
 			</Pressable>
@@ -82,7 +82,7 @@ export const Select = ({
 								accessibilityRole="button"
 								className={clsx(
 									"rounded-md px-4 py-3",
-									selected && "bg-sage-light"
+									selected && "bg-sage-light",
 								)}
 								onPress={() => {
 									onValueChange(option.value);
@@ -92,12 +92,12 @@ export const Select = ({
 								<Text
 									className={clsx(
 										"text-espresso text-[16px]",
-										selected && "text-sage-dark"
+										selected && "text-sage-dark",
 									)}
 									style={{
 										fontFamily: selected
 											? fontFamilies.bodyBold
-											: fontFamilies.bodyRegular
+											: fontFamilies.bodyRegular,
 									}}
 								>
 									{option.label}

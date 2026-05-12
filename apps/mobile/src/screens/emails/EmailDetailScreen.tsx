@@ -1,5 +1,5 @@
-import { Feather } from "@expo/vector-icons";
 import type { Id } from "@convex/_generated/dataModel";
+import { Feather } from "@expo/vector-icons";
 import { useMutation, useQuery } from "convex/react";
 import { Stack } from "expo-router";
 import { useState } from "react";
@@ -27,17 +27,17 @@ const formatFullDate = (timestamp: number) =>
 		day: "numeric",
 		year: "numeric",
 		hour: "numeric",
-		minute: "2-digit"
+		minute: "2-digit",
 	});
 
 export const EmailDetailScreen = ({
 	messageId,
 	from,
-	highlight
+	highlight,
 }: EmailDetailScreenProps) => {
 	const message = useQuery(
 		api.ingestion.getMessageForReview,
-		messageId ? { messageId: messageId as Id<"messages"> } : "skip"
+		messageId ? { messageId: messageId as Id<"messages"> } : "skip",
 	);
 	const approveCandidate = useMutation(api.ingestion.approveCandidate);
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
@@ -57,7 +57,10 @@ export const EmailDetailScreen = ({
 	if (message === null) {
 		return (
 			<View className="gap-4">
-				<Text style={[{ fontFamily: fontFamilies.bodyRegular }]} className="text-espresso-50 text-[13px] leading-[18px]">
+				<Text
+					style={[{ fontFamily: fontFamilies.bodyRegular }]}
+					className="text-espresso-50 text-[13px] leading-[18px]"
+				>
 					Email not found.
 				</Text>
 			</View>
@@ -71,7 +74,8 @@ export const EmailDetailScreen = ({
 		Boolean(message.fromAddress) && message.fromAddress !== senderLabel;
 	const attachmentNames =
 		message.attachmentDescriptors?.map(
-			(attachment) => attachment.filename ?? attachment.contentType ?? "attachment"
+			(attachment) =>
+				attachment.filename ?? attachment.contentType ?? "attachment",
 		) ?? [];
 
 	return (
@@ -79,7 +83,7 @@ export const EmailDetailScreen = ({
 			<Stack.Screen
 				options={{
 					title: subject,
-					headerBackTitle: from === "inbox" ? "Inbox" : "Emails"
+					headerBackTitle: from === "inbox" ? "Inbox" : "Emails",
 				}}
 			/>
 			<View style={{ gap: 4 }}>
@@ -141,10 +145,14 @@ export const EmailDetailScreen = ({
 					className="items-center rounded-lg border flex-row flex-wrap gap-2 px-3 py-2"
 					style={{
 						backgroundColor: mixColor(solenneColors.oat, 0.4),
-						borderColor: solenneColors.oat
+						borderColor: solenneColors.oat,
 					}}
 				>
-					<Feather name="paperclip" size={13} color={solenneColors.espresso50} />
+					<Feather
+						name="paperclip"
+						size={13}
+						color={solenneColors.espresso50}
+					/>
 					<Text
 						style={[{ fontFamily: fontFamilies.bodyMedium }]}
 						className="text-espresso-75 text-[12px] leading-[16px]"
@@ -169,15 +177,15 @@ export const EmailDetailScreen = ({
 					className="rounded-lg border px-3 py-2"
 					style={{
 						backgroundColor: mixColor(solenneColors.typePayment, 0.1),
-						borderColor: mixColor(solenneColors.typePayment, 0.32)
+						borderColor: mixColor(solenneColors.typePayment, 0.32),
 					}}
 				>
 					<Text
 						style={[{ fontFamily: fontFamilies.bodyRegular }]}
 						className="text-espresso-75 text-[12px] leading-[16px]"
 					>
-						This email was truncated during ingestion — the body shown below may be
-						incomplete.
+						This email was truncated during ingestion — the body shown below may
+						be incomplete.
 					</Text>
 				</View>
 			) : null}
@@ -223,7 +231,7 @@ export const EmailDetailScreen = ({
 							setCandidateError(
 								error instanceof Error
 									? error.message
-									: "Could not approve candidate."
+									: "Could not approve candidate.",
 							);
 						})
 						.finally(() => setInflightCandidateId(null));
@@ -240,7 +248,7 @@ export const EmailDetailScreen = ({
 							setCandidateError(
 								error instanceof Error
 									? error.message
-									: "Could not dismiss candidate."
+									: "Could not dismiss candidate.",
 							);
 						})
 						.finally(() => setInflightCandidateId(null));

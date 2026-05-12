@@ -41,7 +41,7 @@ const buildHrefParams = (redirectState: AuthRedirectState) => {
 };
 
 export const readAuthRedirectState = (
-	searchParams: SearchParams
+	searchParams: SearchParams,
 ): AuthRedirectState => {
 	const postAuth =
 		firstString(searchParams.postAuth) === "onboarding"
@@ -60,12 +60,12 @@ export const readAuthRedirectState = (
 	return {
 		postAuth,
 		invite: typeof invite === "string" ? invite : undefined,
-		inviteStatus
+		inviteStatus,
 	};
 };
 
 export const readEmailVerificationRedirectState = (
-	searchParams: SearchParams
+	searchParams: SearchParams,
 ): EmailVerificationRedirectState => {
 	const redirectState = readAuthRedirectState(searchParams);
 	const code = firstString(searchParams.code);
@@ -77,14 +77,14 @@ export const readEmailVerificationRedirectState = (
 		...redirectState,
 		code: typeof code === "string" ? code : undefined,
 		email: typeof email === "string" ? email : undefined,
-		next
+		next,
 	};
 };
 
 export const buildEmailVerificationRedirectTo = ({
 	defaultTo,
 	email,
-	redirectState
+	redirectState,
 }: {
 	defaultTo: AuthCompletionTarget;
 	email: string;
@@ -92,7 +92,10 @@ export const buildEmailVerificationRedirectTo = ({
 }) => {
 	const searchParams = new URLSearchParams();
 	searchParams.set("email", email);
-	searchParams.set("next", defaultTo === "/onboarding" ? "onboarding" : "inbox");
+	searchParams.set(
+		"next",
+		defaultTo === "/onboarding" ? "onboarding" : "inbox",
+	);
 
 	if (redirectState.postAuth) {
 		searchParams.set("postAuth", redirectState.postAuth);
@@ -109,15 +112,15 @@ export const buildEmailVerificationRedirectTo = ({
 
 export const getAuthCompletionHref = (
 	defaultTo: AuthCompletionTarget,
-	redirectState: AuthRedirectState
+	redirectState: AuthRedirectState,
 ): Href => {
 	if (redirectState.postAuth === "onboarding") {
 		return {
 			pathname: "/onboarding",
 			params: buildHrefParams({
 				invite: redirectState.invite,
-				inviteStatus: redirectState.inviteStatus
-			})
+				inviteStatus: redirectState.inviteStatus,
+			}),
 		};
 	}
 
@@ -130,8 +133,8 @@ export const getAuthCompletionHref = (
 
 export const getAlternateAuthHref = (
 	pathname: "/sign-in" | "/sign-up",
-	redirectState: AuthRedirectState
+	redirectState: AuthRedirectState,
 ): Href => ({
 	pathname,
-	params: buildHrefParams(redirectState)
+	params: buildHrefParams(redirectState),
 });

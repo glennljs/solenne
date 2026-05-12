@@ -14,14 +14,13 @@ import { api } from "@/convex/api";
 import type { SheetRef } from "@/design/primitives/Sheet";
 import { trackEvent } from "@/lib/analytics";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
-
-import {
-	type CreateTaskSheetItemDetail,
-	type CreateTaskSheetMessageContext,
-	type CreateTaskSheetRequest,
-	type MobilePlanningFormState,
-} from "./CreateTaskSheetSession";
 import type { CreateTaskSheetHousehold } from "./CreateTaskSheetEditorTypes";
+import type {
+	CreateTaskSheetItemDetail,
+	CreateTaskSheetMessageContext,
+	CreateTaskSheetRequest,
+	MobilePlanningFormState,
+} from "./CreateTaskSheetSession";
 
 type UseCreateTaskSheetEditorStateProps = {
 	sheetRef: RefObject<SheetRef | null>;
@@ -51,8 +50,9 @@ export const useCreateTaskSheetEditorState = ({
 	const flagCandidate = useMutation(api.ingestion.flagCandidate);
 
 	const [form, setForm] = useState<MobilePlanningFormState>(() => initialForm);
-	const [baselineForm, setBaselineForm] =
-		useState<MobilePlanningFormState>(() => initialForm);
+	const [baselineForm, setBaselineForm] = useState<MobilePlanningFormState>(
+		() => initialForm,
+	);
 	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [saveMessage, setSaveMessage] = useState<string | null>(null);

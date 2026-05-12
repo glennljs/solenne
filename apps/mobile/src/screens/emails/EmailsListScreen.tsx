@@ -1,4 +1,4 @@
-import { useQuery, usePaginatedQuery } from "convex/react";
+import { usePaginatedQuery, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useRouter } from "expo-router";
 import { Text, View } from "react-native";
@@ -26,7 +26,7 @@ const formatReceivedAt = (timestamp: number) => {
 	if (isSameDay) {
 		return date.toLocaleTimeString("en-US", {
 			hour: "numeric",
-			minute: "2-digit"
+			minute: "2-digit",
 		});
 	}
 
@@ -34,7 +34,7 @@ const formatReceivedAt = (timestamp: number) => {
 	return date.toLocaleDateString("en-US", {
 		month: "short",
 		day: "numeric",
-		year: isSameYear ? undefined : "numeric"
+		year: isSameYear ? undefined : "numeric",
 	});
 };
 
@@ -50,7 +50,7 @@ const toEmailCardMessage = (message: EmailListItem): EmailCardMessage => ({
 	promotedCount: message.candidateCounts.promoted,
 	dismissedCount: message.candidateCounts.dismissed,
 	hasAttachments: message.hasAttachments,
-	attachmentCount: message.attachmentCount
+	attachmentCount: message.attachmentCount,
 });
 
 export const EmailsListScreen = () => {
@@ -59,7 +59,7 @@ export const EmailsListScreen = () => {
 	const pagination = usePaginatedQuery(
 		api.ingestion.listMessagesByHousehold,
 		household ? { householdId: household._id } : "skip",
-		{ initialNumItems: EMAIL_LIST_PAGE_SIZE }
+		{ initialNumItems: EMAIL_LIST_PAGE_SIZE },
 	);
 
 	const { results, status, loadMore } = pagination;
@@ -70,12 +70,8 @@ export const EmailsListScreen = () => {
 	return (
 		<View className="gap-4">
 			<View className="gap-1">
-				<Text style={typography.eyebrow}>
-					Ingested emails
-				</Text>
-				<Text style={typography.title}>
-					Emails
-				</Text>
+				<Text style={typography.eyebrow}>Ingested emails</Text>
+				<Text style={typography.title}>Emails</Text>
 			</View>
 
 			<View className="gap-3">
@@ -99,7 +95,7 @@ export const EmailsListScreen = () => {
 							onPress={() =>
 								router.push({
 									pathname: "/emails/[messageId]",
-									params: { messageId: message._id, from: "emails" }
+									params: { messageId: message._id, from: "emails" },
 								})
 							}
 						/>

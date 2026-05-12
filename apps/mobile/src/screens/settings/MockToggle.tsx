@@ -1,5 +1,5 @@
-import { Pressable, View } from "react-native";
 import clsx from "clsx";
+import { Pressable, View } from "react-native";
 
 import { mixColor, solenneColors } from "@/design/tokens";
 
@@ -15,11 +15,15 @@ export const MockToggle = ({ value, onChange, disabled }: MockToggleProps) => (
 		accessibilityState={{ checked: value, disabled: !!disabled }}
 		disabled={disabled}
 		onPress={() => onChange(!value)}
-		style={value ? undefined : { backgroundColor: mixColor(solenneColors.stone, 0.4) }}
+		style={
+			value
+				? undefined
+				: { backgroundColor: mixColor(solenneColors.stone, 0.4) }
+		}
 		className={clsx(
 			"rounded-full h-[30px] justify-center px-[2px] w-[50px]",
 			value && "bg-sage",
-			disabled && "opacity-50"
+			disabled && "opacity-50",
 		)}
 	>
 		<View
@@ -27,11 +31,11 @@ export const MockToggle = ({ value, onChange, disabled }: MockToggleProps) => (
 				shadowColor: solenneColors.espresso,
 				shadowOffset: { width: 0, height: 1 },
 				shadowOpacity: 0.12,
-				shadowRadius: 2
+				shadowRadius: 2,
 			}}
 			className={clsx(
 				"bg-surface rounded-full h-[26px] w-[26px]",
-				value ? "self-end" : "self-start"
+				value ? "self-end" : "self-start",
 			)}
 		/>
 	</Pressable>

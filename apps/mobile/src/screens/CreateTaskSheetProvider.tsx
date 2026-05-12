@@ -1,3 +1,5 @@
+import type { Id } from "@convex/_generated/dataModel";
+import type { CreateItemDraft } from "@solenne/planning";
 import {
 	createContext,
 	type PropsWithChildren,
@@ -5,17 +7,15 @@ import {
 	useContext,
 	useMemo,
 	useRef,
-	useState
+	useState,
 } from "react";
-import type { Id } from "@convex/_generated/dataModel";
-import type { CreateItemDraft } from "@solenne/planning";
 
 import type { SheetRef } from "@/design/primitives/Sheet";
 import {
 	CreateTaskSheet,
 	type CreateTaskSheetCandidate,
 	type CreateTaskSheetRequest,
-	type CreateTaskSheetSource
+	type CreateTaskSheetSource,
 } from "@/screens/CreateTaskSheet";
 
 type OpenCreateTaskSheetOptions = {
@@ -25,10 +25,13 @@ type OpenCreateTaskSheetOptions = {
 
 type CreateTaskSheetContextValue = {
 	openCreateTaskSheet: (options?: OpenCreateTaskSheetOptions) => void;
-	openItemTaskSheet: (itemId: Id<"items">, options?: { source?: CreateTaskSheetSource }) => void;
+	openItemTaskSheet: (
+		itemId: Id<"items">,
+		options?: { source?: CreateTaskSheetSource },
+	) => void;
 	openCandidateTaskSheet: (
 		candidate: CreateTaskSheetCandidate,
-		options?: { source?: CreateTaskSheetSource }
+		options?: { source?: CreateTaskSheetSource },
 	) => void;
 };
 
@@ -41,21 +44,24 @@ export const CreateTaskSheetProvider = ({ children }: PropsWithChildren) => {
 	const [request, setRequest] = useState<CreateTaskSheetRequest>({
 		mode: "create",
 		source: "inbox",
-		requestId: 0
+		requestId: 0,
 	});
 
-	const openCreateTaskSheet = useCallback((options?: OpenCreateTaskSheetOptions) => {
-		requestIdRef.current += 1;
-		setRequest({
-			mode: "create",
-			source: options?.source ?? "inbox",
-			initialValues: options?.initialValues,
-			requestId: requestIdRef.current
-		});
-		requestAnimationFrame(() => {
-			sheetRef.current?.present();
-		});
-	}, []);
+	const openCreateTaskSheet = useCallback(
+		(options?: OpenCreateTaskSheetOptions) => {
+			requestIdRef.current += 1;
+			setRequest({
+				mode: "create",
+				source: options?.source ?? "inbox",
+				initialValues: options?.initialValues,
+				requestId: requestIdRef.current,
+			});
+			requestAnimationFrame(() => {
+				sheetRef.current?.present();
+			});
+		},
+		[],
+	);
 
 	const openItemTaskSheet = useCallback(
 		(itemId: Id<"items">, options?: { source?: CreateTaskSheetSource }) => {
@@ -64,41 +70,41 @@ export const CreateTaskSheetProvider = ({ children }: PropsWithChildren) => {
 				mode: "item",
 				source: options?.source ?? "inbox",
 				itemId,
-				requestId: requestIdRef.current
+				requestId: requestIdRef.current,
 			});
 			requestAnimationFrame(() => {
 				sheetRef.current?.present();
 			});
 		},
-		[]
+		[],
 	);
 
 	const openCandidateTaskSheet = useCallback(
 		(
 			candidate: CreateTaskSheetCandidate,
-			options?: { source?: CreateTaskSheetSource }
+			options?: { source?: CreateTaskSheetSource },
 		) => {
 			requestIdRef.current += 1;
 			setRequest({
 				mode: "candidate",
 				source: options?.source ?? "inbox",
 				candidate,
-				requestId: requestIdRef.current
+				requestId: requestIdRef.current,
 			});
 			requestAnimationFrame(() => {
 				sheetRef.current?.present();
 			});
 		},
-		[]
+		[],
 	);
 
 	const value = useMemo(
 		() => ({
 			openCreateTaskSheet,
 			openItemTaskSheet,
-			openCandidateTaskSheet
+			openCandidateTaskSheet,
 		}),
-		[openCreateTaskSheet, openItemTaskSheet, openCandidateTaskSheet]
+		[openCreateTaskSheet, openItemTaskSheet, openCandidateTaskSheet],
 	);
 
 	return (
@@ -114,7 +120,7 @@ export const useCreateTaskSheet = () => {
 
 	if (!context) {
 		throw new Error(
-			"useCreateTaskSheet must be used within CreateTaskSheetProvider."
+			"useCreateTaskSheet must be used within CreateTaskSheetProvider.",
 		);
 	}
 

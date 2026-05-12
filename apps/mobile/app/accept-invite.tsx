@@ -22,7 +22,10 @@ export default function AcceptInviteRoute() {
 				router.replace(
 					isAuthenticated
 						? { pathname: "/onboarding", params: { inviteStatus: "missing" } }
-						: { pathname: "/sign-up", params: { postAuth: "onboarding", inviteStatus: "missing" } }
+						: {
+								pathname: "/sign-up",
+								params: { postAuth: "onboarding", inviteStatus: "missing" },
+							},
 				);
 				return;
 			}
@@ -32,22 +35,40 @@ export default function AcceptInviteRoute() {
 				if (result.status === "pending" && result.inviteHandoffId) {
 					router.replace(
 						isAuthenticated
-							? { pathname: "/onboarding", params: { invite: result.inviteHandoffId } }
-							: { pathname: "/sign-up", params: { postAuth: "onboarding", invite: result.inviteHandoffId } }
+							? {
+									pathname: "/onboarding",
+									params: { invite: result.inviteHandoffId },
+								}
+							: {
+									pathname: "/sign-up",
+									params: {
+										postAuth: "onboarding",
+										invite: result.inviteHandoffId,
+									},
+								},
 					);
 					return;
 				}
 
 				router.replace(
 					isAuthenticated
-						? { pathname: "/onboarding", params: { inviteStatus: result.status } }
-						: { pathname: "/sign-up", params: { postAuth: "onboarding", inviteStatus: result.status } }
+						? {
+								pathname: "/onboarding",
+								params: { inviteStatus: result.status },
+							}
+						: {
+								pathname: "/sign-up",
+								params: { postAuth: "onboarding", inviteStatus: result.status },
+							},
 				);
 			} catch {
 				router.replace(
 					isAuthenticated
 						? { pathname: "/onboarding", params: { inviteStatus: "missing" } }
-						: { pathname: "/sign-up", params: { postAuth: "onboarding", inviteStatus: "missing" } }
+						: {
+								pathname: "/sign-up",
+								params: { postAuth: "onboarding", inviteStatus: "missing" },
+							},
 				);
 			}
 		};
@@ -57,7 +78,10 @@ export default function AcceptInviteRoute() {
 
 	return (
 		<View className="flex-1 bg-cream">
-			<FullScreenStatus title="Checking invite" body="Looking up your invite…" />
+			<FullScreenStatus
+				title="Checking invite"
+				body="Looking up your invite…"
+			/>
 		</View>
 	);
 }

@@ -70,7 +70,12 @@ export const CreateTaskSheetFlagForm = ({
 
 		<View className="flex-row gap-2">
 			<View className="flex-1">
-				<Button isLoading={isSaving} size="sm" variant="danger" onPress={onSubmit}>
+				<Button
+					isLoading={isSaving}
+					size="sm"
+					variant="danger"
+					onPress={onSubmit}
+				>
 					Submit flag
 				</Button>
 			</View>

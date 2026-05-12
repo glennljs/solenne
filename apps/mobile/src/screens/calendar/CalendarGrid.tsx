@@ -4,16 +4,16 @@ import { StyleSheet, Text, View } from "react-native";
 import { solenneColors } from "@/design/tokens";
 
 import {
-	TODAY,
-	WEEKDAY_LABELS,
-	MONTH_COLUMN_COUNT,
-	MONTH_ROW_HEIGHT,
-	MONTH_GRID_HORIZONTAL_INSET,
 	buildMonthGrid,
+	formatDateKey,
 	isSameDay,
 	isSameMonth,
-	formatDateKey,
-	type MobileCalendarItemsByDate
+	MONTH_COLUMN_COUNT,
+	MONTH_GRID_HORIZONTAL_INSET,
+	MONTH_ROW_HEIGHT,
+	type MobileCalendarItemsByDate,
+	TODAY,
+	WEEKDAY_LABELS,
 } from "./calendarUtils";
 import { MonthCell } from "./MonthCell";
 import { MonthSlot } from "./MonthSlot";
@@ -31,7 +31,7 @@ export const MonthGrid = ({
 	selectedDate,
 	itemsByDate,
 	onSelect,
-	onCreate
+	onCreate,
 }: MonthGridProps) => {
 	const cells = useMemo(() => buildMonthGrid(anchor), [anchor]);
 	const weeks = useMemo(
@@ -39,10 +39,10 @@ export const MonthGrid = ({
 			Array.from({ length: cells.length / MONTH_COLUMN_COUNT }, (_, index) =>
 				cells.slice(
 					index * MONTH_COLUMN_COUNT,
-					index * MONTH_COLUMN_COUNT + MONTH_COLUMN_COUNT
-				)
+					index * MONTH_COLUMN_COUNT + MONTH_COLUMN_COUNT,
+				),
 			),
-		[cells]
+		[cells],
 	);
 
 	return (
@@ -51,7 +51,7 @@ export const MonthGrid = ({
 				className="overflow-hidden w-full rounded-lg"
 				style={{
 					borderColor: solenneColors.oat,
-					borderWidth: StyleSheet.hairlineWidth
+					borderWidth: StyleSheet.hairlineWidth,
 				}}
 			>
 				<View

@@ -15,8 +15,8 @@ export const TIMEZONES = [
 		"Europe/Paris",
 		"Asia/Singapore",
 		"Asia/Tokyo",
-		"Australia/Sydney"
-	])
+		"Australia/Sydney",
+	]),
 ];
 
 export const formatTimezoneLabel = (timezone: string): string => {
@@ -24,7 +24,7 @@ export const formatTimezoneLabel = (timezone: string): string => {
 	try {
 		const parts = new Intl.DateTimeFormat("en-US", {
 			timeZone: timezone,
-			timeZoneName: "shortOffset"
+			timeZoneName: "shortOffset",
 		}).formatToParts(new Date());
 		const offset = parts.find((part) => part.type === "timeZoneName")?.value;
 		return offset ? `${city} (${offset})` : city;

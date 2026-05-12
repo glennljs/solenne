@@ -32,10 +32,13 @@ const buildTone = (color: string, label: string) => ({
 	label,
 	background: mixColor(color, 0.26, "#ffffff"),
 	ring: mixColor(color, 0.42, "#ffffff"),
-	text: mixColor(color, 0.74, "#000000")
+	text: mixColor(color, 0.74, "#000000"),
 });
 
-const itemTypeConfig: Record<TypeBadgeItemType, ReturnType<typeof buildTone>> = {
+const itemTypeConfig: Record<
+	TypeBadgeItemType,
+	ReturnType<typeof buildTone>
+> = {
 	task: buildTone(solenneColors.typeTask, ITEM_TYPE_LABELS.task),
 	event: buildTone(solenneColors.typeEvent, ITEM_TYPE_LABELS.event),
 	deadline: buildTone(solenneColors.typeDeadline, ITEM_TYPE_LABELS.deadline),
@@ -44,5 +47,5 @@ const itemTypeConfig: Record<TypeBadgeItemType, ReturnType<typeof buildTone>> = 
 	pickup: buildTone(solenneColors.typePickup, ITEM_TYPE_LABELS.pickup),
 	bring: buildTone(solenneColors.typeBring, ITEM_TYPE_LABELS.bring),
 	fyi: buildTone(solenneColors.typeFyi, ITEM_TYPE_LABELS.fyi),
-	other: buildTone(solenneColors.stone, ITEM_TYPE_LABELS.other)
+	other: buildTone(solenneColors.stone, ITEM_TYPE_LABELS.other),
 };

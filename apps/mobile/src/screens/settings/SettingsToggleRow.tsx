@@ -1,5 +1,5 @@
 import { MockToggle } from "./MockToggle";
-import { SettingsRow, type SettingsFeatherIconName } from "./SettingsRow";
+import { type SettingsFeatherIconName, SettingsRow } from "./SettingsRow";
 
 type SettingsToggleRowProps = {
 	icon?: SettingsFeatherIconName;
@@ -20,7 +20,7 @@ export const SettingsToggleRow = ({
 	description,
 	value,
 	onChange,
-	disabled
+	disabled,
 }: SettingsToggleRowProps) => (
 	<SettingsRow
 		icon={icon}
@@ -28,6 +28,8 @@ export const SettingsToggleRow = ({
 		iconColor={iconColor}
 		label={label}
 		description={description}
-		rightSlot={<MockToggle value={value} onChange={onChange} disabled={disabled} />}
+		rightSlot={
+			<MockToggle value={value} onChange={onChange} disabled={disabled} />
+		}
 	/>
 );

@@ -34,7 +34,7 @@ export const GoogleAuthButton = ({
 	disabled,
 	isLoading,
 	label,
-	onPress
+	onPress,
 }: GoogleAuthButtonProps) => (
 	<Button
 		accessibilityLabel={label}

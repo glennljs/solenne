@@ -13,7 +13,7 @@
     "build:dev:android": "expo run android",
     "build:dev:ios": "expo run ios",
     "typecheck": "tsc --project tsconfig.json --noEmit",
-    "lint": "tsc --project tsconfig.json --noEmit"
+    "lint": "pnpm --dir ../.. exec biome check apps/mobile"
   },
   "dependencies": {
     "@expo-google-fonts/dm-sans": "^0.4.2",

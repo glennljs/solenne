@@ -18,8 +18,13 @@ import {
 	type CalendarItemsByDate,
 	type ViewMode
 } from "@solenne/calendar";
+import {
+	CALENDAR_LEGEND_ITEM_TYPES,
+	getItemType,
+	getItemTypeLabel,
+	type ItemType
+} from "@solenne/items";
 
-import type { TypeBadgeItemType } from "@/design/primitives";
 import { mixColor, solenneColors, solenneSpacing } from "@/design/tokens";
 
 export type FeatherIconName = ComponentProps<typeof Feather>["name"];
@@ -51,7 +56,7 @@ export const formatShortWeekday = (date: Date) =>
 
 export const formatCalendarItemTime = formatItemTime;
 
-const typeDotColors: Record<TypeBadgeItemType, string> = {
+const typeDotColors: Record<ItemType, string> = {
 	task: solenneColors.typeTask,
 	event: solenneColors.typeEvent,
 	deadline: solenneColors.typeDeadline,
@@ -63,38 +68,14 @@ const typeDotColors: Record<TypeBadgeItemType, string> = {
 	other: solenneColors.stone
 };
 
-const typeLabels: Record<TypeBadgeItemType, string> = {
-	task: "Task",
-	event: "Event",
-	deadline: "Deadline",
-	payment: "Payment",
-	form: "Form",
-	pickup: "Pickup",
-	bring: "Bring",
-	fyi: "FYI",
-	other: "Other"
-};
+export const calendarLegendItemTypes = CALENDAR_LEGEND_ITEM_TYPES;
 
-export const calendarLegendItemTypes = [
-	"task",
-	"event",
-	"deadline",
-	"payment",
-	"form",
-	"pickup",
-	"bring",
-	"fyi"
-] as const satisfies readonly TypeBadgeItemType[];
-
-export const getCalendarItemType = (type: string): TypeBadgeItemType => {
-	const typedValue = type as TypeBadgeItemType;
-	return typedValue in typeDotColors ? typedValue : "other";
-};
+export const getCalendarItemType = getItemType;
 
 export const getTypeDotColor = (type: string) =>
 	typeDotColors[getCalendarItemType(type)];
 
-export const getTypeLabel = (type: string) => typeLabels[getCalendarItemType(type)];
+export const getTypeLabel = getItemTypeLabel;
 
 export const getTypeSoftColor = (type: string) =>
 	mixColor(getTypeDotColor(type), 0.12, solenneColors.surface);

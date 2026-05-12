@@ -1,21 +1,14 @@
-export const ITEM_TYPE_OPTIONS = [
-	{ value: "task", label: "Task" },
-	{ value: "event", label: "Event" },
-	{ value: "deadline", label: "Deadline" },
-	{ value: "payment", label: "Payment" },
-	{ value: "form", label: "Form" },
-	{ value: "pickup", label: "Pickup" },
-	{ value: "bring", label: "Bring" },
-	{ value: "other", label: "Other" },
-] as const;
+import { PLANNING_ITEM_TYPE_OPTIONS } from "@solenne/items";
+
+export const ITEM_TYPE_OPTIONS = PLANNING_ITEM_TYPE_OPTIONS;
 
 export const ACTIONABILITY_OPTIONS = [
 	{ value: "action", label: "Action" },
 	{ value: "fyi", label: "FYI" },
 ] as const;
 
-export type ItemTypeValue = (typeof ITEM_TYPE_OPTIONS)[number]["value"];
 export type PlanningTimingMode = "none" | "start" | "range" | "due";
+export type ItemTypeValue = (typeof ITEM_TYPE_OPTIONS)[number]["value"];
 export type ItemStatus = "new" | "active" | "waiting" | "done" | "dismissed";
 
 export type CreateItemDraft<TUserId extends string = string> = {

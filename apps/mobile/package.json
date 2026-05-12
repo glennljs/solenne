@@ -26,6 +26,7 @@
     "@solenne/analytics": "workspace:*",
     "@solenne/calendar": "workspace:*",
     "@solenne/invites": "workspace:*",
+    "@solenne/items": "workspace:*",
     "@solenne/planning": "workspace:*",
     "@solenne/ui": "workspace:*",
     "clsx": "^2.1.1",

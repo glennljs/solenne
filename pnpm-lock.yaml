@@ -188,6 +188,9 @@ importers:
       '@solenne/invites':
         specifier: workspace:*
         version: link:../../packages/invites
+      '@solenne/items':
+        specifier: workspace:*
+        version: link:../../packages/items
       '@solenne/planning':
         specifier: workspace:*
         version: link:../../packages/planning
@@ -315,6 +318,9 @@ importers:
       '@solenne/invites':
         specifier: workspace:*
         version: link:../../packages/invites
+      '@solenne/items':
+        specifier: workspace:*
+        version: link:../../packages/items
       '@solenne/planning':
         specifier: workspace:*
         version: link:../../packages/planning
@@ -428,7 +434,13 @@ importers:
 
   packages/invites: {}
 
-  packages/planning: {}
+  packages/items: {}
+
+  packages/planning:
+    dependencies:
+      '@solenne/items':
+        specifier: workspace:*
+        version: link:../items
 
   packages/ui:
     dependencies:

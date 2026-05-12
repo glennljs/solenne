@@ -355,9 +355,9 @@ Acceptance criteria:
 
 - [x] Identify web logic that should be shared instead of duplicated.
 - [x] Move calendar model/date range helpers to a runtime-neutral package or module.
-- [ ] Move inbox grouping/display helpers to a runtime-neutral package or module.
-- [ ] Move item date labels to a runtime-neutral package or module.
-- [ ] Move item type config to a runtime-neutral package or module.
+- [x] Move inbox grouping/display helpers to a runtime-neutral package or module.
+- [x] Move item date labels to a runtime-neutral package or module.
+- [x] Move item type config to a runtime-neutral package or module.
 - [x] Move invite/auth error mapping to a runtime-neutral package or module.
 - [x] Move planning payload validation to a runtime-neutral package or module.
 - [x] Keep DOM, Tailwind, and React DOM-specific code out of shared modules.
@@ -368,8 +368,7 @@ Follow-up: Add focused unit tests for `@solenne/planning` as part of M14 plannin
 Completed: 2026-05-08 - Added the runtime-neutral `@solenne/calendar` workspace package for calendar view modes, date keys, visible ranges, offset ranges, month/week grids, item time formatting, and grouping by calendar date. Verified with `pnpm --filter @solenne/web exec vitest run src/components/routes/calendar/calendarModel.test.ts`, `pnpm --filter @solenne/web typecheck`, `pnpm --filter @solenne/mobile typecheck`, and `pnpm typecheck`.
 Completed: 2026-05-10 - Extracted invite status helpers (`InviteRole`, `InviteLookupStatus`, `InviteLookupInfo`, `PendingInviteView`, `formatInviteRole`, `formatInviteTimestamp`, `normalizeInviteEmail`, `isDuplicateInviteError`, `getInviteLookupMessage`, `getInviteActionMessage`) into new `packages/invites` workspace package (`@solenne/invites`). `PendingInviteView` is parameterized as `PendingInviteView<TInviteId = string>` for cross-platform use. `apps/web/src/lib/invites.ts` collapsed to a re-export shim. Verified with `pnpm --filter @solenne/web typecheck` and `pnpm --filter @solenne/mobile typecheck`.
 Completed: 2026-05-10 - Extracted the typed analytics event contract into new `packages/analytics` workspace package (`@solenne/analytics`) so web and mobile share event names and payload shapes while keeping platform-specific PostHog clients separate. Verified with `pnpm --filter @solenne/web typecheck` and `pnpm --filter @solenne/mobile typecheck`.
-Left out: Inbox grouping/display helpers, item date labels, and item type config remain in their current app-local modules.
-Follow-up: Consider moving item type config only when both web and mobile need the same non-style item metadata.
+Completed: 2026-05-12 - Added the runtime-neutral `@solenne/items` workspace package for item type order/labels/normalization, planning item type options, calendar legend type order, primary item date/date label helpers, relative inbox labels, and inbox section grouping. Updated web inbox/date/type shims and mobile inbox/calendar/type badge helpers to consume the shared package while keeping DOM, Tailwind, React, and native color styling in app-local modules. Verified with `pnpm exec vitest run --config packages/items/vitest.config.ts`, `pnpm --filter @solenne/web exec vitest run src/components/routes/inbox/inboxSections.test.ts src/components/routes/inbox/inboxDisplay.test.ts src/components/routes/inbox/tourDemoData.test.ts`, `pnpm --filter @solenne/web typecheck`, and `pnpm --filter @solenne/mobile typecheck`.
 
 Acceptance criteria:
 

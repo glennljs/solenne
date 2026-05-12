@@ -18,6 +18,10 @@ export default defineConfig({
 				__dirname,
 				"../../packages/calendar/src/index.ts",
 			),
+			"@solenne/items": resolve(
+				__dirname,
+				"../../packages/items/src/index.ts",
+			),
 			"@solenne/ui/tokens.css": resolve(
 				__dirname,
 				"../../packages/ui/src/tokens.css",

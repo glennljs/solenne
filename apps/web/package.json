@@ -17,6 +17,7 @@
 		"@solenne/analytics": "workspace:*",
 		"@solenne/calendar": "workspace:*",
 		"@solenne/invites": "workspace:*",
+		"@solenne/items": "workspace:*",
 		"@solenne/planning": "workspace:*",
 		"@solenne/ui": "workspace:*",
 		"@tanstack/react-query": "^5.99.2",

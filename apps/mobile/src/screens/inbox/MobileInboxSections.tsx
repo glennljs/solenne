@@ -91,12 +91,12 @@ export const MobileInboxSections = ({
 
 		<InboxSection
 			title="Upcoming events"
-			count={groups.upcoming.length}
+			count={groups.upcomingEvents.length}
 			tone="neutral"
 			icon="calendar"
 			emptyMessage="No events coming up."
 		>
-			{groups.upcoming.map((item: InboxItem) => (
+			{groups.upcomingEvents.map((item: InboxItem) => (
 				<InboxItemRow
 					key={item._id}
 					item={item}
@@ -110,12 +110,12 @@ export const MobileInboxSections = ({
 
 		<InboxSection
 			title="Waiting on"
-			count={groups.waiting.length}
+			count={groups.waitingOn.length}
 			tone="muted"
 			icon="pause-circle"
 			emptyMessage="Nothing blocked right now."
 		>
-			{groups.waiting.map((item) => (
+			{groups.waitingOn.map((item) => (
 				<InboxItemRow
 					key={item._id}
 					item={item}

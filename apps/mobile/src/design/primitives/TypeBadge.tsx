@@ -1,18 +1,10 @@
+import { ITEM_TYPE_LABELS, type ItemType } from "@solenne/items";
 import { Text, View } from "react-native";
 
 import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors } from "@/design/tokens";
 
-export type TypeBadgeItemType =
-	| "task"
-	| "event"
-	| "deadline"
-	| "payment"
-	| "form"
-	| "pickup"
-	| "bring"
-	| "fyi"
-	| "other";
+export type TypeBadgeItemType = ItemType;
 
 type TypeBadgeProps = {
 	itemType: TypeBadgeItemType;
@@ -43,14 +35,14 @@ const buildTone = (color: string, label: string) => ({
 	text: mixColor(color, 0.74, "#000000")
 });
 
-const itemTypeConfig = {
-	task: buildTone(solenneColors.typeTask, "Task"),
-	event: buildTone(solenneColors.typeEvent, "Event"),
-	deadline: buildTone(solenneColors.typeDeadline, "Deadline"),
-	payment: buildTone(solenneColors.typePayment, "Payment"),
-	form: buildTone(solenneColors.typeForm, "Form"),
-	pickup: buildTone(solenneColors.typePickup, "Pickup"),
-	bring: buildTone(solenneColors.typeBring, "Bring"),
-	fyi: buildTone(solenneColors.typeFyi, "FYI"),
-	other: buildTone(solenneColors.stone, "Other")
-} as const;
+const itemTypeConfig: Record<TypeBadgeItemType, ReturnType<typeof buildTone>> = {
+	task: buildTone(solenneColors.typeTask, ITEM_TYPE_LABELS.task),
+	event: buildTone(solenneColors.typeEvent, ITEM_TYPE_LABELS.event),
+	deadline: buildTone(solenneColors.typeDeadline, ITEM_TYPE_LABELS.deadline),
+	payment: buildTone(solenneColors.typePayment, ITEM_TYPE_LABELS.payment),
+	form: buildTone(solenneColors.typeForm, ITEM_TYPE_LABELS.form),
+	pickup: buildTone(solenneColors.typePickup, ITEM_TYPE_LABELS.pickup),
+	bring: buildTone(solenneColors.typeBring, ITEM_TYPE_LABELS.bring),
+	fyi: buildTone(solenneColors.typeFyi, ITEM_TYPE_LABELS.fyi),
+	other: buildTone(solenneColors.stone, ITEM_TYPE_LABELS.other)
+};

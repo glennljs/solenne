@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from "convex/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { api } from "@/convex/api";
+import { trackEvent } from "@/lib/analytics";
 
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsSubScreen } from "./SettingsSubScreen";
@@ -11,6 +12,10 @@ export const NotificationsSettingsScreen = () => {
 	const prefs = useQuery(api.notifications.getCurrentPreferences);
 	const updatePrefs = useMutation(api.notifications.updateCurrentPreferences);
 	const [savingKey, setSavingKey] = useState<string | null>(null);
+
+	useEffect(() => {
+		trackEvent("settings_viewed", { tab: "notifications" });
+	}, []);
 
 	const update = async (
 		key:

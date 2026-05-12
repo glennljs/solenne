@@ -1,9 +1,10 @@
 import { useConvexAuth, useQuery } from "convex/react";
 import { Redirect, useLocalSearchParams } from "expo-router";
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { type ScrollView, Text, View } from "react-native";
 
 import { api } from "@/convex/api";
+import { trackEvent } from "@/lib/analytics";
 import { FullScreenStatus } from "@/navigation/FullScreenStatus";
 import { ScreenScaffold } from "@/screens/ScreenScaffold";
 import { EmailSetupWizard } from "./EmailSetupWizard";
@@ -27,6 +28,7 @@ export const OnboardingScreen = () => {
 	);
 
 	const shouldForceForwardingStep = step === "forwarding-filter";
+	const hasTrackedForwardingStepRef = useRef(false);
 
 	const resolvedInviteStatus =
 		inviteStatus === "accepted" ||
@@ -35,6 +37,17 @@ export const OnboardingScreen = () => {
 		inviteStatus === "revoked"
 			? inviteStatus
 			: undefined;
+
+	useEffect(() => {
+		const shouldShowForwardingStep =
+			stepState?.applicability === "pending" ||
+			(shouldForceForwardingStep && stepState?.applicability === "completed");
+		if (!shouldShowForwardingStep || hasTrackedForwardingStepRef.current) {
+			return;
+		}
+		hasTrackedForwardingStepRef.current = true;
+		trackEvent("forwarding_filter_onboarding_viewed");
+	}, [shouldForceForwardingStep, stepState?.applicability]);
 
 	if (isLoading) {
 		return (

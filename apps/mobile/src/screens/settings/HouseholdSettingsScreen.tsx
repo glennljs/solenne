@@ -1,11 +1,12 @@
 import type { Id } from "@convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Text } from "react-native";
 
 import { api } from "@/convex/api";
 import type { SheetRef } from "@/design/primitives/Sheet";
 import { mixColor, solenneColors } from "@/design/tokens";
+import { trackEvent } from "@/lib/analytics";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
 
 import { HouseholdSettingsSheets } from "./HouseholdSettingsSheets";
@@ -63,11 +64,16 @@ export const HouseholdSettingsScreen = () => {
 	const visibleMembers = members ?? [];
 	const visiblePendingInvites = pendingInvites ?? [];
 
+	useEffect(() => {
+		trackEvent("settings_viewed", { tab: "household" });
+	}, []);
+
 	const handleSaveName = async () => {
 		if (!household || !draftName.trim()) return;
 		setSavingName(true);
 		try {
 			await updateName({ householdId: household._id, name: draftName });
+			trackEvent("household_name_updated");
 			hapticSuccess();
 			editNameRef.current?.dismiss();
 		} catch (error) {
@@ -87,6 +93,7 @@ export const HouseholdSettingsScreen = () => {
 				householdId: household._id,
 				timezone: draftTimezone,
 			});
+			trackEvent("household_timezone_updated");
 			hapticSuccess();
 			editTimezoneRef.current?.dismiss();
 		} catch (error) {
@@ -106,6 +113,7 @@ export const HouseholdSettingsScreen = () => {
 		try {
 			const email = inviteEmail.trim();
 			await sendInvite({ householdId: household._id, email, role: "member" });
+			trackEvent("invite_sent", { householdId: household._id });
 			hapticSuccess();
 			setInviteFeedback(`Invite sent to ${email}.`);
 			setInviteEmail("");
@@ -130,6 +138,7 @@ export const HouseholdSettingsScreen = () => {
 		setInviteFeedback(null);
 		try {
 			await resendPendingInvite({ householdId: household._id, inviteId });
+			trackEvent("invite_resent", { householdId: household._id });
 			hapticSuccess();
 			setInviteFeedback("Invite resent. The expiry was extended.");
 		} catch (error) {
@@ -148,6 +157,7 @@ export const HouseholdSettingsScreen = () => {
 		setInviteFeedback(null);
 		try {
 			await revokePendingInvite({ householdId: household._id, inviteId });
+			trackEvent("invite_revoked", { householdId: household._id });
 			hapticWarning();
 			setInviteFeedback("Invite canceled.");
 			setDuplicateEmail(null);
@@ -169,6 +179,7 @@ export const HouseholdSettingsScreen = () => {
 				householdId: household._id,
 				targetUserId: pendingRemoval.userId,
 			});
+			trackEvent("member_removed", { householdId: household._id });
 			hapticWarning();
 			setPendingRemoval(null);
 		} catch (error) {

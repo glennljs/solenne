@@ -3,6 +3,7 @@ import * as Linking from "expo-linking";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { mixColor, solenneColors } from "@/design/tokens";
+import { trackEvent } from "@/lib/analytics";
 import type {
 	GmailVerification,
 	VerificationState,
@@ -84,7 +85,15 @@ export const AdvancedForwardingVerificationStep = ({
 			{!isVerified && (
 				<>
 					<View className="mb-4">
-						<ForwardingAddressCard address={forwardingAddress} />
+						<ForwardingAddressCard
+							address={forwardingAddress}
+							onCopy={() =>
+								trackEvent("forwarding_address_copied", {
+									kind: "address",
+									source: "onboarding_advanced",
+								})
+							}
+						/>
 					</View>
 
 					<View className="mb-4">
@@ -217,7 +226,15 @@ export const AdvancedForwardingVerificationStep = ({
 							>
 								{gmailVerification?.confirmationCode}
 							</Text>
-							<CopyInline text={gmailVerification?.confirmationCode ?? ""} />
+							<CopyInline
+								text={gmailVerification?.confirmationCode ?? ""}
+								onCopy={() =>
+									trackEvent("forwarding_address_copied", {
+										kind: "confirmation_code",
+										source: "onboarding_advanced",
+									})
+								}
+							/>
 						</View>
 					)}
 

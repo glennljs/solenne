@@ -145,8 +145,9 @@ Acceptance criteria:
 - [x] Add a mobile logger abstraction that avoids browser-only APIs.
 
 Completed: 2026-05-10 - Added `posthog-react-native` with Expo support dependencies, centralized the analytics event contract in `@solenne/analytics`, added a typed mobile analytics wrapper matching the web event surface, mobile event metadata (`runtime`, `platform`, app id/version/build), a conditional native PostHog provider, a TelemetryBridge for manual page views plus user identify/household group/reset behavior, sign-out analytics reset, and a browser-free redacting logger. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm typecheck`, and `pnpm --filter @solenne/mobile exec expo export --platform ios --output-dir /tmp/solenne-mobile-m04-ios-export`.
-Left out: Individual screen-level event calls for Inbox, Calendar, Emails, Settings, onboarding, product tour, and beta feedback remain with their owning migration slices now that the mobile analytics surface exists.
-Follow-up: Instrument the deferred analytics calls listed in M06, M08, M10, and M11 as those slices resume.
+Completed: 2026-05-13 - Completed the non-M11 screen-level analytics audit by adding mobile Calendar view/range/create/open events, onboarding household/invite/email-setup/forwarding events, Settings tab/mutation/forwarding events, and missed-extraction feedback submission tracking while preserving shared web event names and mobile metadata. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm --filter @solenne/mobile lint`.
+Left out: Product tour and beta feedback analytics remain deferred with M11.
+Follow-up: None.
 
 Acceptance criteria:
 
@@ -264,6 +265,9 @@ Follow-up: Add analytics events once M04 mobile analytics exists.
 Completed: 2026-05-08 - Finished M08 Calendar parity by adding the native item type legend, colored type indicators in agenda rows, item opening through week/day/month selected-day agenda rows, dot-only month cells with a selected-day list below by mobile design preference, and a final range/view-toggle parity pass. Verified with `pnpm --filter @solenne/mobile typecheck`.
 Left out: Analytics parity remains deferred because M04 mobile analytics is not implemented; assignee filtering and direct item opening inside month cells remain outside this slice.
 Follow-up: Add calendar analytics events after M04, and revisit assignee filtering when mobile member filtering becomes the active slice.
+Completed: 2026-05-13 - Added Calendar analytics for view changes, range navigation, toolbar/FAB/day-cell create starts, item opens, and the paired inbox item-open event for calendar-origin opens. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm --filter @solenne/mobile lint`.
+Left out: Assignee filtering and direct item opening inside month cells remain outside this slice.
+Follow-up: Revisit assignee filtering when mobile member filtering becomes the active slice.
 
 Acceptance criteria:
 
@@ -312,6 +316,9 @@ Progress: 2026-05-05 - Replaced Settings demo data for household details, househ
 Completed: 2026-05-05 - Wired mobile Settings mutations for profile name, product tour reset, account deletion, notification preferences, household name/timezone, member removal, and invite send/resend/revoke, plus the Gmail setup entrypoint back to onboarding. Verified with `pnpm --filter @solenne/mobile typecheck`.
 Left out: Native product tour overlay/replay implementation remains deferred in M11, and analytics identify/reset/event parity remains in M04.
 Follow-up: Revisit Settings after M04 and M11 only when native product tour work is reactivated, so replayed tours and settings mutations emit the same analytics events as web.
+Completed: 2026-05-13 - Added Settings analytics for account/notifications/connected/household sub-screen views, profile updates, account deletion, forwarding-address copies, Gmail setup opens, household name/timezone updates, member removal, and invite send/resend/revoke events. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm --filter @solenne/mobile lint`.
+Left out: Native product tour overlay/replay analytics remain deferred with M11.
+Follow-up: None.
 
 Acceptance criteria:
 

@@ -9,6 +9,7 @@ import { Text, View } from "react-native";
 import { api } from "@/convex/api";
 import { Button, Input } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
+import { trackEvent } from "@/lib/analytics";
 import { InvitePreviewCard } from "./InvitePreviewCard";
 
 interface JoinHouseholdFormProps {
@@ -66,10 +67,11 @@ export const JoinHouseholdForm = ({
 		setError(null);
 		setLoading(true);
 		try {
-			await acceptInvite({
+			const householdId = await acceptInvite({
 				inviteHandoffId: initialInviteHandoffId,
 				displayName: displayName.trim() || undefined,
 			});
+			trackEvent("invite_accepted", { householdId });
 			// Navigation handled by OnboardingScreen via query state change
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Failed to accept invite.");

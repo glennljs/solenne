@@ -5,6 +5,7 @@ import { Pressable, Text, View } from "react-native";
 import { api } from "@/convex/api";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { typography } from "@/design/typography";
+import { trackEvent } from "@/lib/analytics";
 import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 import { MonthGrid } from "./calendar/CalendarGrid";
 import { CalendarLegend } from "./calendar/CalendarLegend";
@@ -113,6 +114,10 @@ export const CalendarScreen = () => {
 	);
 
 	const handlePrevious = () => {
+		trackEvent("calendar_range_navigated", {
+			direction: "previous",
+			view,
+		});
 		if (view === "month") {
 			setSelectedDate(
 				new Date(selectedDate.getFullYear(), selectedDate.getMonth() - 1, 1),
@@ -123,6 +128,10 @@ export const CalendarScreen = () => {
 	};
 
 	const handleNext = () => {
+		trackEvent("calendar_range_navigated", {
+			direction: "next",
+			view,
+		});
 		if (view === "month") {
 			setSelectedDate(
 				new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 1),
@@ -143,11 +152,25 @@ export const CalendarScreen = () => {
 	};
 
 	const handleToolbarCreate = () => {
+		trackEvent("calendar_create_started", { source: "toolbar" });
 		openCalendarCreateSheet(view === "day" ? selectedDate : undefined);
 	};
 
+	const handleCellCreate = (date: Date) => {
+		trackEvent("calendar_create_started", { source: "calendar_cell" });
+		openCalendarCreateSheet(date);
+	};
+
 	const handleOpenCalendarItem = (item: MobileCalendarItem) => {
+		trackEvent("calendar_item_opened", { view });
+		trackEvent("inbox_item_opened", { source: "calendar" });
 		openItemTaskSheet(item._id, { source: "calendar" });
+	};
+
+	const handleViewChange = (nextView: ViewMode) => {
+		if (nextView === view) return;
+		trackEvent("calendar_view_changed", { view: nextView });
+		setView(nextView);
 	};
 
 	return (
@@ -189,7 +212,7 @@ export const CalendarScreen = () => {
 				</View>
 			</View>
 
-			<SegmentedControl value={view} onChange={setView} />
+			<SegmentedControl value={view} onChange={handleViewChange} />
 
 			<CalendarLegend />
 
@@ -204,12 +227,12 @@ export const CalendarScreen = () => {
 						selectedDate={selectedDate}
 						itemsByDate={itemsByDate}
 						onSelect={setSelectedDate}
-						onCreate={openCalendarCreateSheet}
+						onCreate={handleCellCreate}
 					/>
 					<DayAgenda
 						date={selectedDate}
 						items={itemsByDate.get(formatDateKey(selectedDate)) ?? []}
-						onCreate={openCalendarCreateSheet}
+						onCreate={handleCellCreate}
 						onOpenItem={handleOpenCalendarItem}
 					/>
 				</>
@@ -221,7 +244,7 @@ export const CalendarScreen = () => {
 					itemsByDate={itemsByDate}
 					selectedDate={selectedDate}
 					onSelect={setSelectedDate}
-					onCreate={openCalendarCreateSheet}
+					onCreate={handleCellCreate}
 					onOpenItem={handleOpenCalendarItem}
 				/>
 			) : null}
@@ -230,7 +253,7 @@ export const CalendarScreen = () => {
 				<DayAgenda
 					date={selectedDate}
 					items={itemsByDate.get(formatDateKey(selectedDate)) ?? []}
-					onCreate={openCalendarCreateSheet}
+					onCreate={handleCellCreate}
 					onOpenItem={handleOpenCalendarItem}
 				/>
 			) : null}

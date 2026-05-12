@@ -8,6 +8,7 @@ import { api } from "@/convex/api";
 import { fontFamilies } from "@/design/fonts";
 import { Button, Textarea } from "@/design/primitives";
 import { solenneColors } from "@/design/tokens";
+import { trackEvent } from "@/lib/analytics";
 import { hapticSuccess } from "@/lib/haptics";
 
 type EmailExtractionFeedbackProps = {
@@ -71,6 +72,9 @@ export const EmailExtractionFeedback = ({
 			await flagMissedExtraction({
 				messageId,
 				comment: trimmed ? trimmed : undefined,
+			});
+			trackEvent("missed_extraction_feedback_submitted", {
+				hasComment: trimmed.length > 0,
 			});
 			hapticSuccess();
 			setSubmitted(true);

@@ -6,6 +6,7 @@ import { Text, View } from "react-native";
 import { api } from "@/convex/api";
 import { Button, Input } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
+import { trackEvent } from "@/lib/analytics";
 
 function getDetectedTimezone() {
 	return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -26,11 +27,12 @@ export const CreateHouseholdForm = () => {
 		setError(null);
 		setLoading(true);
 		try {
-			await createHousehold({
+			const householdId = await createHousehold({
 				name,
 				timezone: getDetectedTimezone(),
 				displayName: displayName.trim() || undefined,
 			});
+			trackEvent("household_created", { householdId });
 			// Navigation is handled by OnboardingScreen via query state change
 		} catch (err) {
 			setError(

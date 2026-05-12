@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { useMobileSignOut } from "@/auth/useMobileSignOut";
 import { api } from "@/convex/api";
 import { AlertDialog, Avatar, Button, Input, Sheet } from "@/design/primitives";
 import type { SheetRef } from "@/design/primitives/Sheet";
+import { trackEvent } from "@/lib/analytics";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
 
 import { SettingsGroup } from "./SettingsGroup";
@@ -37,10 +38,15 @@ export const AccountSettingsScreen = () => {
 	const displayName = user?.name?.trim() || user?.email || "Solenne member";
 	const email = user?.email ?? "No email on file";
 
+	useEffect(() => {
+		trackEvent("settings_viewed", { tab: "account" });
+	}, []);
+
 	const handleSaveProfile = async () => {
 		setSavingProfile(true);
 		try {
 			await updateProfile({ name: draftName });
+			trackEvent("profile_updated");
 			hapticSuccess();
 			editProfileRef.current?.dismiss();
 		} catch (error) {
@@ -72,6 +78,7 @@ export const AccountSettingsScreen = () => {
 		setDeletingAccount(true);
 		try {
 			await deleteAccount({});
+			trackEvent("account_deleted");
 			hapticWarning();
 			await signOut();
 		} catch (error) {

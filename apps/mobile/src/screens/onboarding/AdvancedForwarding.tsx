@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Linking from "expo-linking";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { solenneColors } from "@/design/tokens";
+import { trackEvent } from "@/lib/analytics";
 import { AdvancedForwardingFiltersStep } from "./AdvancedForwardingFiltersStep";
 import type {
 	FilterState,
@@ -50,6 +51,7 @@ export const AdvancedForwarding = ({
 	const [saving, setSaving] = useState(false);
 	const [errorMessage, setErrorMessage] = useState("");
 	const [filterExpanded, setFilterExpanded] = useState(false);
+	const hasTrackedVerificationRef = useRef(false);
 
 	const verificationState = getVerificationDisplayState(
 		verificationProgress,
@@ -57,7 +59,14 @@ export const AdvancedForwarding = ({
 	);
 	const isVerified = verificationState === "verified";
 
+	useEffect(() => {
+		if (!gmailVerification || hasTrackedVerificationRef.current) return;
+		hasTrackedVerificationRef.current = true;
+		trackEvent("forwarding_filter_verification_surfaced");
+	}, [gmailVerification]);
+
 	const handleSendVerification = () => {
+		trackEvent("gmail_verification_check_requested");
 		setErrorMessage("");
 		setVerificationProgress(gmailVerification ? "idle" : "checking");
 	};
@@ -65,6 +74,7 @@ export const AdvancedForwarding = ({
 	const handleConfirmLink = () => {
 		setSaving(true);
 		if (gmailVerification?.confirmationUrl) {
+			trackEvent("gmail_confirmation_link_opened");
 			void Linking.openURL(gmailVerification.confirmationUrl);
 		}
 		setTimeout(() => {

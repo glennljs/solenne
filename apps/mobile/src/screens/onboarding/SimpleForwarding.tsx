@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
 
 import { solenneColors } from "@/design/tokens";
+import { trackEvent } from "@/lib/analytics";
 import { ForwardingAddressCard } from "./ForwardingAddressCard";
 import { ForwardingStepLayout } from "./ForwardingStepLayout";
 
@@ -48,7 +49,15 @@ export const SimpleForwarding = ({
 				backgroundColor: solenneColors.surface,
 			}}
 		>
-			<ForwardingAddressCard address={forwardingAddress} />
+			<ForwardingAddressCard
+				address={forwardingAddress}
+				onCopy={() =>
+					trackEvent("forwarding_address_copied", {
+						kind: "address",
+						source: "onboarding_simple",
+					})
+				}
+			/>
 		</View>
 
 		<View className="mb-5">

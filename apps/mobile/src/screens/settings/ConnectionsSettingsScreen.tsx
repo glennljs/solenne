@@ -1,10 +1,12 @@
 import { useQuery } from "convex/react";
 import { useRouter } from "expo-router";
+import { useEffect } from "react";
 import { Text, View } from "react-native";
 
 import { api } from "@/convex/api";
 import { StatusPill } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
+import { trackEvent } from "@/lib/analytics";
 import { MARKETING_HOME_URL, openExternalUrl } from "@/lib/externalLinks";
 import { CopyTextButton } from "@/screens/CopyTextButton";
 
@@ -24,6 +26,10 @@ export const ConnectionsSettingsScreen = () => {
 	const forwardingAddress =
 		forwardingInbox?.forwardingAddress ?? "Forwarding address pending";
 	const lastReceivedAt = forwardingInbox?.lastReceivedAt;
+
+	useEffect(() => {
+		trackEvent("settings_viewed", { tab: "connected" });
+	}, []);
 
 	return (
 		<SettingsSubScreen>
@@ -48,6 +54,12 @@ export const ConnectionsSettingsScreen = () => {
 					className="self-start mt-1"
 					disabled={!forwardingInbox?.forwardingAddress}
 					label="Copy address"
+					onCopied={() =>
+						trackEvent("forwarding_address_copied", {
+							kind: "address",
+							source: "settings",
+						})
+					}
 					text={forwardingInbox?.forwardingAddress ?? ""}
 				/>
 			</View>
@@ -63,12 +75,13 @@ export const ConnectionsSettingsScreen = () => {
 					label="Open Gmail setup guide"
 					description="Auto-forwarding filters for Gmail."
 					showChevron
-					onPress={() =>
+					onPress={() => {
+						trackEvent("gmail_setup_opened", { source: "settings" });
 						router.push({
 							pathname: "/onboarding",
 							params: { step: "forwarding-filter" },
-						})
-					}
+						});
+					}}
 				/>
 				<SettingsRow
 					icon="external-link"

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { api } from "@/convex/api";
+import { trackEvent } from "@/lib/analytics";
 import { AdvancedForwarding } from "./AdvancedForwarding";
 import { SetupChooser } from "./SetupChooser";
 import { SimpleForwarding } from "./SimpleForwarding";
@@ -49,6 +50,11 @@ export const EmailSetupWizard = ({
 	const handleComplete = async (outcome: "confirmed" | "skipped") => {
 		try {
 			await completeForwardingFilterStep({ outcome });
+			trackEvent(
+				outcome === "confirmed"
+					? "forwarding_filter_onboarding_confirmed"
+					: "forwarding_filter_onboarding_skipped",
+			);
 			router.replace("/inbox");
 		} catch (err) {
 			console.warn("Complete forwarding onboarding failed", {
@@ -62,8 +68,20 @@ export const EmailSetupWizard = ({
 		<View className="pt-4">
 			{step === "chooser" && (
 				<SetupChooser
-					onChooseSimple={() => setStep("simple")}
-					onChooseAdvanced={() => setStep("advanced")}
+					onChooseSimple={() => {
+						trackEvent("email_setup_option_selected", {
+							option: "simple",
+							source: "chooser",
+						});
+						setStep("simple");
+					}}
+					onChooseAdvanced={() => {
+						trackEvent("email_setup_option_selected", {
+							option: "advanced",
+							source: "chooser",
+						});
+						setStep("advanced");
+					}}
 				/>
 			)}
 
@@ -72,7 +90,13 @@ export const EmailSetupWizard = ({
 					forwardingAddress={forwardingAddress}
 					onBack={() => setStep("chooser")}
 					onComplete={() => void handleComplete("confirmed")}
-					onSwitchToAdvanced={() => setStep("advanced")}
+					onSwitchToAdvanced={() => {
+						trackEvent("email_setup_option_selected", {
+							option: "advanced",
+							source: "switch",
+						});
+						setStep("advanced");
+					}}
 				/>
 			)}
 
@@ -83,7 +107,13 @@ export const EmailSetupWizard = ({
 					onBack={() => setStep("chooser")}
 					onComplete={() => void handleComplete("confirmed")}
 					onSkip={() => void handleComplete("skipped")}
-					onSwitchToSimple={() => setStep("simple")}
+					onSwitchToSimple={() => {
+						trackEvent("email_setup_option_selected", {
+							option: "simple",
+							source: "switch",
+						});
+						setStep("simple");
+					}}
 				/>
 			)}
 		</View>

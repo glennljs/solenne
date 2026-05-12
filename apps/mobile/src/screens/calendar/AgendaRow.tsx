@@ -49,9 +49,9 @@ export const AgendaRow = ({ item, onOpenItem }: AgendaRowProps) => {
 					</Text>
 				</View>
 				{time || item.location ? (
-					<View className="flex-row items-center shrink-0 gap-3">
+					<View className="flex-row items-center shrink gap-3 min-w-0">
 						{time ? (
-							<View className="flex-row items-center gap-1">
+							<View className="flex-row items-center shrink-0 gap-1">
 								<Feather
 									name="clock"
 									size={12}
@@ -63,14 +63,14 @@ export const AgendaRow = ({ item, onOpenItem }: AgendaRowProps) => {
 							</View>
 						) : null}
 						{item.location ? (
-							<View className="flex-row items-center gap-1">
+							<View className="flex-row items-center shrink gap-1 min-w-0">
 								<Feather
 									name="map-pin"
 									size={12}
 									color={solenneColors.espresso50}
 								/>
 								<Text
-									className="text-espresso-50 font-body-medium text-[13px] leading-[17px]"
+									className="text-espresso-50 shrink font-body-medium text-[13px] leading-[17px]"
 									numberOfLines={1}
 								>
 									{item.location}

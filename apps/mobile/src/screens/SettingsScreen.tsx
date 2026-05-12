@@ -1,8 +1,7 @@
 import { Feather } from "@expo/vector-icons";
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useRouter } from "expo-router";
-import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useMobileSignOut } from "@/auth/useMobileSignOut";
 import { api } from "@/convex/api";
@@ -40,7 +39,6 @@ const enabledNotificationCount = (prefs: NotificationPrefs | undefined) => {
 export const SettingsScreen = () => {
 	const router = useRouter();
 	const user = useQuery(api.users.getCurrentUser);
-	const resetProductTour = useMutation(api.users.resetProductTour);
 	const household = useQuery(api.households.getCurrentHousehold);
 	const notificationPrefs = useQuery(api.notifications.getCurrentPreferences);
 	const members = useQuery(
@@ -52,7 +50,6 @@ export const SettingsScreen = () => {
 		household ? { householdId: household._id } : "skip",
 	);
 	const { isSigningOut, signOut } = useMobileSignOut();
-	const [resettingTour, setResettingTour] = useState(false);
 	const memberCount = members?.length;
 	const enabledCount = enabledNotificationCount(notificationPrefs);
 	const displayName = user?.name?.trim() || user?.email || "Solenne member";
@@ -76,21 +73,6 @@ export const SettingsScreen = () => {
 				: forwardingInbox?.status === "error"
 					? "Needs attention"
 					: "Pending";
-
-	const handleReplayTour = async () => {
-		if (resettingTour) return;
-		setResettingTour(true);
-		try {
-			await resetProductTour({});
-			router.replace("/inbox");
-		} catch (error) {
-			console.warn("Product tour reset failed", {
-				error: error instanceof Error ? error.message : String(error),
-			});
-		} finally {
-			setResettingTour(false);
-		}
-	};
 
 	return (
 		<View className="gap-5">
@@ -160,17 +142,6 @@ export const SettingsScreen = () => {
 			</SettingsGroup>
 
 			<SettingsGroup title="About">
-				<SettingsRow
-					icon="play-circle"
-					iconBackground={mixColor(solenneColors.typeEvent, 0.18)}
-					iconColor={solenneColors.typeEvent}
-					label={resettingTour ? "Starting tour" : "Replay product tour"}
-					disabled={resettingTour}
-					showChevron
-					onPress={() => {
-						void handleReplayTour();
-					}}
-				/>
 				<SettingsRow
 					icon="info"
 					iconBackground={solenneColors.oatLight}

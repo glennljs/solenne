@@ -1,5 +1,4 @@
 import { useMutation, useQuery } from "convex/react";
-import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { useMobileSignOut } from "@/auth/useMobileSignOut";
@@ -23,16 +22,13 @@ const initialsFor = (name: string) =>
 		.toUpperCase();
 
 export const AccountSettingsScreen = () => {
-	const router = useRouter();
 	const user = useQuery(api.users.getCurrentUser);
 	const updateProfile = useMutation(api.users.updateProfile);
-	const resetProductTour = useMutation(api.users.resetProductTour);
 	const deleteAccount = useMutation(api.users.deleteAccount);
 	const { isSigningOut, signOut } = useMobileSignOut();
 	const editProfileRef = useRef<SheetRef>(null);
 	const [draftName, setDraftName] = useState("");
 	const [savingProfile, setSavingProfile] = useState(false);
-	const [resettingTour, setResettingTour] = useState(false);
 	const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 	const [deletingAccount, setDeletingAccount] = useState(false);
 	const displayName = user?.name?.trim() || user?.email || "Solenne member";
@@ -55,22 +51,6 @@ export const AccountSettingsScreen = () => {
 			});
 		} finally {
 			setSavingProfile(false);
-		}
-	};
-
-	const handleReplayTour = async () => {
-		if (resettingTour) return;
-		setResettingTour(true);
-		try {
-			await resetProductTour({});
-			hapticSuccess();
-			router.replace("/inbox");
-		} catch (error) {
-			console.warn("Product tour reset failed", {
-				error: error instanceof Error ? error.message : String(error),
-			});
-		} finally {
-			setResettingTour(false);
 		}
 	};
 
@@ -113,18 +93,6 @@ export const AccountSettingsScreen = () => {
 					}}
 				/>
 				<SettingsRow label="Email" value={email} />
-			</SettingsGroup>
-
-			<SettingsGroup title="Help">
-				<SettingsRow
-					disabled={resettingTour}
-					label={resettingTour ? "Starting tour" : "Replay product tour"}
-					description="Replay the quick walkthrough of Solenne's main features."
-					tone="accent"
-					onPress={() => {
-						void handleReplayTour();
-					}}
-				/>
 			</SettingsGroup>
 
 			<SettingsGroup title="Session">

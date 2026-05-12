@@ -6,6 +6,14 @@ import { api } from "@/convex/api";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { typography } from "@/design/typography";
 import { trackEvent } from "@/lib/analytics";
+import {
+	type AssigneeFilterValue,
+	getAssigneeFilterAnalyticsValue,
+	matchesAssigneeFilter,
+	readPersistedAssigneeFilter,
+	writePersistedAssigneeFilter,
+} from "@/lib/assigneeFilter";
+import { AssigneeFilterToggle } from "@/screens/AssigneeFilterToggle";
 import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 import { MonthGrid } from "./calendar/CalendarGrid";
 import { CalendarLegend } from "./calendar/CalendarLegend";
@@ -48,13 +56,23 @@ const findCoveringRangeItems = (
 	return undefined;
 };
 
+const firstName = (nameOrEmail: string | undefined) =>
+	nameOrEmail?.trim().split(/\s+/)[0] ?? "Member";
+
 export const CalendarScreen = () => {
 	const [view, setView] = useState<ViewMode>("month");
 	const [selectedDate, setSelectedDate] = useState<Date>(() =>
 		startOfDay(TODAY),
 	);
+	const [assigneeFilter, setAssigneeFilter] =
+		useState<AssigneeFilterValue>("everyone");
 	const { openCreateTaskSheet, openItemTaskSheet } = useCreateTaskSheet();
+	const currentUser = useQuery(api.users.getCurrentUser);
 	const household = useQuery(api.households.getCurrentHousehold);
+	const members = useQuery(
+		api.household_members.getMembersWithUsers,
+		household ? { householdId: household._id } : "skip",
+	);
 
 	const monthAnchor = useMemo(
 		() => new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1),
@@ -86,6 +104,16 @@ export const CalendarScreen = () => {
 		hasLoadedItemsRef.current = true;
 	}, [items, rangeEnd, rangeKey, rangeStart]);
 
+	useEffect(() => {
+		let isMounted = true;
+		void readPersistedAssigneeFilter().then((value) => {
+			if (isMounted) setAssigneeFilter(value);
+		});
+		return () => {
+			isMounted = false;
+		};
+	}, []);
+
 	const cachedItems =
 		itemsCacheRef.current.get(rangeKey)?.items ??
 		findCoveringRangeItems(itemsCacheRef.current, rangeStart, rangeEnd);
@@ -102,9 +130,23 @@ export const CalendarScreen = () => {
 		items === undefined &&
 		hasLoadedItemsRef.current &&
 		!hasCachedVisibleItems;
+	const currentUserId = currentUser?._id;
+	const filteredItems = useMemo(
+		() =>
+			assigneeFilter === "everyone"
+				? visibleItems
+				: visibleItems.filter((item) =>
+						matchesAssigneeFilter(
+							item.ownerUserId,
+							assigneeFilter,
+							currentUserId,
+						),
+					),
+		[assigneeFilter, currentUserId, visibleItems],
+	);
 	const itemsByDate = useMemo(
-		() => groupItemsByDate(visibleItems),
-		[visibleItems],
+		() => groupItemsByDate(filteredItems),
+		[filteredItems],
 	);
 	const rangeLabel = formatRangeLabel(
 		view,
@@ -142,6 +184,24 @@ export const CalendarScreen = () => {
 	};
 
 	const isOnToday = isSameDay(selectedDate, TODAY);
+	const showAssigneeFilter = (members?.length ?? 0) > 1;
+	const otherMembers = useMemo(
+		() =>
+			(members ?? [])
+				.filter(({ user }) => user._id !== currentUserId)
+				.map(({ user }) => ({
+					userId: user._id,
+					label: firstName(user.name ?? user.email),
+				})),
+		[members, currentUserId],
+	);
+	const handleAssigneeFilterChange = (value: AssigneeFilterValue) => {
+		setAssigneeFilter(value);
+		writePersistedAssigneeFilter(value);
+		trackEvent("calendar_assignee_filter_changed", {
+			value: getAssigneeFilterAnalyticsValue(value),
+		});
+	};
 	const openCalendarCreateSheet = (date?: Date) => {
 		openCreateTaskSheet({
 			source: "calendar",
@@ -214,7 +274,22 @@ export const CalendarScreen = () => {
 
 			<SegmentedControl value={view} onChange={handleViewChange} />
 
-			<CalendarLegend />
+			<View className="gap-3">
+				<CalendarLegend />
+				{showAssigneeFilter ? (
+					<View className="gap-2">
+						<Text className="text-espresso-50 font-body-medium text-[12px] leading-[16px]">
+							Assigned to
+						</Text>
+						<AssigneeFilterToggle
+							value={assigneeFilter}
+							otherMembers={otherMembers}
+							onChange={handleAssigneeFilterChange}
+							accessibilityLabel="Filter calendar by assignee"
+						/>
+					</View>
+				) : null}
+			</View>
 
 			{isRefreshingItems ? <RefreshStatus /> : null}
 

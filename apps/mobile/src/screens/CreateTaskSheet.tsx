@@ -1,6 +1,6 @@
 import { useQuery } from "convex/react";
 import type { RefObject } from "react";
-import { Text } from "react-native";
+import { Text, useWindowDimensions, View } from "react-native";
 
 import { api } from "@/convex/api";
 import { Sheet } from "@/design/primitives";
@@ -30,6 +30,7 @@ export const CreateTaskSheet = ({
 	sheetRef,
 	request,
 }: CreateTaskSheetProps) => {
+	const { height: windowHeight } = useWindowDimensions();
 	const household = useQuery(api.households.getCurrentHousehold);
 	const item = useQuery(
 		api.items.getById,
@@ -59,14 +60,14 @@ export const CreateTaskSheet = ({
 	return (
 		<Sheet
 			ref={sheetRef}
-			enableDynamicSizing={false}
-			snapPoints={["82%"]}
 			title={isCandidate ? "Review item" : isEditing ? "Edit item" : "New item"}
 		>
 			{isItemLoading ? (
-				<Text className="text-espresso-50 font-body-medium text-[13px] leading-[18px]">
-					Loading item...
-				</Text>
+				<View style={{ minHeight: windowHeight * 0.7 }}>
+					<Text className="text-espresso-50 font-body-medium text-[13px] leading-[18px]">
+						Loading item...
+					</Text>
+				</View>
 			) : null}
 
 			{itemMissingError ? (

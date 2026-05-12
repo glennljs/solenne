@@ -49,7 +49,6 @@ export const CreateTaskSheetFormFields = ({
 	return (
 		<ScrollView
 			keyboardShouldPersistTaps="handled"
-			showsVerticalScrollIndicator={false}
 			style={{ flexGrow: 0, maxHeight: SCREEN_HEIGHT * 0.5 }}
 		>
 			<View className="gap-4">

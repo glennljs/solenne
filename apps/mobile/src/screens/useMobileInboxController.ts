@@ -5,8 +5,16 @@ import { useEffect, useMemo, useState } from "react";
 
 import { api } from "@/convex/api";
 import { trackEvent } from "@/lib/analytics";
+import {
+	type AssigneeFilterValue,
+	getAssigneeFilterAnalyticsValue,
+	matchesAssigneeFilter,
+	readPersistedAssigneeFilter,
+	writePersistedAssigneeFilter,
+} from "@/lib/assigneeFilter";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
 import { log } from "@/lib/logger";
+import type { AssigneeFilterMember } from "@/screens/AssigneeFilterToggle";
 import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 
 import {
@@ -53,12 +61,13 @@ export const useMobileInboxController = () => {
 		useState<Id<"extractionCandidates"> | null>(null);
 	const [busyItemId, setBusyItemId] = useState<Id<"items"> | null>(null);
 	const [candidateFilter, setCandidateFilter] = useState("all");
+	const [assigneeFilter, setAssigneeFilter] =
+		useState<AssigneeFilterValue>("everyone");
 	const [isFirstCandidateBannerDismissed, setIsFirstCandidateBannerDismissed] =
 		useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	const mobileItems = useMemo(() => items?.map(toInboxItem) ?? [], [items]);
-	const groups = useMemo(() => groupItems(mobileItems), [mobileItems]);
 	const assigneeNameByUserId = useMemo(
 		() =>
 			new Map(
@@ -69,11 +78,63 @@ export const useMobileInboxController = () => {
 			),
 		[members],
 	);
+	const currentUserId = currentUser?._id;
+	const showAssigneeFilter = (members?.length ?? 0) > 1;
+	const otherMembers: AssigneeFilterMember[] = useMemo(
+		() =>
+			(members ?? [])
+				.filter(({ user }) => user._id !== currentUserId)
+				.map(({ user }) => ({
+					userId: user._id,
+					label: firstName(user.name ?? user.email),
+				})),
+		[members, currentUserId],
+	);
+	const filterIsActive = showAssigneeFilter && assigneeFilter !== "everyone";
+	const filteredItems = useMemo(
+		() =>
+			filterIsActive
+				? mobileItems.filter((item) =>
+						matchesAssigneeFilter(
+							item.ownerUserId,
+							assigneeFilter,
+							currentUserId,
+						),
+					)
+				: mobileItems,
+		[assigneeFilter, currentUserId, filterIsActive, mobileItems],
+	);
+	const groups = useMemo(() => groupItems(filteredItems), [filteredItems]);
+	const hasVisibleSectionItems =
+		groups.overdue.length > 0 ||
+		groups.needsAction.length > 0 ||
+		groups.upcomingEvents.length > 0 ||
+		groups.waitingOn.length > 0 ||
+		groups.done.length > 0;
+	const showFilterEmptyNotice =
+		filterIsActive && mobileItems.length > 0 && !hasVisibleSectionItems;
+	const filterEmptyLabel =
+		assigneeFilter === "mine"
+			? "Nothing assigned to you."
+			: `Nothing assigned to ${
+					otherMembers.find((member) => member.userId === assigneeFilter)
+						?.label ?? "this person"
+				}.`;
 	const isInboxEmpty =
 		candidates !== undefined &&
 		items !== undefined &&
 		candidates.length === 0 &&
 		mobileItems.length === 0;
+
+	useEffect(() => {
+		let isMounted = true;
+		void readPersistedAssigneeFilter().then((value) => {
+			if (isMounted) setAssigneeFilter(value);
+		});
+		return () => {
+			isMounted = false;
+		};
+	}, []);
 
 	useEffect(() => {
 		if (isInboxEmpty) {
@@ -215,13 +276,21 @@ export const useMobileInboxController = () => {
 			? (assigneeNameByUserId.get(item.ownerUserId) ?? null)
 			: null;
 	const isMine = (item: { ownerUserId?: Id<"users"> }) =>
-		currentUser?._id !== undefined && item.ownerUserId === currentUser._id;
+		currentUserId !== undefined && item.ownerUserId === currentUserId;
 	const openInboxItem = (itemId: Id<"items">) => {
 		trackEvent("inbox_item_opened", { source: "inbox" });
 		openItemTaskSheet(itemId, { source: "inbox" });
 	};
+	const handleAssigneeFilterChange = (value: AssigneeFilterValue) => {
+		setAssigneeFilter(value);
+		writePersistedAssigneeFilter(value);
+		trackEvent("inbox_assignee_filter_changed", {
+			value: getAssigneeFilterAnalyticsValue(value),
+		});
+	};
 
 	return {
+		assigneeFilter,
 		buildOpenActions,
 		buildReopenActions,
 		busyCandidateId,
@@ -229,8 +298,10 @@ export const useMobileInboxController = () => {
 		candidates,
 		error,
 		forwardingInbox,
+		filterEmptyLabel,
 		getAssigneeLabel,
 		groups,
+		handleAssigneeFilterChange,
 		handleCandidateApprove,
 		handleCandidateDismiss,
 		hasCandidates,
@@ -240,8 +311,11 @@ export const useMobileInboxController = () => {
 		isMine,
 		openCandidateTaskSheet,
 		openInboxItem,
+		otherMembers,
 		setCandidateFilter,
 		setIsFirstCandidateBannerDismissed,
+		showAssigneeFilter,
+		showFilterEmptyNotice,
 		showFirstCandidateBanner,
 	};
 };

@@ -86,7 +86,10 @@ export const Sheet = forwardRef<SheetRef, SheetProps>(function Sheet(
 		>
 			<BottomSheetView
 				className="gap-4 px-5 pt-3"
-				style={[{ paddingBottom: solenneSpacing[4] + insets.bottom }, style]}
+				style={[
+					{ paddingBottom: Math.max(insets.bottom, solenneSpacing[4]) },
+					style,
+				]}
 			>
 				{title ? <Text style={typography.sectionTitle}>{title}</Text> : null}
 				{children}

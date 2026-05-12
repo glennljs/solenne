@@ -191,6 +191,9 @@ Follow-up: Wire the FAB/source tracking and inbox candidate/item events into M04
 Completed: 2026-05-11 - Finished the remaining inbox candidate behavior: shared user-scoped first-candidate banner state with show/dismiss analytics, native candidate type filtering, candidate open into the planning sheet, approve/dismiss/open/filter analytics, and matching inbox item/empty/forwarding analytics. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm typecheck`.
 Left out: Native product tour overlay/demo rows and assignee filtering remain deferred because they are not part of the active M06 checklist rows.
 Follow-up: None.
+Completed: 2026-05-13 - Added native assignee filtering for Inbox item sections, including Mine/member/Everyone controls, persisted filter selection, matching web analytics, and filtered-empty copy. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm --filter @solenne/mobile lint`.
+Left out: Native product tour overlay/demo rows remain deferred with M11 product tour work.
+Follow-up: None.
 
 Acceptance criteria:
 
@@ -268,6 +271,9 @@ Follow-up: Add calendar analytics events after M04, and revisit assignee filteri
 Completed: 2026-05-13 - Added Calendar analytics for view changes, range navigation, toolbar/FAB/day-cell create starts, item opens, and the paired inbox item-open event for calendar-origin opens. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm --filter @solenne/mobile lint`.
 Left out: Assignee filtering and direct item opening inside month cells remain outside this slice.
 Follow-up: Revisit assignee filtering when mobile member filtering becomes the active slice.
+Completed: 2026-05-13 - Added native assignee filtering for Calendar using the same Mine/member/Everyone controls, persisted filter selection, shared filter matching semantics, and calendar assignee-filter analytics before grouping items by day. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm --filter @solenne/mobile lint`.
+Left out: Direct item opening inside month cells remains outside this slice.
+Follow-up: None.
 
 Acceptance criteria:
 
@@ -318,6 +324,9 @@ Left out: Native product tour overlay/replay implementation remains deferred in 
 Follow-up: Revisit Settings after M04 and M11 only when native product tour work is reactivated, so replayed tours and settings mutations emit the same analytics events as web.
 Completed: 2026-05-13 - Added Settings analytics for account/notifications/connected/household sub-screen views, profile updates, account deletion, forwarding-address copies, Gmail setup opens, household name/timezone updates, member removal, and invite send/resend/revoke events. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm --filter @solenne/mobile lint`.
 Left out: Native product tour overlay/replay analytics remain deferred with M11.
+Follow-up: None.
+Completed: 2026-05-13 - Removed the visible mobile Settings replay-product-tour controls from the Settings index and Account settings while M11 product tour remains deferred. Verified with `pnpm --filter @solenne/mobile typecheck` and `pnpm --filter @solenne/mobile lint`.
+Left out: Native product tour overlay, replay UI, and replay analytics remain deferred with M11.
 Follow-up: None.
 
 Acceptance criteria:
@@ -406,14 +415,18 @@ Acceptance criteria:
 
 ### M15: Release Readiness
 
-- [ ] Configure Expo app identifiers.
-- [ ] Add app icon and splash screen matching Solenne branding.
-- [ ] Configure fonts and startup loading behavior.
-- [ ] Configure EAS build profiles and update channels.
-- [ ] Add App Store and Play Store internal testing metadata checklist.
-- [ ] Add privacy and terms links to existing marketing URLs.
-- [ ] Add crash/error reporting path.
-- [ ] Document release, rollback, and update procedures.
+- [x] Configure Expo app identifiers.
+- [x] Add app icon and splash screen matching Solenne branding.
+- [x] Configure fonts and startup loading behavior.
+- [x] Configure EAS build profiles.
+- [x] Add App Store and Play Store internal testing metadata checklist.
+- [x] Add privacy and terms links to existing marketing URLs.
+- [x] Add crash/error reporting path.
+- [x] Document release, rollback, and update procedures.
+
+Progress: 2026-05-13 - Added Expo-facing mobile icon/adaptive icon/splash assets from the Solenne brand mark, set native version/build identifiers, configured EAS development/preview/production build profiles, documented internal store metadata, release, smoke, and rollback procedures, and added a sanitized app-level render error boundary that reports through the existing PostHog exception path. Kept OTA updates out of scope for the first internal release. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/mobile lint`, `pnpm check:react-singleton`, and `pnpm --filter @solenne/mobile exec expo config --type public`.
+Left out: Internal iOS/Android build installation and physical-device parity smoke testing still need to run before M15 acceptance criteria are complete.
+Follow-up: Run preview EAS builds for iOS and Android, install them on internal test devices, and execute the documented smoke flow in `docs/mobile-release.md`.
 
 Acceptance criteria:
 

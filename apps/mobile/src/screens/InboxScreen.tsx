@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { typography } from "@/design/typography";
 import { trackEvent } from "@/lib/analytics";
 
+import { AssigneeFilterToggle } from "./AssigneeFilterToggle";
 import { CandidateSection } from "./inbox/CandidateSection";
 import { FirstCandidateBanner } from "./inbox/FirstCandidateBanner";
 import { ForwardingHint } from "./inbox/ForwardingHint";
@@ -11,15 +12,18 @@ import { useMobileInboxController } from "./useMobileInboxController";
 
 export const InboxScreen = () => {
 	const {
+		assigneeFilter,
 		buildOpenActions,
 		buildReopenActions,
 		busyCandidateId,
 		candidateFilter,
 		candidates,
 		error,
+		filterEmptyLabel,
 		forwardingInbox,
 		getAssigneeLabel,
 		groups,
+		handleAssigneeFilterChange,
 		handleCandidateApprove,
 		handleCandidateDismiss,
 		hasCandidates,
@@ -29,8 +33,11 @@ export const InboxScreen = () => {
 		isMine,
 		openCandidateTaskSheet,
 		openInboxItem,
+		otherMembers,
 		setCandidateFilter,
 		setIsFirstCandidateBannerDismissed,
+		showAssigneeFilter,
+		showFilterEmptyNotice,
 		showFirstCandidateBanner,
 	} = useMobileInboxController();
 
@@ -104,6 +111,20 @@ export const InboxScreen = () => {
 				</>
 			) : null}
 
+			{showAssigneeFilter ? (
+				<View className="gap-2">
+					<Text className="text-espresso-50 font-body-medium text-[12px] leading-[16px]">
+						Assigned to
+					</Text>
+					<AssigneeFilterToggle
+						value={assigneeFilter}
+						otherMembers={otherMembers}
+						onChange={handleAssigneeFilterChange}
+						accessibilityLabel="Filter inbox by assignee"
+					/>
+				</View>
+			) : null}
+
 			{!hasCandidates && !hasItems ? (
 				<View
 					testID="tour-inbox-sections"
@@ -115,6 +136,17 @@ export const InboxScreen = () => {
 					<Text className="text-espresso-50 font-body text-[13px] leading-[18px]">
 						Forward a school or household email to Solenne, or create an item
 						manually.
+					</Text>
+				</View>
+			) : null}
+
+			{showFilterEmptyNotice ? (
+				<View className="rounded-lg border border-oat bg-oat-light px-3 py-3">
+					<Text className="text-espresso font-body-bold text-[14px] leading-[19px]">
+						{filterEmptyLabel}
+					</Text>
+					<Text className="text-espresso-50 font-body text-[13px] leading-[18px]">
+						Switch to Everyone to see all household items.
 					</Text>
 				</View>
 			) : null}

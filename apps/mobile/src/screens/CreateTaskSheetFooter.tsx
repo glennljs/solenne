@@ -54,7 +54,7 @@ export const CreateTaskSheetFooter = ({
 }: CreateTaskSheetFooterProps) => {
 	if (isCandidate) {
 		return (
-			<View className="gap-3">
+			<View className="gap-3 border-t border-oat pt-4">
 				<View className="flex-row gap-2">
 					{hasChanges ? (
 						<View className="flex-1">
@@ -123,7 +123,7 @@ export const CreateTaskSheetFooter = ({
 		const isWaiting = status === "waiting";
 
 		return (
-			<View className="gap-3">
+			<View className="gap-3 border-t border-oat pt-4">
 				{hasChanges ? (
 					<Button
 						isLoading={isSaving}
@@ -190,14 +190,16 @@ export const CreateTaskSheetFooter = ({
 	}
 
 	return (
-		<Button
-			disabled={request.mode === "create" && !household}
-			isLoading={isSaving}
-			onPress={() => {
-				void onSave();
-			}}
-		>
-			{isEditing ? "Save changes" : "Create item"}
-		</Button>
+		<View className="border-t border-oat pt-4">
+			<Button
+				disabled={request.mode === "create" && !household}
+				isLoading={isSaving}
+				onPress={() => {
+					void onSave();
+				}}
+			>
+				{isEditing ? "Save changes" : "Create item"}
+			</Button>
+		</View>
 	);
 };

@@ -14,6 +14,7 @@ import { secureTokenStorage } from "@/auth/secureTokenStorage";
 import { fontFamilies, useSolenneFonts } from "@/design/fonts";
 import { solenneColors } from "@/design/tokens";
 import { getMobileEnv } from "@/env";
+import { AppErrorBoundary } from "@/navigation/AppErrorBoundary";
 import { LoadingFonts } from "@/navigation/LoadingFonts";
 import { MissingConfig } from "@/navigation/MissingConfig";
 import { MobilePostHogProvider } from "@/telemetry/MobilePostHogProvider";
@@ -64,49 +65,54 @@ export default function RootLayout() {
 							apiKey={env.posthogKey}
 							host={env.posthogHost}
 						>
-							<ConvexAuthProvider
-								client={convex}
-								storage={secureTokenStorage}
-								storageNamespace={env.convexUrl}
-							>
-								<BottomSheetModalProvider>
-									<TelemetryBridge />
-									<Stack
-										initialRouteName="(tabs)"
-										screenOptions={{
-											contentStyle: { backgroundColor: solenneColors.cream },
-											headerShown: false,
-										}}
-									>
-										<Stack.Screen name="index" />
-										<Stack.Screen name="(tabs)" />
-										<Stack.Screen name="sign-in" />
-										<Stack.Screen name="sign-up" />
-										<Stack.Screen name="accept-invite" />
-										<Stack.Screen name="verify-email" />
-										<Stack.Screen name="onboarding" />
-										<Stack.Screen
-											name="settings/account"
-											options={{ ...headerScreenOptions, title: "Account" }}
-										/>
-										<Stack.Screen
-											name="settings/notifications"
-											options={{
-												...headerScreenOptions,
-												title: "Notifications",
+							<AppErrorBoundary>
+								<ConvexAuthProvider
+									client={convex}
+									storage={secureTokenStorage}
+									storageNamespace={env.convexUrl}
+								>
+									<BottomSheetModalProvider>
+										<TelemetryBridge />
+										<Stack
+											initialRouteName="(tabs)"
+											screenOptions={{
+												contentStyle: { backgroundColor: solenneColors.cream },
+												headerShown: false,
 											}}
-										/>
-										<Stack.Screen
-											name="settings/connections"
-											options={{ ...headerScreenOptions, title: "Connections" }}
-										/>
-										<Stack.Screen
-											name="settings/household"
-											options={{ ...headerScreenOptions, title: "Household" }}
-										/>
-									</Stack>
-								</BottomSheetModalProvider>
-							</ConvexAuthProvider>
+										>
+											<Stack.Screen name="index" />
+											<Stack.Screen name="(tabs)" />
+											<Stack.Screen name="sign-in" />
+											<Stack.Screen name="sign-up" />
+											<Stack.Screen name="accept-invite" />
+											<Stack.Screen name="verify-email" />
+											<Stack.Screen name="onboarding" />
+											<Stack.Screen
+												name="settings/account"
+												options={{ ...headerScreenOptions, title: "Account" }}
+											/>
+											<Stack.Screen
+												name="settings/notifications"
+												options={{
+													...headerScreenOptions,
+													title: "Notifications",
+												}}
+											/>
+											<Stack.Screen
+												name="settings/connections"
+												options={{
+													...headerScreenOptions,
+													title: "Connections",
+												}}
+											/>
+											<Stack.Screen
+												name="settings/household"
+												options={{ ...headerScreenOptions, title: "Household" }}
+											/>
+										</Stack>
+									</BottomSheetModalProvider>
+								</ConvexAuthProvider>
+							</AppErrorBoundary>
 						</MobilePostHogProvider>
 					) : (
 						<SafeAreaView className="flex-1 bg-cream">

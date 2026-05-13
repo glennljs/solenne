@@ -1,8 +1,12 @@
 import { casual } from "chrono-node";
 import { DateTime, FixedOffsetZone, IANAZone } from "luxon";
 
-export const EXTRACTION_PROMPT_VERSION = "email-extraction-v9";
+export const EXTRACTION_PROMPT_VERSION = "email-extraction-v10";
 export const MAX_EXTRACTION_INPUT_LENGTH = 12_000;
+export const DATE_FORMAT_PREFERENCE_VALUES = Object.freeze([
+	"month_day",
+	"day_month",
+]);
 export const ACTIONABILITY_VALUES = Object.freeze(["action", "fyi"]);
 export const ITEM_TYPES = Object.freeze([
 	"task",
@@ -29,6 +33,8 @@ const WEEKDAY_PATTERN =
 	/\b(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs?(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/i;
 const RELATIVE_DAY_PATTERN = /\b(?:today|tomorrow|tonight|yesterday)\b/i;
 const ISO_DATE_PATTERN = /\b\d{4}-\d{2}-\d{2}\b/;
+const NUMERIC_DATE_PATTERN =
+	/\b(?<first>\d{1,2})[\/.-](?<second>\d{1,2})[\/.-](?<year>\d{2,4})\b/g;
 const TIME_24_HOUR_PATTERN = /\b(?:[01]?\d|2[0-3]):[0-5]\d\b/;
 const TIME_WITH_MERIDIEM_PATTERN =
 	/\b\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)\b/i;
@@ -63,6 +69,142 @@ function cleanInline(value) {
 	if (!value) return undefined;
 	const collapsed = value.replace(/\s+/g, " ").trim();
 	return collapsed.length > 0 ? collapsed : undefined;
+}
+
+function normalizeDateFormatPreference(value) {
+	return DATE_FORMAT_PREFERENCE_VALUES.includes(value) ? value : undefined;
+}
+
+function normalizeYear(value) {
+	const year = Number(value);
+	if (!Number.isFinite(year)) return undefined;
+	if (value.length === 2) return year + (year >= 70 ? 1900 : 2000);
+	return year;
+}
+
+function isValidDateParts(year, month, day) {
+	if (
+		!Number.isInteger(year) ||
+		!Number.isInteger(month) ||
+		!Number.isInteger(day) ||
+		month < 1 ||
+		month > 12 ||
+		day < 1 ||
+		day > 31
+	) {
+		return false;
+	}
+	const date = DateTime.fromObject({ year, month, day }, { zone: "UTC" });
+	return (
+		date.isValid &&
+		date.year === year &&
+		date.month === month &&
+		date.day === day
+	);
+}
+
+function getMentionedWeekdayIndexes(text) {
+	const indexes = new Set();
+	const pattern =
+		/\b(mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs?(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/gi;
+	for (const match of text.matchAll(pattern)) {
+		const value = match[1].toLowerCase();
+		if (value.startsWith("mon")) indexes.add(1);
+		else if (value.startsWith("tue")) indexes.add(2);
+		else if (value.startsWith("wed")) indexes.add(3);
+		else if (value.startsWith("thu")) indexes.add(4);
+		else if (value.startsWith("fri")) indexes.add(5);
+		else if (value.startsWith("sat")) indexes.add(6);
+		else if (value.startsWith("sun")) indexes.add(7);
+	}
+	return indexes;
+}
+
+function resolveNumericDateParts({ first, second, year, dateFormatPreference }) {
+	const firstNumber = Number(first);
+	const secondNumber = Number(second);
+	const normalizedYear = normalizeYear(year);
+	if (
+		!Number.isFinite(firstNumber) ||
+		!Number.isFinite(secondNumber) ||
+		normalizedYear === undefined
+	) {
+		return { kind: "invalid" };
+	}
+
+	const monthDayValid = isValidDateParts(
+		normalizedYear,
+		firstNumber,
+		secondNumber,
+	);
+	const dayMonthValid = isValidDateParts(
+		normalizedYear,
+		secondNumber,
+		firstNumber,
+	);
+	if (!monthDayValid && !dayMonthValid) return { kind: "invalid" };
+
+	const preference = normalizeDateFormatPreference(dateFormatPreference);
+	if (monthDayValid && dayMonthValid && !preference) {
+		return { kind: "ambiguous" };
+	}
+
+	const useDayMonth =
+		dayMonthValid && (!monthDayValid || preference === "day_month");
+	const month = useDayMonth ? secondNumber : firstNumber;
+	const day = useDayMonth ? firstNumber : secondNumber;
+	return {
+		kind: "resolved",
+		year: normalizedYear,
+		month,
+		day,
+	};
+}
+
+function normalizeNumericDates(text, dateFormatPreference) {
+	const mentionedWeekdays = getMentionedWeekdayIndexes(text);
+	let ambiguous = false;
+	let invalid = false;
+	let weekdayConflict = false;
+
+	const normalizedText = text.replaceAll(
+		NUMERIC_DATE_PATTERN,
+		(match, first, second, year) => {
+			const resolved = resolveNumericDateParts({
+				first,
+				second,
+				year,
+				dateFormatPreference,
+			});
+			if (resolved.kind === "ambiguous") {
+				ambiguous = true;
+				return match;
+			}
+			if (resolved.kind === "invalid") {
+				invalid = true;
+				return match;
+			}
+			const date = DateTime.fromObject(
+				{
+					year: resolved.year,
+					month: resolved.month,
+					day: resolved.day,
+				},
+				{ zone: "UTC" },
+			);
+			if (
+				mentionedWeekdays.size > 0 &&
+				!mentionedWeekdays.has(date.weekday)
+			) {
+				weekdayConflict = true;
+			}
+			return `${String(resolved.year).padStart(4, "0")}-${String(
+				resolved.month,
+			).padStart(2, "0")}-${String(resolved.day).padStart(2, "0")}`;
+		},
+	);
+
+	return { text: normalizedText, ambiguous, invalid, weekdayConflict };
 }
 
 function parseTimestamp(value) {
@@ -283,6 +425,10 @@ function toDateTime(zone, components) {
 
 function parseIsoLike(text, zone) {
 	const trimmed = text.trim();
+	if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+		const dateOnly = DateTime.fromISO(trimmed, { zone });
+		return dateOnly.isValid ? dateOnly : null;
+	}
 	const timestamp = DateTime.fromISO(trimmed, { setZone: true });
 	if (timestamp.isValid) return timestamp;
 	const dateOnly = DateTime.fromISO(trimmed, { zone });
@@ -293,6 +439,7 @@ function parseTimingPhrase({
 	text,
 	anchorMs,
 	timezone,
+	dateFormatPreference,
 	allowTimeOnly = false,
 }) {
 	const cleaned = cleanInline(text);
@@ -302,11 +449,25 @@ function parseTimingPhrase({
 	if (hasAmbiguousTimingText(cleaned, allowTimeOnly)) {
 		return { kind: "ambiguous" };
 	}
+	const numericDateNormalization = normalizeNumericDates(
+		cleaned,
+		dateFormatPreference,
+	);
+	if (
+		numericDateNormalization.ambiguous ||
+		numericDateNormalization.weekdayConflict
+	) {
+		return { kind: "ambiguous" };
+	}
+	if (numericDateNormalization.invalid) {
+		return { kind: "unparsed" };
+	}
+	const parseText = numericDateNormalization.text;
 
 	const zoneConfig = getZoneConfig(timezone, anchorMs);
-	const isoResult = parseIsoLike(cleaned, zoneConfig.zone);
+	const isoResult = parseIsoLike(parseText, zoneConfig.zone);
 	if (isoResult) {
-		const dateOnly = !hasExplicitTime(cleaned);
+		const dateOnly = !hasExplicitTime(parseText);
 		return {
 			kind: "parsed",
 			start: isoResult,
@@ -316,7 +477,7 @@ function parseTimingPhrase({
 	}
 
 	const results = casual.parse(
-		cleaned,
+		parseText,
 		buildChronoReference(anchorMs, zoneConfig),
 		{ forwardDate: true },
 	);
@@ -324,7 +485,7 @@ function parseTimingPhrase({
 	if (!primary) return { kind: "unparsed" };
 
 	const primaryZone = toComponentZone(primary.start, zoneConfig.zone);
-	const dateOnly = !hasExplicitTime(cleaned);
+	const dateOnly = !hasExplicitTime(parseText);
 	const start = dateOnly
 		? toBoundaryDateTime(primaryZone, primary.start, "start")
 		: toDateTime(primaryZone, primary.start);
@@ -375,6 +536,7 @@ export function resolveCandidateTiming({
 	sentAt,
 	receivedAt,
 	timezone,
+	dateFormatPreference,
 }) {
 	const anchorMs = sentAt ?? receivedAt;
 	if (!Number.isFinite(anchorMs)) {
@@ -391,6 +553,7 @@ export function resolveCandidateTiming({
 				text: preferredStartText,
 				anchorMs,
 				timezone,
+				dateFormatPreference,
 			})
 		: { kind: "empty" };
 	if (
@@ -405,6 +568,7 @@ export function resolveCandidateTiming({
 				text: preferredDueText,
 				anchorMs,
 				timezone,
+				dateFormatPreference,
 			})
 		: { kind: "empty" };
 	if (dueResolution.kind === "ambiguous" || dueResolution.kind === "unparsed") {
@@ -420,6 +584,7 @@ export function resolveCandidateTiming({
 				text: endText,
 				anchorMs: endAnchorMs,
 				timezone,
+				dateFormatPreference,
 				allowTimeOnly: startResolution.kind === "parsed",
 			})
 		: { kind: "empty" };
@@ -595,9 +760,10 @@ export const DEFAULT_EXTRACTION_PROMPT_INSTRUCTIONS = [
 		"Use concise canonical titles that preserve the real obligation and the most useful identifying detail. Avoid speculative rewrites.",
 		"Summary should be a short grounded restatement of the obligation. Use it to carry dependent prep or logistics that belong to the same candidate. It may be null if the title already captures the obligation and there is no important grounded detail to add.",
 		"Set requiresReview to true when timing, ownership, or meaning is ambiguous.",
-		"Do not return final timestamps. dueText, startText, and endText must be short grounded timing spans quoted or copied from the email.",
-		"Use startText for events and pickups. Use dueText for deadlines, forms, tasks, payments, and other due-style obligations.",
-		"If the email only gives a date with no time, return that date text span and use allDay only as a hint for date-only events. Leave allDay null when the email does not clearly imply an all-day event.",
+			"Do not return final timestamps. dueText, startText, and endText must be short grounded timing spans quoted or copied from the email.",
+			"Use startText for events and pickups. Use dueText for deadlines, forms, tasks, payments, and other due-style obligations.",
+			"If a date is written with numbers only, preserve the exact numeric date span. Solenne will interpret slash dates using the household date format preference, and ambiguous or conflicting dates must require review.",
+			"If the email only gives a date with no time, return that date text span and use allDay only as a hint for date-only events. Leave allDay null when the email does not clearly imply an all-day event.",
 		"Anchor relative phrases in the text span itself. Good timing spans include phrases like today at 4:15 PM, tomorrow after 3 PM, Friday, 12 April, or Thursday, April 18 to Friday, April 19.",
 		"If timing is vague, approximate, unstable, or conflicting, keep the timing text if it is grounded, but set requiresReview to true.",
 		"Location should be null unless the email gives an explicit place that is operationally useful for the candidate.",

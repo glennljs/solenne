@@ -122,4 +122,31 @@ describe("resolveExtractedCandidateTiming", () => {
 
 		expect(resolved.startAt).toBe(Date.parse("2026-04-11T20:00:00-07:00"));
 	});
+
+	it("defaults extraction timing to day-month numeric dates", () => {
+		const resolved = resolveExtractedCandidateTiming({
+			itemType: "event",
+			startText: "04/05/2026",
+			sentAt: Date.parse("2026-01-01T08:00:00Z"),
+			receivedAt: Date.parse("2026-01-01T08:05:00Z"),
+			timezone: "UTC",
+		});
+
+		expect(resolved.startAt).toBe(Date.parse("2026-05-04T00:00:00Z"));
+		expect(resolved.requiresReviewOverride).toBeUndefined();
+	});
+
+	it("can resolve month-day numeric dates when the household prefers it", () => {
+		const resolved = resolveExtractedCandidateTiming({
+			itemType: "event",
+			startText: "04/05/2026",
+			sentAt: Date.parse("2026-01-01T08:00:00Z"),
+			receivedAt: Date.parse("2026-01-01T08:05:00Z"),
+			timezone: "UTC",
+			dateFormatPreference: "month_day",
+		});
+
+		expect(resolved.startAt).toBe(Date.parse("2026-04-05T00:00:00Z"));
+		expect(resolved.requiresReviewOverride).toBeUndefined();
+	});
 });

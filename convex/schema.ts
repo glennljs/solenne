@@ -10,6 +10,10 @@ const householdMemberStatus = v.union(
 	v.literal("active"),
 	v.literal("inactive"),
 );
+const dateFormatPreference = v.union(
+	v.literal("month_day"),
+	v.literal("day_month"),
+);
 const sourceKind = v.union(
 	v.literal("forwardingEmail"),
 	v.literal("outlook"),
@@ -217,6 +221,7 @@ export default defineSchema({
 		name: v.string(),
 		createdBy: v.id("users"),
 		timezone: v.string(),
+		dateFormatPreference: v.optional(dateFormatPreference),
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	}).index("by_createdBy", ["createdBy"]),

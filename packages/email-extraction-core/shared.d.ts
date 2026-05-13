@@ -1,5 +1,6 @@
 export const EXTRACTION_PROMPT_VERSION: string;
 export const MAX_EXTRACTION_INPUT_LENGTH: number;
+export const DATE_FORMAT_PREFERENCE_VALUES: readonly ["month_day", "day_month"];
 export const ACTIONABILITY_VALUES: readonly ["action", "fyi"];
 export const ITEM_TYPES: readonly [
 	"task",
@@ -24,6 +25,8 @@ export const DEFAULT_EXTRACTION_PROMPT_INSTRUCTIONS: string;
 export type Actionability = (typeof ACTIONABILITY_VALUES)[number];
 export type ItemType = (typeof ITEM_TYPES)[number];
 export type NoCandidateReason = (typeof NO_CANDIDATE_REASON_VALUES)[number];
+export type DateFormatPreference =
+	(typeof DATE_FORMAT_PREFERENCE_VALUES)[number];
 
 export type ExtractionMessageInput = {
 	subject?: string | null;
@@ -93,6 +96,7 @@ export function resolveCandidateTiming(input: {
 	sentAt?: number | null;
 	receivedAt: number;
 	timezone?: string | null;
+	dateFormatPreference?: DateFormatPreference | null;
 }): {
 	dueAt?: number;
 	startAt?: number;
@@ -106,6 +110,7 @@ export function resolveParsedExtractionCandidates(
 		sentAt?: number | null;
 		receivedAt: number;
 		timezone?: string | null;
+		dateFormatPreference?: DateFormatPreference | null;
 	},
 ): ResolvedExtractionCandidate[];
 export function mergeDependentPrepCandidates(

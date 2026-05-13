@@ -233,6 +233,8 @@ export const getMessageForExtraction = internalQuery({
 		return {
 			...message,
 			sourceTimezone: household?.timezone,
+			sourceDateFormatPreference:
+				household?.dateFormatPreference ?? "day_month",
 		};
 	},
 });

@@ -271,6 +271,7 @@ export const processMessageExtraction = internalAction({
 					sentAt: message.sentAt,
 					receivedAt: message.receivedAt,
 					timezone: message.sourceTimezone,
+					dateFormatPreference: message.sourceDateFormatPreference,
 					emailTimezoneOffsetMinutes:
 						message.sentAtOffsetMinutes ?? message.receivedAtOffsetMinutes,
 				});

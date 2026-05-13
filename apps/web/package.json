@@ -19,6 +19,7 @@
 		"@solenne/invites": "workspace:*",
 		"@solenne/items": "workspace:*",
 		"@solenne/planning": "workspace:*",
+		"@solenne/timezones": "workspace:*",
 		"@solenne/ui": "workspace:*",
 		"@tanstack/react-query": "^5.99.2",
 		"@tanstack/react-router": "^1.121.2",

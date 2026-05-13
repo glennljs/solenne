@@ -1,6 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { useState } from "react";
 import { useConvexQuery as useQuery } from "../../../lib/convexQuery";
+import { HouseholdDateFormatSection } from "./HouseholdDateFormatSection";
 import { HouseholdMembersSection } from "./HouseholdMembersSection";
 import { HouseholdNameSection } from "./HouseholdNameSection";
 import { HouseholdTimezoneSection } from "./HouseholdTimezoneSection";
@@ -47,6 +48,15 @@ export const HouseholdSettingsSection = () => {
 			<HouseholdTimezoneSection
 				householdId={household._id}
 				timezone={household.timezone}
+				isOwner={isOwner}
+			/>
+			<HouseholdDateFormatSection
+				householdId={household._id}
+				dateFormatPreference={
+					household.dateFormatPreference === "month_day"
+						? "month_day"
+						: "day_month"
+				}
 				isOwner={isOwner}
 			/>
 		</div>

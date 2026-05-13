@@ -141,6 +141,7 @@ describe("ingestion candidate editing", () => {
 		});
 
 		expect(message?.sourceTimezone).toBe("Asia/Singapore");
+		expect(message?.sourceDateFormatPreference).toBe("day_month");
 	});
 
 	test("promotes the edited candidate fields into the canonical item", async () => {

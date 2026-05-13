@@ -6,7 +6,7 @@ import { useState } from "react";
 import { trackEvent } from "../../../lib/analytics";
 import { log } from "../../../lib/logger";
 import { SettingsSection } from "./SettingsSection";
-import { TIMEZONES } from "./settingsData";
+import { formatTimezoneLabel, TIMEZONES } from "./settingsData";
 import {
 	settingsInputClass,
 	settingsSmallButtonClass,
@@ -17,20 +17,6 @@ type HouseholdTimezoneSectionProps = {
 	householdId: Id<"households">;
 	timezone: string;
 	isOwner: boolean;
-};
-
-const formatTimezoneLabel = (tz: string): string => {
-	const city = tz.split("/").pop()?.replace(/_/g, " ") ?? tz;
-	try {
-		const parts = new Intl.DateTimeFormat("en-US", {
-			timeZone: tz,
-			timeZoneName: "shortOffset",
-		}).formatToParts(new Date());
-		const offset = parts.find((p) => p.type === "timeZoneName")?.value;
-		return offset ? `${city} (${offset})` : city;
-	} catch {
-		return city;
-	}
 };
 
 export const HouseholdTimezoneSection = ({

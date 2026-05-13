@@ -7,6 +7,7 @@ import { api } from "@/convex/api";
 import { Button, Input } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
+import { getDetectedDateFormatPreference } from "../settings/settingsData";
 
 function getDetectedTimezone() {
 	return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -30,6 +31,7 @@ export const CreateHouseholdForm = () => {
 			const householdId = await createHousehold({
 				name,
 				timezone: getDetectedTimezone(),
+				dateFormatPreference: getDetectedDateFormatPreference(),
 				displayName: displayName.trim() || undefined,
 			});
 			trackEvent("household_created", { householdId });

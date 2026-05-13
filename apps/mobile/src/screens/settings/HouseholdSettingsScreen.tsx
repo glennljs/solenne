@@ -16,7 +16,9 @@ import { SettingsGroup } from "./SettingsGroup";
 import { SettingsRow } from "./SettingsRow";
 import { SettingsSubScreen } from "./SettingsSubScreen";
 import {
+	type DateFormatPreference,
 	formatTimezoneLabel,
+	getDateFormatLabel,
 	getInviteActionMessage,
 	isDuplicateInviteError,
 	normalizeInviteEmail,
@@ -27,6 +29,9 @@ export const HouseholdSettingsScreen = () => {
 	const currentUser = useQuery(api.users.getCurrentUser);
 	const updateName = useMutation(api.households.updateName);
 	const updateTimezone = useMutation(api.households.updateTimezone);
+	const updateDateFormatPreference = useMutation(
+		api.households.updateDateFormatPreference,
+	);
 	const removeMember = useMutation(api.household_members.removeMember);
 	const sendInvite = useMutation(api.invites.sendInvite);
 	const resendPendingInvite = useMutation(api.invites.resendPendingInvite);
@@ -46,11 +51,15 @@ export const HouseholdSettingsScreen = () => {
 	);
 	const editNameRef = useRef<SheetRef>(null);
 	const editTimezoneRef = useRef<SheetRef>(null);
+	const editDateFormatRef = useRef<SheetRef>(null);
 	const inviteComposerRef = useRef<SheetRef>(null);
 	const [draftName, setDraftName] = useState("");
 	const [savingName, setSavingName] = useState(false);
 	const [draftTimezone, setDraftTimezone] = useState("UTC");
 	const [savingTimezone, setSavingTimezone] = useState(false);
+	const [draftDateFormat, setDraftDateFormat] =
+		useState<DateFormatPreference>("day_month");
+	const [savingDateFormat, setSavingDateFormat] = useState(false);
 	const [inviteEmail, setInviteEmail] = useState("");
 	const [sendingInvite, setSendingInvite] = useState(false);
 	const [inviteFeedback, setInviteFeedback] = useState<string | null>(null);
@@ -102,6 +111,26 @@ export const HouseholdSettingsScreen = () => {
 			});
 		} finally {
 			setSavingTimezone(false);
+		}
+	};
+
+	const handleSaveDateFormat = async () => {
+		if (!household) return;
+		setSavingDateFormat(true);
+		try {
+			await updateDateFormatPreference({
+				householdId: household._id,
+				dateFormatPreference: draftDateFormat,
+			});
+			trackEvent("household_date_format_updated");
+			hapticSuccess();
+			editDateFormatRef.current?.dismiss();
+		} catch (error) {
+			console.warn("Household date format update failed", {
+				error: error instanceof Error ? error.message : String(error),
+			});
+		} finally {
+			setSavingDateFormat(false);
 		}
 	};
 
@@ -230,6 +259,32 @@ export const HouseholdSettingsScreen = () => {
 							: undefined
 					}
 				/>
+				<SettingsRow
+					label="Date format"
+					value={
+						household === undefined
+							? "Loading"
+							: getDateFormatLabel(
+									household?.dateFormatPreference === "month_day"
+										? "month_day"
+										: "day_month",
+								)
+					}
+					disabled={!isOwner || !household}
+					showChevron={isOwner}
+					onPress={
+						isOwner && household
+							? () => {
+									setDraftDateFormat(
+										household.dateFormatPreference === "month_day"
+											? "month_day"
+											: "day_month",
+									);
+									editDateFormatRef.current?.present();
+								}
+							: undefined
+					}
+				/>
 			</SettingsGroup>
 
 			<SettingsGroup
@@ -303,20 +358,25 @@ export const HouseholdSettingsScreen = () => {
 			<HouseholdSettingsSheets
 				editNameRef={editNameRef}
 				editTimezoneRef={editTimezoneRef}
+				editDateFormatRef={editDateFormatRef}
 				inviteComposerRef={inviteComposerRef}
 				draftName={draftName}
 				draftTimezone={draftTimezone}
+				draftDateFormat={draftDateFormat}
 				inviteEmail={inviteEmail}
 				savingName={savingName}
 				savingTimezone={savingTimezone}
+				savingDateFormat={savingDateFormat}
 				sendingInvite={sendingInvite}
 				pendingRemoval={pendingRemoval}
 				removingMember={removingMember}
 				onDraftNameChange={setDraftName}
 				onDraftTimezoneChange={setDraftTimezone}
+				onDraftDateFormatChange={setDraftDateFormat}
 				onInviteEmailChange={setInviteEmail}
 				onSaveName={handleSaveName}
 				onSaveTimezone={handleSaveTimezone}
+				onSaveDateFormat={handleSaveDateFormat}
 				onSendInvite={handleSendInvite}
 				onCancelInvite={() => {
 					setDuplicateEmail(null);

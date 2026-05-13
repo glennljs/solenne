@@ -55,6 +55,16 @@ export const backfillWaitlistAggregate = migrations.define({
 	},
 });
 
+export const backfillHouseholdDateFormatPreference = migrations.define({
+	table: "households",
+	migrateOne: async (_ctx, household) => {
+		if (household.dateFormatPreference === "day_month") {
+			return;
+		}
+		return { dateFormatPreference: "day_month" as const };
+	},
+});
+
 export const run = migrations.runner();
 
 export const runBackfillItemPrimaryDateAt = migrations.runner(
@@ -67,4 +77,8 @@ export const runBackfillHouseholdMemberProfiles = migrations.runner(
 
 export const runBackfillWaitlistAggregate = migrations.runner(
 	internal.migrations.backfillWaitlistAggregate,
+);
+
+export const runBackfillHouseholdDateFormatPreference = migrations.runner(
+	internal.migrations.backfillHouseholdDateFormatPreference,
 );

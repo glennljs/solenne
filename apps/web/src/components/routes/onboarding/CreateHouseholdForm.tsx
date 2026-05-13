@@ -5,6 +5,7 @@ import { useMutation } from "convex/react";
 import { type FormEvent, useState } from "react";
 import { trackEvent } from "../../../lib/analytics";
 import { log } from "../../../lib/logger";
+import { getDetectedDateFormatPreference } from "../settings/settingsData";
 
 function getDetectedTimezone() {
 	return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -26,6 +27,7 @@ export const CreateHouseholdForm = () => {
 			const householdId = await createHousehold({
 				name,
 				timezone: getDetectedTimezone(),
+				dateFormatPreference: getDetectedDateFormatPreference(),
 				displayName: displayName.trim() || undefined,
 			});
 			trackEvent("household_created", { householdId });

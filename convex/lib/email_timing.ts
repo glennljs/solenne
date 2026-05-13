@@ -1,4 +1,5 @@
 import {
+	type DateFormatPreference,
 	type ItemType,
 	resolveCandidateTiming,
 } from "@solenne/email-extraction-core/shared";
@@ -25,6 +26,7 @@ export function resolveExtractedCandidateTiming(input: {
 	sentAt?: number;
 	receivedAt: number;
 	timezone?: string;
+	dateFormatPreference?: DateFormatPreference | null;
 	emailTimezoneOffsetMinutes?: number;
 }) {
 	return resolveCandidateTiming({
@@ -39,5 +41,6 @@ export function resolveExtractedCandidateTiming(input: {
 			input.timezone ??
 			offsetMinutesToTimezone(input.emailTimezoneOffsetMinutes) ??
 			"UTC",
+		dateFormatPreference: input.dateFormatPreference ?? "day_month",
 	});
 }

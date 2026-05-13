@@ -1,36 +1,33 @@
-const supportedValuesOf = (
-	Intl as typeof Intl & {
-		supportedValuesOf?: (key: "timeZone") => string[];
-	}
-).supportedValuesOf;
+export { formatTimezoneLabel, TIMEZONES } from "@solenne/timezones";
 
-export const TIMEZONES = [
-	"UTC",
-	...(supportedValuesOf?.("timeZone").filter((value) => value !== "UTC") ?? [
-		"America/Los_Angeles",
-		"America/Denver",
-		"America/Chicago",
-		"America/New_York",
-		"Europe/London",
-		"Europe/Paris",
-		"Asia/Singapore",
-		"Asia/Tokyo",
-		"Australia/Sydney",
-	]),
+export type DateFormatPreference = "month_day" | "day_month";
+
+export const DATE_FORMAT_OPTIONS: Array<{
+	value: DateFormatPreference;
+	label: string;
+	description: string;
+}> = [
+	{
+		value: "day_month",
+		label: "DD/MM/YYYY",
+		description: "04/05/2026 means 4 May",
+	},
+	{
+		value: "month_day",
+		label: "MM/DD/YYYY",
+		description: "04/05/2026 means April 5",
+	},
 ];
 
-export const formatTimezoneLabel = (timezone: string): string => {
-	const city = timezone.split("/").pop()?.replace(/_/g, " ") ?? timezone;
-	try {
-		const parts = new Intl.DateTimeFormat("en-US", {
-			timeZone: timezone,
-			timeZoneName: "shortOffset",
-		}).formatToParts(new Date());
-		const offset = parts.find((part) => part.type === "timeZoneName")?.value;
-		return offset ? `${city} (${offset})` : city;
-	} catch {
-		return city;
-	}
+export const getDateFormatLabel = (
+	value: DateFormatPreference | undefined,
+): string =>
+	DATE_FORMAT_OPTIONS.find((option) => option.value === value)?.label ??
+	"DD/MM/YYYY";
+
+export const getDetectedDateFormatPreference = (): DateFormatPreference => {
+	const locale = Intl.DateTimeFormat().resolvedOptions().locale ?? "";
+	return locale.toLowerCase().includes("-us") ? "month_day" : "day_month";
 };
 
 export const normalizeInviteEmail = (email: string): string =>

@@ -26,6 +26,9 @@
       ],
       "@solenne/planning": [
         "../../packages/planning/src/index.ts"
+      ],
+      "@solenne/timezones": [
+        "../../packages/timezones/src/index.ts"
       ]
     }
   },
@@ -38,6 +41,7 @@
     "../../packages/invites/src",
     "../../packages/items/src",
     "../../packages/planning/src",
+    "../../packages/timezones/src",
     "nativewind-env.d.ts",
     "app.json"
   ]

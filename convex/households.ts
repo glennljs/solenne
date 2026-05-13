@@ -10,14 +10,30 @@ import {
 } from "./lib/helpers";
 import { syncHouseholdMemberProfilesForUser } from "./lib/householdMemberProfiles";
 
+type DateFormatPreference = "month_day" | "day_month";
+
 function normalizeTimezone(timezone: string) {
 	return timezone.trim() || "UTC";
+}
+
+const DATE_FORMAT_PREFERENCES = new Set<DateFormatPreference>([
+	"month_day",
+	"day_month",
+]);
+
+function normalizeDateFormatPreference(
+	value: string | undefined,
+): DateFormatPreference {
+	return value && DATE_FORMAT_PREFERENCES.has(value as DateFormatPreference)
+		? (value as DateFormatPreference)
+		: "day_month";
 }
 
 export const createHousehold = mutation({
 	args: {
 		name: v.string(),
 		timezone: v.string(),
+		dateFormatPreference: v.optional(v.string()),
 		displayName: v.optional(v.string()),
 	},
 	handler: async (ctx, args) => {
@@ -42,6 +58,9 @@ export const createHousehold = mutation({
 			name: args.name,
 			createdBy: userId,
 			timezone: normalizeTimezone(args.timezone),
+			dateFormatPreference: normalizeDateFormatPreference(
+				args.dateFormatPreference,
+			),
 			createdAt: now,
 			updatedAt: now,
 		});
@@ -115,6 +134,19 @@ export const updateTimezone = mutation({
 		await requireHouseholdOwner(ctx, args.householdId);
 		await ctx.db.patch(args.householdId, {
 			timezone: normalizeTimezone(args.timezone),
+			updatedAt: Date.now(),
+		});
+	},
+});
+
+export const updateDateFormatPreference = mutation({
+	args: { householdId: v.id("households"), dateFormatPreference: v.string() },
+	handler: async (ctx, args) => {
+		await requireHouseholdOwner(ctx, args.householdId);
+		await ctx.db.patch(args.householdId, {
+			dateFormatPreference: normalizeDateFormatPreference(
+				args.dateFormatPreference,
+			),
 			updatedAt: Date.now(),
 		});
 	},

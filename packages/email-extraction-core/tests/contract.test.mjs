@@ -184,6 +184,70 @@ test("resolveCandidateTiming preserves explicit due times", () => {
 	assert.equal(resolved.requiresReviewOverride, undefined);
 });
 
+test("resolveCandidateTiming uses household date format for ambiguous numeric dates", () => {
+	const context = {
+		itemType: "event",
+		sentAt: Date.parse("2026-01-01T08:00:00Z"),
+		receivedAt: Date.parse("2026-01-01T08:05:00Z"),
+		timezone: "UTC",
+	};
+
+	const us = resolveCandidateTiming({
+		...context,
+		startText: "04/05/2026",
+		dateFormatPreference: "month_day",
+	});
+	const dayMonth = resolveCandidateTiming({
+		...context,
+		startText: "04/05/2026",
+		dateFormatPreference: "day_month",
+	});
+
+	assert.equal(us.startAt, Date.parse("2026-04-05T00:00:00Z"));
+	assert.equal(dayMonth.startAt, Date.parse("2026-05-04T00:00:00Z"));
+});
+
+test("resolveCandidateTiming requires review for unknown numeric date order", () => {
+	const resolved = resolveCandidateTiming({
+		itemType: "event",
+		startText: "04/05/2026",
+		sentAt: Date.parse("2026-01-01T08:00:00Z"),
+		receivedAt: Date.parse("2026-01-01T08:05:00Z"),
+		timezone: "UTC",
+	});
+
+	assert.equal(resolved.startAt, undefined);
+	assert.equal(resolved.requiresReviewOverride, true);
+});
+
+test("resolveCandidateTiming parses unambiguous numeric dates", () => {
+	const resolved = resolveCandidateTiming({
+		itemType: "event",
+		startText: "13/04/2026",
+		sentAt: Date.parse("2026-01-01T08:00:00Z"),
+		receivedAt: Date.parse("2026-01-01T08:05:00Z"),
+		timezone: "UTC",
+		dateFormatPreference: "month_day",
+	});
+
+	assert.equal(resolved.startAt, Date.parse("2026-04-13T00:00:00Z"));
+	assert.equal(resolved.requiresReviewOverride, undefined);
+});
+
+test("resolveCandidateTiming requires review for numeric date weekday conflicts", () => {
+	const resolved = resolveCandidateTiming({
+		itemType: "event",
+		startText: "Tuesday 04/05/2026",
+		sentAt: Date.parse("2026-01-01T08:00:00Z"),
+		receivedAt: Date.parse("2026-01-01T08:05:00Z"),
+		timezone: "UTC",
+		dateFormatPreference: "day_month",
+	});
+
+	assert.equal(resolved.startAt, undefined);
+	assert.equal(resolved.requiresReviewOverride, true);
+});
+
 test("mergeDependentPrepCandidates folds dependent bring details into one event", () => {
 	const merged = mergeDependentPrepCandidates([
 		{
@@ -291,7 +355,7 @@ test("prompt text changes require version review", () => {
 
 	assert.equal(
 		promptHash,
-		"f21edecbdcb95ca0be99e6662c8b5e48113ffe73122f7bce74fc026e7c11127b",
+		"ea4730ccfe5dbb855ee7991d4ed4d8708408da1ae05acb1c2c8507fabb892a52",
 		"Prompt text changed. Review the prompt, update EXTRACTION_PROMPT_VERSION if needed, and refresh this hash snapshot intentionally.",
 	);
 });
@@ -299,7 +363,7 @@ test("prompt text changes require version review", () => {
 test("prompt version changes require prompt snapshot review", () => {
 		assert.equal(
 			EXTRACTION_PROMPT_VERSION,
-			"email-extraction-v9",
+			"email-extraction-v10",
 			"Prompt version changed. Update the prompt snapshot test only if the shared prompt text change was intentional.",
 		);
 	});

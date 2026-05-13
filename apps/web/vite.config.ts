@@ -22,6 +22,10 @@ export default defineConfig({
 				__dirname,
 				"../../packages/items/src/index.ts",
 			),
+			"@solenne/timezones": resolve(
+				__dirname,
+				"../../packages/timezones/src/index.ts",
+			),
 			"@solenne/ui/tokens.css": resolve(
 				__dirname,
 				"../../packages/ui/src/tokens.css",

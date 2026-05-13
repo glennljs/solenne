@@ -28,6 +28,7 @@
     "@solenne/invites": "workspace:*",
     "@solenne/items": "workspace:*",
     "@solenne/planning": "workspace:*",
+    "@solenne/timezones": "workspace:*",
     "@solenne/ui": "workspace:*",
     "clsx": "^2.1.1",
     "expo": "~55.0.18",

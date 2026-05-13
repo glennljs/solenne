@@ -1,29 +1,40 @@
 import type { Id } from "@convex/_generated/dataModel";
+import clsx from "clsx";
 import type { RefObject } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { AlertDialog, Input, Select, Sheet } from "@/design/primitives";
 import type { SheetRef } from "@/design/primitives/Sheet";
 import { SheetActions } from "./SheetActions";
-import { formatTimezoneLabel, TIMEZONES } from "./settingsData";
+import {
+	DATE_FORMAT_OPTIONS,
+	type DateFormatPreference,
+	formatTimezoneLabel,
+	TIMEZONES,
+} from "./settingsData";
 
 type HouseholdSettingsSheetsProps = {
 	editNameRef: RefObject<SheetRef | null>;
 	editTimezoneRef: RefObject<SheetRef | null>;
+	editDateFormatRef: RefObject<SheetRef | null>;
 	inviteComposerRef: RefObject<SheetRef | null>;
 	draftName: string;
 	draftTimezone: string;
+	draftDateFormat: DateFormatPreference;
 	inviteEmail: string;
 	savingName: boolean;
 	savingTimezone: boolean;
+	savingDateFormat: boolean;
 	sendingInvite: boolean;
 	pendingRemoval: { displayName: string; userId: Id<"users"> } | null;
 	removingMember: boolean;
 	onDraftNameChange: (value: string) => void;
 	onDraftTimezoneChange: (value: string) => void;
+	onDraftDateFormatChange: (value: DateFormatPreference) => void;
 	onInviteEmailChange: (value: string) => void;
 	onSaveName: () => Promise<void>;
 	onSaveTimezone: () => Promise<void>;
+	onSaveDateFormat: () => Promise<void>;
 	onSendInvite: () => Promise<void>;
 	onCancelInvite: () => void;
 	onRemovalOpenChange: (open: boolean) => void;
@@ -33,20 +44,25 @@ type HouseholdSettingsSheetsProps = {
 export const HouseholdSettingsSheets = ({
 	editNameRef,
 	editTimezoneRef,
+	editDateFormatRef,
 	inviteComposerRef,
 	draftName,
 	draftTimezone,
+	draftDateFormat,
 	inviteEmail,
 	savingName,
 	savingTimezone,
+	savingDateFormat,
 	sendingInvite,
 	pendingRemoval,
 	removingMember,
 	onDraftNameChange,
 	onDraftTimezoneChange,
+	onDraftDateFormatChange,
 	onInviteEmailChange,
 	onSaveName,
 	onSaveTimezone,
+	onSaveDateFormat,
 	onSendInvite,
 	onCancelInvite,
 	onRemovalOpenChange,
@@ -92,6 +108,63 @@ export const HouseholdSettingsSheets = ({
 					saving={savingTimezone}
 					onCancel={() => editTimezoneRef.current?.dismiss()}
 					onSave={onSaveTimezone}
+				/>
+			</View>
+		</Sheet>
+		<Sheet ref={editDateFormatRef} title="Household date format">
+			<View className="gap-3">
+				<View accessibilityRole="radiogroup" className="gap-2">
+					{DATE_FORMAT_OPTIONS.map((option) => {
+						const selected = option.value === draftDateFormat;
+
+						return (
+							<Pressable
+								key={option.value}
+								accessibilityRole="radio"
+								accessibilityState={{ checked: selected }}
+								disabled={savingDateFormat}
+								className={clsx(
+									"bg-surface border border-oat flex-row gap-3 items-center rounded-lg px-4 py-3",
+									selected && "bg-sage-light border-sage",
+									savingDateFormat && "opacity-60",
+								)}
+								onPress={() => onDraftDateFormatChange(option.value)}
+							>
+								<View
+									className={clsx(
+										"border border-espresso-30 h-5 items-center justify-center rounded-full w-5",
+										selected && "border-sage-dark",
+									)}
+								>
+									{selected ? (
+										<View className="bg-sage-dark h-2.5 rounded-full w-2.5" />
+									) : null}
+								</View>
+								<View className="flex-1 gap-1">
+									<Text
+										className={clsx(
+											"text-espresso font-body-bold text-[15px] leading-[20px]",
+											selected && "text-sage-dark",
+										)}
+									>
+										{option.label}
+									</Text>
+									<Text className="text-espresso-50 font-body text-[12px] leading-[16px]">
+										{option.description}
+									</Text>
+								</View>
+							</Pressable>
+						);
+					})}
+				</View>
+				<Text className="text-espresso-50 font-body text-[12px] leading-[16px]">
+					Used to interpret numeric dates in forwarded mail.
+				</Text>
+				<SheetActions
+					disabled={savingDateFormat}
+					saving={savingDateFormat}
+					onCancel={() => editDateFormatRef.current?.dismiss()}
+					onSave={onSaveDateFormat}
 				/>
 			</View>
 		</Sheet>

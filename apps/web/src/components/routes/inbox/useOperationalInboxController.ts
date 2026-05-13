@@ -45,6 +45,10 @@ export const useOperationalInboxController = () => {
 		api.items.listByHousehold,
 		household ? { householdId: household._id, limit: 100 } : "skip",
 	);
+	const forwardingInbox = useQuery(
+		api.forwarding.getCurrentHouseholdForwardingInbox,
+		household ? { householdId: household._id } : "skip",
+	);
 	const [drawerState, setDrawerState] = useState<InboxDrawerState>({
 		type: "closed",
 	});
@@ -54,6 +58,8 @@ export const useOperationalInboxController = () => {
 		readPersistedAssigneeFilter,
 	);
 	const [isFirstCandidateBannerDismissed, setIsFirstCandidateBannerDismissed] =
+		useState(false);
+	const [isChecklistDismissedLocally, setIsChecklistDismissedLocally] =
 		useState(false);
 
 	const demoOwnerUserId = members?.[0]?.user._id;
@@ -146,13 +152,38 @@ export const useOperationalInboxController = () => {
 			currentUser !== null &&
 			currentUser.firstCandidateBannerSeenAt === undefined;
 
+		const forwardingAddress =
+			forwardingInbox && "forwardingAddress" in forwardingInbox
+				? forwardingInbox.forwardingAddress
+				: undefined;
+		const hasReceivedEmail = candidates.length > 0 || items.length > 0;
+		const hasApprovedItem = items.length > 0;
+		const hasHouseholdPartner = members.length > 1;
+		const allChecklistStepsDone =
+			Boolean(forwardingAddress) &&
+			hasReceivedEmail &&
+			hasApprovedItem &&
+			hasHouseholdPartner;
+		const shouldPresentActivationChecklist =
+			!tour.isDemoPreviewActive &&
+			currentUser !== undefined &&
+			currentUser !== null &&
+			currentUser.activationChecklistDismissedAt === undefined &&
+			!allChecklistStepsDone;
+
 		return {
 			assigneeNameByUserId,
 			currentUserId,
 			filterEmptyLabel,
+			forwardingAddress,
+			hasApprovedItem,
+			hasHouseholdPartner,
+			hasReceivedEmail,
 			isInboxEmpty,
 			otherMembers,
 			sections,
+			showActivationChecklist:
+				shouldPresentActivationChecklist && !isChecklistDismissedLocally,
 			showAssigneeFilter,
 			showFilterEmptyNotice,
 			showFirstCandidateBanner:
@@ -165,7 +196,9 @@ export const useOperationalInboxController = () => {
 		currentUser,
 		demoCandidates,
 		demoItems,
+		forwardingInbox,
 		household,
+		isChecklistDismissedLocally,
 		isFirstCandidateBannerDismissed,
 		items,
 		members,
@@ -271,6 +304,7 @@ export const useOperationalInboxController = () => {
 		openItem,
 		prefetchItem,
 		setDrawerState,
+		setIsChecklistDismissedLocally,
 		setIsFirstCandidateBannerDismissed,
 	};
 };

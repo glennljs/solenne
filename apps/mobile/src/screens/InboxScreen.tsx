@@ -1,13 +1,20 @@
+import { Feather } from "@expo/vector-icons";
+import { useQuery } from "convex/react";
+import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { api } from "@/convex/api";
+import { mixColor, solenneColors } from "@/design/tokens";
 import { typography } from "@/design/typography";
 import { trackEvent } from "@/lib/analytics";
 
 import { AssigneeFilterToggle } from "./AssigneeFilterToggle";
+import { ActivationChecklist } from "./inbox/ActivationChecklist";
 import { CandidateSection } from "./inbox/CandidateSection";
 import { FirstCandidateBanner } from "./inbox/FirstCandidateBanner";
 import { ForwardingHint } from "./inbox/ForwardingHint";
 import { MobileInboxSections } from "./inbox/MobileInboxSections";
+import { ContextualTip } from "./onboarding/ContextualTip";
 import { useMobileInboxController } from "./useMobileInboxController";
 
 export const InboxScreen = () => {
@@ -26,8 +33,11 @@ export const InboxScreen = () => {
 		handleAssigneeFilterChange,
 		handleCandidateApprove,
 		handleCandidateDismiss,
+		hasApprovedItem,
 		hasCandidates,
+		hasHouseholdPartner,
 		hasItems,
+		hasReceivedEmail,
 		household,
 		isLoading,
 		isMine,
@@ -36,10 +46,19 @@ export const InboxScreen = () => {
 		otherMembers,
 		setCandidateFilter,
 		setIsFirstCandidateBannerDismissed,
+		showActivationChecklist,
 		showAssigneeFilter,
 		showFilterEmptyNotice,
 		showFirstCandidateBanner,
 	} = useMobileInboxController();
+	const [isChecklistDismissedLocally, setIsChecklistDismissedLocally] =
+		useState(false);
+	const currentUser = useQuery(api.users.getCurrentUser);
+	const showApproveTip =
+		currentUser !== undefined &&
+		currentUser !== null &&
+		currentUser.mobileTipApproveSeenAt === undefined &&
+		hasItems;
 
 	if (isLoading || candidates === undefined) {
 		return (
@@ -73,6 +92,16 @@ export const InboxScreen = () => {
 
 			{forwardingInbox?.forwardingAddress ? (
 				<ForwardingHint address={forwardingInbox.forwardingAddress} />
+			) : null}
+
+			{showActivationChecklist && !isChecklistDismissedLocally ? (
+				<ActivationChecklist
+					forwardingAddress={forwardingInbox?.forwardingAddress}
+					hasReceivedEmail={hasReceivedEmail}
+					hasApprovedItem={hasApprovedItem}
+					hasHouseholdPartner={hasHouseholdPartner}
+					onDismiss={() => setIsChecklistDismissedLocally(true)}
+				/>
 			) : null}
 
 			{error ? (
@@ -128,14 +157,33 @@ export const InboxScreen = () => {
 			{!hasCandidates && !hasItems ? (
 				<View
 					testID="tour-inbox-sections"
-					className="rounded-lg border border-dashed border-oat px-4 py-4"
+					className="items-center gap-3 rounded-xl border border-dashed px-5 py-8"
+					style={{ borderColor: mixColor(solenneColors.sage, 0.28) }}
 				>
-					<Text className="text-espresso font-body-bold text-[15px] leading-[20px]">
-						Nothing in the inbox yet
-					</Text>
-					<Text className="text-espresso-50 font-body text-[13px] leading-[18px]">
-						Forward a school or household email to Solenne, or create an item
-						manually.
+					<View
+						className="items-center justify-center rounded-full"
+						style={{
+							backgroundColor: mixColor(solenneColors.sage, 0.14),
+							height: 44,
+							width: 44,
+						}}
+					>
+						<Feather name="inbox" size={20} color={solenneColors.sageDark} />
+					</View>
+					<View className="gap-1 items-center">
+						<Text className="text-espresso font-body-bold text-[16px] leading-[22px] text-center">
+							Waiting for your first email
+						</Text>
+						<Text className="text-espresso-50 font-body text-[13px] leading-[18px] text-center max-w-[280px]">
+							Forward a permission slip, fee notice, or event invite to the
+							address above. Solenne will read it and post suggestions here in
+							seconds.
+						</Text>
+					</View>
+					<Text className="text-espresso-50 font-body text-[12px] leading-[16px] text-center">
+						You can also tap{" "}
+						<Text className="text-sage-dark font-body-bold">+</Text> below to
+						add an item by hand.
 					</Text>
 				</View>
 			) : null}
@@ -150,6 +198,14 @@ export const InboxScreen = () => {
 					</Text>
 				</View>
 			) : null}
+
+			<ContextualTip
+				tip="approve"
+				icon="check"
+				title="Quick actions on each item"
+				body="Tap an item to mark done, move to waiting, or open it for edits."
+				visible={showApproveTip}
+			/>
 
 			<MobileInboxSections
 				groups={groups}

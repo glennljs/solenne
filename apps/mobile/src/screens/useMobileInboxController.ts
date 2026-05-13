@@ -148,6 +148,21 @@ export const useMobileInboxController = () => {
 		currentUser !== undefined &&
 		currentUser !== null &&
 		currentUser.firstCandidateBannerSeenAt === undefined;
+
+	const hasReceivedEmail =
+		(candidates?.length ?? 0) > 0 || mobileItems.length > 0;
+	const hasApprovedItem = mobileItems.length > 0;
+	const hasHouseholdPartner = (members?.length ?? 0) > 1;
+	const allChecklistStepsDone =
+		Boolean(forwardingInbox?.forwardingAddress) &&
+		hasReceivedEmail &&
+		hasApprovedItem &&
+		hasHouseholdPartner;
+	const showActivationChecklist =
+		currentUser !== undefined &&
+		currentUser !== null &&
+		currentUser.activationChecklistDismissedAt === undefined &&
+		!allChecklistStepsDone;
 	const isLoading =
 		household === undefined ||
 		forwardingInbox === undefined ||
@@ -317,5 +332,9 @@ export const useMobileInboxController = () => {
 		showAssigneeFilter,
 		showFilterEmptyNotice,
 		showFirstCandidateBanner,
+		showActivationChecklist,
+		hasReceivedEmail,
+		hasApprovedItem,
+		hasHouseholdPartner,
 	};
 };

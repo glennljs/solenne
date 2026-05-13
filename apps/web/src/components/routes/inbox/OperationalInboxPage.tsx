@@ -2,6 +2,7 @@ import { Navigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { AssigneeFilterToggle } from "@/components/AssigneeFilterToggle";
 import { LoadingScreen } from "../../LoadingScreen";
+import { ActivationChecklist } from "./ActivationChecklist";
 import { CandidateQueue } from "./CandidateQueue";
 import { FirstCandidateBanner } from "./FirstCandidateBanner";
 import { InboxEmptyState } from "./InboxEmptyState";
@@ -28,6 +29,7 @@ export const OperationalInboxPage = () => {
 		openItem,
 		prefetchItem,
 		setDrawerState,
+		setIsChecklistDismissedLocally,
 		setIsFirstCandidateBannerDismissed,
 	} = useOperationalInboxController();
 
@@ -56,6 +58,16 @@ export const OperationalInboxPage = () => {
 				householdId={household._id}
 				onCreateItem={openCreateDrawer}
 			/>
+
+			{loadedState.showActivationChecklist ? (
+				<ActivationChecklist
+					forwardingAddress={loadedState.forwardingAddress}
+					hasReceivedEmail={loadedState.hasReceivedEmail}
+					hasApprovedItem={loadedState.hasApprovedItem}
+					hasHouseholdPartner={loadedState.hasHouseholdPartner}
+					onDismiss={() => setIsChecklistDismissedLocally(true)}
+				/>
+			) : null}
 
 			{loadedState.isInboxEmpty ? null : (
 				<div data-tour-id="tour-candidate-queue" className="space-y-3">

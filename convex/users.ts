@@ -109,6 +109,92 @@ export const markFirstCandidateBannerSeen = mutation({
 	},
 });
 
+export const markMobileIntroSeen = mutation({
+	args: {},
+	returns: v.null(),
+	handler: async (ctx) => {
+		const { userId } = await requireUser(ctx);
+		const user = await ctx.db.get(userId);
+		if (user && user.mobileIntroSeenAt === undefined) {
+			await ctx.db.patch(userId, { mobileIntroSeenAt: Date.now() });
+		}
+		return null;
+	},
+});
+
+export const dismissActivationChecklist = mutation({
+	args: {},
+	returns: v.null(),
+	handler: async (ctx) => {
+		const { userId } = await requireUser(ctx);
+		await ctx.db.patch(userId, { activationChecklistDismissedAt: Date.now() });
+		return null;
+	},
+});
+
+const mobileTipValidator = v.union(v.literal("approve"), v.literal("calendar"));
+
+export const markMobileTipSeen = mutation({
+	args: { tip: mobileTipValidator },
+	returns: v.boolean(),
+	handler: async (ctx, { tip }) => {
+		const { userId } = await requireUser(ctx);
+		const user = await ctx.db.get(userId);
+		if (!user) return false;
+		const field =
+			tip === "approve" ? "mobileTipApproveSeenAt" : "mobileTipCalendarSeenAt";
+		if (user[field] !== undefined) return false;
+		await ctx.db.patch(userId, { [field]: Date.now() });
+		return true;
+	},
+});
+
+const mobileOnboardingFlagValidator = v.union(
+	v.literal("intro"),
+	v.literal("checklist"),
+	v.literal("tipApprove"),
+	v.literal("tipCalendar"),
+	v.literal("firstCandidateBanner"),
+);
+
+const MOBILE_ONBOARDING_FIELD_BY_FLAG = {
+	intro: "mobileIntroSeenAt",
+	checklist: "activationChecklistDismissedAt",
+	tipApprove: "mobileTipApproveSeenAt",
+	tipCalendar: "mobileTipCalendarSeenAt",
+	firstCandidateBanner: "firstCandidateBannerSeenAt",
+} as const;
+
+export const setMobileOnboardingFlag = mutation({
+	args: {
+		flag: mobileOnboardingFlagValidator,
+		seen: v.boolean(),
+	},
+	returns: v.null(),
+	handler: async (ctx, { flag, seen }) => {
+		const { userId } = await requireUser(ctx);
+		const field = MOBILE_ONBOARDING_FIELD_BY_FLAG[flag];
+		await ctx.db.patch(userId, { [field]: seen ? Date.now() : undefined });
+		return null;
+	},
+});
+
+export const resetMobileOnboarding = mutation({
+	args: {},
+	returns: v.null(),
+	handler: async (ctx) => {
+		const { userId } = await requireUser(ctx);
+		await ctx.db.patch(userId, {
+			mobileIntroSeenAt: undefined,
+			activationChecklistDismissedAt: undefined,
+			mobileTipApproveSeenAt: undefined,
+			mobileTipCalendarSeenAt: undefined,
+			firstCandidateBannerSeenAt: undefined,
+		});
+		return null;
+	},
+});
+
 export const updateProfile = mutation({
 	args: {
 		name: v.optional(v.string()),

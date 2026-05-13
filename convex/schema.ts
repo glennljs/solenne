@@ -189,6 +189,10 @@ export default defineSchema({
 		productTourCompletedAt: v.optional(v.number()),
 		productTourSkippedAt: v.optional(v.number()),
 		firstCandidateBannerSeenAt: v.optional(v.number()),
+		mobileIntroSeenAt: v.optional(v.number()),
+		activationChecklistDismissedAt: v.optional(v.number()),
+		mobileTipApproveSeenAt: v.optional(v.number()),
+		mobileTipCalendarSeenAt: v.optional(v.number()),
 	})
 		.index("email", ["email"])
 		.index("phone", ["phone"])

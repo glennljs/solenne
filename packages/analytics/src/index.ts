@@ -96,6 +96,17 @@ export type AnalyticsEvents = {
 	inbox_empty_state_viewed: Record<string, never>;
 	inbox_first_candidate_banner_shown: Record<string, never>;
 	inbox_first_candidate_banner_dismissed: Record<string, never>;
+	mobile_intro_started: Record<string, never>;
+	mobile_intro_step_viewed: { stepIndex: number };
+	mobile_intro_completed: { atStepIndex: number };
+	mobile_intro_skipped: { atStepIndex: number };
+	activation_checklist_step_completed: {
+		step: "forwarding" | "first_email" | "first_approval" | "invite";
+	};
+	activation_checklist_dismissed: { completedCount: number };
+	mobile_tip_shown: { tip: "approve" | "calendar" };
+	mobile_tip_dismissed: { tip: "approve" | "calendar" };
+	mobile_onboarding_reset: Record<string, never>;
 };
 
 export type AnalyticsEventName = keyof AnalyticsEvents;

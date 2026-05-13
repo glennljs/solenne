@@ -1,4 +1,4 @@
-import { useConvexAuth, useQuery } from "convex/react";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
 import { type ScrollView, Text, View } from "react-native";
@@ -9,6 +9,7 @@ import { FullScreenStatus } from "@/navigation/FullScreenStatus";
 import { ScreenScaffold } from "@/screens/ScreenScaffold";
 import { EmailSetupWizard } from "./EmailSetupWizard";
 import { HouseholdChooser } from "./HouseholdChooser";
+import { IntroCarousel } from "./IntroCarousel";
 
 export const OnboardingScreen = () => {
 	const { invite, inviteStatus, step } = useLocalSearchParams<{
@@ -21,6 +22,12 @@ export const OnboardingScreen = () => {
 	const scrollToTop = useCallback(() => {
 		scrollRef.current?.scrollTo({ y: 0, animated: false });
 	}, []);
+
+	const currentUser = useQuery(
+		api.users.getCurrentUser,
+		isAuthenticated ? {} : "skip",
+	);
+	const markIntroSeen = useMutation(api.users.markMobileIntroSeen);
 
 	const stepState = useQuery(
 		api.onboarding.getForwardingFilterStepState,
@@ -59,11 +66,21 @@ export const OnboardingScreen = () => {
 		return <Redirect href="/sign-in" />;
 	}
 
-	if (stepState === undefined) {
+	if (stepState === undefined || currentUser === undefined) {
 		return (
 			<FullScreenStatus
 				title="Setting up"
 				body="Loading your onboarding status."
+			/>
+		);
+	}
+
+	if (currentUser && currentUser.mobileIntroSeenAt === undefined) {
+		return (
+			<IntroCarousel
+				onFinish={() => {
+					void markIntroSeen({});
+				}}
 			/>
 		);
 	}

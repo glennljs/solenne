@@ -15,6 +15,7 @@ import {
 } from "@/lib/assigneeFilter";
 import { AssigneeFilterToggle } from "@/screens/AssigneeFilterToggle";
 import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
+import { ContextualTip } from "@/screens/onboarding/ContextualTip";
 import { MonthGrid } from "./calendar/CalendarGrid";
 import { CalendarLegend } from "./calendar/CalendarLegend";
 import {
@@ -233,8 +234,20 @@ export const CalendarScreen = () => {
 		setView(nextView);
 	};
 
+	const showCalendarTip =
+		currentUser !== undefined &&
+		currentUser !== null &&
+		currentUser.mobileTipCalendarSeenAt === undefined;
+
 	return (
 		<View className="gap-5 w-full">
+			<ContextualTip
+				tip="calendar"
+				icon="calendar"
+				title="Same items, calendar view"
+				body="Switch between month, week, and day to plan around school events."
+				visible={showCalendarTip}
+			/>
 			<View className="gap-2">
 				<Text style={typography.eyebrow}>
 					{household?.timezone ?? "Calendar"}

@@ -14,7 +14,11 @@ export const CandidateQueueHeader = ({
 	types,
 	onFilterChange,
 }: CandidateQueueHeaderProps) => (
-	<div className="flex flex-col gap-3 border-b border-oat px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+	<div
+		className={`flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between ${
+			candidateCount > 0 ? "border-b border-oat" : ""
+		}`}
+	>
 		<div>
 			<h2 className="m-0 font-display text-base font-medium text-espresso">
 				Review queue

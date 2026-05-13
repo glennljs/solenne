@@ -1,4 +1,5 @@
 import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
@@ -7,6 +8,7 @@ import { AssigneeFilterToggle } from "@/components/AssigneeFilterToggle";
 import { CalendarLegend } from "@/components/routes/calendar/CalendarLegend";
 import { CalendarPlanningDrawer } from "@/components/routes/calendar/CalendarPlanningDrawer";
 import { CalendarToolbar } from "@/components/routes/calendar/CalendarToolbar";
+import { CalendarViewRenderer } from "@/components/routes/calendar/CalendarViewRenderer";
 import {
 	getCalendarRangeLabel,
 	getCalendarShortRangeLabel,
@@ -19,9 +21,6 @@ import type {
 	DrawerState,
 	ViewMode,
 } from "@/components/routes/calendar/calendarTypes";
-import { DayCalendar } from "@/components/routes/calendar/DayCalendar";
-import { MonthCalendar } from "@/components/routes/calendar/MonthCalendar";
-import { WeekCalendar } from "@/components/routes/calendar/WeekCalendar";
 import { trackEvent } from "@/lib/analytics";
 import {
 	type AssigneeFilterValue,
@@ -330,6 +329,15 @@ function CalendarPage() {
 		);
 	};
 
+	const handleOpenCalendarItem = (
+		itemId: Id<"items">,
+		sourceView: ViewMode,
+	) => {
+		trackEvent("calendar_item_opened", { view: sourceView });
+		trackEvent("inbox_item_opened", { source: "calendar" });
+		setDrawerState({ type: "item", itemId });
+	};
+
 	const handleAssigneeFilterChange = (value: AssigneeFilterValue) => {
 		setAssigneeFilter(value);
 		writePersistedAssigneeFilter(value);
@@ -367,45 +375,17 @@ function CalendarPage() {
 				) : null}
 			</div>
 
-			{view === "month" ? (
-				<MonthCalendar
-					currentMonth={currentMonth}
-					today={today}
-					itemsByDate={itemsByDate}
-					onOpenItem={(itemId) => {
-						trackEvent("calendar_item_opened", { view: "month" });
-						trackEvent("inbox_item_opened", { source: "calendar" });
-						setDrawerState({ type: "item", itemId });
-					}}
-					onCreateItem={handleCreateItem}
-					onZoomToDay={handleZoomToDay}
-				/>
-			) : view === "week" ? (
-				<WeekCalendar
-					weekDate={currentWeekDate}
-					today={today}
-					itemsByDate={itemsByDate}
-					onOpenItem={(itemId) => {
-						trackEvent("calendar_item_opened", { view: "week" });
-						trackEvent("inbox_item_opened", { source: "calendar" });
-						setDrawerState({ type: "item", itemId });
-					}}
-					onCreateItem={handleCreateItem}
-					onZoomToDay={handleZoomToDay}
-				/>
-			) : (
-				<DayCalendar
-					dayDate={currentDayDate}
-					today={today}
-					itemsByDate={itemsByDate}
-					onOpenItem={(itemId) => {
-						trackEvent("calendar_item_opened", { view: "day" });
-						trackEvent("inbox_item_opened", { source: "calendar" });
-						setDrawerState({ type: "item", itemId });
-					}}
-					onCreateItem={handleCreateItem}
-				/>
-			)}
+			<CalendarViewRenderer
+				view={view}
+				currentMonth={currentMonth}
+				currentWeekDate={currentWeekDate}
+				currentDayDate={currentDayDate}
+				today={today}
+				itemsByDate={itemsByDate}
+				onOpenItem={handleOpenCalendarItem}
+				onCreateItem={handleCreateItem}
+				onZoomToDay={handleZoomToDay}
+			/>
 
 			<button
 				type="button"

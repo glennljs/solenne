@@ -1,7 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { SheetContent, SheetDescription, SheetTitle } from "@solenne/ui";
 import { useMutation } from "convex/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { trackEvent } from "@/lib/analytics";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { log } from "@/lib/logger";
@@ -14,7 +14,9 @@ import { PlanningItemDetailTitleField } from "./PlanningItemDetailTitleField";
 import { PlanningItemFormFields } from "./PlanningItemFormFields";
 import {
 	buildEditablePlanningPayload,
+	createFormState,
 	type DrawerRecord,
+	EMPTY_FORM,
 	focusPlanningValidationField,
 	getPlanningFormValidationError,
 	type ItemDrawerData,
@@ -77,9 +79,7 @@ export const PlanningItemDrawerSession = ({
 
 	const { form, updateField, updateTimingMode, handleAllDayChange } =
 		usePlanningItemDrawerDraft({
-			record,
-			recordIdentity,
-			open,
+			initialForm: record ? createFormState(record) : EMPTY_FORM,
 		});
 
 	const resetMessages = () => {
@@ -193,16 +193,6 @@ export const PlanningItemDrawerSession = ({
 		mode === "candidate"
 			? "Review and edit the candidate planning item details."
 			: "Review and edit the planning item details.";
-
-	useEffect(() => {
-		if (open) return;
-		setFlagCategory(null);
-		setFlagComment("");
-		setShowFlagForm(false);
-		setActionError(null);
-		setSaveMessage(null);
-		setShowCreateErrors(false);
-	}, [open]);
 
 	return (
 		<SheetContent

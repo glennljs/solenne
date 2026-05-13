@@ -1,29 +1,18 @@
 import type { Id } from "@convex/_generated/dataModel";
+import type {
+	CalendarItem as SharedCalendarItem,
+	CalendarItemsByDate as SharedCalendarItemsByDate,
+	ViewMode,
+} from "@solenne/calendar";
 import type { TypeBadgeItemType } from "@solenne/ui";
 
-export type ViewMode = "month" | "week" | "day";
+export type { ViewMode };
 
-export type CalendarItem = {
-	_id: Id<"items">;
-	actionability: "action" | "fyi";
-	type: string;
-	title: string;
-	summary?: string;
-	location?: string;
-	primaryDateAt?: number;
-	calendarAt: number;
-	calendarTimeKind: "start" | "due";
-	dueAt?: number;
-	startAt?: number;
-	endAt?: number;
-	allDay?: boolean;
-	status: string;
-	ownerUserId?: Id<"users">;
-};
+export type CalendarItem = SharedCalendarItem<Id<"items">, Id<"users">>;
 
 export type CalendarItemType = TypeBadgeItemType;
 
-export type CalendarItemsByDate = Map<string, CalendarItem[]>;
+export type CalendarItemsByDate = SharedCalendarItemsByDate<CalendarItem>;
 
 export type CalendarItemOpenHandler = (itemId: Id<"items">) => void;
 

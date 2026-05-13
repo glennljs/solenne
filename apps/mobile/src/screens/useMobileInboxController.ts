@@ -1,0 +1,340 @@
+import type { Id } from "@convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { useEffect, useMemo, useState } from "react";
+
+import { api } from "@/convex/api";
+import { trackEvent } from "@/lib/analytics";
+import {
+	type AssigneeFilterValue,
+	getAssigneeFilterAnalyticsValue,
+	matchesAssigneeFilter,
+	readPersistedAssigneeFilter,
+	writePersistedAssigneeFilter,
+} from "@/lib/assigneeFilter";
+import { hapticSuccess, hapticWarning } from "@/lib/haptics";
+import { log } from "@/lib/logger";
+import type { AssigneeFilterMember } from "@/screens/AssigneeFilterToggle";
+import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
+
+import {
+	groupItems,
+	type InboxItem,
+	isTypeBadgeItemType,
+} from "./inbox/inboxUtils";
+
+type ItemRow = FunctionReturnType<typeof api.items.listByHousehold>[number];
+type ItemStatusChange = "done" | "waiting" | "active";
+
+const firstName = (nameOrEmail: string | undefined) =>
+	nameOrEmail?.trim().split(/\s+/)[0] ?? "Member";
+
+const toInboxItem = (item: ItemRow): InboxItem => ({
+	...item,
+	type: isTypeBadgeItemType(item.type) ? item.type : "other",
+});
+
+export const useMobileInboxController = () => {
+	const currentUser = useQuery(api.users.getCurrentUser);
+	const household = useQuery(api.households.getCurrentHousehold);
+	const forwardingInbox = useQuery(
+		api.forwarding.getCurrentHouseholdForwardingInbox,
+		household ? { householdId: household._id } : "skip",
+	);
+	const members = useQuery(
+		api.household_members.getMembersWithUsers,
+		household ? { householdId: household._id } : "skip",
+	);
+	const candidates = useQuery(
+		api.ingestion.listCandidatesByHousehold,
+		household ? { householdId: household._id, limit: 100 } : "skip",
+	);
+	const items = useQuery(
+		api.items.listByHousehold,
+		household ? { householdId: household._id, limit: 100 } : "skip",
+	);
+	const approveCandidate = useMutation(api.ingestion.approveCandidate);
+	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
+	const setItemStatus = useMutation(api.items.setStatus);
+	const { openCandidateTaskSheet, openItemTaskSheet } = useCreateTaskSheet();
+	const [busyCandidateId, setBusyCandidateId] =
+		useState<Id<"extractionCandidates"> | null>(null);
+	const [busyItemId, setBusyItemId] = useState<Id<"items"> | null>(null);
+	const [candidateFilter, setCandidateFilter] = useState("all");
+	const [assigneeFilter, setAssigneeFilter] =
+		useState<AssigneeFilterValue>("everyone");
+	const [isFirstCandidateBannerDismissed, setIsFirstCandidateBannerDismissed] =
+		useState(false);
+	const [error, setError] = useState<string | null>(null);
+
+	const mobileItems = useMemo(() => items?.map(toInboxItem) ?? [], [items]);
+	const assigneeNameByUserId = useMemo(
+		() =>
+			new Map(
+				(members ?? []).map(({ user }) => [
+					user._id,
+					firstName(user.name ?? user.email),
+				]),
+			),
+		[members],
+	);
+	const currentUserId = currentUser?._id;
+	const showAssigneeFilter = (members?.length ?? 0) > 1;
+	const otherMembers: AssigneeFilterMember[] = useMemo(
+		() =>
+			(members ?? [])
+				.filter(({ user }) => user._id !== currentUserId)
+				.map(({ user }) => ({
+					userId: user._id,
+					label: firstName(user.name ?? user.email),
+				})),
+		[members, currentUserId],
+	);
+	const filterIsActive = showAssigneeFilter && assigneeFilter !== "everyone";
+	const filteredItems = useMemo(
+		() =>
+			filterIsActive
+				? mobileItems.filter((item) =>
+						matchesAssigneeFilter(
+							item.ownerUserId,
+							assigneeFilter,
+							currentUserId,
+						),
+					)
+				: mobileItems,
+		[assigneeFilter, currentUserId, filterIsActive, mobileItems],
+	);
+	const groups = useMemo(() => groupItems(filteredItems), [filteredItems]);
+	const hasVisibleSectionItems =
+		groups.overdue.length > 0 ||
+		groups.needsAction.length > 0 ||
+		groups.upcomingEvents.length > 0 ||
+		groups.waitingOn.length > 0 ||
+		groups.done.length > 0;
+	const showFilterEmptyNotice =
+		filterIsActive && mobileItems.length > 0 && !hasVisibleSectionItems;
+	const filterEmptyLabel =
+		assigneeFilter === "mine"
+			? "Nothing assigned to you."
+			: `Nothing assigned to ${
+					otherMembers.find((member) => member.userId === assigneeFilter)
+						?.label ?? "this person"
+				}.`;
+	const isInboxEmpty =
+		candidates !== undefined &&
+		items !== undefined &&
+		candidates.length === 0 &&
+		mobileItems.length === 0;
+
+	useEffect(() => {
+		let isMounted = true;
+		void readPersistedAssigneeFilter().then((value) => {
+			if (isMounted) setAssigneeFilter(value);
+		});
+		return () => {
+			isMounted = false;
+		};
+	}, []);
+
+	useEffect(() => {
+		if (isInboxEmpty) {
+			trackEvent("inbox_empty_state_viewed");
+		}
+	}, [isInboxEmpty]);
+
+	const shouldPresentFirstCandidateBanner =
+		candidates !== undefined &&
+		candidates.length > 0 &&
+		currentUser !== undefined &&
+		currentUser !== null &&
+		currentUser.firstCandidateBannerSeenAt === undefined;
+
+	const hasReceivedEmail =
+		(candidates?.length ?? 0) > 0 || mobileItems.length > 0;
+	const hasApprovedItem = mobileItems.length > 0;
+	const hasHouseholdPartner = (members?.length ?? 0) > 1;
+	const allChecklistStepsDone =
+		Boolean(forwardingInbox?.forwardingAddress) &&
+		hasReceivedEmail &&
+		hasApprovedItem &&
+		hasHouseholdPartner;
+	const showActivationChecklist =
+		currentUser !== undefined &&
+		currentUser !== null &&
+		currentUser.activationChecklistDismissedAt === undefined &&
+		!allChecklistStepsDone;
+	const isLoading =
+		household === undefined ||
+		forwardingInbox === undefined ||
+		members === undefined ||
+		candidates === undefined ||
+		items === undefined;
+	const hasCandidates = (candidates?.length ?? 0) > 0;
+	const hasItems = mobileItems.length > 0;
+	const showFirstCandidateBanner =
+		shouldPresentFirstCandidateBanner && !isFirstCandidateBannerDismissed;
+
+	const handleCandidateApprove = async (
+		candidateId: Id<"extractionCandidates">,
+	) => {
+		if (busyCandidateId || !candidates) return;
+		try {
+			setError(null);
+			setBusyCandidateId(candidateId);
+			await approveCandidate({ candidateId });
+			const candidate = candidates.find((item) => item._id === candidateId);
+			if (candidate) {
+				trackEvent("inbox_candidate_approved", {
+					itemType: candidate.itemType,
+				});
+			}
+			hapticSuccess();
+		} catch (e) {
+			log.error("Approve candidate failed", {
+				candidateId,
+				error: e instanceof Error ? e.message : String(e),
+			});
+			setError(e instanceof Error ? e.message : "Could not approve candidate.");
+		} finally {
+			setBusyCandidateId(null);
+		}
+	};
+
+	const handleCandidateDismiss = async (
+		candidateId: Id<"extractionCandidates">,
+	) => {
+		if (busyCandidateId || !candidates) return;
+		try {
+			setError(null);
+			setBusyCandidateId(candidateId);
+			await dismissCandidate({ candidateId });
+			const candidate = candidates.find((item) => item._id === candidateId);
+			if (candidate) {
+				trackEvent("inbox_candidate_dismissed", {
+					itemType: candidate.itemType,
+				});
+			}
+			hapticWarning();
+		} catch (e) {
+			log.error("Dismiss candidate failed", {
+				candidateId,
+				error: e instanceof Error ? e.message : String(e),
+			});
+			setError(e instanceof Error ? e.message : "Could not dismiss candidate.");
+		} finally {
+			setBusyCandidateId(null);
+		}
+	};
+
+	const handleStatusChange = async (
+		itemId: Id<"items">,
+		status: ItemStatusChange,
+	) => {
+		if (busyItemId) return;
+		try {
+			setError(null);
+			setBusyItemId(itemId);
+			await setItemStatus({ itemId, status });
+			trackEvent("inbox_item_status_changed", {
+				source: "quick_action",
+				status,
+			});
+			hapticSuccess();
+		} catch (e) {
+			log.error("Set item status failed", {
+				itemId,
+				status,
+				error: e instanceof Error ? e.message : String(e),
+			});
+			setError(e instanceof Error ? e.message : "Could not update item.");
+		} finally {
+			setBusyItemId(null);
+		}
+	};
+
+	const buildOpenActions = (itemId: Id<"items">) => [
+		{
+			key: "done",
+			icon: "check" as const,
+			label: "Mark done",
+			tone: "success" as const,
+			disabled: busyItemId === itemId,
+			onPress: () => {
+				void handleStatusChange(itemId, "done");
+			},
+		},
+		{
+			key: "waiting",
+			icon: "pause-circle" as const,
+			label: "Move to waiting",
+			disabled: busyItemId === itemId,
+			onPress: () => {
+				void handleStatusChange(itemId, "waiting");
+			},
+		},
+	];
+
+	const buildReopenActions = (itemId: Id<"items">) => [
+		{
+			key: "reopen",
+			icon: "rotate-ccw" as const,
+			label: "Reopen",
+			disabled: busyItemId === itemId,
+			onPress: () => {
+				void handleStatusChange(itemId, "active");
+			},
+		},
+	];
+
+	const getAssigneeLabel = (item: { ownerUserId?: Id<"users"> }) =>
+		item.ownerUserId
+			? (assigneeNameByUserId.get(item.ownerUserId) ?? null)
+			: null;
+	const isMine = (item: { ownerUserId?: Id<"users"> }) =>
+		currentUserId !== undefined && item.ownerUserId === currentUserId;
+	const openInboxItem = (itemId: Id<"items">) => {
+		trackEvent("inbox_item_opened", { source: "inbox" });
+		openItemTaskSheet(itemId, { source: "inbox" });
+	};
+	const handleAssigneeFilterChange = (value: AssigneeFilterValue) => {
+		setAssigneeFilter(value);
+		writePersistedAssigneeFilter(value);
+		trackEvent("inbox_assignee_filter_changed", {
+			value: getAssigneeFilterAnalyticsValue(value),
+		});
+	};
+
+	return {
+		assigneeFilter,
+		buildOpenActions,
+		buildReopenActions,
+		busyCandidateId,
+		candidateFilter,
+		candidates,
+		error,
+		forwardingInbox,
+		filterEmptyLabel,
+		getAssigneeLabel,
+		groups,
+		handleAssigneeFilterChange,
+		handleCandidateApprove,
+		handleCandidateDismiss,
+		hasCandidates,
+		hasItems,
+		household,
+		isLoading,
+		isMine,
+		openCandidateTaskSheet,
+		openInboxItem,
+		otherMembers,
+		setCandidateFilter,
+		setIsFirstCandidateBannerDismissed,
+		showAssigneeFilter,
+		showFilterEmptyNotice,
+		showFirstCandidateBanner,
+		showActivationChecklist,
+		hasReceivedEmail,
+		hasApprovedItem,
+		hasHouseholdPartner,
+	};
+};

@@ -1,0 +1,13 @@
+import type { TextInputProps } from "react-native";
+
+import { Input } from "@/design/primitives/Input";
+
+export const Textarea = ({ style, ...props }: TextInputProps) => (
+	<Input
+		multiline
+		numberOfLines={4}
+		className="min-h-[112px] pt-3"
+		style={[{ textAlignVertical: "top" }, style]}
+		{...props}
+	/>
+);

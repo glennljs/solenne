@@ -28,8 +28,7 @@ export const AssigneeFilterToggle = ({
 		{ value: "everyone", label: "Everyone" },
 	];
 	return (
-		<div
-			role="group"
+		<fieldset
 			aria-label={ariaLabel}
 			className="inline-flex rounded-full border border-oat bg-surface p-0.5 text-xs"
 		>
@@ -51,6 +50,6 @@ export const AssigneeFilterToggle = ({
 					</button>
 				);
 			})}
-		</div>
+		</fieldset>
 	);
 };

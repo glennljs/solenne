@@ -1,36 +1,34 @@
-import type { Id } from "@convex/_generated/dataModel";
+import { api } from "@convex/_generated/api";
+import { useMutation } from "convex/react";
 import { Sparkles, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { trackEvent } from "@/lib/analytics";
+import { log } from "@/lib/logger";
 
 type FirstCandidateBannerProps = {
-	householdId: Id<"households">;
+	onDismiss: () => void;
 };
 
-const storageKey = (householdId: Id<"households">) =>
-	`solenne:first-candidate-banner-seen:${householdId}`;
-
 export const FirstCandidateBanner = ({
-	householdId,
+	onDismiss,
 }: FirstCandidateBannerProps) => {
-	const [visible, setVisible] = useState(false);
+	const markSeen = useMutation(api.users.markFirstCandidateBannerSeen);
 
 	useEffect(() => {
-		if (typeof window === "undefined") return;
-		try {
-			if (window.localStorage.getItem(storageKey(householdId))) return;
-			window.localStorage.setItem(storageKey(householdId), String(Date.now()));
-		} catch {
-			return;
-		}
-		setVisible(true);
-		trackEvent("inbox_first_candidate_banner_shown");
-	}, [householdId]);
-
-	if (!visible) return null;
+		void markSeen({})
+			.then((shouldShow) => {
+				if (!shouldShow) return;
+				trackEvent("inbox_first_candidate_banner_shown");
+			})
+			.catch((error) => {
+				log.warn("First candidate banner state update failed", {
+					error: error instanceof Error ? error.message : String(error),
+				});
+			});
+	}, [markSeen]);
 
 	const handleDismiss = () => {
-		setVisible(false);
+		onDismiss();
 		trackEvent("inbox_first_candidate_banner_dismissed");
 	};
 

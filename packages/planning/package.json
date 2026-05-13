@@ -1,0 +1,12 @@
+{
+	"name": "@solenne/planning",
+	"private": true,
+	"type": "module",
+	"types": "./src/index.ts",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"dependencies": {
+		"@solenne/items": "workspace:*"
+	}
+}

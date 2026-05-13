@@ -22,11 +22,14 @@ beforeEach(() => {
 	process.env.SITE_URL = "https://app.example.com";
 	process.env.AUTH_GOOGLE_CLIENT_ID = "google-client-id";
 	process.env.AUTH_GOOGLE_CLIENT_SECRET = "google-client-secret";
+	delete process.env.SOLENNE_TEST_PASSWORD_VERIFICATION_TOKEN;
 });
 
 describe("auth.signIn", () => {
 	test("creates a password account and starts email verification", async () => {
+		process.env.SOLENNE_TEST_PASSWORD_VERIFICATION_TOKEN = "123456";
 		const t = convexTest(schema, modules);
+		const startedAt = Date.now();
 
 		const result = await t.action(api.auth.signIn, {
 			provider: "password",
@@ -60,12 +63,251 @@ describe("auth.signIn", () => {
 			expect(verificationCodes).toHaveLength(1);
 			expect(verificationCodes[0].provider).toBe("password-verification");
 			expect(verificationCodes[0].emailVerified).toBe("User@Example.com");
+			expect(verificationCodes[0].expirationTime).toBeGreaterThanOrEqual(
+				startedAt + 14 * 60 * 1000,
+			);
+			expect(verificationCodes[0].expirationTime).toBeLessThanOrEqual(
+				startedAt + 15 * 60 * 1000 + 5000,
+			);
 
 			const user = await ctx.db.get(accounts[0].userId);
 			expect(user?.email).toBe("user@example.com");
 			expect(user?.emailVerificationTime).toBeUndefined();
 			expect(user?.createdAt).toBeTypeOf("number");
 			expect(user?.updatedAt).toBeTypeOf("number");
+		});
+	});
+
+	test("generates six digit password verification codes", async () => {
+		const { generatePasswordVerificationToken } = await import("./auth");
+		const code = await generatePasswordVerificationToken();
+
+		expect(code).toMatch(/^\d{6}$/);
+	});
+
+	test("verifies a password account with the matching email and manual code", async () => {
+		process.env.SOLENNE_TEST_PASSWORD_VERIFICATION_TOKEN = "123456";
+		const t = convexTest(schema, modules);
+
+		await t.action(api.auth.signIn, {
+			provider: "password",
+			params: {
+				email: "User@Example.com",
+				password: "password123",
+				flow: "signUp",
+				redirectTo: "/verify-email?email=User%40Example.com&next=onboarding",
+			},
+		});
+
+		const result = await t.action(api.auth.signIn, {
+			provider: "password",
+			params: {
+				email: "user@example.com",
+				code: "123456",
+				flow: "email-verification",
+			},
+		});
+
+		expect(result.tokens).not.toBeNull();
+
+		await t.run(async (ctx) => {
+			const account = await ctx.db
+				.query("authAccounts")
+				.withIndex("providerAndAccountId", (q) =>
+					q
+						.eq("provider", "password")
+						.eq("providerAccountId", "user@example.com"),
+				)
+				.unique();
+			expect(account?.emailVerified).toBe("User@Example.com");
+
+			const user = account ? await ctx.db.get(account.userId) : null;
+			expect(user?.emailVerificationTime).toBeTypeOf("number");
+
+			const verificationCodes = account
+				? await ctx.db
+						.query("authVerificationCodes")
+						.withIndex("accountId", (q) => q.eq("accountId", account._id))
+						.take(10)
+				: [];
+			expect(verificationCodes).toHaveLength(0);
+		});
+	});
+
+	test("rejects a correct manual code paired with the wrong email", async () => {
+		const t = convexTest(schema, modules);
+
+		process.env.SOLENNE_TEST_PASSWORD_VERIFICATION_TOKEN = "123456";
+		await t.action(api.auth.signIn, {
+			provider: "password",
+			params: {
+				email: "user@example.com",
+				password: "password123",
+				flow: "signUp",
+				redirectTo: "/verify-email?email=user%40example.com&next=onboarding",
+			},
+		});
+
+		process.env.SOLENNE_TEST_PASSWORD_VERIFICATION_TOKEN = "654321";
+		await t.action(api.auth.signIn, {
+			provider: "password",
+			params: {
+				email: "other@example.com",
+				password: "password123",
+				flow: "signUp",
+				redirectTo: "/verify-email?email=other%40example.com&next=onboarding",
+			},
+		});
+
+		await expect(
+			t.action(api.auth.signIn, {
+				provider: "password",
+				params: {
+					email: "other@example.com",
+					code: "123456",
+					flow: "email-verification",
+				},
+			}),
+		).rejects.toThrow("Short verification code requires a matching `email`");
+	});
+
+	test("resending verification invalidates the prior manual code", async () => {
+		const t = convexTest(schema, modules);
+
+		process.env.SOLENNE_TEST_PASSWORD_VERIFICATION_TOKEN = "123456";
+		await t.action(api.auth.signIn, {
+			provider: "password",
+			params: {
+				email: "user@example.com",
+				password: "password123",
+				flow: "signUp",
+				redirectTo: "/verify-email?email=user%40example.com&next=onboarding",
+			},
+		});
+
+		process.env.SOLENNE_TEST_PASSWORD_VERIFICATION_TOKEN = "654321";
+		await t.action(api.auth.signIn, {
+			provider: "password",
+			params: {
+				email: "user@example.com",
+				flow: "email-verification",
+				redirectTo: "/verify-email?email=user%40example.com&next=onboarding",
+			},
+		});
+
+		await expect(
+			t.action(api.auth.signIn, {
+				provider: "password",
+				params: {
+					email: "user@example.com",
+					code: "123456",
+					flow: "email-verification",
+				},
+			}),
+		).rejects.toThrow("Could not verify code");
+
+		const result = await t.action(api.auth.signIn, {
+			provider: "password",
+			params: {
+				email: "user@example.com",
+				code: "654321",
+				flow: "email-verification",
+			},
+		});
+		expect(result.tokens).not.toBeNull();
+	});
+
+	test("rejects an expired manual verification code", async () => {
+		process.env.SOLENNE_TEST_PASSWORD_VERIFICATION_TOKEN = "123456";
+		const t = convexTest(schema, modules);
+
+		await t.action(api.auth.signIn, {
+			provider: "password",
+			params: {
+				email: "user@example.com",
+				password: "password123",
+				flow: "signUp",
+				redirectTo: "/verify-email?email=user%40example.com&next=onboarding",
+			},
+		});
+
+		await t.run(async (ctx) => {
+			const account = await ctx.db
+				.query("authAccounts")
+				.withIndex("providerAndAccountId", (q) =>
+					q
+						.eq("provider", "password")
+						.eq("providerAccountId", "user@example.com"),
+				)
+				.unique();
+			expect(account).not.toBeNull();
+			const verificationCode = account
+				? await ctx.db
+						.query("authVerificationCodes")
+						.withIndex("accountId", (q) => q.eq("accountId", account._id))
+						.unique()
+				: null;
+			expect(verificationCode).not.toBeNull();
+			if (verificationCode) {
+				await ctx.db.patch(verificationCode._id, {
+					expirationTime: Date.now() - 1000,
+				});
+			}
+		});
+
+		await expect(
+			t.action(api.auth.signIn, {
+				provider: "password",
+				params: {
+					email: "user@example.com",
+					code: "123456",
+					flow: "email-verification",
+				},
+			}),
+		).rejects.toThrow("Could not verify code");
+	});
+
+	test("rejects password sign-up for an email already registered with Google", async () => {
+		const t = convexTest(schema, modules);
+
+		await t.run(async (ctx) => {
+			const userId = await ctx.db.insert("users", {
+				email: "user@example.com",
+				emailVerificationTime: Date.now(),
+				createdAt: Date.now(),
+				updatedAt: Date.now(),
+			});
+			await ctx.db.insert("authAccounts", {
+				userId,
+				provider: "google",
+				providerAccountId: "google-user-123",
+				emailVerified: "user@example.com",
+			});
+		});
+
+		const signUp = t.action(api.auth.signIn, {
+			provider: "password",
+			params: {
+				email: "User@Example.com",
+				password: "password123",
+				flow: "signUp",
+				redirectTo: "/verify-email?email=user%40example.com&next=onboarding",
+			},
+		});
+		await expect(signUp).rejects.toThrow(
+			"Email already uses Google or SSO sign-in",
+		);
+
+		await t.run(async (ctx) => {
+			const passwordAccounts = await ctx.db
+				.query("authAccounts")
+				.withIndex("providerAndAccountId", (q) =>
+					q
+						.eq("provider", "password")
+						.eq("providerAccountId", "user@example.com"),
+				)
+				.take(10);
+			expect(passwordAccounts).toHaveLength(0);
 		});
 	});
 
@@ -84,6 +326,22 @@ describe("auth.signIn", () => {
 		);
 		expect(result.redirect).toContain(
 			"redirectTo=%2Fonboarding%3Finvite%3Dhandoff_123",
+		);
+		expect(result.verifier).toBeTypeOf("string");
+	});
+
+	test("allows mobile google oauth callback redirect", async () => {
+		const t = convexTest(schema, modules);
+
+		const result = await t.action(api.auth.signIn, {
+			provider: "google",
+			params: {
+				redirectTo: "solenne://auth-callback?next=onboarding",
+			},
+		});
+
+		expect(result.redirect).toContain(
+			"redirectTo=solenne%3A%2F%2Fauth-callback%3Fnext%3Donboarding",
 		);
 		expect(result.verifier).toBeTypeOf("string");
 	});

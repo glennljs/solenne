@@ -2,7 +2,7 @@ import type { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { IconButton, TypeBadge } from "@solenne/ui";
 import type { FunctionReturnType } from "convex/server";
-import { Check, Sparkles, X } from "lucide-react";
+import { Check, Loader2, Sparkles, X } from "lucide-react";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
 import { getItemType } from "@/lib/itemTypeConfig";
 import { EmailExtractionFeedback } from "./EmailExtractionFeedback";
@@ -19,6 +19,7 @@ type EmailCandidatesListProps = {
 	messageId: Id<"messages">;
 	candidates: CandidateSummary[];
 	extractionRun: ExtractionRunSummary | null;
+	isExtractionProcessing: boolean;
 	missedExtractionFeedbackSubmitted: boolean;
 	inflightCandidateId: Id<"extractionCandidates"> | null;
 	onReviewCandidate: (candidate: CandidateReviewItemData) => void;
@@ -86,6 +87,7 @@ export const EmailCandidatesList = ({
 	messageId,
 	candidates,
 	extractionRun,
+	isExtractionProcessing,
 	missedExtractionFeedbackSubmitted,
 	inflightCandidateId,
 	onReviewCandidate,
@@ -94,6 +96,24 @@ export const EmailCandidatesList = ({
 	onDismissCandidate,
 }: EmailCandidatesListProps) => {
 	if (candidates.length === 0) {
+		if (isExtractionProcessing) {
+			return (
+				<div className="rounded-xl border border-dashed border-stone/60 px-5 py-6">
+					<div className="flex items-center gap-2">
+						<Loader2
+							className="h-4 w-4 animate-spin text-solenne-amber"
+							aria-hidden
+						/>
+						<p className="m-0 text-sm font-medium text-espresso-75">
+							Processing email...
+						</p>
+					</div>
+					<p className="m-0 mt-1 text-xs text-espresso-50">
+						Solenne is checking this email for household items.
+					</p>
+				</div>
+			);
+		}
 		return (
 			<div className="rounded-xl border border-dashed border-stone/60 px-5 py-6">
 				<p className="m-0 text-sm text-espresso-50">

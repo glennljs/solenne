@@ -115,6 +115,7 @@ export const EmailDetailPage = ({
 				messageId={message._id}
 				candidates={message.candidates}
 				extractionRun={message.extractionRun}
+				isExtractionProcessing={message.isExtractionProcessing}
 				missedExtractionFeedbackSubmitted={
 					message.missedExtractionFeedbackSubmitted
 				}

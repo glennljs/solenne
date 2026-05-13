@@ -17,6 +17,7 @@ import type * as forwarding from "../forwarding.js";
 import type * as household_members from "../household_members.js";
 import type * as households from "../households.js";
 import type * as http from "../http.js";
+import type * as inbox from "../inbox.js";
 import type * as ingestion from "../ingestion.js";
 import type * as ingestion_actions from "../ingestion_actions.js";
 import type * as invites from "../invites.js";
@@ -64,6 +65,7 @@ declare const fullApi: ApiFromModules<{
   household_members: typeof household_members;
   households: typeof households;
   http: typeof http;
+  inbox: typeof inbox;
   ingestion: typeof ingestion;
   ingestion_actions: typeof ingestion_actions;
   invites: typeof invites;

@@ -16,6 +16,7 @@ type ShellNavVariant = "desktop" | "mobile";
 
 type ShellNavProps = {
 	currentPath: string;
+	inboxBadgeLabel: string | null;
 	variant: ShellNavVariant;
 	onSelect?: () => void;
 };
@@ -24,13 +25,24 @@ type LogoutButtonProps = {
 	onClick: () => void;
 };
 
-const ShellNav = ({ currentPath, variant, onSelect }: ShellNavProps) => (
+const getInboxBadgeLabel = (count: number | undefined) => {
+	if (!count || count <= 0) return null;
+	return count > 99 ? "99+" : String(count);
+};
+
+const ShellNav = ({
+	currentPath,
+	inboxBadgeLabel,
+	variant,
+	onSelect,
+}: ShellNavProps) => (
 	<nav className="flex-1 px-3 py-4">
 		<ul className="m-0 list-none space-y-1 p-0">
 			{SHELL_NAV_ITEMS.map((item) => {
 				const isActive =
 					currentPath === item.to || currentPath.startsWith(`${item.to}/`);
 				const Icon = item.icon;
+				const showBadge = item.id === "inbox" && inboxBadgeLabel !== null;
 
 				return (
 					<li key={item.id}>
@@ -50,7 +62,15 @@ const ShellNav = ({ currentPath, variant, onSelect }: ShellNavProps) => (
 							}`}
 						>
 							<Icon className="h-5 w-5 shrink-0" />
-							{item.label}
+							<span className="min-w-0 flex-1 truncate">{item.label}</span>
+							{showBadge ? (
+								<span
+									aria-hidden="true"
+									className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-sage px-1.5 text-[11px] font-semibold leading-none text-surface"
+								>
+									{inboxBadgeLabel}
+								</span>
+							) : null}
 						</Link>
 					</li>
 				);
@@ -87,6 +107,11 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 		api.household_members.getMembersWithUsers,
 		household ? { householdId: household._id } : "skip",
 	);
+	const inboxBadge = useQuery(
+		api.inbox.getActionableBadgeCount,
+		household ? { householdId: household._id } : "skip",
+	);
+	const inboxBadgeLabel = getInboxBadgeLabel(inboxBadge?.count);
 	const householdLabel = household?.name ?? "Solenne";
 	const memberCountLabel =
 		members === undefined
@@ -104,7 +129,11 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 					<Logo size="sm" />
 				</div>
 
-				<ShellNav currentPath={currentPath} variant="desktop" />
+				<ShellNav
+					currentPath={currentPath}
+					inboxBadgeLabel={inboxBadgeLabel}
+					variant="desktop"
+				/>
 
 				<div className="border-t border-oat p-4">
 					<div className="flex items-center gap-1">
@@ -154,6 +183,7 @@ export const Sidebar = ({ mobileOpen, onMobileClose }: SidebarProps) => {
 						</div>
 						<ShellNav
 							currentPath={currentPath}
+							inboxBadgeLabel={inboxBadgeLabel}
 							variant="mobile"
 							onSelect={onMobileClose}
 						/>

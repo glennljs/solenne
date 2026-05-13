@@ -2,7 +2,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { Button, Input } from "@solenne/ui";
 import { useMutation } from "convex/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { trackEvent } from "../../../lib/analytics";
 import { log } from "../../../lib/logger";
 import { SettingsSection } from "./SettingsSection";
@@ -25,13 +25,8 @@ export const HouseholdNameSection = ({
 }: HouseholdNameSectionProps) => {
 	const updateName = useMutation(api.households.updateName);
 	const [editingName, setEditingName] = useState(false);
-	const [draftName, setDraftName] = useState("");
+	const [draftName, setDraftName] = useState(householdName);
 	const [savingName, setSavingName] = useState(false);
-
-	useEffect(() => {
-		if (editingName) return;
-		setDraftName(householdName);
-	}, [editingName, householdName]);
 
 	const handleSaveName = async () => {
 		if (!draftName.trim()) return;
@@ -47,6 +42,14 @@ export const HouseholdNameSection = ({
 		} finally {
 			setSavingName(false);
 		}
+	};
+	const handleEditName = () => {
+		setDraftName(householdName);
+		setEditingName(true);
+	};
+	const handleCancelName = () => {
+		setDraftName(householdName);
+		setEditingName(false);
 	};
 
 	return (
@@ -65,7 +68,7 @@ export const HouseholdNameSection = ({
 							</p>
 							<div className="flex items-center justify-end gap-2">
 								<Button
-									onClick={() => setEditingName(false)}
+									onClick={handleCancelName}
 									className={settingsSmallButtonClass}
 									size="sm"
 									variant="ghost"
@@ -95,7 +98,7 @@ export const HouseholdNameSection = ({
 						</div>
 						{isOwner && (
 							<Button
-								onClick={() => setEditingName(true)}
+								onClick={handleEditName}
 								className={settingsTextActionClass}
 								size="sm"
 								variant="accent"

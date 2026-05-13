@@ -1,6 +1,6 @@
 import { useAuthActions } from "@convex-dev/auth/react";
-import { Link } from "@tanstack/react-router";
-import { ArrowRight, Eye, EyeOff, Lock, Mail, MailCheck } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { trackEvent } from "../lib/analytics";
@@ -13,10 +13,12 @@ import type {
 import { buildAuthCompletionRedirectTo } from "../lib/authRedirectState";
 import { useAuthSessionPersistence } from "../lib/authSessionPersistence";
 import { log } from "../lib/logger";
-import { marketingPrivacyUrl, marketingTermsUrl } from "../lib/marketingUrl";
 import { useAuthCompletionRedirect } from "../lib/useAuthCompletionRedirect";
 import { useResolvedAuthRedirectState } from "../lib/useResolvedAuthRedirectState";
 import { BrandMark } from "./BrandMark";
+import { PasswordAuthIntro } from "./PasswordAuthIntro";
+import { PasswordAuthLegalFooter } from "./PasswordAuthLegalFooter";
+import { PasswordAuthMessages } from "./PasswordAuthMessages";
 
 type PasswordAuthFlow = "signIn" | "signUp";
 type PasswordAuthEvent = "user_signed_in" | "user_signed_up";
@@ -85,6 +87,7 @@ export const PasswordAuthForm = ({
 }: PasswordAuthFormProps) => {
 	const authRedirectState = useResolvedAuthRedirectState(searchState);
 	const { signIn } = useAuthActions();
+	const navigate = useNavigate();
 	const signInRef = useRef(signIn);
 	signInRef.current = signIn;
 	const { persistence, setPersistence } = useAuthSessionPersistence();
@@ -139,12 +142,16 @@ export const PasswordAuthForm = ({
 						verificationRequired: true,
 					});
 				}
-				setInfo(
-					isSignIn
-						? "Check your email to verify your address before signing in."
-						: "Account created. Check your email to verify your address and finish signing in.",
-				);
-				setLoading(false);
+				void navigate({
+					to: "/verify-email",
+					search: {
+						email,
+						next: config.defaultTo === "/onboarding" ? "onboarding" : "inbox",
+						postAuth: authRedirectState.postAuth,
+						invite: authRedirectState.invite,
+						inviteStatus: authRedirectState.inviteStatus,
+					},
+				});
 				return;
 			}
 			trackEvent(config.successEvent, { method: "password" });
@@ -253,19 +260,11 @@ export const PasswordAuthForm = ({
 			{/* Content */}
 			<main className="flex-1 flex items-center justify-center px-6 md:px-8 py-12 md:py-16">
 				<div className="w-full max-w-md animate-slide-up">
-					{/* Welcome */}
-					<div className="text-center mb-8">
-						<span className="inline-flex items-center gap-1.5 px-3 py-1 bg-sage-light text-sage-dark text-xs font-medium rounded-full mb-5">
-							<span className="w-1.5 h-1.5 bg-sage rounded-full" />
-							{pillLabel}
-						</span>
-						<h1 className="font-display text-3xl md:text-4xl font-medium tracking-tight text-espresso leading-[1.15] m-0">
-							{heading}
-						</h1>
-						<p className="text-sm md:text-base text-espresso-50 mt-3 m-0">
-							{subtitle}
-						</p>
-					</div>
+					<PasswordAuthIntro
+						pillLabel={pillLabel}
+						heading={heading}
+						subtitle={subtitle}
+					/>
 
 					{/* Card */}
 					<div className="bg-surface rounded-2xl border border-oat shadow-md p-6 md:p-8">
@@ -395,39 +394,12 @@ export const PasswordAuthForm = ({
 								</span>
 							</label>
 
-							{error ? (
-								<p
-									aria-live="polite"
-									className="rounded-xl border border-[color-mix(in_srgb,var(--ui-color-type-deadline)_20%,white)] bg-[color-mix(in_srgb,var(--ui-color-type-deadline)_8%,white)] px-4 py-3 text-sm text-[var(--ui-color-type-deadline)]"
-								>
-									{error}
-								</p>
-							) : null}
-
-							{info ? (
-								<div className="rounded-xl border border-sage-light bg-sage-light/40 px-4 py-3 text-sm text-espresso">
-									<div className="flex items-start gap-2">
-										<MailCheck
-											className="mt-0.5 h-4 w-4 shrink-0 text-sage"
-											aria-hidden
-										/>
-										<p aria-live="polite" className="m-0 leading-6">
-											{info}
-										</p>
-									</div>
-									<p className="m-0 mt-2 pl-6 text-xs text-espresso-50">
-										Didn't get it?{" "}
-										<button
-											type="button"
-											onClick={() => void handleResendVerification()}
-											disabled={loading || email.length === 0}
-											className="font-medium text-espresso underline decoration-sage-light underline-offset-4 disabled:cursor-not-allowed disabled:opacity-50"
-										>
-											Resend email
-										</button>
-									</p>
-								</div>
-							) : null}
+							<PasswordAuthMessages
+								error={error}
+								info={info}
+								canResend={!loading && email.length > 0}
+								onResendVerification={() => void handleResendVerification()}
+							/>
 
 							<button
 								type="submit"
@@ -461,24 +433,7 @@ export const PasswordAuthForm = ({
 						</div>
 					</div>
 
-					{/* Footer legal */}
-					<p className="text-center text-xs text-espresso-50 mt-6 leading-relaxed m-0">
-						By continuing, you agree to Solenne's{" "}
-						<a
-							href={marketingTermsUrl()}
-							className="text-espresso-75 hover:text-espresso no-underline border-b border-oat hover:border-stone transition-colors"
-						>
-							Terms
-						</a>{" "}
-						and{" "}
-						<a
-							href={marketingPrivacyUrl()}
-							className="text-espresso-75 hover:text-espresso no-underline border-b border-oat hover:border-stone transition-colors"
-						>
-							Privacy Policy
-						</a>
-						.
-					</p>
+					<PasswordAuthLegalFooter />
 				</div>
 			</main>
 		</div>

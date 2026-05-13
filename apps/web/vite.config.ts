@@ -10,9 +10,18 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
 	envDir: resolve(__dirname, "../.."),
 	resolve: {
+		dedupe: ["react", "react-dom"],
 		alias: {
 			"@": resolve(__dirname, "./src"),
 			"@convex": resolve(__dirname, "../../convex"),
+			"@solenne/calendar": resolve(
+				__dirname,
+				"../../packages/calendar/src/index.ts",
+			),
+			"@solenne/items": resolve(
+				__dirname,
+				"../../packages/items/src/index.ts",
+			),
 			"@solenne/ui/tokens.css": resolve(
 				__dirname,
 				"../../packages/ui/src/tokens.css",

@@ -9,6 +9,26 @@ import schema from "./schema";
 const modules = import.meta.glob("./**/*.ts");
 
 describe("waitlist", () => {
+	test("joinWaitlist is deprecated and does not create entries", async () => {
+		const t = convexTest(schema, modules);
+		aggregateTest.register(t, "waitlistAggregate");
+
+		const result = await t.mutation(api.waitlist.joinWaitlist, {
+			email: "parent@example.com",
+			hookVariant: "hero",
+		});
+
+		expect(result).toEqual({
+			joined: false,
+			message: "The waitlist is closed. You can now create an account instead.",
+		});
+
+		const entries = await t.run(async (ctx) => {
+			return await ctx.db.query("waitlist").collect();
+		});
+		expect(entries).toHaveLength(0);
+	});
+
 	test("getWaitlistCount returns the full count before stats are backfilled", async () => {
 		const t = convexTest(schema, modules);
 		aggregateTest.register(t, "waitlistAggregate");

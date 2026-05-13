@@ -2,12 +2,12 @@
 
 ## Purpose
 
-`apps/marketing` owns the public Solenne website. It is responsible for acquisition, messaging, waitlist capture, and public trust/legal pages.
+`apps/marketing` owns the public Solenne website. It is responsible for acquisition, messaging, and public trust/legal pages.
 
 ## What Belongs Here
 
 - Public landing pages and conversion flows.
-- Waitlist UI and other unauthenticated Convex-backed public interactions.
+- Unauthenticated brand and conversion surfaces that link into the product app.
 - Marketing-only layout, copy, and assets.
 
 ## What Does Not Belong Here
@@ -87,7 +87,7 @@ After deployment, validate the public URL with Google Search Console URL Inspect
 
 ## When To Read
 
-- Read this file before adding public-site routes, waitlist flows, or shared app config that affects marketing.
+- Read this file before adding public-site routes, conversion flows, or shared app config that affects marketing.
 - Read this file before moving code between `marketing` and another app.
 - Read this file before changing the marketing build command, pre-rendering script, SEO metadata, sitemap, robots file, or Netlify routing behavior.
 

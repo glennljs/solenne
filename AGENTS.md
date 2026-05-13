@@ -21,7 +21,7 @@ Do not run dev servers to test implementations, I am always running dev servers 
 ## Monorepo Structure
 
 - `apps/`: deployable frontends.
-  `marketing` owns the public site, waitlist, and public trust/legal pages.
+  `marketing` owns the public site and public trust/legal pages.
   `web` owns the future signed-in browser client.
   `mobile` owns the future Expo/native client.
   `evals` owns the local internal dashboard for controlling and inspecting offline LLM evaluation runs.

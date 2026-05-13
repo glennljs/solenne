@@ -1,11 +1,12 @@
-import posthog from "posthog-js";
+import type posthogModule from "posthog-js";
 
 const posthogKey = import.meta.env.VITE_POSTHOG_KEY?.trim();
 const posthogHost =
 	import.meta.env.VITE_POSTHOG_HOST?.trim() || "https://us.i.posthog.com";
-const waitlistSource = "marketing_site";
 
 let initialized = false;
+let posthogPromise: Promise<typeof posthogModule> | null = null;
+let initPromise: Promise<void> | null = null;
 
 function getCurrentPath() {
 	if (typeof window === "undefined") {
@@ -25,16 +26,12 @@ function getUiHost(apiHost: string) {
 		: "https://us.posthog.com";
 }
 
-function normalizeEmail(email: string) {
-	return email.trim().toLowerCase();
+async function loadPostHog() {
+	posthogPromise ??= import("posthog-js").then((module) => module.default);
+	return await posthogPromise;
 }
 
-function getEmailDomain(email: string) {
-	const [, domain] = normalizeEmail(email).split("@");
-	return domain ?? "unknown";
-}
-
-function captureEvent(
+async function captureEvent(
 	eventName: string,
 	properties: Record<string, string | number | boolean | null | undefined>,
 ) {
@@ -43,31 +40,35 @@ function captureEvent(
 	}
 
 	if (!initialized) {
-		initPostHog();
+		await initPostHog();
 	}
 
 	if (!initialized) {
 		return;
 	}
 
+	const posthog = await loadPostHog();
 	posthog.capture(eventName, {
 		path: getCurrentPath(),
 		...properties,
 	});
 }
 
-export function initPostHog() {
+export async function initPostHog() {
 	if (initialized || typeof window === "undefined" || !isEnabled()) {
 		return;
 	}
 
-	posthog.init(posthogKey!, {
-		api_host: posthogHost,
-		ui_host: getUiHost(posthogHost),
-		defaults: '2026-01-30',
-	});
+	initPromise ??= loadPostHog().then((posthog) => {
+		posthog.init(posthogKey!, {
+			api_host: posthogHost,
+			ui_host: getUiHost(posthogHost),
+			defaults: '2026-01-30',
+		});
 
-	initialized = true;
+		initialized = true;
+	});
+	await initPromise;
 }
 
 export type MarketingPage =
@@ -89,7 +90,7 @@ export function captureMarketingCtaClick({
 	location,
 	target,
 }: MarketingCtaClick) {
-	captureEvent("marketing_cta_clicked", {
+	void captureEvent("marketing_cta_clicked", {
 		page,
 		location,
 		target,
@@ -97,43 +98,5 @@ export function captureMarketingCtaClick({
 }
 
 export function captureMarketingPricingViewed(page: MarketingPage = "home") {
-	captureEvent("marketing_pricing_viewed", { page });
-}
-
-type WaitlistJoinedEvent = {
-	email: string;
-};
-
-export function captureWaitlistJoined({ email }: WaitlistJoinedEvent) {
-	captureEvent("marketing_waitlist_joined", {
-		waitlist_source: waitlistSource,
-		email_domain: getEmailDomain(email),
-	});
-}
-
-export function captureWaitlistDuplicate({ email }: WaitlistJoinedEvent) {
-	captureEvent("marketing_waitlist_duplicate_submission", {
-		waitlist_source: waitlistSource,
-		email_domain: getEmailDomain(email),
-	});
-}
-
-export function captureWaitlistJoinFailed({ reason }: { reason: string }) {
-	captureEvent("marketing_waitlist_join_failed", {
-		waitlist_source: waitlistSource,
-		reason,
-	});
-}
-
-export function captureWaitlistUnavailableViewed() {
-	captureEvent("marketing_waitlist_unavailable_viewed", {
-		waitlist_source: waitlistSource,
-	});
-}
-
-export function captureWaitlistManualFallbackClick() {
-	captureEvent("marketing_waitlist_manual_fallback_clicked", {
-		page: "home",
-		waitlist_source: waitlistSource,
-	});
+	void captureEvent("marketing_pricing_viewed", { page });
 }

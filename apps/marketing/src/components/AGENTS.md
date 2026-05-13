@@ -6,7 +6,7 @@
 
 ## What Belongs Here
 
-- Reusable landing-page sections such as hero, FAQ, CTA, footer, and waitlist components.
+- Reusable landing-page sections such as hero, FAQ, CTA, footer, and conversion components.
 - Small supporting UI pieces used by those sections.
 - `marketing/`: public landing-page sections and visuals.
 - `shared/`: shared marketing layout primitives like the logo and page chrome.
@@ -20,7 +20,7 @@
 ## Local Rules
 
 - Prefer components that are composable and clearly scoped to the marketing site.
-- Keep side effects and provider wiring outside this directory unless a component explicitly owns a public interaction like waitlist submission.
+- Keep side effects and provider wiring outside this directory unless a component explicitly owns a public conversion interaction.
 - If a component becomes page-specific and is no longer reusable, move that responsibility back up to the page composition layer.
 - For SEO-sensitive sections, render important copy into the initial HTML. Do not hide essential search-facing text behind React state that only mounts after a click.
 - FAQ sections must use crawlable semantic markup such as `<details>` and `<summary>`, with answers present in the built HTML.

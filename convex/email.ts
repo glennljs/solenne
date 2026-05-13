@@ -1,10 +1,6 @@
-import { Resend } from "@convex-dev/resend";
 import { v } from "convex/values";
-import { components, internal } from "./_generated/api";
+import { internal } from "./_generated/api";
 import { internalMutation } from "./_generated/server";
-import { getGlennFromAddress } from "./lib/email_config";
-
-export const resend = new Resend(components.resend, { testMode: false });
 
 export const sendInviteEmail = internalMutation({
 	args: {
@@ -37,18 +33,15 @@ export const sendInviteEmail = internalMutation({
 	},
 });
 
+/**
+ * @deprecated The public waitlist is closed, so follow-up emails are no longer
+ * sent. Keep this internal mutation as a no-op for older scheduled or deployed
+ * callers that may still reference it.
+ */
 export const sendWaitlistFollowUp = internalMutation({
 	args: {
 		to: v.string(),
 		templateId: v.string(),
 	},
-	handler: async (ctx, args) => {
-		await resend.sendEmail(ctx, {
-			from: getGlennFromAddress(),
-			to: args.to,
-			template: {
-				id: args.templateId,
-			},
-		});
-	},
+	handler: () => null,
 });

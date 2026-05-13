@@ -6,7 +6,7 @@
 
 ## App Roles
 
-- `marketing/`: public acquisition site, waitlist flow, pricing/trust pages, and other unauthenticated brand surfaces.
+- `marketing/`: public acquisition site, pricing/trust pages, and other unauthenticated brand surfaces.
 - `web/`: signed-in web product.
 - `mobile/`: Expo/native product client.
 - `evals/`: local-only internal eval control surface for running and inspecting offline evaluation harnesses.

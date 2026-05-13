@@ -10,7 +10,7 @@ Bootstrapped with Vite + React 19 + TanStack Router v1 + Convex Auth + PostHog.
 
 ## Boundaries
 
-- Public landing and waitlist flows stay in `apps/marketing`.
+- Public landing and unauthenticated acquisition flows stay in `apps/marketing`.
 - Shared backend logic stays in `convex/`.
 - Product docs stay in `docs/`.
 

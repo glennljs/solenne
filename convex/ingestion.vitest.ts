@@ -85,7 +85,13 @@ const seedCandidate = async (t: ReturnType<typeof convexTest>, now: number) =>
 const seedMessageOnly = async (
 	t: ReturnType<typeof convexTest>,
 	now: number,
-	status: "received" | "processed" | "needsReview" | "archived" | "error",
+	status:
+		| "received"
+		| "processed"
+		| "needsReview"
+		| "archived"
+		| "capped"
+		| "error",
 ) =>
 	t.run(async (ctx) => {
 		const userId = await ctx.db.insert("users", {
@@ -430,6 +436,175 @@ describe("ingestion candidate editing", () => {
 				status: "running",
 				candidateCount: 0,
 			},
+		});
+	});
+});
+
+describe("email usage caps", () => {
+	test("reserves unlimited email processing capacity before extraction", async () => {
+		const t = convexTest(schema, modules);
+		const now = Date.UTC(2026, 4, 13);
+		const { householdId, messageId } = await seedMessageOnly(
+			t,
+			now,
+			"received",
+		);
+
+		await t.mutation(internal.ingestion.onMessageIngested, { messageId });
+
+		await t.run(async (ctx) => {
+			const message = await ctx.db.get(messageId);
+			expect(message?.usagePeriod).toBe("2026-05");
+			expect(message?.usageReservedAt).toBeDefined();
+			expect(message?.usageCountedAt).toBeUndefined();
+
+			const usage = await ctx.db
+				.query("householdEmailUsage")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", householdId).eq("period", "2026-05"),
+				)
+				.unique();
+			expect(usage).toMatchObject({
+				householdId,
+				period: "2026-05",
+				completedCount: 0,
+				reservedCount: 1,
+			});
+		});
+	});
+
+	test("increments completed usage only when extraction succeeds", async () => {
+		const t = convexTest(schema, modules);
+		const now = Date.UTC(2026, 4, 13);
+		const { householdId, sourceId, messageId } = await seedMessageOnly(
+			t,
+			now,
+			"received",
+		);
+
+		await t.mutation(internal.email_usage.reserveEmailProcessingCapacity, {
+			householdId,
+			messageId,
+			nowTs: now,
+		});
+		const runId = await t.mutation(internal.ingestion.startExtractionRun, {
+			messageId,
+			householdId,
+			sourceId,
+			provider: "test",
+			model: "test-model",
+			promptVersion: "v1",
+			inputHash: "hash",
+			startedAt: now,
+		});
+		await t.mutation(internal.ingestion.completeExtractionRun, {
+			runId,
+			messageId,
+			candidates: [],
+			noExtractionReason: "no_actionable_items_found",
+			finishedAt: now + 1_000,
+		});
+
+		await t.run(async (ctx) => {
+			const message = await ctx.db.get(messageId);
+			expect(message?.status).toBe("processed");
+			expect(message?.usageReservedAt).toBeUndefined();
+			expect(message?.usageCountedAt).toBe(now + 1_000);
+
+			const usage = await ctx.db
+				.query("householdEmailUsage")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", householdId).eq("period", "2026-05"),
+				)
+				.unique();
+			expect(usage?.completedCount).toBe(1);
+			expect(usage?.reservedCount).toBe(0);
+		});
+	});
+
+	test("releases reserved usage when extraction fails", async () => {
+		const t = convexTest(schema, modules);
+		const now = Date.UTC(2026, 4, 13);
+		const { householdId, sourceId, messageId } = await seedMessageOnly(
+			t,
+			now,
+			"received",
+		);
+
+		await t.mutation(internal.email_usage.reserveEmailProcessingCapacity, {
+			householdId,
+			messageId,
+			nowTs: now,
+		});
+		const runId = await t.mutation(internal.ingestion.startExtractionRun, {
+			messageId,
+			householdId,
+			sourceId,
+			provider: "test",
+			model: "test-model",
+			promptVersion: "v1",
+			inputHash: "hash",
+			startedAt: now,
+		});
+		await t.mutation(internal.ingestion.failExtractionRun, {
+			runId,
+			messageId,
+			errorMessage: "provider failed",
+			finishedAt: now + 1_000,
+		});
+
+		await t.run(async (ctx) => {
+			const message = await ctx.db.get(messageId);
+			expect(message?.status).toBe("error");
+			expect(message?.usageReservedAt).toBeUndefined();
+			expect(message?.usageCountedAt).toBeUndefined();
+
+			const usage = await ctx.db
+				.query("householdEmailUsage")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", householdId).eq("period", "2026-05"),
+				)
+				.unique();
+			expect(usage?.completedCount).toBe(0);
+			expect(usage?.reservedCount).toBe(0);
+		});
+	});
+
+	test("reports no reservation when a future finite cap is exhausted", async () => {
+		const t = convexTest(schema, modules);
+		const now = Date.UTC(2026, 4, 13);
+		const { householdId, messageId } = await seedMessageOnly(
+			t,
+			now,
+			"received",
+		);
+		await t.run(async (ctx) => {
+			await ctx.db.patch(householdId, { emailProcessingCap: 1 });
+			await ctx.db.insert("householdEmailUsage", {
+				householdId,
+				period: "2026-05",
+				completedCount: 1,
+				reservedCount: 0,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		const result = await t.mutation(
+			internal.email_usage.reserveEmailProcessingCapacity,
+			{
+				householdId,
+				messageId,
+				nowTs: now,
+			},
+		);
+
+		expect(result).toMatchObject({
+			reserved: false,
+			period: "2026-05",
+			cap: 1,
+			completedCount: 1,
+			reservedCount: 0,
 		});
 	});
 });

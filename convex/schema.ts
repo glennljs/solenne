@@ -34,6 +34,7 @@ const messageStatus = v.union(
 	v.literal("processed"),
 	v.literal("needsReview"),
 	v.literal("archived"),
+	v.literal("capped"),
 	v.literal("error"),
 );
 const gmailForwardingVerificationStatus = v.union(
@@ -222,6 +223,9 @@ export default defineSchema({
 		createdBy: v.id("users"),
 		timezone: v.string(),
 		dateFormatPreference: v.optional(dateFormatPreference),
+		emailProcessingCap: v.optional(
+			v.union(v.literal("unlimited"), v.number()),
+		),
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	}).index("by_createdBy", ["createdBy"]),
@@ -320,6 +324,9 @@ export default defineSchema({
 		receivedAt: v.number(),
 		receivedAtOffsetMinutes: v.optional(v.number()),
 		processedAt: v.optional(v.number()),
+		usagePeriod: v.optional(v.string()),
+		usageReservedAt: v.optional(v.number()),
+		usageCountedAt: v.optional(v.number()),
 	})
 		.index("by_householdId", ["householdId"])
 		.index("by_householdId_and_status", ["householdId", "status"])
@@ -331,6 +338,15 @@ export default defineSchema({
 			"sourceId",
 			"externalMessageId",
 		]),
+
+	householdEmailUsage: defineTable({
+		householdId: v.id("households"),
+		period: v.string(),
+		completedCount: v.number(),
+		reservedCount: v.number(),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	}).index("by_householdId_and_period", ["householdId", "period"]),
 
 	gmailForwardingVerifications: defineTable({
 		householdId: v.id("households"),

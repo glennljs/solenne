@@ -213,6 +213,23 @@ export const onMessageIngested = internalMutation({
 			return null;
 		}
 
+		const nowTs = Date.now();
+		const reservation = await ctx.runMutation(
+			internal.email_usage.reserveEmailProcessingCapacity,
+			{
+				messageId: args.messageId,
+				householdId: message.householdId,
+				nowTs,
+			},
+		);
+		if (!reservation.reserved) {
+			await ctx.db.patch(message._id, {
+				status: "capped",
+				processedAt: nowTs,
+			});
+			return null;
+		}
+
 		await ctx.scheduler.runAfter(
 			0,
 			internal.ingestion_actions.processMessageExtraction,
@@ -349,6 +366,10 @@ export const completeExtractionRun = internalMutation({
 		)
 			? "needsReview"
 			: "processed";
+		await ctx.runMutation(internal.email_usage.completeEmailProcessingUsage, {
+			messageId: args.messageId,
+			nowTs: args.finishedAt,
+		});
 		await ctx.db.patch(args.messageId, {
 			status: nextStatus,
 			processedAt: args.finishedAt,
@@ -397,6 +418,13 @@ export const failExtractionRun = internalMutation({
 			errorMessage: args.errorMessage,
 			finishedAt: args.finishedAt,
 		});
+		await ctx.runMutation(
+			internal.email_usage.releaseEmailProcessingReservation,
+			{
+				messageId: args.messageId,
+				nowTs: args.finishedAt,
+			},
+		);
 		await ctx.db.patch(args.messageId, {
 			status: "error",
 		});

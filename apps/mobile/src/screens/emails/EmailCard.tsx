@@ -8,7 +8,7 @@ import { EmailStatusChip } from "./EmailStatusChip";
 
 export type EmailCardMessage = {
 	_id: string;
-	status: "received" | "processed" | "needsReview" | "archived" | "error";
+	status: "received" | "processed" | "needsReview" | "archived" | "error" | "capped";
 	subject?: string | null;
 	snippet?: string | null;
 	dateLabel: string;

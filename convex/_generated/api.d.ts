@@ -13,6 +13,7 @@ import type * as betaFeedback from "../betaFeedback.js";
 import type * as crons from "../crons.js";
 import type * as debug_ingestion_actions from "../debug_ingestion_actions.js";
 import type * as email from "../email.js";
+import type * as email_usage from "../email_usage.js";
 import type * as forwarding from "../forwarding.js";
 import type * as household_members from "../household_members.js";
 import type * as households from "../households.js";
@@ -61,6 +62,7 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   debug_ingestion_actions: typeof debug_ingestion_actions;
   email: typeof email;
+  email_usage: typeof email_usage;
   forwarding: typeof forwarding;
   household_members: typeof household_members;
   households: typeof households;

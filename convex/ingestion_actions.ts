@@ -210,6 +210,15 @@ export const processMessageExtraction = internalAction({
 				runId: existingRun._id,
 				status: existingRun.status,
 			});
+			if (existingRun.status === "completed") {
+				await ctx.runMutation(
+					internal.email_usage.completeEmailProcessingUsage,
+					{
+						messageId: args.messageId,
+						nowTs: Date.now(),
+					},
+				);
+			}
 			return null;
 		}
 

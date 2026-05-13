@@ -1,4 +1,4 @@
-import { Mail, Sparkles, CalendarCheck, Users, Bell, type LucideIcon } from 'lucide-react';
+import { Mail, Sparkles, CalendarCheck, Users, Bell, Paperclip, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 export type HowItWorksStep = {
@@ -13,7 +13,7 @@ const forwardStep: HowItWorksStep = {
   number: '01',
   icon: Mail,
   title: 'Forward or connect',
-  description: 'Forward any email to your Solenne address, or set up Gmail forwarding so matching messages arrive automatically. School newsletters, coach updates, PTA emails — all of it.',
+  description: 'Forward any email to your Solenne address, including messages with PDFs, flyers, screenshots, or image attachments. School newsletters, coach updates, PTA emails, forms - all of it.',
   visual: (
     <div className="bg-oat-light/70 rounded-xl p-4 border border-oat">
       <div className="flex items-center gap-3 mb-3">
@@ -26,10 +26,14 @@ const forwardStep: HowItWorksStep = {
         </div>
       </div>
       <div className="space-y-1.5">
-        {['Weekly Newsletter — Lincoln ES', 'Soccer Practice Update', 'PTA Meeting Minutes'].map((e, i) => (
+        {[
+          { text: 'Weekly Newsletter - Lincoln ES', icon: Mail },
+          { text: 'Soccer Practice Update', icon: Mail },
+          { text: 'Field Trip Flyer.jpg', icon: Paperclip },
+        ].map((e, i) => (
           <div key={i} className="flex items-center gap-2 text-xs text-espresso-50 bg-surface px-3 py-2 rounded-lg border border-oat">
-            <Mail className="w-3 h-3 shrink-0" />
-            <span className="truncate">{e}</span>
+            <e.icon className="w-3 h-3 shrink-0" />
+            <span className="truncate">{e.text}</span>
           </div>
         ))}
       </div>
@@ -41,19 +45,19 @@ const extractStep: HowItWorksStep = {
   number: '02',
   icon: Sparkles,
   title: 'AI extracts everything',
-  description: 'Solenne reads each message and pulls out dates, deadlines, payments, forms, and to-dos. No templates, no rules to set up.',
+  description: 'Solenne reads the message body and supported attachments, then pulls out dates, deadlines, payments, forms, bring lists, and to-dos. No templates, no rules to set up.',
   visual: (
     <div className="bg-oat-light/70 rounded-xl p-4 border border-oat">
       <div className="flex items-center gap-2 mb-3">
         <Sparkles className="w-4 h-4 text-sage" />
-        <p className="text-xs font-medium text-espresso m-0">Extracted from newsletter</p>
+        <p className="text-xs font-medium text-espresso m-0">Extracted from message and attachment</p>
       </div>
       <div className="space-y-2">
         {[
           { badge: 'Event', badgeClass: 'bg-type-event/12 text-type-event', text: 'Picture Day — Oct 17' },
           { badge: 'Deadline', badgeClass: 'bg-type-deadline/12 text-type-deadline', text: 'Permission form — Oct 16' },
-          { badge: 'Payment', badgeClass: 'bg-type-payment/12 text-type-payment', text: '$10 supply fee' },
-          { badge: 'Task', badgeClass: 'bg-type-task/12 text-type-task', text: 'Sign up for volunteer slots' },
+          { badge: 'Payment', badgeClass: 'bg-type-payment/12 text-type-payment', text: '$12 museum fee' },
+          { badge: 'Task', badgeClass: 'bg-type-task/12 text-type-task', text: 'Bring packed lunch' },
         ].map((item, i) => (
           <div key={i} className="flex items-center gap-2.5 bg-surface px-3 py-2 rounded-lg border border-oat">
             <span className={`inline-flex px-2 py-0.5 text-[10px] font-medium rounded-full ${item.badgeClass}`}>

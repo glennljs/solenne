@@ -60,6 +60,8 @@ export interface CandidateReviewItemData {
 	confidenceScore?: number;
 	requiresReview: boolean;
 	evidenceText?: string;
+	evidenceSource?: "body" | "attachment";
+	attachmentFilename?: string;
 	message: {
 		_id: Id<"messages">;
 		subject?: string;

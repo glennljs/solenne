@@ -6,6 +6,12 @@ export const marketingFaqs = [
 			"Solenne is optimized for school emails, but any household task email can be used: activity updates, coach notes, appointment reminders, payment requests, forms, signup links, and other messages that contain something your household needs to track or do.",
 	},
 	{
+		id: "attachments",
+		question: "Can Solenne process PDFs, flyers, or screenshots?",
+		answer:
+			"Yes. Solenne can process supported attachments such as PDFs and images when they are included with a forwarded school or activity email. Extracted details still land in your review queue first, so you can confirm, edit, or dismiss anything before it reaches your calendar or task list.",
+	},
+	{
 		id: "non_gmail",
 		question: "Does Solenne work with non-Gmail accounts?",
 		answer:

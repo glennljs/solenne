@@ -2,7 +2,7 @@ import type { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { IconButton, TypeBadge } from "@solenne/ui";
 import type { FunctionReturnType } from "convex/server";
-import { Check, Loader2, Sparkles, X } from "lucide-react";
+import { Check, Loader2, Paperclip, Sparkles, X } from "lucide-react";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
 import { getItemType } from "@/lib/itemTypeConfig";
 import { EmailExtractionFeedback } from "./EmailExtractionFeedback";
@@ -74,6 +74,8 @@ const toReviewItem = (
 	title: candidate.title,
 	summary: candidate.summary,
 	evidenceText: candidate.evidenceText,
+	evidenceSource: candidate.evidenceSource,
+	attachmentFilename: candidate.attachmentFilename,
 	confidenceScore: candidate.confidenceScore,
 	requiresReview: candidate.requiresReview,
 	dueAt: candidate.dueAt,
@@ -153,9 +155,10 @@ export const EmailCandidatesList = ({
 					const isBusy = inflightCandidateId === candidate._id;
 					const promotedItemId =
 						candidate.status === "promoted" ? candidate.promotedItemId : null;
+					const fromAttachment = candidate.evidenceSource === "attachment";
 					const candidateContent = (
 						<>
-							<div className="flex items-center gap-2">
+							<div className="flex flex-wrap items-center gap-2">
 								<TypeBadge className="shrink-0" itemType={itemType} />
 								{confidencePct !== null ? (
 									<span className="inline-flex items-center gap-1 text-[11px] text-espresso-50">
@@ -166,6 +169,21 @@ export const EmailCandidatesList = ({
 											aria-hidden
 										/>
 										{confidencePct}%
+									</span>
+								) : null}
+								{fromAttachment ? (
+									<span
+										className="inline-flex max-w-[220px] items-center gap-1 rounded-full bg-oat-light px-2 py-0.5 text-[11px] text-espresso-75"
+										title={
+											candidate.attachmentFilename
+												? `From attachment: ${candidate.attachmentFilename}`
+												: "From attachment"
+										}
+									>
+										<Paperclip className="h-3 w-3 shrink-0" aria-hidden />
+										<span className="truncate">
+											{candidate.attachmentFilename ?? "From attachment"}
+										</span>
 									</span>
 								) : null}
 							</div>

@@ -29,6 +29,7 @@ Prioritize these posts to help Solenne become a clear, crawlable source for AI/s
 | Planned Title | Suggested Slug | Primary Cluster | Likely Supports |
 | --- | --- | --- | --- |
 | How to Manage School Emails, Family Calendar, and Tasks in One System | `manage-school-emails-family-calendar-tasks` | Email-to-action | `/` |
+| How to Keep Track of School Flyers, PDFs, and Permission Slips | `keep-track-school-flyers-pdfs-permission-slips` | Email-to-action | `/` |
 | How to Build a Weekly Family Planning Routine That Actually Sticks | `weekly-family-planning-routine` | Household operations | `/` |
 
 ### General SEO Backlog
@@ -37,11 +38,13 @@ Prioritize these posts to help Solenne become a clear, crawlable source for AI/s
 | --- | --- | --- | --- |
 | Family Calendar vs Family Action Inbox: What Parents Actually Need | `family-calendar-vs-family-action-inbox` | Household operations | `/` |
 | A Better System for School Newsletters | `better-system-for-school-newsletters` | School emails | `/` |
+| What to Do When School Information Comes as a Flyer, Screenshot, or Attachment | `school-information-flyer-screenshot-attachment` | School emails | `/` |
 | How to Stop Missing Kids' Sports Schedule Changes | `stop-missing-kids-sports-schedule-changes` | School and activity logistics | `/` |
 | The Co-Parenting School Calendar Setup That Actually Works | `coparenting-school-calendar-setup` | Co-parenting | `/coparenting-school-emails` |
 | How to Build a Weekly Family Logistics Review in 15 Minutes | `weekly-family-logistics-review` | Household operations | `/` |
 | Best Apps for Managing Family Schedules: What to Look For | `best-apps-for-managing-family-schedules` | Tool comparisons | `/` |
 | How to Turn Emails Into Calendar Events and Tasks | `turn-emails-into-calendar-events-and-tasks` | Email-to-action | `/` |
+| How to Turn School Newsletters and Attachments Into a Family Calendar | `turn-school-newsletters-attachments-family-calendar` | Email-to-action | `/` |
 | The Default Parent Problem: Why One Person Ends Up Managing Everything | `default-parent-problem-household-logistics` | Household labor | `/` |
 
 ## File Layout
@@ -75,7 +78,7 @@ Before drafting, search Reddit and other searchable public forums for real paren
 ```text
 You are writing a long-form SEO blog article for Solenne, a household operations product for parents and caregivers.
 
-Solenne turns messy family communication, especially school emails, coach updates, newsletters, forms, deadlines, fees, and schedule changes, into a shared household plan with dates, tasks, reminders, and clear ownership.
+Solenne turns messy family communication, especially school emails, coach updates, newsletters, PDFs, image attachments, forms, deadlines, fees, and schedule changes, into a shared household plan with dates, tasks, reminders, and clear ownership.
 
 Article to write:
 - Title: [ARTICLE TITLE]
@@ -121,7 +124,7 @@ Required article structure:
 6. End with a practical takeaway and soft CTA.
 
 Solenne positioning:
-- Solenne helps turn school emails into dates, deadlines, forms, fees, bring lists, reminders, and assigned household tasks.
+- Solenne helps turn school emails and supported attachments into dates, deadlines, forms, fees, bring lists, reminders, and assigned household tasks.
 - Solenne should be reviewable and traceable, not full autopilot.
 - Do not position Solenne as a generic AI assistant, custody/legal tool, social network, or replacement for every family app.
 

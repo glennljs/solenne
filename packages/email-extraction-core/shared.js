@@ -1,7 +1,7 @@
 import { casual } from "chrono-node";
 import { DateTime, FixedOffsetZone, IANAZone } from "luxon";
 
-export const EXTRACTION_PROMPT_VERSION = "email-extraction-v10";
+export const EXTRACTION_PROMPT_VERSION = "email-extraction-v11";
 export const MAX_EXTRACTION_INPUT_LENGTH = 12_000;
 export const DATE_FORMAT_PREFERENCE_VALUES = Object.freeze([
 	"month_day",

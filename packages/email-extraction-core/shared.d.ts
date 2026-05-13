@@ -35,6 +35,12 @@ export type ExtractionMessageInput = {
 	snippet?: string | null;
 	normalizedText?: string | null;
 	normalizedHtml?: string | null;
+	attachmentTextBlocks?: Array<{
+		filename?: string | null;
+		contentType?: string | null;
+		extractedText?: string | null;
+		summary?: string | null;
+	}> | null;
 	sentAt?: number | null;
 	receivedAt: number;
 };

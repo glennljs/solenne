@@ -1,4 +1,4 @@
-import { ArrowRight, Mail, CheckCircle2, Calendar, User } from 'lucide-react';
+import { ArrowRight, Mail, CheckCircle2, Calendar, Paperclip, User } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { appSignUpUrl } from '../../lib/appUrl';
 import { captureMarketingCtaClick, type MarketingPage } from '../../posthog';
@@ -16,9 +16,9 @@ type ExtractedItem = {
 const defaultItems: ExtractedItem[] = [
   { type: 'event', label: 'Event', text: 'Picture Day', date: 'Oct 17', color: 'bg-type-event/12 text-type-event' },
   { type: 'form', label: 'Form', text: 'Permission form due', date: 'Oct 16', color: 'bg-type-form/12 text-type-form' },
-  { type: 'event', label: 'Event', text: 'Fall Festival', date: 'Oct 25', color: 'bg-type-event/12 text-type-event' },
-  { type: 'deadline', label: 'Deadline', text: 'Volunteer signup', date: 'This Friday', color: 'bg-type-deadline/12 text-type-deadline' },
-  { type: 'payment', label: 'Payment', text: '$10 for supplies', color: 'bg-type-payment/12 text-type-payment' },
+  { type: 'event', label: 'Event', text: 'Field trip', date: 'Oct 25', color: 'bg-type-event/12 text-type-event' },
+  { type: 'task', label: 'Task', text: 'Bring packed lunch', date: 'Oct 25', color: 'bg-type-task/12 text-type-task' },
+  { type: 'payment', label: 'Payment', text: '$12 museum fee', color: 'bg-type-payment/12 text-type-payment' },
 ];
 
 const deadlineItems: ExtractedItem[] = [
@@ -61,7 +61,7 @@ export function Hero({
       Turn school emails into your <span className="text-sage">family calendar</span>
     </>
   ),
-  subhead = 'Solenne reads your school newsletters, coach emails, and group messages — then extracts every date, deadline, and to-do into one shared family calendar.',
+  subhead = 'Solenne reads school emails, newsletters, PDFs, and image attachments — then extracts every date, deadline, form, fee, and to-do into one shared family calendar.',
   primaryCtaLabel = 'Get started free',
   secondaryCtaLabel = 'See how it works',
   previewVariant = 'default',
@@ -163,10 +163,17 @@ export function Hero({
                       ensure your child brings their <span className="bg-type-form/15 px-1 rounded font-medium text-type-form">signed permission form by Wednesday</span>.
                     </p>
                     <p className="m-0">
-                      The <span className="bg-type-event/15 px-1 rounded font-medium text-type-event">Fall Festival is Oct 25th</span> and we need{' '}
-                      <span className="bg-type-deadline/15 px-1 rounded font-medium text-type-deadline">volunteers to sign up by Friday</span>.
-                      Each family is asked to contribute <span className="bg-type-payment/15 px-1 rounded font-medium text-type-payment">$10 for supplies</span>.
+                      Please see the attached field trip flyer for the schedule, lunch note, and payment details.
                     </p>
+                    <div className="rounded-lg border border-oat bg-surface px-3 py-2">
+                      <div className="flex items-center gap-2 text-xs font-medium text-espresso mb-1">
+                        <Paperclip className="h-3.5 w-3.5 text-espresso-50" />
+                        field-trip-flyer.jpg
+                      </div>
+                      <p className="m-0 text-xs text-espresso-50">
+                        Field trip: Oct 25. Bring packed lunch. Museum fee: $12.
+                      </p>
+                    </div>
                   </div>
                 </div>
 

@@ -29,6 +29,7 @@ const sourceIngestionMode = v.union(
 	v.literal("label"),
 	v.literal("mailbox"),
 );
+const usageCap = v.union(v.literal("unlimited"), v.number());
 const messageStatus = v.union(
 	v.literal("received"),
 	v.literal("processed"),
@@ -47,6 +48,23 @@ const extractionRunStatus = v.union(
 	v.literal("completed"),
 	v.literal("failed"),
 );
+const attachmentExtractionStatus = v.union(
+	v.literal("pending"),
+	v.literal("processing"),
+	v.literal("completed"),
+	v.literal("skipped"),
+	v.literal("capped"),
+	v.literal("failed"),
+);
+const attachmentExtractionSkipReason = v.union(
+	v.literal("unsupported_type"),
+	v.literal("likely_inline_asset"),
+	v.literal("too_large"),
+	v.literal("image_cap_exhausted"),
+	v.literal("fetch_failed"),
+	v.literal("provider_failed"),
+	v.literal("other"),
+);
 const noExtractionReason = v.union(
 	v.literal("no_relevance_found"),
 	v.literal("no_actionable_items_found"),
@@ -59,6 +77,10 @@ const extractionCandidateStatus = v.union(
 	v.literal("pendingReview"),
 	v.literal("promoted"),
 	v.literal("dismissed"),
+);
+const extractionCandidateEvidenceSource = v.union(
+	v.literal("body"),
+	v.literal("attachment"),
 );
 const itemStatus = v.union(
 	v.literal("new"),
@@ -223,9 +245,8 @@ export default defineSchema({
 		createdBy: v.id("users"),
 		timezone: v.string(),
 		dateFormatPreference: v.optional(dateFormatPreference),
-		emailProcessingCap: v.optional(
-			v.union(v.literal("unlimited"), v.number()),
-		),
+		emailProcessingCap: v.optional(usageCap),
+		imageProcessingCap: v.optional(usageCap),
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	}).index("by_createdBy", ["createdBy"]),
@@ -348,6 +369,49 @@ export default defineSchema({
 		updatedAt: v.number(),
 	}).index("by_householdId_and_period", ["householdId", "period"]),
 
+	householdImageUsage: defineTable({
+		householdId: v.id("households"),
+		period: v.string(),
+		completedCount: v.number(),
+		reservedCount: v.number(),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	}).index("by_householdId_and_period", ["householdId", "period"]),
+
+	messageAttachmentExtractions: defineTable({
+		householdId: v.id("households"),
+		sourceId: v.id("sources"),
+		messageId: v.id("messages"),
+		providerAttachmentId: v.string(),
+		filename: v.optional(v.string()),
+		contentType: v.optional(v.string()),
+		contentDisposition: v.optional(v.string()),
+		contentId: v.optional(v.string()),
+		byteSize: v.optional(v.number()),
+		status: attachmentExtractionStatus,
+		skipReason: v.optional(attachmentExtractionSkipReason),
+		provider: v.optional(v.string()),
+		model: v.optional(v.string()),
+		inputHash: v.optional(v.string()),
+		extractedText: v.optional(v.string()),
+		summary: v.optional(v.string()),
+		confidenceScore: v.optional(v.number()),
+		errorMessage: v.optional(v.string()),
+		startedAt: v.optional(v.number()),
+		finishedAt: v.optional(v.number()),
+		usagePeriod: v.optional(v.string()),
+		usageReservedAt: v.optional(v.number()),
+		usageCountedAt: v.optional(v.number()),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	})
+		.index("by_messageId", ["messageId"])
+		.index("by_householdId_and_status", ["householdId", "status"])
+		.index("by_messageId_and_providerAttachmentId", [
+			"messageId",
+			"providerAttachmentId",
+		]),
+
 	gmailForwardingVerifications: defineTable({
 		householdId: v.id("households"),
 		sourceId: v.id("sources"),
@@ -385,6 +449,8 @@ export default defineSchema({
 		confidenceScore: v.optional(v.number()),
 		requiresReview: v.boolean(),
 		evidenceText: v.optional(v.string()),
+		evidenceSource: v.optional(extractionCandidateEvidenceSource),
+		attachmentFilename: v.optional(v.string()),
 		sourceFingerprint: v.string(),
 		createdAt: v.number(),
 		updatedAt: v.number(),

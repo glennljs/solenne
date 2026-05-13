@@ -42,6 +42,10 @@ const noExtractionReason = v.union(
 	v.literal("no_candidates_found"),
 	v.literal("other"),
 );
+const extractionCandidateEvidenceSource = v.union(
+	v.literal("body"),
+	v.literal("attachment"),
+);
 const persistedCandidateValidator = v.object({
 	actionability: v.optional(actionabilityValidator),
 	itemType,
@@ -55,6 +59,8 @@ const persistedCandidateValidator = v.object({
 	confidenceScore: v.optional(v.number()),
 	requiresReview: v.boolean(),
 	evidenceText: v.optional(v.string()),
+	evidenceSource: v.optional(extractionCandidateEvidenceSource),
+	attachmentFilename: v.optional(v.string()),
 	sourceFingerprint: v.string(),
 });
 const editableOptionalString = v.union(v.string(), v.null());
@@ -232,6 +238,21 @@ export const onMessageIngested = internalMutation({
 
 		await ctx.scheduler.runAfter(
 			0,
+			message.hasAttachments
+				? internal.attachment_actions.processMessageAttachments
+				: internal.ingestion_actions.processMessageExtraction,
+			{ messageId: args.messageId },
+		);
+		return null;
+	},
+});
+
+export const scheduleMessageExtraction = internalMutation({
+	args: { messageId: v.id("messages") },
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		await ctx.scheduler.runAfter(
+			0,
 			internal.ingestion_actions.processMessageExtraction,
 			{ messageId: args.messageId },
 		);
@@ -246,12 +267,29 @@ export const getMessageForExtraction = internalQuery({
 		if (!message) return null;
 
 		const household = await ctx.db.get(message.householdId);
+		const attachmentTextBlocks = await ctx.db
+			.query("messageAttachmentExtractions")
+			.withIndex("by_messageId", (q) => q.eq("messageId", message._id))
+			.collect();
 
 		return {
 			...message,
 			sourceTimezone: household?.timezone,
 			sourceDateFormatPreference:
 				household?.dateFormatPreference ?? "day_month",
+			attachmentTextBlocks: attachmentTextBlocks
+				.filter(
+					(row) =>
+						row.status === "completed" &&
+						(Boolean(row.extractedText?.trim()) ||
+							Boolean(row.summary?.trim())),
+				)
+				.map((row) => ({
+					filename: row.filename,
+					contentType: row.contentType,
+					extractedText: row.extractedText,
+					summary: row.summary,
+				})),
 		};
 	},
 });
@@ -353,6 +391,8 @@ export const completeExtractionRun = internalMutation({
 				confidenceScore: candidate.confidenceScore,
 				requiresReview: candidate.requiresReview,
 				evidenceText: candidate.evidenceText,
+				evidenceSource: candidate.evidenceSource,
+				attachmentFilename: candidate.attachmentFilename,
 				sourceFingerprint: candidate.sourceFingerprint,
 				createdAt: args.finishedAt,
 				updatedAt: args.finishedAt,
@@ -555,6 +595,8 @@ export const getMessageForReview = query({
 				title: candidate.title,
 				summary: candidate.summary,
 				evidenceText: candidate.evidenceText,
+				evidenceSource: candidate.evidenceSource,
+				attachmentFilename: candidate.attachmentFilename,
 				confidenceScore: candidate.confidenceScore,
 				requiresReview: candidate.requiresReview,
 				dueAt: candidate.dueAt,

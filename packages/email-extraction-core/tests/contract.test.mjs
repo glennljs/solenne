@@ -75,6 +75,29 @@ test("buildExtractionText keeps Gmail forwarded body after forwarded headers", (
 	assert.doesNotMatch(text, /From: Glenn Lee <glennljs@gmail.com>/);
 });
 
+test("buildExtractionText includes image attachment text blocks", () => {
+	const text = buildExtractionText({
+		subject: "Fwd: Flyer",
+		normalizedText: "Please see attached.",
+		attachmentTextBlocks: [
+			{
+				filename: "museum-visit.jpg",
+				contentType: "image/jpeg",
+				extractedText:
+					"Museum visit permission form due Monday. Bring packed lunch.",
+				summary:
+					"Flyer says the museum visit form is due Monday and students should bring lunch.",
+			},
+		],
+		receivedAt: Date.parse("2026-04-24T12:40:00Z"),
+	});
+
+	assert.match(text, /Image attachments:/);
+	assert.match(text, /Image attachment: museum-visit\.jpg/);
+	assert.match(text, /Visible text:\nMuseum visit permission form due Monday/);
+	assert.match(text, /Image summary:\nFlyer says the museum visit form/);
+});
+
 test("parseExtractionResponse normalizes aliases and dedupe keeps first fingerprint", () => {
 	const parsed = parseExtractionResponse({
 		candidates: [
@@ -361,12 +384,12 @@ test("prompt text changes require version review", () => {
 });
 
 test("prompt version changes require prompt snapshot review", () => {
-		assert.equal(
-			EXTRACTION_PROMPT_VERSION,
-			"email-extraction-v10",
-			"Prompt version changed. Update the prompt snapshot test only if the shared prompt text change was intentional.",
-		);
-	});
+	assert.equal(
+		EXTRACTION_PROMPT_VERSION,
+		"email-extraction-v11",
+		"Prompt version changed. Update the prompt snapshot test only if the shared prompt text change was intentional.",
+	);
+});
 
 test("response schema remains aligned with actionability and item type requirements", () => {
 	const schema = getExtractionResponseSchema();

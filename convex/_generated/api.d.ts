@@ -8,6 +8,8 @@
  * @module
  */
 
+import type * as attachment_actions from "../attachment_actions.js";
+import type * as attachment_extractions from "../attachment_extractions.js";
 import type * as auth from "../auth.js";
 import type * as betaFeedback from "../betaFeedback.js";
 import type * as crons from "../crons.js";
@@ -18,6 +20,7 @@ import type * as forwarding from "../forwarding.js";
 import type * as household_members from "../household_members.js";
 import type * as households from "../households.js";
 import type * as http from "../http.js";
+import type * as image_usage from "../image_usage.js";
 import type * as inbox from "../inbox.js";
 import type * as ingestion from "../ingestion.js";
 import type * as ingestion_actions from "../ingestion_actions.js";
@@ -57,6 +60,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  attachment_actions: typeof attachment_actions;
+  attachment_extractions: typeof attachment_extractions;
   auth: typeof auth;
   betaFeedback: typeof betaFeedback;
   crons: typeof crons;
@@ -67,6 +72,7 @@ declare const fullApi: ApiFromModules<{
   household_members: typeof household_members;
   households: typeof households;
   http: typeof http;
+  image_usage: typeof image_usage;
   inbox: typeof inbox;
   ingestion: typeof ingestion;
   ingestion_actions: typeof ingestion_actions;

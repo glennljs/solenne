@@ -150,6 +150,48 @@ describe("ingestion candidate editing", () => {
 		expect(message?.sourceDateFormatPreference).toBe("day_month");
 	});
 
+	test("includes completed image attachment text when preparing extraction input", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_300_000_000;
+		const { householdId, sourceId, messageId } = await seedMessageOnly(
+			t,
+			now,
+			"received",
+		);
+		await t.run(async (ctx) => {
+			await ctx.db.insert("messageAttachmentExtractions", {
+				householdId,
+				sourceId,
+				messageId,
+				providerAttachmentId: "att_1",
+				filename: "flyer.jpg",
+				contentType: "image/jpeg",
+				status: "completed",
+				provider: "gemini",
+				model: "gemini-2.5-flash-lite",
+				inputHash: "hash",
+				extractedText: "Permission slip due Monday",
+				summary: "Flyer says the permission slip is due Monday.",
+				confidenceScore: 0.9,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		const message = await t.query(internal.ingestion.getMessageForExtraction, {
+			messageId,
+		});
+
+		expect(message?.attachmentTextBlocks).toEqual([
+			{
+				filename: "flyer.jpg",
+				contentType: "image/jpeg",
+				extractedText: "Permission slip due Monday",
+				summary: "Flyer says the permission slip is due Monday.",
+			},
+		]);
+	});
+
 	test("promotes the edited candidate fields into the canonical item", async () => {
 		const t = convexTest(schema, modules);
 		const now = 1_712_300_000_000;
@@ -595,6 +637,165 @@ describe("email usage caps", () => {
 			{
 				householdId,
 				messageId,
+				nowTs: now,
+			},
+		);
+
+		expect(result).toMatchObject({
+			reserved: false,
+			period: "2026-05",
+			cap: 1,
+			completedCount: 1,
+			reservedCount: 0,
+		});
+	});
+});
+
+describe("image usage caps", () => {
+	const seedAttachmentExtraction = async (
+		t: ReturnType<typeof convexTest>,
+		now: number,
+	) => {
+		const { householdId, sourceId, messageId } = await seedMessageOnly(
+			t,
+			now,
+			"received",
+		);
+		const attachmentExtractionId = await t.run(async (ctx) => {
+			return await ctx.db.insert("messageAttachmentExtractions", {
+				householdId,
+				sourceId,
+				messageId,
+				providerAttachmentId: "att_1",
+				filename: "flyer.jpg",
+				contentType: "image/jpeg",
+				status: "pending",
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+		return { householdId, sourceId, messageId, attachmentExtractionId };
+	};
+
+	test("reserves unlimited image processing capacity before provider work", async () => {
+		const t = convexTest(schema, modules);
+		const now = Date.UTC(2026, 4, 13);
+		const { householdId, attachmentExtractionId } =
+			await seedAttachmentExtraction(t, now);
+
+		await t.mutation(internal.image_usage.reserveImageProcessingCapacity, {
+			householdId,
+			attachmentExtractionId,
+			nowTs: now,
+		});
+
+		await t.run(async (ctx) => {
+			const extraction = await ctx.db.get(attachmentExtractionId);
+			expect(extraction?.usagePeriod).toBe("2026-05");
+			expect(extraction?.usageReservedAt).toBeDefined();
+			expect(extraction?.usageCountedAt).toBeUndefined();
+
+			const usage = await ctx.db
+				.query("householdImageUsage")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", householdId).eq("period", "2026-05"),
+				)
+				.unique();
+			expect(usage).toMatchObject({
+				householdId,
+				period: "2026-05",
+				completedCount: 0,
+				reservedCount: 1,
+			});
+		});
+	});
+
+	test("increments completed image usage only when provider work succeeds", async () => {
+		const t = convexTest(schema, modules);
+		const now = Date.UTC(2026, 4, 13);
+		const { householdId, attachmentExtractionId } =
+			await seedAttachmentExtraction(t, now);
+
+		await t.mutation(internal.image_usage.reserveImageProcessingCapacity, {
+			householdId,
+			attachmentExtractionId,
+			nowTs: now,
+		});
+		await t.mutation(internal.image_usage.completeImageProcessingUsage, {
+			attachmentExtractionId,
+			nowTs: now + 1_000,
+		});
+
+		await t.run(async (ctx) => {
+			const extraction = await ctx.db.get(attachmentExtractionId);
+			expect(extraction?.usageReservedAt).toBeUndefined();
+			expect(extraction?.usageCountedAt).toBe(now + 1_000);
+
+			const usage = await ctx.db
+				.query("householdImageUsage")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", householdId).eq("period", "2026-05"),
+				)
+				.unique();
+			expect(usage?.completedCount).toBe(1);
+			expect(usage?.reservedCount).toBe(0);
+		});
+	});
+
+	test("releases reserved image usage when provider work fails", async () => {
+		const t = convexTest(schema, modules);
+		const now = Date.UTC(2026, 4, 13);
+		const { householdId, attachmentExtractionId } =
+			await seedAttachmentExtraction(t, now);
+
+		await t.mutation(internal.image_usage.reserveImageProcessingCapacity, {
+			householdId,
+			attachmentExtractionId,
+			nowTs: now,
+		});
+		await t.mutation(internal.image_usage.releaseImageProcessingReservation, {
+			attachmentExtractionId,
+			nowTs: now + 1_000,
+		});
+
+		await t.run(async (ctx) => {
+			const extraction = await ctx.db.get(attachmentExtractionId);
+			expect(extraction?.usageReservedAt).toBeUndefined();
+			expect(extraction?.usageCountedAt).toBeUndefined();
+
+			const usage = await ctx.db
+				.query("householdImageUsage")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", householdId).eq("period", "2026-05"),
+				)
+				.unique();
+			expect(usage?.completedCount).toBe(0);
+			expect(usage?.reservedCount).toBe(0);
+		});
+	});
+
+	test("reports no reservation when a finite image cap is exhausted", async () => {
+		const t = convexTest(schema, modules);
+		const now = Date.UTC(2026, 4, 13);
+		const { householdId, attachmentExtractionId } =
+			await seedAttachmentExtraction(t, now);
+		await t.run(async (ctx) => {
+			await ctx.db.patch(householdId, { imageProcessingCap: 1 });
+			await ctx.db.insert("householdImageUsage", {
+				householdId,
+				period: "2026-05",
+				completedCount: 1,
+				reservedCount: 0,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		const result = await t.mutation(
+			internal.image_usage.reserveImageProcessingCapacity,
+			{
+				householdId,
+				attachmentExtractionId,
 				nowTs: now,
 			},
 		);

@@ -35,88 +35,131 @@ const formatResetLabel = (period: string): string | undefined => {
 
 const formatCount = (value: number): string => value.toLocaleString();
 
+type UsageMeterProps = {
+	label: string;
+	unitLabel: string;
+	completedCount: number;
+	reservedCount: number;
+	cap: "unlimited" | number;
+	progressLabel: string;
+};
+
+const UsageMeter = ({
+	label,
+	unitLabel,
+	completedCount,
+	reservedCount,
+	cap,
+	progressLabel,
+}: UsageMeterProps) => {
+	const isUnlimited = cap === "unlimited";
+	const numericCap = isUnlimited ? undefined : cap;
+	const used = completedCount + reservedCount;
+	const percent =
+		numericCap && numericCap > 0
+			? Math.min(100, Math.round((used / numericCap) * 100))
+			: 0;
+	const remaining =
+		typeof numericCap === "number" ? Math.max(0, numericCap - used) : undefined;
+	const nearCap = !isUnlimited && percent >= 80;
+
+	return (
+		<div>
+			<div className="mb-2 flex items-baseline justify-between gap-3">
+				<p className="m-0 text-sm font-medium text-espresso">{label}</p>
+				<span className="text-xs text-espresso-50">{progressLabel}</span>
+			</div>
+			<div className="flex items-baseline gap-2">
+				<span className="font-display text-2xl font-medium leading-none text-espresso tabular-nums">
+					{formatCount(completedCount)}
+				</span>
+				<span className="text-sm text-espresso-50">
+					{isUnlimited
+						? `${unitLabel} processed`
+						: `of ${formatCount(numericCap as number)} ${unitLabel}`}
+				</span>
+			</div>
+			{isUnlimited ? (
+				<p className="m-0 mt-2 text-xs text-espresso-50">No monthly cap.</p>
+			) : (
+				<>
+					<div
+						className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-oat-light"
+						role="progressbar"
+						aria-valuemin={0}
+						aria-valuemax={100}
+						aria-valuenow={percent}
+						aria-label={`${label} usage`}
+					>
+						<div
+							className={`h-full rounded-full transition-all ${
+								nearCap ? "bg-espresso" : "bg-sage"
+							}`}
+							style={{ width: `${percent}%` }}
+						/>
+					</div>
+					<div className="mt-2 flex items-center justify-between gap-3 text-xs text-espresso-50">
+						<span>{percent}% used</span>
+						{remaining !== undefined ? (
+							<span>{formatCount(remaining)} left</span>
+						) : null}
+					</div>
+				</>
+			)}
+			{reservedCount > 0 ? (
+				<div className="mt-3 flex items-center gap-2 text-xs text-espresso-50">
+					<span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-sage" />
+					<span>{formatCount(reservedCount)} in progress</span>
+				</div>
+			) : null}
+		</div>
+	);
+};
+
 export const EmailUsageSection = ({ householdId }: EmailUsageSectionProps) => {
 	const usage = useQuery(api.email_usage.getHouseholdEmailUsage, {
 		householdId,
 	});
+	const imageUsage = useQuery(api.image_usage.getHouseholdImageUsage, {
+		householdId,
+	});
 
-	if (!usage) return null;
+	if (!usage || !imageUsage) return null;
 
-	const isUnlimited = usage.cap === "unlimited";
-	const cap = isUnlimited ? undefined : (usage.cap as number);
-	const used = usage.completedCount + usage.reservedCount;
-	const percent =
-		cap && cap > 0 ? Math.min(100, Math.round((used / cap) * 100)) : 0;
 	const periodLabel = formatPeriodLabel(usage.period);
 	const resetLabel = formatResetLabel(usage.period);
-	const remaining =
-		typeof usage.remainingCount === "number" ? usage.remainingCount : undefined;
-	const nearCap = !isUnlimited && percent >= 80;
 
 	return (
 		<SettingsSection
 			title="Email usage"
-			description="Emails Solenne has processed from your forwarding inbox this month."
+			description="Emails and relevant image attachments Solenne has processed from your forwarding inbox this month."
 		>
 			<div className="rounded-xl border border-oat bg-surface p-5">
 				<div className="mb-4 flex items-baseline justify-between gap-3">
-					<p className="m-0 text-sm font-medium text-espresso">
-						{periodLabel}
-					</p>
+					<p className="m-0 text-sm font-medium text-espresso">{periodLabel}</p>
 					{resetLabel ? (
 						<p className="m-0 text-xs text-espresso-50">Resets {resetLabel}</p>
 					) : null}
 				</div>
 
-				<div className="mb-2 flex items-baseline gap-2">
-					<span className="font-display text-2xl font-medium leading-none text-espresso tabular-nums">
-						{formatCount(usage.completedCount)}
-					</span>
-					<span className="text-sm text-espresso-50">
-						{isUnlimited
-							? "emails processed"
-							: `of ${formatCount(cap as number)} emails`}
-					</span>
+				<div className="grid gap-5 md:grid-cols-2">
+					<UsageMeter
+						label="Emails"
+						unitLabel="emails"
+						completedCount={usage.completedCount}
+						reservedCount={usage.reservedCount}
+						cap={usage.cap}
+						progressLabel="Messages"
+					/>
+					<UsageMeter
+						label="Images"
+						unitLabel="images"
+						completedCount={imageUsage.completedCount}
+						reservedCount={imageUsage.reservedCount}
+						cap={imageUsage.cap}
+						progressLabel="Relevant attachments"
+					/>
 				</div>
-
-				{isUnlimited ? (
-					<p className="m-0 text-xs text-espresso-50">
-						You're on the unlimited plan — no monthly cap.
-					</p>
-				) : (
-					<>
-						<div
-							className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-oat-light"
-							role="progressbar"
-							aria-valuemin={0}
-							aria-valuemax={100}
-							aria-valuenow={percent}
-							aria-label="Email processing usage"
-						>
-							<div
-								className={`h-full rounded-full transition-all ${
-									nearCap ? "bg-espresso" : "bg-sage"
-								}`}
-								style={{ width: `${percent}%` }}
-							/>
-						</div>
-						<div className="mt-2 flex items-center justify-between gap-3 text-xs text-espresso-50">
-							<span>{percent}% used</span>
-							{remaining !== undefined ? (
-								<span>{formatCount(remaining)} left</span>
-							) : null}
-						</div>
-					</>
-				)}
-
-				{usage.reservedCount > 0 ? (
-					<div className="mt-4 flex items-center gap-2 border-t border-oat pt-3 text-xs text-espresso-50">
-						<span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-sage" />
-						<span>
-							{formatCount(usage.reservedCount)} in progress — not yet counted
-						</span>
-					</div>
-				) : null}
 			</div>
 		</SettingsSection>
 	);

@@ -1,6 +1,6 @@
 import type { Id } from "@convex/_generated/dataModel";
 import { IconButton, TypeBadge } from "@solenne/ui";
-import { Calendar, Check, Mail, X } from "lucide-react";
+import { Calendar, Check, Mail, Paperclip, X } from "lucide-react";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
 import { getItemType } from "@/lib/itemTypeConfig";
 import { getCandidateDate } from "./inboxDisplay";
@@ -22,6 +22,7 @@ export const CandidateQueueRow = ({
 }: CandidateQueueRowProps) => {
 	const date = getCandidateDate(item);
 	const itemType = getItemType(item.itemType);
+	const fromAttachment = item.evidenceSource === "attachment";
 
 	return (
 		<div className="group">
@@ -47,6 +48,21 @@ export const CandidateQueueRow = ({
 							<span className="flex shrink-0 items-center gap-1 text-xs text-espresso-50">
 								<Calendar className="h-3 w-3" />
 								{date}
+							</span>
+						) : null}
+						{fromAttachment ? (
+							<span
+								className="flex min-w-0 shrink items-center gap-1 text-xs text-espresso-50"
+								title={
+									item.attachmentFilename
+										? `From attachment: ${item.attachmentFilename}`
+										: "From attachment"
+								}
+							>
+								<Paperclip className="h-3 w-3 shrink-0" />
+								<span className="truncate">
+									{item.attachmentFilename ?? "Attachment"}
+								</span>
 							</span>
 						) : null}
 					</div>

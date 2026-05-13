@@ -12,6 +12,7 @@ import { internalAction } from "./_generated/server";
 import {
 	buildCandidateFingerprint,
 	dedupeCandidates,
+	detectCandidateEvidenceSource,
 	EXTRACTION_PROMPT_VERSION,
 	parseExtractionResponse,
 	parseNoCandidateReason,
@@ -174,7 +175,11 @@ export const processMessageExtraction = internalAction({
 				messageId: args.messageId,
 			},
 		);
-		if (!message || message.status === "archived") {
+		if (
+			!message ||
+			message.status === "archived" ||
+			message.status === "capped"
+		) {
 			console.log("[email-extraction] skipped missing-or-archived", {
 				messageId: args.messageId,
 			});
@@ -189,6 +194,7 @@ export const processMessageExtraction = internalAction({
 			snippet: message.snippet,
 			normalizedText: message.normalizedText,
 			normalizedHtml: message.normalizedHtml,
+			attachmentTextBlocks: message.attachmentTextBlocks,
 			sentAt: message.sentAt,
 			receivedAt: message.receivedAt,
 		});
@@ -284,6 +290,10 @@ export const processMessageExtraction = internalAction({
 					emailTimezoneOffsetMinutes:
 						message.sentAtOffsetMinutes ?? message.receivedAtOffsetMinutes,
 				});
+				const evidence = detectCandidateEvidenceSource(
+					candidate.evidenceText,
+					message.attachmentTextBlocks,
+				);
 				return {
 					actionability: candidate.actionability,
 					itemType: candidate.itemType,
@@ -299,6 +309,8 @@ export const processMessageExtraction = internalAction({
 						candidate.requiresReview ||
 						resolvedTiming.requiresReviewOverride === true,
 					evidenceText: candidate.evidenceText,
+					evidenceSource: evidence.evidenceSource,
+					attachmentFilename: evidence.attachmentFilename,
 					sourceFingerprint: candidate.sourceFingerprint,
 				};
 			});

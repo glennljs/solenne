@@ -43,6 +43,7 @@ export const CandidateRow = ({
 	const itemType = isTypeBadgeItemType(candidate.itemType)
 		? candidate.itemType
 		: "other";
+	const fromAttachment = candidate.evidenceSource === "attachment";
 
 	return (
 		<View className="items-center flex-row gap-3 px-3 py-3">
@@ -67,6 +68,12 @@ export const CandidateRow = ({
 				<View className="items-center flex-row flex-wrap gap-2">
 					<RowMeta icon="mail" label={sender} />
 					{dateLabel ? <RowMeta icon="calendar" label={dateLabel} /> : null}
+					{fromAttachment ? (
+						<RowMeta
+							icon="paperclip"
+							label={candidate.attachmentFilename ?? "Attachment"}
+						/>
+					) : null}
 				</View>
 			</Pressable>
 			<View className="flex-row">

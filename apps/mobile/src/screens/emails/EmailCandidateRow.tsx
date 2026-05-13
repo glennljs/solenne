@@ -50,6 +50,7 @@ export const EmailCandidateRow = ({
 			: candidate.status === "dismissed"
 				? { label: "Dismissed", tone: "dismissed" as const }
 				: null;
+	const fromAttachment = candidate.evidenceSource === "attachment";
 
 	return (
 		<View className="items-start flex-row gap-3 px-4 py-4">
@@ -79,6 +80,21 @@ export const EmailCandidateRow = ({
 							/>
 							<Text className="text-espresso-50 font-body text-[11px] leading-[15px]">
 								{confidencePct}%
+							</Text>
+						</View>
+					) : null}
+					{fromAttachment ? (
+						<View className="items-center flex-row gap-1 rounded-full bg-oat-light px-2 py-[2px]">
+							<Feather
+								name="paperclip"
+								size={11}
+								color={solenneColors.espresso75}
+							/>
+							<Text
+								className="text-espresso-75 font-body text-[11px] leading-[15px] max-w-[140px]"
+								numberOfLines={1}
+							>
+								{candidate.attachmentFilename ?? "Attachment"}
 							</Text>
 						</View>
 					) : null}

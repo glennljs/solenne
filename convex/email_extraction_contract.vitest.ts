@@ -47,7 +47,7 @@ describe("email extraction contract parity", () => {
 	};
 
 	it("keeps shared prompt version wired through Convex", () => {
-		expect(EXTRACTION_PROMPT_VERSION).toBe("email-extraction-v10");
+		expect(EXTRACTION_PROMPT_VERSION).toBe("email-extraction-v11");
 	});
 
 	it("builds identical extraction text for prod and eval entrypoints", () => {

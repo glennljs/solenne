@@ -47,7 +47,7 @@ export const seoByPath: Record<StaticMarketingRoutePath, SeoMetadata> = {
 	"/": {
 		canonicalPath: "/",
 		description:
-			"Solenne turns school emails, coach updates, and family messages into dates, deadlines, tasks, and reminders in one shared calendar.",
+			"Solenne turns school emails, PDFs, image attachments, coach updates, and family messages into dates, deadlines, tasks, and reminders in one shared calendar.",
 		imagePath: DEFAULT_OG_IMAGE_PATH,
 		title: "Solenne | Turn School Emails Into a Shared Family Calendar",
 		type: "website",

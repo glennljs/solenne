@@ -11,7 +11,7 @@ const homePains: PainPoint[] = [
 		icon: AlertTriangle,
 		title: "Buried in email",
 		description:
-			"Important dates hide in paragraph 3 of a 10-paragraph newsletter. You only find them when it's too late.",
+			"Important dates hide in paragraph 3 of a 10-paragraph newsletter, or inside the flyer, PDF, or screenshot attached to it. You only find them when it's too late.",
 	},
 	{
 		icon: Search,

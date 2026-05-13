@@ -173,6 +173,23 @@ function formatTimestamp(label, timestamp) {
 	return `${label}: ${new Date(timestamp).toISOString()}`;
 }
 
+function formatAttachmentTextBlock(block) {
+	const filename = cleanInline(block?.filename);
+	const contentType = cleanInline(block?.contentType);
+	const extractedText = cleanInline(block?.extractedText);
+	const summary = cleanInline(block?.summary);
+	if (!extractedText && !summary) return undefined;
+
+	return [
+		`Image attachment: ${filename ?? "unnamed image"}`,
+		contentType ? `Content type: ${contentType}` : undefined,
+		extractedText ? `Visible text:\n${extractedText}` : undefined,
+		summary ? `Image summary:\n${summary}` : undefined,
+	]
+		.filter(Boolean)
+		.join("\n");
+}
+
 export function buildExtractionText(message) {
 	const sender = cleanInline(
 		[message.fromName, message.fromAddress].filter(Boolean).join(" ").trim(),
@@ -193,6 +210,13 @@ export function buildExtractionText(message) {
 	body = stripBoilerplate(body);
 	body = normalizeBody(body);
 
+	const attachmentText = Array.isArray(message.attachmentTextBlocks)
+		? message.attachmentTextBlocks
+				.map(formatAttachmentTextBlock)
+				.filter(Boolean)
+				.join("\n\n")
+		: "";
+
 	const parts = [
 		subject ? `Subject: ${subject}` : undefined,
 		sender ? `From: ${sender}` : undefined,
@@ -200,6 +224,7 @@ export function buildExtractionText(message) {
 		formatTimestamp("Received", message.receivedAt),
 		snippet ? `Snippet: ${snippet}` : undefined,
 	body ? `Body:\n${body}` : undefined,
+		attachmentText ? `Image attachments:\n${attachmentText}` : undefined,
 	].filter(Boolean);
 
 	return parts.join("\n\n").slice(0, MAX_EXTRACTION_INPUT_LENGTH).trim();

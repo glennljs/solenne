@@ -2,7 +2,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { Button } from "@solenne/ui";
 import { useMutation } from "convex/react";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { trackEvent } from "../../../lib/analytics";
 import { log } from "../../../lib/logger";
 import { SettingsSection } from "./SettingsSection";
@@ -28,6 +28,34 @@ export const HouseholdTimezoneSection = ({
 	const [editingTimezone, setEditingTimezone] = useState(false);
 	const [draftTimezone, setDraftTimezone] = useState(timezone);
 	const [savingTimezone, setSavingTimezone] = useState(false);
+	const [timezoneFilter, setTimezoneFilter] = useState("");
+	const [dropdownOpen, setDropdownOpen] = useState(false);
+	const comboboxRef = useRef<HTMLDivElement>(null);
+
+	const filteredTimezones = useMemo(() => {
+		const query = timezoneFilter.trim().toLowerCase();
+		if (!query) return TIMEZONES;
+		return TIMEZONES.filter(
+			(value) =>
+				formatTimezoneLabel(value).toLowerCase().includes(query) ||
+				value.toLowerCase().includes(query),
+		);
+	}, [timezoneFilter]);
+
+	useEffect(() => {
+		if (!dropdownOpen) return;
+		const handlePointer = (event: MouseEvent) => {
+			if (
+				comboboxRef.current &&
+				!comboboxRef.current.contains(event.target as Node)
+			) {
+				setDropdownOpen(false);
+				setTimezoneFilter("");
+			}
+		};
+		document.addEventListener("mousedown", handlePointer);
+		return () => document.removeEventListener("mousedown", handlePointer);
+	}, [dropdownOpen]);
 
 	const handleSaveTimezone = async () => {
 		setSavingTimezone(true);
@@ -45,11 +73,20 @@ export const HouseholdTimezoneSection = ({
 	};
 	const handleEditTimezone = () => {
 		setDraftTimezone(timezone);
+		setTimezoneFilter("");
+		setDropdownOpen(false);
 		setEditingTimezone(true);
 	};
 	const handleCancelTimezone = () => {
 		setDraftTimezone(timezone);
+		setTimezoneFilter("");
+		setDropdownOpen(false);
 		setEditingTimezone(false);
+	};
+	const handleSelectTimezone = (value: string) => {
+		setDraftTimezone(value);
+		setDropdownOpen(false);
+		setTimezoneFilter("");
 	};
 
 	return (
@@ -57,17 +94,72 @@ export const HouseholdTimezoneSection = ({
 			<div className="rounded-xl border border-oat bg-surface p-5">
 				{editingTimezone ? (
 					<div className="flex flex-col gap-3">
-						<select
-							value={draftTimezone}
-							onChange={(event) => setDraftTimezone(event.target.value)}
-							className={settingsInputClass}
-						>
-							{TIMEZONES.map((value) => (
-								<option key={value} value={value}>
-									{formatTimezoneLabel(value)}
-								</option>
-							))}
-						</select>
+						<div ref={comboboxRef} className="relative">
+							<input
+								type="text"
+								role="combobox"
+								aria-expanded={dropdownOpen}
+								aria-controls="timezone-options"
+								aria-autocomplete="list"
+								value={
+									dropdownOpen
+										? timezoneFilter
+										: formatTimezoneLabel(draftTimezone)
+								}
+								onChange={(event) => {
+									setTimezoneFilter(event.target.value);
+									if (!dropdownOpen) setDropdownOpen(true);
+								}}
+								onFocus={() => {
+									setDropdownOpen(true);
+									setTimezoneFilter("");
+								}}
+								onKeyDown={(event) => {
+									if (event.key === "Escape") {
+										setDropdownOpen(false);
+										setTimezoneFilter("");
+										event.currentTarget.blur();
+									}
+								}}
+								placeholder="Search timezones"
+								className={settingsInputClass}
+							/>
+							{dropdownOpen && (
+								<ul
+									id="timezone-options"
+									role="listbox"
+									className="absolute left-0 right-0 top-full z-10 mt-1 max-h-64 overflow-y-auto rounded-lg border border-oat bg-surface shadow-lg"
+								>
+									{filteredTimezones.length === 0 ? (
+										<li className="px-3 py-2 text-sm text-espresso-50">
+											No timezones match
+										</li>
+									) : (
+										filteredTimezones.map((value) => {
+											const selected = value === draftTimezone;
+											return (
+												<li
+													key={value}
+													role="option"
+													aria-selected={selected}
+													onMouseDown={(event) => {
+														event.preventDefault();
+														handleSelectTimezone(value);
+													}}
+													className={`cursor-pointer px-3 py-2 text-sm text-espresso hover:bg-oat-light ${
+														selected
+															? "bg-sage-light font-medium text-sage-dark"
+															: ""
+													}`}
+												>
+													{formatTimezoneLabel(value)}
+												</li>
+											);
+										})
+									)}
+								</ul>
+							)}
+						</div>
 						<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 							<p className="m-0 text-xs text-espresso-50">
 								Used when Solenne reads dates from forwarded mail

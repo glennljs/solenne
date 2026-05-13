@@ -97,6 +97,8 @@ export const HouseholdSettingsSheets = ({
 						label: formatTimezoneLabel(timezone),
 						value: timezone,
 					}))}
+					searchable
+					searchPlaceholder="Search timezones"
 					value={draftTimezone}
 					onValueChange={onDraftTimezoneChange}
 				/>

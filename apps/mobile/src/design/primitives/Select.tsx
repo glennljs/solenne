@@ -1,6 +1,9 @@
-import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
+import {
+	BottomSheetScrollView,
+	BottomSheetTextInput,
+} from "@gorhom/bottom-sheet";
 import clsx from "clsx";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { fontFamilies } from "@/design/fonts";
@@ -19,6 +22,8 @@ type SelectProps = {
 	onValueChange: (value: string) => void;
 	options: SelectOption[];
 	placeholder?: string;
+	searchable?: boolean;
+	searchPlaceholder?: string;
 	value?: string;
 };
 
@@ -27,11 +32,24 @@ export const Select = ({
 	onValueChange,
 	options,
 	placeholder = "Select",
+	searchable = false,
+	searchPlaceholder = "Search",
 	value,
 }: SelectProps) => {
 	const sheetRef = useRef<SheetRef>(null);
 	const [isTriggerPressed, setIsTriggerPressed] = useState(false);
+	const [query, setQuery] = useState("");
 	const selectedOption = options.find((option) => option.value === value);
+	const filteredOptions = useMemo(() => {
+		if (!searchable) return options;
+		const normalized = query.trim().toLowerCase();
+		if (!normalized) return options;
+		return options.filter(
+			(option) =>
+				option.label.toLowerCase().includes(normalized) ||
+				option.value.toLowerCase().includes(normalized),
+		);
+	}, [options, query, searchable]);
 
 	return (
 		<View className="gap-2">
@@ -71,40 +89,71 @@ export const Select = ({
 					}}
 				/>
 			</Pressable>
-			<Sheet ref={sheetRef} stackBehavior="push" title={label ?? placeholder}>
-				<BottomSheetScrollView contentContainerStyle={{ gap: 8 }}>
-					{options.map((option) => {
-						const selected = option.value === value;
+			<Sheet
+				ref={sheetRef}
+				enableDynamicSizing={!searchable}
+				onDismiss={() => setQuery("")}
+				stackBehavior="push"
+				style={searchable ? { flex: 1 } : undefined}
+				title={label ?? placeholder}
+			>
+				{searchable ? (
+					<BottomSheetTextInput
+						autoCapitalize="none"
+						autoCorrect={false}
+						className="bg-surface border border-oat font-body mb-2 min-h-[44px] px-[14px] py-[10px] rounded-lg text-[16px] text-espresso"
+						onChangeText={setQuery}
+						placeholder={searchPlaceholder}
+						placeholderTextColor={solenneColors.espresso50}
+						value={query}
+					/>
+				) : null}
+				<BottomSheetScrollView
+					contentContainerStyle={{ gap: 8 }}
+					keyboardShouldPersistTaps="handled"
+					style={searchable ? { flex: 1 } : undefined}
+				>
+					{filteredOptions.length === 0 ? (
+						<Text
+							className="text-espresso-50 px-4 py-3 text-[14px]"
+							style={{ fontFamily: fontFamilies.bodyRegular }}
+						>
+							No matches
+						</Text>
+					) : (
+						filteredOptions.map((option) => {
+							const selected = option.value === value;
 
-						return (
-							<Pressable
-								key={option.value}
-								accessibilityRole="button"
-								className={clsx(
-									"rounded-md px-4 py-3",
-									selected && "bg-sage-light",
-								)}
-								onPress={() => {
-									onValueChange(option.value);
-									sheetRef.current?.dismiss();
-								}}
-							>
-								<Text
+							return (
+								<Pressable
+									key={option.value}
+									accessibilityRole="button"
 									className={clsx(
-										"text-espresso text-[16px]",
-										selected && "text-sage-dark",
+										"rounded-md px-4 py-3",
+										selected && "bg-sage-light",
 									)}
-									style={{
-										fontFamily: selected
-											? fontFamilies.bodyBold
-											: fontFamilies.bodyRegular,
+									onPress={() => {
+										onValueChange(option.value);
+										sheetRef.current?.dismiss();
 									}}
 								>
-									{option.label}
-								</Text>
-							</Pressable>
-						);
-					})}
+									<Text
+										className={clsx(
+											"text-espresso text-[16px]",
+											selected && "text-sage-dark",
+										)}
+										style={{
+											fontFamily: selected
+												? fontFamilies.bodyBold
+												: fontFamilies.bodyRegular,
+										}}
+									>
+										{option.label}
+									</Text>
+								</Pressable>
+							);
+						})
+					)}
 				</BottomSheetScrollView>
 			</Sheet>
 		</View>

@@ -191,6 +191,9 @@ importers:
       '@solenne/planning':
         specifier: workspace:*
         version: link:../../packages/planning
+      '@solenne/timezones':
+        specifier: workspace:*
+        version: link:../../packages/timezones
       '@solenne/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -321,6 +324,9 @@ importers:
       '@solenne/planning':
         specifier: workspace:*
         version: link:../../packages/planning
+      '@solenne/timezones':
+        specifier: workspace:*
+        version: link:../../packages/timezones
       '@solenne/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -438,6 +444,12 @@ importers:
       '@solenne/items':
         specifier: workspace:*
         version: link:../items
+
+  packages/timezones:
+    dependencies:
+      '@vvo/tzdb':
+        specifier: ^6.198.0
+        version: 6.198.0
 
   packages/ui:
     dependencies:
@@ -3363,6 +3375,9 @@ packages:
 
   '@vitest/utils@4.1.2':
     resolution: {integrity: sha512-xw2/TiX82lQHA06cgbqRKFb5lCAy3axQ4H4SoUFhUsg+wztiet+co86IAMDtF6Vm1hc7J6j09oh/rgDn+JdKIQ==}
+
+  '@vvo/tzdb@6.198.0':
+    resolution: {integrity: sha512-bNRWBhWYl0edVgyX6AYbhoCM2tk2lXJjGCyO2VDc2xn6Dw8dLd7WGj2DDXkVOkmOIQTNjEAcxrEpIzz5pWVwFg==}
 
   '@xmldom/xmldom@0.7.13':
     resolution: {integrity: sha512-lm2GW5PkosIzccsaZIz7tp8cPADSIlIHWDFTR1N0SzfinhhYgeIQjFMz4rYzanCScr3DqQLeomUDArp6MWKm+g==}
@@ -11089,6 +11104,8 @@ snapshots:
       '@vitest/pretty-format': 4.1.2
       convert-source-map: 2.0.0
       tinyrainbow: 3.1.0
+
+  '@vvo/tzdb@6.198.0': {}
 
   '@xmldom/xmldom@0.7.13': {}
 

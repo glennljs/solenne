@@ -20,6 +20,14 @@ export const writePersistedAssigneeFilter = (
 	void SecureStore.setItemAsync(STORAGE_KEY, value);
 };
 
+export const normalizeAssigneeFilter = (
+	value: AssigneeFilterValue,
+	availableUserIds: readonly Id<"users">[],
+): AssigneeFilterValue => {
+	if (value === "mine" || value === "everyone") return value;
+	return availableUserIds.includes(value) ? value : "everyone";
+};
+
 export const matchesAssigneeFilter = (
 	ownerUserId: Id<"users"> | undefined,
 	filter: AssigneeFilterValue,

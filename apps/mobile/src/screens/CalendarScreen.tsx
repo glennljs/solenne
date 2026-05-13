@@ -10,6 +10,7 @@ import {
 	type AssigneeFilterValue,
 	getAssigneeFilterAnalyticsValue,
 	matchesAssigneeFilter,
+	normalizeAssigneeFilter,
 	readPersistedAssigneeFilter,
 	writePersistedAssigneeFilter,
 } from "@/lib/assigneeFilter";
@@ -132,18 +133,26 @@ export const CalendarScreen = () => {
 		hasLoadedItemsRef.current &&
 		!hasCachedVisibleItems;
 	const currentUserId = currentUser?._id;
+	const memberUserIds = useMemo(
+		() => members?.map(({ user }) => user._id) ?? [],
+		[members],
+	);
+	const effectiveAssigneeFilter =
+		members === undefined
+			? assigneeFilter
+			: normalizeAssigneeFilter(assigneeFilter, memberUserIds);
 	const filteredItems = useMemo(
 		() =>
-			assigneeFilter === "everyone"
+			effectiveAssigneeFilter === "everyone"
 				? visibleItems
 				: visibleItems.filter((item) =>
 						matchesAssigneeFilter(
 							item.ownerUserId,
-							assigneeFilter,
+							effectiveAssigneeFilter,
 							currentUserId,
 						),
 					),
-		[assigneeFilter, currentUserId, visibleItems],
+		[effectiveAssigneeFilter, currentUserId, visibleItems],
 	);
 	const itemsByDate = useMemo(
 		() => groupItemsByDate(filteredItems),
@@ -196,6 +205,13 @@ export const CalendarScreen = () => {
 				})),
 		[members, currentUserId],
 	);
+	useEffect(() => {
+		if (members === undefined || effectiveAssigneeFilter === assigneeFilter) {
+			return;
+		}
+		setAssigneeFilter(effectiveAssigneeFilter);
+		writePersistedAssigneeFilter(effectiveAssigneeFilter);
+	}, [members, effectiveAssigneeFilter, assigneeFilter]);
 	const handleAssigneeFilterChange = (value: AssigneeFilterValue) => {
 		setAssigneeFilter(value);
 		writePersistedAssigneeFilter(value);
@@ -295,7 +311,7 @@ export const CalendarScreen = () => {
 							Assigned to
 						</Text>
 						<AssigneeFilterToggle
-							value={assigneeFilter}
+							value={effectiveAssigneeFilter}
 							otherMembers={otherMembers}
 							onChange={handleAssigneeFilterChange}
 							accessibilityLabel="Filter calendar by assignee"

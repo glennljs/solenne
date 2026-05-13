@@ -9,6 +9,7 @@ import {
 	type AssigneeFilterValue,
 	getAssigneeFilterAnalyticsValue,
 	matchesAssigneeFilter,
+	normalizeAssigneeFilter,
 	readPersistedAssigneeFilter,
 	writePersistedAssigneeFilter,
 } from "@/lib/assigneeFilter";
@@ -80,6 +81,14 @@ export const useMobileInboxController = () => {
 	);
 	const currentUserId = currentUser?._id;
 	const showAssigneeFilter = (members?.length ?? 0) > 1;
+	const memberUserIds = useMemo(
+		() => members?.map(({ user }) => user._id) ?? [],
+		[members],
+	);
+	const effectiveAssigneeFilter =
+		members === undefined
+			? assigneeFilter
+			: normalizeAssigneeFilter(assigneeFilter, memberUserIds);
 	const otherMembers: AssigneeFilterMember[] = useMemo(
 		() =>
 			(members ?? [])
@@ -90,19 +99,20 @@ export const useMobileInboxController = () => {
 				})),
 		[members, currentUserId],
 	);
-	const filterIsActive = showAssigneeFilter && assigneeFilter !== "everyone";
+	const filterIsActive =
+		showAssigneeFilter && effectiveAssigneeFilter !== "everyone";
 	const filteredItems = useMemo(
 		() =>
 			filterIsActive
 				? mobileItems.filter((item) =>
 						matchesAssigneeFilter(
 							item.ownerUserId,
-							assigneeFilter,
+							effectiveAssigneeFilter,
 							currentUserId,
 						),
 					)
 				: mobileItems,
-		[assigneeFilter, currentUserId, filterIsActive, mobileItems],
+		[effectiveAssigneeFilter, currentUserId, filterIsActive, mobileItems],
 	);
 	const groups = useMemo(() => groupItems(filteredItems), [filteredItems]);
 	const hasVisibleSectionItems =
@@ -114,11 +124,12 @@ export const useMobileInboxController = () => {
 	const showFilterEmptyNotice =
 		filterIsActive && mobileItems.length > 0 && !hasVisibleSectionItems;
 	const filterEmptyLabel =
-		assigneeFilter === "mine"
+		effectiveAssigneeFilter === "mine"
 			? "Nothing assigned to you."
 			: `Nothing assigned to ${
-					otherMembers.find((member) => member.userId === assigneeFilter)
-						?.label ?? "this person"
+					otherMembers.find(
+						(member) => member.userId === effectiveAssigneeFilter,
+					)?.label ?? "this person"
 				}.`;
 	const isInboxEmpty =
 		candidates !== undefined &&
@@ -135,6 +146,14 @@ export const useMobileInboxController = () => {
 			isMounted = false;
 		};
 	}, []);
+
+	useEffect(() => {
+		if (members === undefined || effectiveAssigneeFilter === assigneeFilter) {
+			return;
+		}
+		setAssigneeFilter(effectiveAssigneeFilter);
+		writePersistedAssigneeFilter(effectiveAssigneeFilter);
+	}, [members, effectiveAssigneeFilter, assigneeFilter]);
 
 	useEffect(() => {
 		if (isInboxEmpty) {
@@ -305,7 +324,7 @@ export const useMobileInboxController = () => {
 	};
 
 	return {
-		assigneeFilter,
+		assigneeFilter: effectiveAssigneeFilter,
 		buildOpenActions,
 		buildReopenActions,
 		busyCandidateId,

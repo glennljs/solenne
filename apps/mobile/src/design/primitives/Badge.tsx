@@ -14,7 +14,7 @@ export const Badge = ({ children, tone = "neutral" }: BadgeProps) => {
 	const palette = badgeTones[tone];
 	return (
 		<View
-			className="self-start rounded-full px-[10px] py-1"
+			className="self-center rounded-full px-[10px] py-1"
 			style={{ backgroundColor: palette.background }}
 		>
 			<Text

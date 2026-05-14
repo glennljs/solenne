@@ -80,6 +80,7 @@ export const CreateTaskSheetEditor = ({
 	return (
 		<>
 			<Input
+				bottomSheet
 				autoFocus={!isEditing}
 				placeholder="What needs to happen?"
 				returnKeyType="done"
@@ -88,7 +89,6 @@ export const CreateTaskSheetEditor = ({
 					updateField("title", text);
 					if (error && text.trim()) setError(null);
 				}}
-				onSubmitEditing={handleSave}
 			/>
 
 			<CreateTaskSheetFormFields

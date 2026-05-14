@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { AdsPage } from "./pages/AdsPage";
 import { BlogIndexPage } from "./pages/BlogIndexPage";
 import { BlogPostPage } from "./pages/BlogPostPage";
 import { CoparentingPage } from "./pages/CoparentingPage";
@@ -45,9 +46,10 @@ function scrollToHashTarget() {
 export default function App({ pathname }: AppProps) {
 	const currentPathname =
 		pathname ?? (typeof window === "undefined" ? "/" : window.location.pathname);
-	const normalizedPath = normalizeMarketingPath(
-		safeDecodePathname(currentPathname),
-	);
+	const decodedPathname = safeDecodePathname(currentPathname);
+	const isAdsRoute =
+		decodedPathname.replace(/\/+$/, "") === "/ads" && import.meta.env.DEV;
+	const normalizedPath = normalizeMarketingPath(decodedPathname);
 
 	useEffect(() => {
 		if (typeof window === "undefined") {
@@ -65,6 +67,10 @@ export default function App({ pathname }: AppProps) {
 			window.removeEventListener("hashchange", scheduleHashScroll);
 		};
 	}, [normalizedPath]);
+
+	if (isAdsRoute) {
+		return <AdsPage />;
+	}
 
 	if (normalizedPath === "/pricing") {
 		return <PricingPage />;

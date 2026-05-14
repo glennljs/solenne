@@ -45,12 +45,9 @@ export const WeekAgenda = ({
 				const isSelected = isSameDay(date, selectedDate);
 
 				return (
-					<Pressable
+					<View
 						key={date.toISOString()}
-						onPress={() => onSelect(date)}
-						accessibilityRole="button"
-						accessibilityLabel={formatLongDay(date)}
-						className="border-oat border rounded-lg mb-2 px-3 py-3 active:bg-surface-hover"
+						className="border-oat border rounded-lg mb-2 px-3 py-3"
 						style={
 							isSelected
 								? {
@@ -61,11 +58,15 @@ export const WeekAgenda = ({
 						}
 					>
 						<View className="flex-row gap-3">
-							<View
+							<Pressable
+								accessibilityRole="button"
+								accessibilityLabel={formatLongDay(date)}
+								accessibilityState={{ selected: isSelected }}
 								className={clsx(
-									"items-center rounded-md gap-[2px] min-w-[44px] py-1",
+									"items-center rounded-md gap-[2px] min-w-[44px] py-1 active:bg-surface-hover",
 									isToday && "bg-sage",
 								)}
+								onPress={() => onSelect(date)}
 							>
 								<Text
 									className={clsx(
@@ -83,7 +84,7 @@ export const WeekAgenda = ({
 								>
 									{date.getDate()}
 								</Text>
-							</View>
+							</Pressable>
 							<View className="flex-1 gap-1 justify-center">
 								{items.length === 0 ? (
 									<Pressable
@@ -113,7 +114,7 @@ export const WeekAgenda = ({
 								)}
 							</View>
 						</View>
-					</Pressable>
+					</View>
 				);
 			})}
 		</View>

@@ -316,6 +316,7 @@ export const CreateTaskSheetFormFields = ({
 						Location
 					</Text>
 					<Input
+						bottomSheet
 						placeholder="Add a location"
 						value={form.location}
 						onChangeText={(text) => onFieldChange("location", text)}
@@ -327,6 +328,7 @@ export const CreateTaskSheetFormFields = ({
 						Notes
 					</Text>
 					<Input
+						bottomSheet
 						multiline
 						numberOfLines={2}
 						placeholder="Add notes or details"

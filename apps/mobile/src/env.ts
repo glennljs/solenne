@@ -15,14 +15,26 @@ export type MobileEnv =
 			missingKeys: RequiredEnvKey[];
 	  };
 
-const readEnv = (key: string) => {
-	const value = process.env[key as keyof typeof process.env];
-	return typeof value === "string" ? value.trim() : "";
+const readMobileEnv = () => {
+	const convexUrl = process.env.EXPO_PUBLIC_CONVEX_URL?.trim() ?? "";
+	const authRedirectScheme =
+		process.env.EXPO_PUBLIC_AUTH_REDIRECT_SCHEME?.trim() ?? "";
+	const posthogHost = process.env.EXPO_PUBLIC_POSTHOG_HOST?.trim() ?? "";
+	const posthogKey = process.env.EXPO_PUBLIC_POSTHOG_KEY?.trim() ?? "";
+
+	return {
+		authRedirectScheme,
+		convexUrl,
+		posthogHost,
+		posthogKey,
+	};
 };
 
 export const getMobileEnv = (): MobileEnv => {
-	const convexUrl = readEnv("EXPO_PUBLIC_CONVEX_URL");
-	const missingKeys = REQUIRED_ENV.filter((key) => readEnv(key).length === 0);
+	const env = readMobileEnv();
+	const missingKeys = REQUIRED_ENV.filter(
+		(key) => key === "EXPO_PUBLIC_CONVEX_URL" && env.convexUrl.length === 0,
+	);
 
 	if (missingKeys.length > 0) {
 		return {
@@ -33,10 +45,9 @@ export const getMobileEnv = (): MobileEnv => {
 
 	return {
 		status: "ready",
-		convexUrl,
-		authRedirectScheme:
-			readEnv("EXPO_PUBLIC_AUTH_REDIRECT_SCHEME") || "solenne",
-		posthogHost: readEnv("EXPO_PUBLIC_POSTHOG_HOST") || undefined,
-		posthogKey: readEnv("EXPO_PUBLIC_POSTHOG_KEY") || undefined,
+		convexUrl: env.convexUrl,
+		authRedirectScheme: env.authRedirectScheme || "solenne",
+		posthogHost: env.posthogHost || undefined,
+		posthogKey: env.posthogKey || undefined,
 	};
 };

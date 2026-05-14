@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 
 import { fontFamilies } from "@/design/fonts";
 import { solenneColors } from "@/design/tokens";
+import { HeaderBackButton } from "@/navigation/HeaderBackButton";
 
 export default function EmailsLayout() {
 	return (
@@ -18,10 +19,17 @@ export default function EmailsLayout() {
 				},
 			}}
 		>
-			<Stack.Screen name="index" options={{ headerShown: false }} />
+			<Stack.Screen
+				name="index"
+				options={{ headerShown: false, title: "Emails" }}
+			/>
 			<Stack.Screen
 				name="[messageId]"
-				options={{ title: "Email", headerBackTitle: "Emails" }}
+				options={{
+					title: "Email",
+					headerBackVisible: false,
+					headerLeft: () => <HeaderBackButton title="Emails" />,
+				}}
 			/>
 		</Stack>
 	);

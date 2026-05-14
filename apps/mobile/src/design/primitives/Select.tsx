@@ -1,7 +1,4 @@
-import {
-	BottomSheetScrollView,
-	BottomSheetTextInput,
-} from "@gorhom/bottom-sheet";
+import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import clsx from "clsx";
 import { useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -93,26 +90,24 @@ export const Select = ({
 				ref={sheetRef}
 				enableDynamicSizing={!searchable}
 				onDismiss={() => setQuery("")}
+				scrollable={searchable}
+				stickyHeader={
+					searchable ? (
+						<BottomSheetTextInput
+							autoCapitalize="none"
+							autoCorrect={false}
+							className="bg-surface border border-oat font-body min-h-[44px] px-[14px] py-[10px] rounded-lg text-[16px] text-espresso"
+							onChangeText={setQuery}
+							placeholder={searchPlaceholder}
+							placeholderTextColor={solenneColors.espresso50}
+							value={query}
+						/>
+					) : undefined
+				}
 				stackBehavior="push"
-				style={searchable ? { flex: 1 } : undefined}
 				title={label ?? placeholder}
 			>
-				{searchable ? (
-					<BottomSheetTextInput
-						autoCapitalize="none"
-						autoCorrect={false}
-						className="bg-surface border border-oat font-body mb-2 min-h-[44px] px-[14px] py-[10px] rounded-lg text-[16px] text-espresso"
-						onChangeText={setQuery}
-						placeholder={searchPlaceholder}
-						placeholderTextColor={solenneColors.espresso50}
-						value={query}
-					/>
-				) : null}
-				<BottomSheetScrollView
-					contentContainerStyle={{ gap: 8 }}
-					keyboardShouldPersistTaps="handled"
-					style={searchable ? { flex: 1 } : undefined}
-				>
+				<View className="gap-2">
 					{filteredOptions.length === 0 ? (
 						<Text
 							className="text-espresso-50 px-4 py-3 text-[14px]"
@@ -154,7 +149,7 @@ export const Select = ({
 							);
 						})
 					)}
-				</BottomSheetScrollView>
+				</View>
 			</Sheet>
 		</View>
 	);

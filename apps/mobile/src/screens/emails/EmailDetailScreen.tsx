@@ -9,6 +9,7 @@ import { api } from "@/convex/api";
 import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors, solenneSpacing } from "@/design/tokens";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
+import { HeaderBackButton } from "@/navigation/HeaderBackButton";
 import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 
 import { EmailBodyViewer } from "./EmailBodyViewer";
@@ -83,7 +84,12 @@ export const EmailDetailScreen = ({
 			<Stack.Screen
 				options={{
 					title: subject,
-					headerBackTitle: from === "inbox" ? "Inbox" : "Emails",
+					...(from === "inbox"
+						? {
+								headerBackVisible: false,
+								headerLeft: () => <HeaderBackButton title="Inbox" />,
+							}
+						: {}),
 				}}
 			/>
 			<View style={{ gap: 4 }}>

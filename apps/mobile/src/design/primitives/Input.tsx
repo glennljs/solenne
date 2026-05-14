@@ -1,14 +1,26 @@
+import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import clsx from "clsx";
 import { useState } from "react";
 import { TextInput, type TextInputProps } from "react-native";
 
 import { solenneColors } from "@/design/tokens";
 
-export const Input = ({ onFocus, onBlur, style, ...props }: TextInputProps) => {
+type InputProps = TextInputProps & {
+	bottomSheet?: boolean;
+};
+
+export const Input = ({
+	bottomSheet,
+	onFocus,
+	onBlur,
+	style,
+	...props
+}: InputProps) => {
 	const [focused, setFocused] = useState(false);
+	const Component = bottomSheet ? BottomSheetTextInput : TextInput;
 
 	return (
-		<TextInput
+		<Component
 			placeholderTextColor={solenneColors.espresso50}
 			className={clsx(
 				"bg-surface border border-oat rounded-lg text-espresso font-body text-[16px] min-h-[44px] px-[14px] py-[10px]",

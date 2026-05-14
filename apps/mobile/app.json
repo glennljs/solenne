@@ -19,7 +19,8 @@
       "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "appleTeamId": "78DMM8VQ8F"
     },
     "android": {
       "package": "life.solenne.mobile",

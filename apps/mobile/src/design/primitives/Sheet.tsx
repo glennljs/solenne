@@ -5,6 +5,7 @@ import type {
 import {
 	BottomSheetBackdrop,
 	BottomSheetModal,
+	BottomSheetScrollView,
 	BottomSheetView,
 } from "@gorhom/bottom-sheet";
 import {
@@ -14,7 +15,7 @@ import {
 	useCallback,
 	useMemo,
 } from "react";
-import { type StyleProp, Text, type ViewStyle } from "react-native";
+import { type StyleProp, Text, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { solenneColors, solenneSpacing } from "@/design/tokens";
@@ -26,6 +27,8 @@ type SheetProps = {
 	children: ReactNode;
 	enableDynamicSizing?: BottomSheetModalProps["enableDynamicSizing"];
 	onDismiss?: () => void;
+	scrollable?: boolean;
+	stickyHeader?: ReactNode;
 	snapPoints?: BottomSheetModalProps["snapPoints"];
 	stackBehavior?: BottomSheetModalProps["stackBehavior"];
 	title?: string;
@@ -37,6 +40,8 @@ export const Sheet = forwardRef<SheetRef, SheetProps>(function Sheet(
 		children,
 		enableDynamicSizing,
 		onDismiss,
+		scrollable,
+		stickyHeader,
 		snapPoints: providedSnapPoints,
 		stackBehavior,
 		title,
@@ -84,16 +89,38 @@ export const Sheet = forwardRef<SheetRef, SheetProps>(function Sheet(
 			onDismiss={onDismiss}
 			stackBehavior={stackBehavior}
 		>
-			<BottomSheetView
-				className="gap-4 px-5 pt-3"
-				style={[
-					{ paddingBottom: Math.max(insets.bottom, solenneSpacing[4]) },
-					style,
-				]}
-			>
-				{title ? <Text style={typography.sectionTitle}>{title}</Text> : null}
-				{children}
-			</BottomSheetView>
+			{scrollable ? (
+				<View style={{ flex: 1 }}>
+					<View className="gap-4 px-5 pt-3">
+						{title ? (
+							<Text style={typography.sectionTitle}>{title}</Text>
+						) : null}
+						{stickyHeader}
+					</View>
+					<BottomSheetScrollView
+						contentContainerStyle={{
+							paddingHorizontal: solenneSpacing[5],
+							paddingBottom: Math.max(insets.bottom, solenneSpacing[4]),
+						}}
+						keyboardShouldPersistTaps="handled"
+					>
+						{children}
+					</BottomSheetScrollView>
+				</View>
+			) : (
+				<BottomSheetView
+					className="gap-4 px-5 pt-3"
+					style={[
+						{ paddingBottom: Math.max(insets.bottom, solenneSpacing[4]) },
+						style,
+					]}
+				>
+					{title ? (
+						<Text style={typography.sectionTitle}>{title}</Text>
+					) : null}
+					{children}
+				</BottomSheetView>
+			)}
 		</BottomSheetModal>
 	);
 });

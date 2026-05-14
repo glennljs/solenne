@@ -15,6 +15,7 @@ import { fontFamilies, useSolenneFonts } from "@/design/fonts";
 import { solenneColors } from "@/design/tokens";
 import { getMobileEnv } from "@/env";
 import { AppErrorBoundary } from "@/navigation/AppErrorBoundary";
+import { HeaderBackButton } from "@/navigation/HeaderBackButton";
 import { LoadingFonts } from "@/navigation/LoadingFonts";
 import { MissingConfig } from "@/navigation/MissingConfig";
 import { MobilePostHogProvider } from "@/telemetry/MobilePostHogProvider";
@@ -22,7 +23,8 @@ import { TelemetryBridge } from "@/telemetry/TelemetryBridge";
 
 const headerScreenOptions = {
 	headerShown: true,
-	headerBackTitle: "Settings",
+	headerBackVisible: false,
+	headerLeft: () => <HeaderBackButton title="Settings" />,
 	headerStyle: { backgroundColor: solenneColors.cream },
 	headerShadowVisible: false,
 	headerTintColor: solenneColors.sageDark,
@@ -81,7 +83,10 @@ export default function RootLayout() {
 											}}
 										>
 											<Stack.Screen name="index" />
-											<Stack.Screen name="(tabs)" />
+											<Stack.Screen
+												name="(tabs)"
+												options={{ title: "Settings" }}
+											/>
 											<Stack.Screen name="sign-in" />
 											<Stack.Screen name="sign-up" />
 											<Stack.Screen name="accept-invite" />

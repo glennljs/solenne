@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { AdsPage } from "./pages/AdsPage";
 import { BlogIndexPage } from "./pages/BlogIndexPage";
+import { IconsPage } from "./pages/IconsPage";
 import { BlogPostPage } from "./pages/BlogPostPage";
 import { CoparentingPage } from "./pages/CoparentingPage";
 import { ForgotPermissionSlipPage } from "./pages/ForgotPermissionSlipPage";
@@ -49,6 +50,8 @@ export default function App({ pathname }: AppProps) {
 	const decodedPathname = safeDecodePathname(currentPathname);
 	const isAdsRoute =
 		decodedPathname.replace(/\/+$/, "") === "/ads" && import.meta.env.DEV;
+	const isIconsRoute =
+		decodedPathname.replace(/\/+$/, "") === "/icons" && import.meta.env.DEV;
 	const normalizedPath = normalizeMarketingPath(decodedPathname);
 
 	useEffect(() => {
@@ -70,6 +73,10 @@ export default function App({ pathname }: AppProps) {
 
 	if (isAdsRoute) {
 		return <AdsPage />;
+	}
+
+	if (isIconsRoute) {
+		return <IconsPage />;
 	}
 
 	if (normalizedPath === "/pricing") {

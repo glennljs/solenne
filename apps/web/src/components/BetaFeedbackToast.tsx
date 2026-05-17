@@ -86,10 +86,10 @@ export function BetaFeedbackToast() {
 			<div className="flex items-start justify-between gap-3">
 				<div className="min-w-0">
 					<p className="m-0 text-sm font-semibold text-espresso">
-						How's your beta experience so far?
+						How's your experience so far?
 					</p>
 					<p className="m-0 mt-1 text-xs text-espresso-50">
-						A quick rating + anything you'd like to share. I read every response
+						A quick rating + anything you'd like to share. We'll read every response
 						personally.
 					</p>
 				</div>

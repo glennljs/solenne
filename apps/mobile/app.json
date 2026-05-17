@@ -10,7 +10,7 @@
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/splash-icon.png",
-      "backgroundColor": "#f7f1e8",
+      "backgroundColor": "#F1E7DA",
       "resizeMode": "contain"
     },
     "ios": {
@@ -29,7 +29,7 @@
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#f7f1e8"
+        "backgroundColor": "#F1E7DA"
       }
     },
     "extra": {

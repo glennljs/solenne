@@ -257,13 +257,6 @@ export const CalendarScreen = () => {
 
 	return (
 		<View className="gap-5 w-full">
-			<ContextualTip
-				tip="calendar"
-				icon="calendar"
-				title="Same items, calendar view"
-				body="Switch between month, week, and day to plan around school events."
-				visible={showCalendarTip}
-			/>
 			<View className="gap-2">
 				<Text style={typography.eyebrow}>
 					{household?.timezone ?? "Calendar"}
@@ -300,6 +293,14 @@ export const CalendarScreen = () => {
 					</View>
 				</View>
 			</View>
+
+			<ContextualTip
+				tip="calendar"
+				icon="calendar"
+				title="Same items, calendar view"
+				body="Switch between month, week, and day to plan around school events."
+				visible={showCalendarTip}
+			/>
 
 			<SegmentedControl value={view} onChange={handleViewChange} />
 

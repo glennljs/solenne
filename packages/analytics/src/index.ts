@@ -58,7 +58,7 @@ export type AnalyticsEvents = {
 	profile_updated: Record<string, never>;
 	account_deleted: Record<string, never>;
 	settings_viewed: {
-		tab: "account" | "notifications" | "connected" | "household";
+		tab: "account" | "notifications" | "connected" | "household" | "help";
 	};
 	page_viewed: { path: string; title?: string };
 	inbox_candidate_filter_changed: { filter: string };

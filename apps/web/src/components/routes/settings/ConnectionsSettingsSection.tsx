@@ -2,7 +2,6 @@ import { api } from "@convex/_generated/api";
 import { useNavigate } from "@tanstack/react-router";
 import { trackEvent } from "../../../lib/analytics";
 import { useConvexQuery as useQuery } from "../../../lib/convexQuery";
-import { EmailUsageSection } from "./EmailUsageSection";
 import { ForwardingAddressCard } from "./ForwardingAddressCard";
 import { GmailFilterHintCard } from "./GmailFilterHintCard";
 import { SettingsSection } from "./SettingsSection";
@@ -47,7 +46,6 @@ export const ConnectionsSettingsSection = () => {
 					<GmailFilterHintCard onOpenSetup={handleOpenSetup} />
 				</div>
 			</SettingsSection>
-			{household ? <EmailUsageSection householdId={household._id} /> : null}
 		</div>
 	);
 };

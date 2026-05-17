@@ -1,6 +1,7 @@
 import { ChevronLeft } from "lucide-react";
 import { AccountSettingsSection } from "./AccountSettingsSection";
 import { ConnectionsSettingsSection } from "./ConnectionsSettingsSection";
+import { HelpSettingsSection } from "./HelpSettingsSection";
 import { HouseholdSettingsSection } from "./HouseholdSettingsSection";
 import { NotificationSettingsSection } from "./NotificationSettingsSection";
 import { SettingsMobileIndex } from "./SettingsMobileIndex";
@@ -17,6 +18,8 @@ const renderSettingsSection = (activeTab: SettingsTab) => {
 			return <ConnectionsSettingsSection />;
 		case "household":
 			return <HouseholdSettingsSection />;
+		case "help":
+			return <HelpSettingsSection />;
 	}
 };
 

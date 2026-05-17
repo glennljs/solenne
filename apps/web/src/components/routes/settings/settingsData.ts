@@ -1,4 +1,4 @@
-import { Bell, Mail, User, Users } from "lucide-react";
+import { Bell, HelpCircle, Mail, User, Users } from "lucide-react";
 export { formatTimezoneLabel, TIMEZONES } from "@solenne/timezones";
 import type { SettingsTabOption } from "./settingsTypes";
 
@@ -7,6 +7,7 @@ export const SETTINGS_TABS: SettingsTabOption[] = [
 	{ id: "notifications", label: "Notifications", icon: Bell },
 	{ id: "connected", label: "Connections", icon: Mail },
 	{ id: "household", label: "Household", icon: Users },
+	{ id: "help", label: "Help", icon: HelpCircle },
 ];
 
 export type DateFormatPreference = "month_day" | "day_month";

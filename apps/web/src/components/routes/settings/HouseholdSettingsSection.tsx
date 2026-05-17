@@ -1,11 +1,14 @@
 import { api } from "@convex/_generated/api";
 import { useState } from "react";
 import { useConvexQuery as useQuery } from "../../../lib/convexQuery";
+import { EmailUsageSection } from "./EmailUsageSection";
 import { HouseholdDateFormatSection } from "./HouseholdDateFormatSection";
 import { HouseholdMembersSection } from "./HouseholdMembersSection";
 import { HouseholdNameSection } from "./HouseholdNameSection";
 import { HouseholdTimezoneSection } from "./HouseholdTimezoneSection";
 import { PendingInvitationsSection } from "./PendingInvitationsSection";
+import { SettingsList } from "./SettingsList";
+import { SettingsSection } from "./SettingsSection";
 
 export const HouseholdSettingsSection = () => {
 	const [inviteComposerOpen, setInviteComposerOpen] = useState(false);
@@ -40,25 +43,33 @@ export const HouseholdSettingsSection = () => {
 					onOpenChange={setInviteComposerOpen}
 				/>
 			) : null}
-			<HouseholdNameSection
-				householdId={household._id}
-				householdName={household.name}
-				isOwner={isOwner}
-			/>
-			<HouseholdTimezoneSection
-				householdId={household._id}
-				timezone={household.timezone}
-				isOwner={isOwner}
-			/>
-			<HouseholdDateFormatSection
-				householdId={household._id}
-				dateFormatPreference={
-					household.dateFormatPreference === "month_day"
-						? "month_day"
-						: "day_month"
-				}
-				isOwner={isOwner}
-			/>
+			<SettingsSection
+				title="Household details"
+				description="Shared across all members. Used when Solenne reads dates from forwarded mail."
+			>
+				<SettingsList>
+					<HouseholdNameSection
+						householdId={household._id}
+						householdName={household.name}
+						isOwner={isOwner}
+					/>
+					<HouseholdTimezoneSection
+						householdId={household._id}
+						timezone={household.timezone}
+						isOwner={isOwner}
+					/>
+					<HouseholdDateFormatSection
+						householdId={household._id}
+						dateFormatPreference={
+							household.dateFormatPreference === "month_day"
+								? "month_day"
+								: "day_month"
+						}
+						isOwner={isOwner}
+					/>
+				</SettingsList>
+			</SettingsSection>
+			<EmailUsageSection householdId={household._id} />
 		</div>
 	);
 };

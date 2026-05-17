@@ -9,7 +9,7 @@ import { SettingsRow } from "./SettingsRow";
 import { SettingsSection } from "./SettingsSection";
 import { settingsTextActionClass } from "./settingsStyles";
 
-export const ProductTourSection = () => {
+export const HelpSettingsSection = () => {
 	const resetTour = useMutation(api.users.resetProductTour);
 	const tour = useProductTour();
 	const [pending, setPending] = useState(false);

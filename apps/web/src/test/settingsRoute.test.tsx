@@ -12,6 +12,8 @@ const queryRefs = {
 	pendingInvites: { name: "pendingInvites" },
 	notificationPrefs: { name: "notificationPrefs" },
 	betaFeedbackPrompt: { name: "betaFeedbackPrompt" },
+	emailUsage: { name: "emailUsage" },
+	imageUsage: { name: "imageUsage" },
 };
 
 const mutationMock = vi.fn();
@@ -54,6 +56,12 @@ vi.mock("@convex/_generated/api", () => ({
 			getBetaFeedbackPrompt: queryRefs.betaFeedbackPrompt,
 			submitBetaFeedback: { name: "submitBetaFeedback" },
 			dismissBetaFeedbackPrompt: { name: "dismissBetaFeedbackPrompt" },
+		},
+		email_usage: {
+			getHouseholdEmailUsage: queryRefs.emailUsage,
+		},
+		image_usage: {
+			getHouseholdImageUsage: queryRefs.imageUsage,
 		},
 	},
 }));
@@ -129,6 +137,24 @@ vi.mock("@/lib/convexQuery", () => ({
 				return { shouldShow: false };
 			}
 
+			if (reference === queryRefs.emailUsage) {
+				return {
+					period: "2026-05",
+					completedCount: 0,
+					reservedCount: 0,
+					cap: 100,
+				};
+			}
+
+			if (reference === queryRefs.imageUsage) {
+				return {
+					period: "2026-05",
+					completedCount: 0,
+					reservedCount: 0,
+					cap: 100,
+				};
+			}
+
 			return null;
 		},
 	}),
@@ -193,6 +219,24 @@ vi.mock("@/lib/convexQuery", () => ({
 
 		if (reference === queryRefs.betaFeedbackPrompt) {
 			return { shouldShow: false };
+		}
+
+		if (reference === queryRefs.emailUsage) {
+			return {
+				period: "2026-05",
+				completedCount: 0,
+				reservedCount: 0,
+				cap: 100,
+			};
+		}
+
+		if (reference === queryRefs.imageUsage) {
+			return {
+				period: "2026-05",
+				completedCount: 0,
+				reservedCount: 0,
+				cap: 100,
+			};
 		}
 
 		return undefined;
@@ -277,7 +321,7 @@ describe("settings route", () => {
 
 		await clickHouseholdSettingsButton();
 
-		expect(await screen.findByText("Household timezone")).toBeInTheDocument();
+		expect(await screen.findByText("Timezone")).toBeInTheDocument();
 		expect(screen.getByText(/Singapore/)).toBeInTheDocument();
 	});
 

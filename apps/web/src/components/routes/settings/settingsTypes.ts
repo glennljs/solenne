@@ -5,7 +5,8 @@ export type SettingsTab =
 	| "account"
 	| "notifications"
 	| "connected"
-	| "household";
+	| "household"
+	| "help";
 
 export type SettingsTabOption = {
 	id: SettingsTab;

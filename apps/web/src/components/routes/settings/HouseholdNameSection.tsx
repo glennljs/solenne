@@ -5,7 +5,7 @@ import { useMutation } from "convex/react";
 import { useState } from "react";
 import { trackEvent } from "../../../lib/analytics";
 import { log } from "../../../lib/logger";
-import { SettingsSection } from "./SettingsSection";
+import { SettingsRow } from "./SettingsRow";
 import {
 	settingsInputClass,
 	settingsSmallButtonClass,
@@ -52,63 +52,59 @@ export const HouseholdNameSection = ({
 		setEditingName(false);
 	};
 
-	return (
-		<SettingsSection title="Household name">
-			<div className="rounded-xl border border-oat bg-surface p-5">
-				{editingName ? (
-					<div className="flex flex-col gap-3">
-						<Input
-							value={draftName}
-							onChange={(event) => setDraftName(event.target.value)}
-							className={settingsInputClass}
-						/>
-						<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-							<p className="m-0 text-xs text-espresso-50">
-								Visible to all household members
-							</p>
-							<div className="flex items-center justify-end gap-2">
-								<Button
-									onClick={handleCancelName}
-									className={settingsSmallButtonClass}
-									size="sm"
-									variant="ghost"
-								>
-									Cancel
-								</Button>
-								<Button
-									disabled={savingName}
-									onClick={() => void handleSaveName()}
-									size="sm"
-									className={settingsSmallButtonClass}
-								>
-									{savingName ? "Saving" : "Save"}
-								</Button>
-							</div>
-						</div>
-					</div>
-				) : (
-					<div className="flex items-center justify-between gap-4">
-						<div className="min-w-0 flex-1">
-							<p className="m-0 text-sm font-medium text-espresso">
-								{householdName}
-							</p>
-							<p className="m-0 text-xs text-espresso-50">
-								Visible to all household members
-							</p>
-						</div>
-						{isOwner && (
+	if (editingName) {
+		return (
+			<div className="px-4 py-4 sm:px-5">
+				<div className="flex flex-col gap-3">
+					<Input
+						value={draftName}
+						onChange={(event) => setDraftName(event.target.value)}
+						className={settingsInputClass}
+					/>
+					<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+						<p className="m-0 text-xs text-espresso-50">
+							Visible to all household members
+						</p>
+						<div className="flex items-center justify-end gap-2">
 							<Button
-								onClick={handleEditName}
-								className={settingsTextActionClass}
+								onClick={handleCancelName}
+								className={settingsSmallButtonClass}
 								size="sm"
-								variant="accent"
+								variant="ghost"
 							>
-								Edit
+								Cancel
 							</Button>
-						)}
+							<Button
+								disabled={savingName}
+								onClick={() => void handleSaveName()}
+								size="sm"
+								className={settingsSmallButtonClass}
+							>
+								{savingName ? "Saving" : "Save"}
+							</Button>
+						</div>
 					</div>
-				)}
+				</div>
 			</div>
-		</SettingsSection>
+		);
+	}
+
+	return (
+		<SettingsRow
+			title="Name"
+			description={householdName}
+			action={
+				isOwner ? (
+					<Button
+						onClick={handleEditName}
+						className={settingsTextActionClass}
+						size="sm"
+						variant="accent"
+					>
+						Edit
+					</Button>
+				) : null
+			}
+		/>
 	);
 };

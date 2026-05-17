@@ -10,7 +10,8 @@ const getSettingsTab = (value: unknown): SettingsTab | undefined => {
 		value === "account" ||
 		value === "notifications" ||
 		value === "connected" ||
-		value === "household"
+		value === "household" ||
+		value === "help"
 	) {
 		return value;
 	}

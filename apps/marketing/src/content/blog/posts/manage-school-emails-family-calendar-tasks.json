@@ -1,0 +1,175 @@
+{
+  "cta": {
+    "body": "Solenne helps turn school emails, newsletters, forms, fees, and schedule changes into a shared family plan with dates, tasks, reminders, and owners.",
+    "href": "/",
+    "label": "See how Solenne works",
+    "title": "Turn family communication into a shared plan"
+  },
+  "description": "A practical system for managing school emails, family calendar events, and parent tasks without relying on memory.",
+  "faq": [
+    {
+      "answer": "Use the inbox only as the source. Move every real obligation into a shared calendar, shared task list, or household plan with a date, owner, and reminder.",
+      "question": "How do I organize school emails and family tasks together?"
+    },
+    {
+      "answer": "Calendars are best for events and deadlines. Task lists are better for signing, paying, packing, replying, booking, and buying. Most school messages create both.",
+      "question": "Should school emails go into a calendar or task list?"
+    },
+    {
+      "answer": "A weekly review is enough for non-urgent items, but urgent messages should be processed the day they arrive so they do not depend on one parent's memory.",
+      "question": "How often should parents process school emails?"
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/",
+      "label": "How Solenne turns family communication into a plan"
+    },
+    {
+      "href": "/blog/the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines",
+      "label": "Keep track of school emails and deadlines"
+    },
+    {
+      "href": "/blog/family-calendar-vs-family-task-list",
+      "label": "Understand what belongs on the calendar versus the task list"
+    },
+    {
+      "href": "/blog/family-task-management-system-busy-parents",
+      "label": "Build a family task management system"
+    }
+  ],
+  "metaTitle": "Manage School Emails, Calendar, and Tasks",
+  "primaryKeyword": "manage school emails family calendar tasks",
+  "relatedPostSlugs": [
+    "the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines",
+    "family-calendar-vs-family-task-list",
+    "family-task-management-system-busy-parents",
+    "how-to-share-school-emails-with-your-partner"
+  ],
+  "publishedAt": "2026-05-18",
+  "secondaryKeywords": [
+    "school email organization",
+    "family calendar system",
+    "family task management",
+    "parent reminder system",
+    "school deadline tracking"
+  ],
+  "sections": [
+    {
+      "blocks": [
+        {
+          "body": "The school email says picture day is next Thursday, the coach message moves practice to 5:30, and the class newsletter mentions a permission slip, a snack signup, and a book character costume. The family calendar has some of it. The email inbox has the rest. The actual work is still sitting in someone's head.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "That is where many household systems break. Parents have a calendar, a task list, and an inbox, but the three do not talk to each other in a way the whole household can act on.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "When the Calendar Is Only Part of the Problem"
+    },
+    {
+      "blocks": [
+        {
+          "body": "A family calendar answers one question: when is something happening? School emails usually answer several more: what needs to be signed, paid, packed, replied to, bought, or decided before that date?",
+          "kind": "paragraph"
+        },
+        {
+          "body": "If a message only becomes a calendar event, the hidden tasks around it can still be missed. If it only becomes a task, the timing can be missed. If it stays in the inbox, one parent becomes the search engine for the household.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Failure Pattern: One Message Creates Three Kinds of Work"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Use a three-lane system. The inbox is for incoming information. The calendar is for dates and times. The task list is for actions. Every school message should be processed into the lanes it actually needs.",
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            "Put events, deadlines, no-school days, appointments, and activity times on the family calendar.",
+            "Put actions like sign, pay, pack, buy, reply, upload, register, or confirm on the shared task list.",
+            "Put the owner on every task, even when both parents can see it.",
+            "Add source context, such as school newsletter, coach text, or teacher email.",
+            "Set reminders when the task is created, not later.",
+            "Review the next seven days together once a week."
+          ],
+          "kind": "checklist",
+          "title": "Three-lane processing checklist"
+        },
+        {
+          "body": "A field trip email might create a calendar event for the trip, a task to sign the permission slip, a task to pay the fee, and a reminder to pack lunch the night before. Treating those as separate pieces is what makes the plan usable.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "A Manual System You Can Use This Week"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Make the first verb visible. If the task starts with school trip, it is probably too vague. If it starts with sign, pay, pack, reply, buy, or upload, someone can act on it.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "A good family task looks like this: Pack blue shirt for Maya's concert by Thursday night, owner Chris, source music newsletter. It has a child, an action, a due moment, an owner, and enough source context to check the original message.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "The calendar should hold the concert. The task list should hold the blue shirt. The inbox should hold the original newsletter only for reference.",
+          "kind": "callout",
+          "title": "Split the message"
+        }
+      ],
+      "heading": "Turn Emails Into Actionable Tasks"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The system breaks when parents only add the obvious event and skip the preparation work. It also breaks when the shared calendar becomes cluttered with every tiny action, making it hard to see the actual week.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Watch for duplicate systems too. If one parent tracks school emails in a personal inbox, another uses a calendar, and a third source sits in a class app, nobody has a reliable household view. Pick one shared plan, then let each source feed into it.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "What to Watch Out For"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Solenne is designed for this intake and extraction problem. It helps turn school emails and supported attachments into reviewable dates, deadlines, forms, fees, bring lists, reminders, and assigned household tasks.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Instead of asking a parent to reread every newsletter and manually split it into calendar events and tasks, Solenne helps prepare the shared plan for review. Parents can check the source, adjust ownership, and keep the household plan traceable.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Solenne Fits"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The practical goal is simple: school information should not live only in an inbox, and family tasks should not live only in one parent's memory.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Use the inbox as intake, the calendar for dates, and the task list for actions. When that workflow is clear, a tool like Solenne can reduce the manual sorting that makes the system hard to keep up with.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Practical Takeaway"
+    }
+  ],
+  "slug": "manage-school-emails-family-calendar-tasks",
+  "summary": "A parent-friendly workflow for turning school emails into the right mix of calendar events, task list actions, reminders, owners, and source context.",
+  "supportPath": "/",
+  "tags": [
+    "School emails",
+    "Family calendar"
+  ],
+  "title": "How to Manage School Emails, Family Calendar, and Tasks in One System"
+}

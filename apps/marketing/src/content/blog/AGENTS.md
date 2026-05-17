@@ -8,15 +8,18 @@
 
 | Title | Slug | Supports | Related Slugs |
 | --- | --- | --- | --- |
-| How Busy Parents Can Reduce Invisible Household Labor | `reduce-invisible-household-labor-busy-parents` | `/` | `best-way-to-organise-family-tasks`, `divide-family-admin-with-your-partner`, `family-task-management-system-busy-parents` |
-| How to Divide Family Admin With Your Partner Without Constant Reminders | `divide-family-admin-with-your-partner` | `/coparenting-school-emails` | `how-to-share-school-emails-with-your-partner`, `reduce-invisible-household-labor-busy-parents`, `family-task-management-system-busy-parents` |
-| Best Apps for Family Task Management: What Parents Should Look For | `best-apps-family-task-management` | `/` | `family-task-management-system-busy-parents`, `family-calendar-vs-family-task-list`, `reduce-invisible-household-labor-busy-parents` |
-| The Best Way to Organise Family Tasks Without Everything Living in Your Head | `best-way-to-organise-family-tasks` | `/` | `family-task-management-system-busy-parents`, `reduce-invisible-household-labor-busy-parents`, `family-calendar-vs-family-task-list`, `best-apps-family-task-management` |
-| A Family Task Management System for Busy Parents | `family-task-management-system-busy-parents` | `/` | `best-way-to-organise-family-tasks`, `reduce-invisible-household-labor-busy-parents`, `family-calendar-vs-family-task-list`, `best-apps-family-task-management` |
-| Family Calendar vs Family Task List: What Parents Actually Need | `family-calendar-vs-family-task-list` | `/` | `best-way-to-organise-family-tasks`, `family-task-management-system-busy-parents`, `best-apps-family-task-management`, `forgot-the-permission-slip-again` |
-| The Best Way to Keep Track of School Emails, Permission Slips, and Deadlines | `the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines` | `/` | `forgot-the-permission-slip-again`, `how-to-share-school-emails-with-your-partner`, `best-way-to-organise-family-tasks` |
-| Forgot the Permission Slip Again? A Parent's System for Not Missing School Deadlines | `forgot-the-permission-slip-again` | `/forgot-permission-slip` | `the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines`, `how-to-share-school-emails-with-your-partner`, `family-calendar-vs-family-task-list` |
-| How to Share School Emails With Your Partner Without Forwarding Everything Manually | `how-to-share-school-emails-with-your-partner` | `/coparenting-school-emails` | `divide-family-admin-with-your-partner`, `the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines`, `forgot-the-permission-slip-again`, `reduce-invisible-household-labor-busy-parents` |
+| How to Manage School Emails, Family Calendar, and Tasks in One System | `manage-school-emails-family-calendar-tasks` | `/` | `the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines`, `family-calendar-vs-family-task-list`, `family-task-management-system-busy-parents`, `how-to-share-school-emails-with-your-partner` |
+| How to Keep Track of School Flyers, PDFs, and Permission Slips | `keep-track-school-flyers-pdfs-permission-slips` | `/` | `forgot-the-permission-slip-again`, `the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines`, `manage-school-emails-family-calendar-tasks`, `how-to-share-school-emails-with-your-partner` |
+| How to Build a Weekly Family Planning Routine That Actually Sticks | `weekly-family-planning-routine` | `/` | `family-task-management-system-busy-parents`, `best-way-to-organise-family-tasks`, `manage-school-emails-family-calendar-tasks`, `reduce-invisible-household-labor-busy-parents` |
+| How Busy Parents Can Reduce Invisible Household Labor | `reduce-invisible-household-labor-busy-parents` | `/` | `weekly-family-planning-routine`, `best-way-to-organise-family-tasks`, `divide-family-admin-with-your-partner`, `family-task-management-system-busy-parents` |
+| How to Divide Family Admin With Your Partner Without Constant Reminders | `divide-family-admin-with-your-partner` | `/coparenting-school-emails` | `how-to-share-school-emails-with-your-partner`, `reduce-invisible-household-labor-busy-parents`, `family-task-management-system-busy-parents`, `weekly-family-planning-routine` |
+| Best Apps for Family Task Management: What Parents Should Look For | `best-apps-family-task-management` | `/` | `manage-school-emails-family-calendar-tasks`, `family-task-management-system-busy-parents`, `family-calendar-vs-family-task-list`, `reduce-invisible-household-labor-busy-parents` |
+| The Best Way to Organise Family Tasks Without Everything Living in Your Head | `best-way-to-organise-family-tasks` | `/` | `family-task-management-system-busy-parents`, `weekly-family-planning-routine`, `reduce-invisible-household-labor-busy-parents`, `manage-school-emails-family-calendar-tasks` |
+| A Family Task Management System for Busy Parents | `family-task-management-system-busy-parents` | `/` | `weekly-family-planning-routine`, `best-way-to-organise-family-tasks`, `reduce-invisible-household-labor-busy-parents`, `family-calendar-vs-family-task-list` |
+| Family Calendar vs Family Task List: What Parents Actually Need | `family-calendar-vs-family-task-list` | `/` | `manage-school-emails-family-calendar-tasks`, `best-way-to-organise-family-tasks`, `family-task-management-system-busy-parents`, `best-apps-family-task-management` |
+| The Best Way to Keep Track of School Emails, Permission Slips, and Deadlines | `the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines` | `/` | `manage-school-emails-family-calendar-tasks`, `keep-track-school-flyers-pdfs-permission-slips`, `forgot-the-permission-slip-again`, `how-to-share-school-emails-with-your-partner` |
+| Forgot the Permission Slip Again? A Parent's System for Not Missing School Deadlines | `forgot-the-permission-slip-again` | `/forgot-permission-slip` | `keep-track-school-flyers-pdfs-permission-slips`, `the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines`, `how-to-share-school-emails-with-your-partner`, `family-calendar-vs-family-task-list` |
+| How to Share School Emails With Your Partner Without Forwarding Everything Manually | `how-to-share-school-emails-with-your-partner` | `/coparenting-school-emails` | `manage-school-emails-family-calendar-tasks`, `divide-family-admin-with-your-partner`, `the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines`, `forgot-the-permission-slip-again` |
 
 ## Planned Posts
 
@@ -26,11 +29,7 @@ Use this backlog for future SEO posts unless product direction changes. Add post
 
 Prioritize these posts to help Solenne become a clear, crawlable source for AI/search answers about family task management, household logistics, and parent workflows. These should broaden the current school-email cluster without diluting Solenne's positioning around intake, extraction, ownership, reminders, and reviewable household plans.
 
-| Planned Title | Suggested Slug | Primary Cluster | Likely Supports |
-| --- | --- | --- | --- |
-| How to Manage School Emails, Family Calendar, and Tasks in One System | `manage-school-emails-family-calendar-tasks` | Email-to-action | `/` |
-| How to Keep Track of School Flyers, PDFs, and Permission Slips | `keep-track-school-flyers-pdfs-permission-slips` | Email-to-action | `/` |
-| How to Build a Weekly Family Planning Routine That Actually Sticks | `weekly-family-planning-routine` | Household operations | `/` |
+All current high priority AI discoverability posts are published. Promote new posts here when product direction or search strategy changes.
 
 ### General SEO Backlog
 

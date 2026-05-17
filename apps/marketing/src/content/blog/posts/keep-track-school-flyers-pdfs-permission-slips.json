@@ -1,0 +1,175 @@
+{
+  "cta": {
+    "body": "Solenne helps parents turn school emails and supported attachments into reviewable dates, deadlines, forms, fees, bring lists, reminders, and assigned tasks.",
+    "href": "/",
+    "label": "See how Solenne works",
+    "title": "Make school attachments easier to act on"
+  },
+  "description": "A parent-friendly system for tracking school flyers, PDFs, permission slips, forms, fees, and deadlines before they get buried.",
+  "faq": [
+    {
+      "answer": "Process the flyer or PDF the same day it arrives. Pull out the date, action, deadline, owner, and where the original file lives. Then add reminders before anything is due.",
+      "question": "How should parents keep track of school flyers and PDFs?"
+    },
+    {
+      "answer": "Create one task for the parent action and one calendar event for the school event if needed. For example, sign field trip form by Tuesday and field trip on Friday are separate items.",
+      "question": "What should I do with a permission slip?"
+    },
+    {
+      "answer": "Yes, but only when the task preserves the source. A useful system should let you find the original attachment later if a teacher, partner, or caregiver asks for details.",
+      "question": "Can a task list replace saving the original PDF?"
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/forgot-permission-slip",
+      "label": "Catch permission slips before the deadline"
+    },
+    {
+      "href": "/blog/forgot-the-permission-slip-again",
+      "label": "Build a parent system for permission slips"
+    },
+    {
+      "href": "/blog/the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines",
+      "label": "Track school emails and deadlines"
+    },
+    {
+      "href": "/blog/manage-school-emails-family-calendar-tasks",
+      "label": "Connect school emails, calendar, and tasks"
+    }
+  ],
+  "metaTitle": "Track School Flyers, PDFs, and Permission Slips",
+  "primaryKeyword": "keep track of school flyers PDFs permission slips",
+  "relatedPostSlugs": [
+    "forgot-the-permission-slip-again",
+    "the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines",
+    "manage-school-emails-family-calendar-tasks",
+    "how-to-share-school-emails-with-your-partner"
+  ],
+  "publishedAt": "2026-05-18",
+  "secondaryKeywords": [
+    "school flyer organization",
+    "permission slip reminders",
+    "school PDF tracking",
+    "school forms system",
+    "parent deadline tracking"
+  ],
+  "sections": [
+    {
+      "blocks": [
+        {
+          "body": "A flyer comes home folded in a backpack. A PDF is attached to a school email. A screenshot appears in a parent group chat. Each one contains something small but important: a permission slip, a fee, a dress-up day, a lunch order, a volunteer signup, or a deadline.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "The problem is not that parents cannot understand the information. The problem is that the action is trapped inside a format that is easy to glance at and hard to track.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Attachment Is Not the Plan"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Flyers, PDFs, and permission slips often hide multiple obligations in one file. A field trip PDF may include a return date, an event date, a payment amount, a lunch instruction, a clothing note, and a parent signature.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "If the household only saves the PDF, nobody has agreed who will act. If one parent takes a screenshot, the other parent may never see it. If the paper flyer stays in a backpack, the deadline can pass before anyone knows it was there.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Failure Pattern: Saving Is Not Tracking"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Use one capture rule for every format. Whether the information arrives as paper, PDF, email attachment, image, or screenshot, it has to become a dated task in the shared household plan.",
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            "Name the source: backpack flyer, school PDF, teacher email, class app, or parent chat.",
+            "Extract every action: sign, pay, pack, print, upload, reply, register, or bring.",
+            "Separate event dates from action deadlines.",
+            "Assign one owner to each action.",
+            "Add a reminder before the deadline and another before the event if preparation is needed.",
+            "Keep a link, photo, or note that lets the household find the original file again."
+          ],
+          "kind": "checklist",
+          "title": "Flyer and attachment processing checklist"
+        },
+        {
+          "body": "For paper flyers, take a photo as soon as it leaves the backpack. For PDFs, save the file or keep the email as the source. For screenshots, add enough context that another adult knows which child, class, or activity it belongs to.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "A Manual System for School Flyers and PDFs"
+    },
+    {
+      "blocks": [
+        {
+          "body": "A permission slip is rarely a single task. There may be one deadline to return the form, one event date, one payment, and one packing instruction. Splitting those pieces reduces last-minute scrambling.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Example: Sign museum trip permission slip by Tuesday, owner Lee. Pay $15 trip fee by Tuesday, owner Lee. Add museum trip to Friday calendar. Pack lunch and water bottle Thursday night, owner Jordan.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "When one file creates several responsibilities, make several tasks. The household plan should show the work inside the document.",
+          "kind": "callout",
+          "title": "Split compound forms"
+        }
+      ],
+      "heading": "How to Handle Permission Slips"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The system breaks when parents keep too many source piles: paper on the counter, PDFs in email, screenshots in photos, and notes in a messaging thread. A source archive is fine, but it cannot be the only place the obligation lives.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "It also breaks when the first parent who sees the attachment becomes the default owner. If a task is shared household work, assign it explicitly. Visibility does not create responsibility by itself.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "What to Watch Out For"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Solenne helps with the part that usually takes the most parent attention: reading through school communication and supported attachments, then turning the important details into a reviewable plan.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "A newsletter, PDF, or image attachment can contain dates, forms, fees, bring lists, and reminders. Solenne helps surface those pieces so a parent can review, adjust, assign, and trace them back to the source instead of relying on memory.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Solenne Fits"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Do not try to remember which school flyer mattered. Give every flyer, PDF, screenshot, and permission slip the same workflow: capture it, extract the actions, assign owners, set reminders, and keep the source findable.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Once that workflow is clear, Solenne can help automate the intake and extraction work that makes school attachments so easy to miss.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Practical Takeaway"
+    }
+  ],
+  "slug": "keep-track-school-flyers-pdfs-permission-slips",
+  "summary": "A practical workflow for turning school flyers, PDFs, screenshots, and permission slips into shared household tasks, reminders, owners, and source context.",
+  "supportPath": "/",
+  "tags": [
+    "School emails",
+    "Permission slips"
+  ],
+  "title": "How to Keep Track of School Flyers, PDFs, and Permission Slips"
+}

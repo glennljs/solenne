@@ -1,0 +1,176 @@
+{
+  "cta": {
+    "body": "Solenne helps parents turn incoming family communication into a reviewable weekly plan with tasks, dates, reminders, and clear ownership.",
+    "href": "/",
+    "label": "See how Solenne works",
+    "title": "Make the weekly plan easier to prepare"
+  },
+  "description": "A simple weekly family planning routine for busy parents handling school events, activities, meals, deadlines, and household tasks.",
+  "faq": [
+    {
+      "answer": "Fifteen to twenty minutes is enough for most households if the meeting focuses on the next seven days, open tasks, owner decisions, and missing information.",
+      "question": "How long should a weekly family planning routine take?"
+    },
+    {
+      "answer": "Sunday evening or Monday morning works well because it catches school forms, activity changes, meals, pickups, and deadlines before the week starts moving.",
+      "question": "When should parents plan the family week?"
+    },
+    {
+      "answer": "Kids can help with age-appropriate parts, such as reading the calendar, choosing lunch items, checking backpacks, or naming what they need for activities.",
+      "question": "Should children join the weekly family planning routine?"
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/",
+      "label": "How Solenne helps with weekly household planning"
+    },
+    {
+      "href": "/blog/family-task-management-system-busy-parents",
+      "label": "Build a family task management system"
+    },
+    {
+      "href": "/blog/best-way-to-organise-family-tasks",
+      "label": "Organise family tasks without relying on memory"
+    },
+    {
+      "href": "/blog/manage-school-emails-family-calendar-tasks",
+      "label": "Connect school emails, calendar, and tasks"
+    }
+  ],
+  "metaTitle": "Weekly Family Planning Routine",
+  "primaryKeyword": "weekly family planning routine",
+  "relatedPostSlugs": [
+    "family-task-management-system-busy-parents",
+    "best-way-to-organise-family-tasks",
+    "manage-school-emails-family-calendar-tasks",
+    "reduce-invisible-household-labor-busy-parents"
+  ],
+  "publishedAt": "2026-05-18",
+  "secondaryKeywords": [
+    "family planning meeting",
+    "weekly family calendar routine",
+    "busy parent planning",
+    "family logistics review",
+    "household planning routine"
+  ],
+  "sections": [
+    {
+      "blocks": [
+        {
+          "body": "Sunday night arrives and the week already has a shape: work meetings, school drop-offs, sports practice, library day, a dentist appointment, a class party, and one email nobody has fully read yet. Everyone knows the week is busy. Nobody has the whole picture.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "A weekly family planning routine is the moment when the household stops reacting to scattered information and turns it into a visible plan.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Week Needs a Reset Point"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Many families have a calendar, but they do not have a planning routine. The calendar shows events. It does not automatically answer who is driving, what needs to be packed, which form is due, which meal needs to be easy, or what task is still waiting on a reply.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Without a routine, the default parent keeps scanning email, checking backpacks, reading class apps, and reminding everyone else. The information is technically available, but the responsibility is still uneven.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Failure Pattern: The Calendar Exists, but the Review Does Not"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Keep the routine short enough that you will actually do it. Fifteen minutes is a good starting point. Open the family calendar, shared task list, school inbox or folder, and any activity messages that tend to create schedule changes.",
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            "Look at the next seven days of events and deadlines.",
+            "Confirm pickups, drop-offs, rides, and handoffs.",
+            "Scan school emails, newsletters, flyers, and activity messages for new actions.",
+            "Add tasks for signing, paying, packing, replying, buying, booking, or uploading.",
+            "Assign one owner to each task.",
+            "Add reminders for tasks that need lead time.",
+            "Name the pressure points: late nights, early mornings, travel, illness, or meal gaps."
+          ],
+          "kind": "checklist",
+          "title": "Weekly family planning checklist"
+        },
+        {
+          "body": "End with a clear owner list. The goal is not a perfect week. The goal is that nobody has to guess who is handling the work around the week.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "A 15-Minute Weekly Planning Routine"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Use the review to split calendar events from preparation tasks. Soccer practice goes on the calendar. Wash uniform, refill water bottle, and confirm pickup are tasks. A school assembly goes on the calendar. Wear red shirt and bring canned food are tasks.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "This distinction keeps the calendar readable and makes the invisible work easier to share.",
+          "kind": "callout",
+          "title": "Events and prep are different"
+        }
+      ],
+      "heading": "Make Prep Work Visible"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The routine breaks when it becomes too ambitious. If you try to plan chores, finances, school, meals, birthdays, home projects, and long-term decisions in one sitting, the meeting will become something everyone avoids.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Keep the weekly review focused on the next seven days and the tasks that could cause friction if missed. Save bigger decisions for a separate conversation.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "It also breaks when one adult prepares everything and the other only attends. Shared planning means shared visibility and shared ownership, not one person presenting the week's work.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "What to Watch Out For"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Solenne can make the weekly routine easier by preparing more of the raw material before the review starts. It helps turn school emails and supported attachments into dates, deadlines, forms, fees, bring lists, reminders, and assigned tasks.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "That means the planning routine can focus on decisions: who owns what, what needs checking, and what the household should prioritize this week. Parents still review the plan and keep the source context traceable.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Solenne Fits"
+    },
+    {
+      "blocks": [
+        {
+          "body": "A weekly family planning routine works when it is boring, short, and repeatable. Look at the next seven days, pull actions out of messages, assign owners, add reminders, and name the pressure points before they become urgent.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "If the hard part is gathering and extracting the information every week, Solenne can help turn the incoming communication into a reviewable plan before the family sits down.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Practical Takeaway"
+    }
+  ],
+  "slug": "weekly-family-planning-routine",
+  "summary": "A short weekly planning routine for busy families that makes school events, household tasks, reminders, prep work, and ownership visible before the week starts.",
+  "supportPath": "/",
+  "tags": [
+    "Family logistics",
+    "Planning routines"
+  ],
+  "title": "How to Build a Weekly Family Planning Routine That Actually Sticks"
+}

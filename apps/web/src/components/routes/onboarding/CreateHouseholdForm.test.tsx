@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { getDetectedDateFormatPreference } from "../settings/settingsData";
 import { CreateHouseholdForm } from "./CreateHouseholdForm";
 
 const navigateMock = vi.fn();
@@ -41,6 +42,7 @@ describe("CreateHouseholdForm", () => {
 			expect(createHouseholdMock).toHaveBeenCalledWith({
 				name: "Smith Family",
 				timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+				dateFormatPreference: getDetectedDateFormatPreference(),
 				displayName: "Jane Smith",
 			});
 		});

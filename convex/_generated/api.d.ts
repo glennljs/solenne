@@ -48,6 +48,7 @@ import type * as lib_waitlistAggregate from "../lib/waitlistAggregate.js";
 import type * as migrations from "../migrations.js";
 import type * as notifications from "../notifications.js";
 import type * as onboarding from "../onboarding.js";
+import type * as owner_alerts from "../owner_alerts.js";
 import type * as resend_actions from "../resend_actions.js";
 import type * as resend_http from "../resend_http.js";
 import type * as users from "../users.js";
@@ -100,6 +101,7 @@ declare const fullApi: ApiFromModules<{
   migrations: typeof migrations;
   notifications: typeof notifications;
   onboarding: typeof onboarding;
+  owner_alerts: typeof owner_alerts;
   resend_actions: typeof resend_actions;
   resend_http: typeof resend_http;
   users: typeof users;

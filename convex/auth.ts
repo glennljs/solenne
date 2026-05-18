@@ -7,7 +7,7 @@ import {
 	type GenericActionCtxWithAuthConfig,
 } from "@convex-dev/auth/server";
 import { Resend } from "@convex-dev/resend";
-import { components } from "./_generated/api";
+import { components, internal } from "./_generated/api";
 import type { DataModel, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { normalizeEmailAddress } from "./lib/email_addresses";
@@ -276,10 +276,12 @@ export const { auth, signIn, signOut, store } = convexAuth({
 				...(phoneVerified ? { phoneVerificationTime: now } : null),
 				...profile,
 			};
+			let didCreateUser = false;
 			if (userId !== null) {
 				await ctx.db.patch(userId, userData);
 			} else {
 				userId = await ctx.db.insert("users", userData);
+				didCreateUser = true;
 			}
 			const user = await ctx.db.get(userId);
 			const patch: {
@@ -300,6 +302,30 @@ export const { auth, signIn, signOut, store } = convexAuth({
 			}
 			await ctx.db.patch(userId, patch);
 			await syncHouseholdMemberProfilesForUser(ctx, userId);
+			if (didCreateUser) {
+				const signupAlert: {
+					userId: Id<"users">;
+					email?: string;
+					name?: string;
+					providerId: string;
+					createdAt: number;
+				} = {
+					userId,
+					providerId: args.provider.id,
+					createdAt: now,
+				};
+				if (typeof user?.email === "string") {
+					signupAlert.email = user.email;
+				}
+				if (typeof user?.name === "string") {
+					signupAlert.name = user.name;
+				}
+				await ctx.scheduler.runAfter(
+					0,
+					internal.owner_alerts.sendSignupAlert,
+					signupAlert,
+				);
+			}
 			return userId;
 		},
 	},

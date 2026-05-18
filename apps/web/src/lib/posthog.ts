@@ -6,12 +6,16 @@ function getUiHost(apiHost: string): string {
 		: "https://us.posthog.com";
 }
 
-export function initPostHog(key: string, host: string): void {
+export function initPostHog(
+	key: string,
+	host: string,
+	uiHost = getUiHost(host),
+): void {
 	posthog.init(key, {
 		api_host: host,
-		ui_host: getUiHost(host),
+		ui_host: uiHost,
 		person_profiles: "identified_only",
-		capture_pageview: false,
+		capture_pageview: "history_change",
 		defaults: "2026-01-30",
 	});
 }

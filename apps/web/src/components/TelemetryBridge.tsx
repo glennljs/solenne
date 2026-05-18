@@ -1,8 +1,6 @@
 import { api } from "@convex/_generated/api";
-import { useRouterState } from "@tanstack/react-router";
 import { useConvexAuth } from "convex/react";
 import { useEffect, useRef } from "react";
-import { trackEvent } from "../lib/analytics";
 import { useConvexQuery as useQuery } from "../lib/convexQuery";
 import { groupHousehold, identifyUser, resetUser } from "../lib/posthog";
 
@@ -16,22 +14,8 @@ export const TelemetryBridge = () => {
 	const { isAuthenticated, isLoading } = useConvexAuth();
 	const user = useQuery(api.users.getCurrentUser);
 	const household = useQuery(api.households.getCurrentHousehold);
-	const href = useRouterState({
-		select: (state) => state.location.href,
-	});
-	const lastTrackedHrefRef = useRef<string | null>(null);
 	const identifiedUserIdRef = useRef<string | null>(null);
 	const groupedHouseholdIdRef = useRef<string | null>(null);
-
-	useEffect(() => {
-		if (!href || lastTrackedHrefRef.current === href) return;
-
-		lastTrackedHrefRef.current = href;
-		trackEvent("page_viewed", {
-			path: href,
-			title: document.title || undefined,
-		});
-	}, [href]);
 
 	useEffect(() => {
 		if (!user?._id || identifiedUserIdRef.current === user._id) return;

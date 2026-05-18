@@ -18,9 +18,10 @@ if (!convexUrl) {
 } else {
 	const posthogKey = import.meta.env.VITE_POSTHOG_KEY;
 	const posthogHost = import.meta.env.VITE_POSTHOG_HOST;
+	const posthogUiHost = import.meta.env.VITE_POSTHOG_UI_HOST;
 
 	if (posthogKey && posthogHost && import.meta.env.PROD) {
-		initPostHog(posthogKey, posthogHost);
+		initPostHog(posthogKey, posthogHost, posthogUiHost);
 	}
 
 	const convex = new ConvexReactClient(convexUrl);

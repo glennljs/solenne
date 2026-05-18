@@ -1,33 +1,75 @@
 import { CheckCircle2 } from "lucide-react";
 import { Wordmark, CtaButton } from "../shared";
 
-function IMessageBubbles({ scale = "md" }: { scale?: "sm" | "md" | "lg" }) {
-	const bubbles: { who: "them" | "me"; text: string }[] = [
-		{ who: "them", text: "did you sign Maya's permission slip??" },
-		{ who: "me", text: "I thought YOU were doing it 😬" },
-		{ who: "them", text: "field trip is TODAY" },
-		{ who: "me", text: "..." },
+function Conversation({ scale = "md" }: { scale?: "sm" | "md" | "lg" }) {
+	const messages: { who: "Mom" | "Dad"; text: string }[] = [
+		{ who: "Mom", text: "Did you sign Maya's permission slip?" },
+		{ who: "Dad", text: "I thought YOU were doing it 😬" },
+		{ who: "Mom", text: "Field trip is TODAY." },
+		{ who: "Dad", text: "…" },
 	];
-	const text = scale === "lg" ? "text-[28px]" : scale === "md" ? "text-[22px]" : "text-base";
-	const pad = scale === "lg" ? "px-6 py-4" : scale === "md" ? "px-5 py-3" : "px-4 py-2.5";
+
+	const s = {
+		sm: {
+			text: "text-sm",
+			label: "text-[9px]",
+			pad: "px-3.5 py-2.5",
+			gap: "gap-2.5",
+			labelGap: "mb-0.5",
+			radius: "rounded-2xl",
+			tailL: "rounded-bl-sm",
+			tailR: "rounded-br-sm",
+		},
+		md: {
+			text: "text-[19px]",
+			label: "text-[11px]",
+			pad: "px-5 py-3.5",
+			gap: "gap-3.5",
+			labelGap: "mb-1",
+			radius: "rounded-2xl",
+			tailL: "rounded-bl-sm",
+			tailR: "rounded-br-sm",
+		},
+		lg: {
+			text: "text-[30px]",
+			label: "text-base",
+			pad: "px-7 py-5",
+			gap: "gap-5",
+			labelGap: "mb-1.5",
+			radius: "rounded-3xl",
+			tailL: "rounded-bl-md",
+			tailR: "rounded-br-md",
+		},
+	}[scale];
+
 	return (
-		<div className="flex flex-col gap-2.5">
-			{bubbles.map((b, i) => (
-				<div
-					key={i}
-					className={`flex ${b.who === "me" ? "justify-end" : "justify-start"}`}
-				>
+		<div className={`flex flex-col ${s.gap}`}>
+			{messages.map((m, i) => {
+				const isMom = m.who === "Mom";
+				return (
 					<div
-						className={`max-w-[80%] rounded-3xl leading-snug ${pad} ${text} ${
-							b.who === "me"
-								? "bg-[#2C82F9] text-white"
-								: "bg-[#E9E9EB] text-espresso"
-						}`}
+						key={i}
+						className={`flex flex-col ${isMom ? "items-start" : "items-end"}`}
 					>
-						{b.text}
+						<p
+							className={`m-0 ${s.labelGap} font-mono font-semibold uppercase tracking-[0.2em] ${s.label} ${
+								isMom ? "text-sage-dark" : "text-espresso"
+							}`}
+						>
+							{m.who}
+						</p>
+						<div
+							className={`max-w-[82%] font-medium leading-snug ${s.pad} ${s.text} ${s.radius} ${
+								isMom
+									? `${s.tailL} bg-sage-light text-sage-dark`
+									: `${s.tailR} border-2 border-espresso/15 bg-cream text-espresso`
+							}`}
+						>
+							{m.text}
+						</div>
 					</div>
-				</div>
-			))}
+				);
+			})}
 		</div>
 	);
 }
@@ -39,19 +81,16 @@ export function IMessage_Square() {
 				<Wordmark size="md" />
 				<span className="text-sm font-medium text-espresso-50">For coparents</span>
 			</div>
-			<h1 className="mt-5 font-display text-[44px] font-medium leading-[1.02] tracking-tight text-espresso">
+			<h1 className="mt-4 font-display text-[40px] font-medium leading-[1.02] tracking-tight text-espresso">
 				Stop the{" "}
-				<span className="italic text-sage">"I thought you were handling it"</span>{" "}
+				<span className="italic text-sage">“I thought you were handling it”</span>{" "}
 				texts.
 			</h1>
-			<div className="mt-5 flex-1 rounded-[2rem] border border-oat bg-surface p-5 shadow-lg">
-				<div className="mx-auto mb-3 flex flex-col items-center gap-1">
-					<div className="flex h-10 w-10 items-center justify-center rounded-full bg-oat text-sm font-medium text-espresso-75">
-						D
-					</div>
-					<p className="m-0 text-xs font-medium text-espresso">Dad</p>
-				</div>
-				<IMessageBubbles scale="sm" />
+			<div className="mt-5 flex-1">
+				<p className="m-0 mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-espresso-50">
+					Every coparent · 7:43am
+				</p>
+				<Conversation scale="md" />
 			</div>
 			<div className="mt-5 flex items-end justify-between gap-6">
 				<div className="flex flex-col gap-1.5">
@@ -76,23 +115,20 @@ export function IMessage_Vertical() {
 				<Wordmark size="md" />
 				<span className="text-base font-medium text-espresso-50">For coparents</span>
 			</div>
-			<h1 className="mt-12 font-display text-[72px] font-medium leading-[1.05] tracking-tight text-espresso">
+			<h1 className="mt-10 font-display text-[68px] font-medium leading-[1.05] tracking-tight text-espresso">
 				Stop the{" "}
 				<span className="italic text-sage">
-					"I thought you were handling it"
+					“I thought you were handling it”
 				</span>{" "}
 				texts.
 			</h1>
-			<div className="mt-12 flex-1 rounded-[2.5rem] border border-oat bg-surface p-8 shadow-lg">
-				<div className="mb-6 flex flex-col items-center gap-2">
-					<div className="flex h-16 w-16 items-center justify-center rounded-full bg-oat text-xl font-medium text-espresso-75">
-						D
-					</div>
-					<p className="m-0 text-base font-medium text-espresso">Dad</p>
-				</div>
-				<IMessageBubbles scale="lg" />
+			<div className="mt-10 flex-1">
+				<p className="m-0 mb-5 font-mono text-base font-semibold uppercase tracking-[0.2em] text-espresso-50">
+					Every coparent · 7:43am
+				</p>
+				<Conversation scale="lg" />
 			</div>
-			<div className="mt-12 flex flex-col gap-5">
+			<div className="mt-10 flex flex-col gap-5">
 				<div className="inline-flex w-fit items-center gap-2 rounded-full bg-sage-light px-4 py-2 text-base font-medium text-sage-dark">
 					<CheckCircle2 className="h-5 w-5" />
 					One shared list. Both phones in sync.
@@ -111,11 +147,11 @@ export function IMessage_Vertical() {
 export function IMessage_Horizontal() {
 	return (
 		<div className="flex h-full w-full bg-cream px-10 py-8">
-			<div className="flex w-[480px] flex-col justify-between pr-8">
+			<div className="flex w-[460px] flex-col justify-between pr-8">
 				<Wordmark size="sm" />
-				<h1 className="font-display text-[38px] font-medium leading-[1.0] tracking-tight text-espresso">
+				<h1 className="font-display text-[34px] font-medium leading-[1.0] tracking-tight text-espresso">
 					Stop the{" "}
-					<span className="italic text-sage">"I thought you were handling it"</span>{" "}
+					<span className="italic text-sage">“I thought you were handling it”</span>{" "}
 					texts.
 				</h1>
 				<div className="flex items-end justify-between gap-3">
@@ -125,14 +161,11 @@ export function IMessage_Horizontal() {
 					<CtaButton size="sm" />
 				</div>
 			</div>
-			<div className="flex-1 rounded-3xl border border-oat bg-surface p-5 shadow-lg">
-				<div className="mb-3 flex flex-col items-center gap-1">
-					<div className="flex h-10 w-10 items-center justify-center rounded-full bg-oat text-sm font-medium text-espresso-75">
-						D
-					</div>
-					<p className="m-0 text-xs font-medium text-espresso">Dad</p>
-				</div>
-				<IMessageBubbles scale="sm" />
+			<div className="flex-1">
+				<p className="m-0 mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-espresso-50">
+					Every coparent · 7:43am
+				</p>
+				<Conversation scale="sm" />
 			</div>
 		</div>
 	);

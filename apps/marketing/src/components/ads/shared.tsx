@@ -1,5 +1,5 @@
-import { type ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ArrowRight, Check, Copy } from "lucide-react";
 
 export type FormatId = "1x1" | "9x16" | "1.91x1";
 
@@ -85,7 +85,7 @@ export const ads: AdMeta[] = [
 		copy: {
 			primaryText: [
 				"\"Did you sign Maya's permission slip?\" \"I thought YOU were doing it.\" \"Field trip is TODAY.\" If this is a recurring text thread in your house — Solenne assigns every form, fee, and pickup to the right parent. One shared list. Both phones in sync.",
-				"The 'I thought you were handling it' text is the leading cause of coparenting frustration. Solenne assigns every school task to Mom, Dad, or both — one shared list, real-time sync, no more 7am surprises.",
+				"Every coparent has sent the 'I thought you were handling it' text. Solenne assigns every school task to Mom, Dad, or both — one shared list, real-time sync, no more 7am surprises.",
 				"Two parents, one inbox of school chaos, and zero clarity on who's signing what. Solenne fixes the coordination — every form, fee, and pickup tagged to the right person, visible on both phones.",
 				"If 'I thought you were handling it' lives rent-free in your text thread, this one's for you. Solenne is the shared family list that ends the coparent guesswork.",
 				"Permission slips don't sign themselves and neither does the other parent. Solenne turns school emails into a shared list — both phones in sync, both parents accountable.",
@@ -381,25 +381,121 @@ export function CtaButton({
 	);
 }
 
-export function CopyBlock({ copy }: { copy: AdCopy }) {
+function CopyRow({
+	id,
+	text,
+	copiedId,
+	onCopy,
+}: {
+	id: string;
+	text: string;
+	copiedId: string | null;
+	onCopy: (id: string, text: string) => void;
+}) {
+	const isCopied = copiedId === id;
 	return (
-		<div className="space-y-2 text-sm text-espresso-75">
-			<p className="font-medium">
-				<span className="font-semibold text-espresso">Primary: </span>
-				{copy.primaryText[0]}
-			</p>
-			<p className="font-medium">
-				<span className="font-semibold text-espresso">Headline: </span>
-				{copy.headline[0]}
-			</p>
-			<p className="font-medium">
-				<span className="font-semibold text-espresso">Description: </span>
-				{copy.description}
-			</p>
-			<p className="font-medium">
-				<span className="font-semibold text-espresso">CTA: </span>
-				{copy.cta}
-			</p>
+		<li className="group flex items-start gap-3 rounded-lg border border-oat bg-cream px-3 py-2">
+			<p className="m-0 flex-1 text-sm leading-snug text-espresso">{text}</p>
+			<button
+				type="button"
+				onClick={() => onCopy(id, text)}
+				className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+					isCopied
+						? "border-sage/40 bg-sage-light text-sage-dark"
+						: "border-oat bg-cream text-espresso-75 hover:bg-oat-light"
+				}`}
+				aria-label={isCopied ? "Copied" : "Copy to clipboard"}
+			>
+				{isCopied ? (
+					<>
+						<Check className="h-3 w-3" />
+						Copied
+					</>
+				) : (
+					<>
+						<Copy className="h-3 w-3" />
+						Copy
+					</>
+				)}
+			</button>
+		</li>
+	);
+}
+
+export function CopyBlock({ copy }: { copy: AdCopy }) {
+	const [copiedId, setCopiedId] = useState<string | null>(null);
+
+	const handleCopy = (id: string, text: string) => {
+		void navigator.clipboard.writeText(text);
+		setCopiedId(id);
+		window.setTimeout(() => {
+			setCopiedId((current) => (current === id ? null : current));
+		}, 1500);
+	};
+
+	return (
+		<div className="space-y-5">
+			<section>
+				<h3 className="m-0 mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-espresso-50">
+					Primary text · {copy.primaryText.length} variants
+				</h3>
+				<ul className="m-0 list-none space-y-2 p-0">
+					{copy.primaryText.map((text, i) => (
+						<CopyRow
+							key={i}
+							id={`primary-${i}`}
+							text={text}
+							copiedId={copiedId}
+							onCopy={handleCopy}
+						/>
+					))}
+				</ul>
+			</section>
+
+			<section>
+				<h3 className="m-0 mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-espresso-50">
+					Headline · {copy.headline.length} variants
+				</h3>
+				<ul className="m-0 list-none space-y-2 p-0">
+					{copy.headline.map((text, i) => (
+						<CopyRow
+							key={i}
+							id={`headline-${i}`}
+							text={text}
+							copiedId={copiedId}
+							onCopy={handleCopy}
+						/>
+					))}
+				</ul>
+			</section>
+
+			<section>
+				<h3 className="m-0 mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-espresso-50">
+					Description
+				</h3>
+				<ul className="m-0 list-none space-y-2 p-0">
+					<CopyRow
+						id="description"
+						text={copy.description}
+						copiedId={copiedId}
+						onCopy={handleCopy}
+					/>
+				</ul>
+			</section>
+
+			<section>
+				<h3 className="m-0 mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-espresso-50">
+					CTA
+				</h3>
+				<ul className="m-0 list-none space-y-2 p-0">
+					<CopyRow
+						id="cta"
+						text={copy.cta}
+						copiedId={copiedId}
+						onCopy={handleCopy}
+					/>
+				</ul>
+			</section>
 		</div>
 	);
 }

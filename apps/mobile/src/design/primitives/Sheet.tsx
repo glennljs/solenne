@@ -115,9 +115,7 @@ export const Sheet = forwardRef<SheetRef, SheetProps>(function Sheet(
 						style,
 					]}
 				>
-					{title ? (
-						<Text style={typography.sectionTitle}>{title}</Text>
-					) : null}
+					{title ? <Text style={typography.sectionTitle}>{title}</Text> : null}
 					{children}
 				</BottomSheetView>
 			)}

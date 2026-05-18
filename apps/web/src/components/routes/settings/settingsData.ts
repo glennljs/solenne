@@ -1,5 +1,7 @@
 import { Bell, HelpCircle, Mail, User, Users } from "lucide-react";
+
 export { formatTimezoneLabel, TIMEZONES } from "@solenne/timezones";
+
 import type { SettingsTabOption } from "./settingsTypes";
 
 export const SETTINGS_TABS: SettingsTabOption[] = [

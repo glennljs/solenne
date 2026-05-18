@@ -89,8 +89,8 @@ export function BetaFeedbackToast() {
 						How's your experience so far?
 					</p>
 					<p className="m-0 mt-1 text-xs text-espresso-50">
-						A quick rating + anything you'd like to share. We'll read every response
-						personally.
+						A quick rating + anything you'd like to share. We'll read every
+						response personally.
 					</p>
 				</div>
 				<button

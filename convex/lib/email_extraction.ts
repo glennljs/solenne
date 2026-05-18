@@ -92,7 +92,7 @@ export function detectCandidateEvidenceSource(
 		const haystack = normalizeForMatch(
 			[block.extractedText, block.summary].filter(Boolean).join(" "),
 		);
-		if (haystack && haystack.includes(needle)) {
+		if (haystack?.includes(needle)) {
 			return {
 				evidenceSource: "attachment",
 				attachmentFilename: block.filename,

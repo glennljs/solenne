@@ -1,0 +1,41 @@
+const pnpmTranspiledPackages = [
+	"(jest-)?react-native",
+	"@react-native(-community)?",
+	"expo(nent)?",
+	"@expo(nent)?/.*",
+	"@expo-google-fonts/.*",
+	"expo-router",
+	"@expo/vector-icons",
+	"@gorhom/bottom-sheet",
+	"nativewind",
+	"react-native-css-interop",
+	"react-native-gesture-handler",
+	"react-native-reanimated",
+	"react-native-render-html",
+	"react-native-safe-area-context",
+	"react-native-screens",
+	"react-native-svg",
+	"posthog-react-native",
+].join("|");
+
+module.exports = {
+	preset: "jest-expo",
+	setupFilesAfterEnv: ["<rootDir>/src/test/setup.ts"],
+	testMatch: ["<rootDir>/src/**/*.test.ts", "<rootDir>/src/**/*.test.tsx"],
+	testPathIgnorePatterns: ["/node_modules/", "<rootDir>/app/"],
+	moduleFileExtensions: ["ts", "tsx", "js", "jsx", "json"],
+	moduleNameMapper: {
+		"^@/(.*)$": "<rootDir>/src/$1",
+		"^@convex/(.*)$": "<rootDir>/../../convex/$1",
+		"^@solenne/analytics$": "<rootDir>/../../packages/analytics/src/index.ts",
+		"^@solenne/calendar$": "<rootDir>/../../packages/calendar/src/index.ts",
+		"^@solenne/invites$": "<rootDir>/../../packages/invites/src/index.ts",
+		"^@solenne/items$": "<rootDir>/../../packages/items/src/index.ts",
+		"^@solenne/planning$": "<rootDir>/../../packages/planning/src/index.ts",
+		"^@solenne/timezones$": "<rootDir>/../../packages/timezones/src/index.ts",
+		"^@solenne/ui/tokens$": "<rootDir>/../../packages/ui/src/tokens.ts",
+	},
+	transformIgnorePatterns: [
+		`node_modules/(?!(?:.pnpm/)?(${pnpmTranspiledPackages}))`,
+	],
+};

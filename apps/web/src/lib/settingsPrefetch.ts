@@ -32,6 +32,16 @@ export const prefetchSettingsQueries = async (queryClient: QueryClient) => {
 			queryClient.prefetchQuery(
 				convexQuery(api.notifications.getCurrentPreferences),
 			),
+			queryClient.prefetchQuery(
+				convexQuery(api.email_usage.getHouseholdEmailUsage, {
+					householdId: household._id,
+				}),
+			),
+			queryClient.prefetchQuery(
+				convexQuery(api.image_usage.getHouseholdImageUsage, {
+					householdId: household._id,
+				}),
+			),
 		]);
 	} catch {
 		// Prefetching is best-effort. The settings route will surface query errors.

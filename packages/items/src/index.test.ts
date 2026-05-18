@@ -1,7 +1,13 @@
 import { describe, expect, test } from "vitest";
 import {
+	formatCompletedLabel,
 	formatItemDateLabel,
+	formatRelativeDay,
+	getCompletedRelativeLabel,
+	getDaysOverdue,
+	getDueSoonRelativeLabel,
 	getItemType,
+	getItemTypeLabel,
 	groupItemsIntoInboxSections,
 	type InboxItemLike,
 } from "./index";
@@ -40,6 +46,96 @@ describe("groupItemsIntoInboxSections", () => {
 		const sections = groupItemsIntoInboxSections([item], now);
 		expect(sections.needsAction.map((i) => i._id)).toEqual(["c"]);
 	});
+
+	test("sorts realistic inbox sections while ignoring dismissed and stale completed items", () => {
+		const items = [
+			makeItem({ _id: "dismissed", status: "dismissed", dueAt: now - DAY_MS }),
+			makeItem({ _id: "overdue-later", dueAt: now - DAY_MS }),
+			makeItem({ _id: "overdue-earlier", dueAt: now - 3 * DAY_MS }),
+			makeItem({ _id: "action-without-date" }),
+			makeItem({ _id: "due-sooner", dueAt: now + DAY_MS }),
+			makeItem({ _id: "due-later", dueAt: now + 2 * DAY_MS }),
+			makeItem({
+				_id: "future-action-event",
+				type: "event",
+				startAt: now + 2 * DAY_MS,
+			}),
+			makeItem({
+				_id: "future-fyi",
+				actionability: "fyi",
+				type: "event",
+				startAt: now + DAY_MS,
+			}),
+			makeItem({
+				_id: "waiting-sooner",
+				status: "waiting",
+				dueAt: now + DAY_MS,
+			}),
+			makeItem({
+				_id: "waiting-later",
+				status: "waiting",
+				startAt: now + 4 * DAY_MS,
+			}),
+			makeItem({
+				_id: "done-recent",
+				status: "done",
+				completedAt: now - DAY_MS,
+			}),
+			makeItem({
+				_id: "done-newer",
+				status: "done",
+				completedAt: now - 2 * 60 * 60 * 1000,
+			}),
+			makeItem({
+				_id: "done-old",
+				status: "done",
+				completedAt: now - 20 * DAY_MS,
+			}),
+		];
+
+		const sections = groupItemsIntoInboxSections(items, now);
+
+		expect(sections.overdue.map((i) => i._id)).toEqual([
+			"overdue-earlier",
+			"overdue-later",
+		]);
+		expect(sections.needsAction.map((i) => i._id)).toEqual([
+			"due-sooner",
+			"due-later",
+			"action-without-date",
+		]);
+		expect(sections.upcomingEvents.map((i) => i._id)).toEqual([
+			"future-fyi",
+			"future-action-event",
+		]);
+		expect(sections.waitingOn.map((i) => i._id)).toEqual([
+			"waiting-sooner",
+			"waiting-later",
+		]);
+		expect(sections.done.map((i) => i._id)).toEqual([
+			"done-newer",
+			"done-recent",
+		]);
+	});
+
+	test("treats all-day due items as due at the end of the selected day", () => {
+		const today = new Date(2026, 3, 23).getTime();
+		const morning = new Date(2026, 3, 23, 9, 0).getTime();
+		const tomorrowMorning = new Date(2026, 3, 24, 9, 0).getTime();
+
+		expect(
+			groupItemsIntoInboxSections(
+				[makeItem({ dueAt: today, allDay: true })],
+				morning,
+			).overdue,
+		).toHaveLength(0);
+		expect(
+			groupItemsIntoInboxSections(
+				[makeItem({ dueAt: today, allDay: true })],
+				tomorrowMorning,
+			).overdue,
+		).toHaveLength(1);
+	});
 });
 
 describe("item display helpers", () => {
@@ -48,7 +144,58 @@ describe("item display helpers", () => {
 		expect(formatItemDateLabel({ dueAt, allDay: true })).toBe("Due Fri, Apr 10");
 	});
 
+	test("formats timed ranges and omits date labels when no item date exists", () => {
+		const startAt = new Date(2026, 3, 10, 9, 15).getTime();
+		const endAt = new Date(2026, 3, 10, 10, 45).getTime();
+
+		expect(formatItemDateLabel({ startAt, endAt })).toBe(
+			"Fri, Apr 10, 9:15 AM - Fri, Apr 10, 10:45 AM",
+		);
+		expect(formatItemDateLabel({})).toBeNull();
+	});
+
 	test("normalizes unknown item types to other", () => {
 		expect(getItemType("missing")).toBe("other");
+		expect(getItemType("payment")).toBe("payment");
+		expect(getItemTypeLabel("pickup")).toBe("Pickup");
+		expect(getItemTypeLabel("not-a-real-type")).toBe("Other");
+	});
+
+	test("formats relative day labels for parent-facing inbox groups", () => {
+		const now = new Date(2026, 3, 23, 12, 0).getTime();
+
+		expect(formatRelativeDay(now, "Due", now)).toBe("Today");
+		expect(formatRelativeDay(now + DAY_MS, "Due", now)).toBe("Tomorrow");
+		expect(formatRelativeDay(now - DAY_MS, "Due", now)).toBe("Yesterday");
+		expect(formatRelativeDay(now + 3 * DAY_MS, "Due", now)).toBe("Due Sunday");
+		expect(formatRelativeDay(now + 12 * DAY_MS, "Due", now)).toBe("Due May 5");
+	});
+
+	test("formats completion and due-soon labels without inventing dates", () => {
+		const now = new Date(2026, 3, 23, 12, 0).getTime();
+
+		expect(formatCompletedLabel(undefined, now)).toBe("Completed");
+		expect(formatCompletedLabel(now, now)).toBe("Completed today");
+		expect(formatCompletedLabel(now - DAY_MS, now)).toBe("Completed yesterday");
+		expect(formatCompletedLabel(now - 3 * DAY_MS, now)).toBe("Completed Apr 20");
+		expect(getDueSoonRelativeLabel({ dueAt: now }, now)).toBe("Due today");
+		expect(getDueSoonRelativeLabel({ dueAt: now + DAY_MS }, now)).toBe(
+			"Due tomorrow",
+		);
+		expect(getDueSoonRelativeLabel({ dueAt: now + 3 * DAY_MS }, now)).toBeNull();
+		expect(getDueSoonRelativeLabel({}, now)).toBeNull();
+		expect(getCompletedRelativeLabel({ completedAt: now }, now)).toBe(
+			"Completed today",
+		);
+		expect(getCompletedRelativeLabel({}, now)).toBeNull();
+	});
+
+	test("counts overdue days from due boundaries", () => {
+		const now = new Date(2026, 3, 23, 12, 0).getTime();
+		const yesterday = new Date(2026, 3, 22).getTime();
+
+		expect(getDaysOverdue({}, now)).toBe(0);
+		expect(getDaysOverdue({ dueAt: now - 2 * DAY_MS }, now)).toBe(2);
+		expect(getDaysOverdue({ dueAt: yesterday, allDay: true }, now)).toBe(1);
 	});
 });

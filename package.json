@@ -29,7 +29,7 @@
 		"test:convex": "pnpm exec vitest run",
 		"test:web": "pnpm --filter @solenne/web test",
 		"test:mobile": "pnpm --filter @solenne/mobile test",
-		"test:shared": "pnpm exec vitest run --config packages/items/vitest.config.ts && pnpm exec vitest run --config packages/timezones/vitest.config.ts && pnpm test:email-contract",
+		"test:shared": "pnpm exec vitest run --config packages/calendar/vitest.config.ts && pnpm exec vitest run --config packages/items/vitest.config.ts && pnpm exec vitest run --config packages/invites/vitest.config.ts && pnpm exec vitest run --config packages/planning/vitest.config.ts && pnpm exec vitest run --config packages/timezones/vitest.config.ts && pnpm test:email-contract",
 		"test:eval:email": "node --test evals/email/tests/*.test.mjs",
 		"test:resilience": "pnpm test:convex && pnpm test:web && pnpm test:shared && pnpm test:eval:email && pnpm test:mobile"
 	},
@@ -51,6 +51,7 @@
 		"@edge-runtime/vm": "5.0.0",
 		"@types/email-reply-parser": "^1.4.2",
 		"@types/node": "^25.5.0",
+		"@vitest/coverage-v8": "4.1.2",
 		"convex-test": "0.0.46",
 		"sharp": "^0.34.0",
 		"typescript": "^6.0.2",

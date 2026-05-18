@@ -32,4 +32,8 @@ describe("timezones", () => {
 			"Bujumbashi (GMT+02:00)",
 		);
 	});
+
+	it("falls back to the place name for unknown timezone identifiers", () => {
+		expect(formatTimezoneLabel("Mars/Olympus_Mons")).toBe("Olympus Mons");
+	});
 });

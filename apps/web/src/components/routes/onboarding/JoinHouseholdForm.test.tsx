@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { JoinHouseholdForm } from "./JoinHouseholdForm";
 
@@ -56,6 +56,56 @@ describe("JoinHouseholdForm", () => {
 		expect(
 			screen.getByRole("button", { name: "Join household" }),
 		).toBeEnabled();
+	});
+
+	test("accepts a pending invite with a trimmed display name and lands in inbox", async () => {
+		inviteInfo = {
+			status: "pending",
+			householdName: "Oak House",
+			inviterName: "Alex Owner",
+			role: "member",
+			expiresAt: 1_711_197_511_111,
+		};
+		acceptInviteMock.mockResolvedValue("household_123");
+
+		render(<JoinHouseholdForm initialInviteHandoffId="handoff_123" />);
+
+		fireEvent.change(screen.getByLabelText("Your name"), {
+			target: { value: "  Taylor Partner  " },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Join household" }));
+
+		await waitFor(() => {
+			expect(acceptInviteMock).toHaveBeenCalledWith({
+				inviteHandoffId: "handoff_123",
+				displayName: "Taylor Partner",
+			});
+		});
+		expect(navigateMock).toHaveBeenCalledWith({ to: "/inbox" });
+	});
+
+	test("surfaces accept failures without navigating away", async () => {
+		inviteInfo = {
+			status: "pending",
+			householdName: "Oak House",
+			inviterName: "Alex Owner",
+			role: "member",
+		};
+		acceptInviteMock.mockRejectedValue(
+			new Error("This invite has already been used."),
+		);
+
+		render(<JoinHouseholdForm initialInviteHandoffId="handoff_123" />);
+
+		fireEvent.change(screen.getByLabelText("Your name"), {
+			target: { value: "Taylor Partner" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Join household" }));
+
+		expect(
+			await screen.findByText("This invite has already been used."),
+		).toBeInTheDocument();
+		expect(navigateMock).not.toHaveBeenCalled();
 	});
 
 	test("surfaces expired invite state before submit", () => {

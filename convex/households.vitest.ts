@@ -13,6 +13,68 @@ const asUserIdentity = (userId: Id<"users">) => ({
 });
 
 describe("households", () => {
+	test("returns the signed-in user's current household and enforces membership on direct reads", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_290_000_000;
+		const seeded = await t.run(async (ctx) => {
+			const ownerId = await ctx.db.insert("users", {
+				name: "Owner",
+				tokenIdentifier: "test|owner-current-household",
+				createdAt: now,
+				updatedAt: now,
+			});
+			const outsiderId = await ctx.db.insert("users", {
+				name: "Outsider",
+				tokenIdentifier: "test|outsider-current-household",
+				createdAt: now,
+				updatedAt: now,
+			});
+			const householdId = await ctx.db.insert("households", {
+				name: "Home",
+				timezone: "UTC",
+				createdBy: ownerId,
+				createdAt: now,
+				updatedAt: now,
+			});
+			await ctx.db.insert("householdMembers", {
+				householdId,
+				userId: ownerId,
+				role: "owner",
+				status: "active",
+				createdAt: now,
+				joinedAt: now,
+			});
+			return { ownerId, outsiderId, householdId };
+		});
+
+		expect(await t.query(api.households.getCurrentHousehold, {})).toBeNull();
+		await expect(
+			t
+				.withIdentity(asUserIdentity(seeded.ownerId))
+				.query(api.households.getCurrentHousehold, {}),
+		).resolves.toMatchObject({
+			_id: seeded.householdId,
+			name: "Home",
+		});
+		await expect(
+			t
+				.withIdentity(asUserIdentity(seeded.ownerId))
+				.query(api.households.getHousehold, {
+					householdId: seeded.householdId,
+				}),
+		).resolves.toMatchObject({
+			_id: seeded.householdId,
+			name: "Home",
+		});
+		await expect(
+			t
+				.withIdentity(asUserIdentity(seeded.outsiderId))
+				.query(api.households.getHousehold, {
+					householdId: seeded.householdId,
+				}),
+		).rejects.toThrow("Not a member of this household");
+	});
+
 	test("creates a household with a timezone and household-owned source", async () => {
 		const t = convexTest(schema, modules);
 		const now = 1_712_300_000_000;
@@ -47,6 +109,58 @@ describe("households", () => {
 			expect(source?.householdId).toBe(householdId);
 			expect(source?.kind).toBe("forwardingEmail");
 			expect("createdBy" in (source ?? {})).toBe(false);
+		});
+	});
+
+	test("trims household names and falls back to UTC for blank timezones", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_305_000_000;
+		const seeded = await t.run(async (ctx) => {
+			const ownerId = await ctx.db.insert("users", {
+				name: "Owner",
+				tokenIdentifier: "test|owner-household-normalization",
+				createdAt: now,
+				updatedAt: now,
+			});
+			const householdId = await ctx.db.insert("households", {
+				name: "Home",
+				timezone: "Asia/Singapore",
+				createdBy: ownerId,
+				createdAt: now,
+				updatedAt: now,
+			});
+			await ctx.db.insert("householdMembers", {
+				householdId,
+				userId: ownerId,
+				role: "owner",
+				status: "active",
+				createdAt: now,
+				joinedAt: now,
+			});
+			return { ownerId, householdId };
+		});
+
+		const authed = t.withIdentity(asUserIdentity(seeded.ownerId));
+		await authed.mutation(api.households.updateName, {
+			householdId: seeded.householdId,
+			name: "  New Home  ",
+		});
+		await authed.mutation(api.households.updateTimezone, {
+			householdId: seeded.householdId,
+			timezone: "   ",
+		});
+		await authed.mutation(api.households.updateDateFormatPreference, {
+			householdId: seeded.householdId,
+			dateFormatPreference: "unsupported",
+		});
+
+		await t.run(async (ctx) => {
+			const household = await ctx.db.get(seeded.householdId);
+			expect(household).toMatchObject({
+				name: "New Home",
+				timezone: "UTC",
+				dateFormatPreference: "day_month",
+			});
 		});
 	});
 

@@ -41,12 +41,26 @@ export default defineConfig({
 		tanstackRouter({
 			routesDirectory: "./src/routes",
 			generatedRouteTree: "./src/routeTree.gen.ts",
-			autoCodeSplitting: true
+			autoCodeSplitting: true,
 		}),
 		react(),
 		tailwindcss(),
 	],
 	test: {
+		coverage: {
+			exclude: [
+				"src/routeTree.gen.ts",
+				"src/test/**",
+				"src/**/*.test.{ts,tsx}",
+				"src/vite-env.d.ts",
+			],
+			thresholds: {
+				statements: 55,
+				lines: 60,
+				functions: 50,
+				branches: 50,
+			},
+		},
 		environment: "jsdom",
 		globals: true,
 		setupFiles: "./src/test/setup.ts",

@@ -1,6 +1,6 @@
 import { convexTest } from "convex-test";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { internal } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { renderNotificationEmail } from "./lib/notification_email_templates";
 import schema from "./schema";
@@ -51,6 +51,7 @@ const seedHousehold = async (t: ReturnType<typeof convexTest>, now: number) =>
 
 afterEach(() => {
 	vi.unstubAllEnvs();
+	vi.useRealTimers();
 });
 
 describe("notifications", () => {
@@ -371,6 +372,220 @@ describe("notifications", () => {
 					error: "emailDisabled",
 				},
 			]);
+		});
+	});
+
+	test("reads and updates current notification preferences for the signed-in household", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_711_230_000_000;
+		const { ownerId, householdId } = await seedHousehold(t, now);
+		const authed = t.withIdentity({
+			subject: `${ownerId}|test-session`,
+			tokenIdentifier: `test|${ownerId}`,
+		});
+
+		await expect(
+			authed.query(api.notifications.getCurrentPreferences, {}),
+		).resolves.toMatchObject({
+			householdId,
+			emailEnabled: true,
+			digestEnabled: true,
+			dueSoonEnabled: true,
+			ingestionReceiptEnabled: true,
+			assignmentAlertEnabled: false,
+			changeSummaryEnabled: true,
+			pushEnabled: false,
+		});
+
+		await authed.mutation(api.notifications.updateCurrentPreferences, {
+			emailEnabled: false,
+			digestEnabled: false,
+			assignmentAlertEnabled: true,
+		});
+		await expect(
+			authed.query(api.notifications.getCurrentPreferences, {}),
+		).resolves.toMatchObject({
+			emailEnabled: false,
+			digestEnabled: false,
+			dueSoonEnabled: true,
+			assignmentAlertEnabled: true,
+		});
+
+		await authed.mutation(api.notifications.updateCurrentPreferences, {
+			dueSoonEnabled: false,
+		});
+		await expect(
+			authed.query(api.notifications.getCurrentPreferences, {}),
+		).resolves.toMatchObject({
+			emailEnabled: false,
+			digestEnabled: false,
+			dueSoonEnabled: false,
+			assignmentAlertEnabled: true,
+		});
+	});
+
+	test("records external delivery status updates for provider callbacks", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_711_231_000_000;
+		const { householdId, ownerId } = await seedHousehold(t, now);
+		const eventId = await t.mutation(internal.notifications.enqueue, {
+			type: "welcome",
+			idempotencyKey: `welcome:${ownerId}`,
+			householdId,
+			userId: ownerId,
+			metadata: { firstName: "Owner" },
+		});
+
+		await t.mutation(internal.notifications.recordDelivery, {
+			notificationEventId: eventId,
+			recipientEmail: "owner@example.com",
+			status: "sent",
+			providerMessageId: "provider-123",
+		});
+
+		await t.run(async (ctx) => {
+			const deliveries = await ctx.db
+				.query("notificationDeliveries")
+				.withIndex("by_notificationEventId", (q) =>
+					q.eq("notificationEventId", eventId),
+				)
+				.collect();
+			expect(deliveries).toMatchObject([
+				{
+					recipientEmail: "owner@example.com",
+					status: "sent",
+					providerMessageId: "provider-123",
+				},
+			]);
+			expect(deliveries[0].sentAt).toBeTypeOf("number");
+		});
+	});
+
+	test("enqueueDueReminderDigests groups due items by owner and household owners", async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date("2026-05-18T08:00:00.000Z"));
+		const t = convexTest(schema, modules);
+		const now = Date.now();
+		const { householdId, ownerId, memberId } = await seedHousehold(t, now);
+
+		await t.run(async (ctx) => {
+			await ctx.db.insert("items", {
+				householdId,
+				ownerUserId: memberId,
+				status: "active",
+				actionability: "action",
+				type: "form",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Return camp form",
+				dueAt: now,
+				visiblePrimaryDateAt: now,
+				createdAt: now,
+				updatedAt: now,
+			});
+			await ctx.db.insert("items", {
+				householdId,
+				status: "new",
+				actionability: "action",
+				type: "payment",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Pay lunch invoice",
+				dueAt: now + 86_400_000,
+				visiblePrimaryDateAt: now + 86_400_000,
+				createdAt: now,
+				updatedAt: now,
+			});
+			await ctx.db.insert("items", {
+				householdId,
+				status: "active",
+				actionability: "fyi",
+				type: "event",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "FYI assembly",
+				dueAt: now,
+				visiblePrimaryDateAt: now,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		await t.mutation(internal.notifications.enqueueDueReminderDigests, {});
+
+		await t.run(async (ctx) => {
+			const events = await ctx.db
+				.query("notificationEvents")
+				.withIndex("by_type_and_status", (q) =>
+					q.eq("type", "dueReminder").eq("status", "pending"),
+				)
+				.collect();
+			expect(events).toHaveLength(2);
+			const byUser = new Map(events.map((event) => [event.userId, event]));
+			expect(byUser.get(memberId)?.metadata.itemTitles).toEqual([
+				"Return camp form",
+			]);
+			expect(byUser.get(ownerId)?.metadata.itemTitles).toEqual([
+				"Pay lunch invoice",
+			]);
+		});
+	});
+
+	test("enqueueWeeklyDigests sends Monday morning summaries to active members", async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date("2026-05-18T08:00:00.000Z"));
+		const t = convexTest(schema, modules);
+		const now = Date.now();
+		const { householdId, ownerId, memberId } = await seedHousehold(t, now);
+
+		await t.run(async (ctx) => {
+			await ctx.db.insert("items", {
+				householdId,
+				status: "active",
+				actionability: "action",
+				type: "event",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Sports day",
+				startAt: now + 2 * 86_400_000,
+				visiblePrimaryDateAt: now + 2 * 86_400_000,
+				createdAt: now,
+				updatedAt: now,
+			});
+			await ctx.db.insert("items", {
+				householdId,
+				status: "dismissed",
+				actionability: "action",
+				type: "task",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Hidden task",
+				visiblePrimaryDateAt: now,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		await t.mutation(internal.notifications.enqueueWeeklyDigests, {});
+
+		await t.run(async (ctx) => {
+			const events = await ctx.db
+				.query("notificationEvents")
+				.withIndex("by_type_and_status", (q) =>
+					q.eq("type", "weeklyDigest").eq("status", "pending"),
+				)
+				.collect();
+			expect(events.map((event) => event.userId).sort()).toEqual(
+				[ownerId, memberId].sort(),
+			);
+			for (const event of events) {
+				expect(event.metadata.itemTitles).toEqual(["Sports day"]);
+			}
 		});
 	});
 

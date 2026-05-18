@@ -120,6 +120,66 @@ describe("auth invite redirects", () => {
 		});
 	});
 
+	test("sends signed-in invitees with pending links straight to onboarding", async () => {
+		authState.isAuthenticated = true;
+		prepareInviteRedirectMock.mockResolvedValue({
+			status: "pending",
+			inviteHandoffId: "handoff_123",
+		});
+		const router = renderRoute("/accept-invite?token=abc");
+
+		await waitFor(() => {
+			expect(router.state.location.pathname).toBe("/onboarding");
+		});
+		expect(router.state.location.search).toMatchObject({
+			invite: "handoff_123",
+		});
+		expect(router.state.location.href).not.toContain("token=");
+	});
+
+	test("preserves terminal invite status through signed-out auth redirect", async () => {
+		prepareInviteRedirectMock.mockResolvedValue({
+			status: "revoked",
+		});
+		const router = renderRoute("/accept-invite?token=revoked-token");
+
+		await waitFor(() => {
+			expect(router.state.location.pathname).toBe("/sign-up");
+		});
+		expect(router.state.location.search).toMatchObject({
+			postAuth: "onboarding",
+			inviteStatus: "revoked",
+		});
+		expect(router.state.location.href).not.toContain("token=");
+		expect(router.state.location.href).not.toContain("invite=handoff");
+	});
+
+	test("treats missing invite tokens as onboarding invite status", async () => {
+		const router = renderRoute("/accept-invite");
+
+		await waitFor(() => {
+			expect(router.state.location.pathname).toBe("/sign-up");
+		});
+		expect(router.state.location.search).toMatchObject({
+			postAuth: "onboarding",
+			inviteStatus: "missing",
+		});
+	});
+
+	test("falls back to missing invite status when invite preparation fails", async () => {
+		prepareInviteRedirectMock.mockRejectedValue(new Error("network failed"));
+		const router = renderRoute("/accept-invite?token=abc");
+
+		await waitFor(() => {
+			expect(router.state.location.pathname).toBe("/sign-up");
+		});
+		expect(router.state.location.search).toMatchObject({
+			postAuth: "onboarding",
+			inviteStatus: "missing",
+		});
+		expect(router.state.location.href).not.toContain("token=");
+	});
+
 	test("redirects signed-in users back to onboarding with their invite handoff after sign in", async () => {
 		authState.isAuthenticated = true;
 		const router = renderRoute(

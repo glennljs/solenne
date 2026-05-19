@@ -12,6 +12,7 @@ Solenne is designed for parents and caregivers who need a reviewable, traceable 
 - [Blog](https://solenne.life/blog): Practical systems for school emails, family logistics, permission slips, co-parent handoffs, and household task management.
 - [Forgot the Permission Slip Again?](https://solenne.life/forgot-permission-slip): Product page for permission slips and school deadlines.
 - [Co-parenting School Emails](https://solenne.life/coparenting-school-emails): Product page for shared school-email handoffs.
+- [The Date Was in Paragraph 6](https://solenne.life/buried-in-paragraph-6): Product page for school newsletters that bury dates, forms, and fees inside long paragraphs.
 
 ## Best Explanatory Articles
 

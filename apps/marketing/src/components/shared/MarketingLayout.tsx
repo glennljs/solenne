@@ -218,6 +218,12 @@ export function MarketingLayout({
 								>
 									Share with a coparent
 								</a>
+								<a
+									href="/buried-in-paragraph-6"
+									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
+								>
+									Surface buried dates
+								</a>
 							</div>
 							<div className="flex flex-col gap-2">
 								<span className="font-medium text-espresso">Company</span>

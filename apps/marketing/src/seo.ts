@@ -16,7 +16,8 @@ export type StaticMarketingRoutePath =
 	| "/privacy"
 	| "/terms"
 	| "/forgot-permission-slip"
-	| "/coparenting-school-emails";
+	| "/coparenting-school-emails"
+	| "/buried-in-paragraph-6";
 
 export type MarketingRoutePath =
 	| StaticMarketingRoutePath
@@ -30,6 +31,7 @@ export const marketingRoutePaths: MarketingRoutePath[] = [
 	"/terms",
 	"/forgot-permission-slip",
 	"/coparenting-school-emails",
+	"/buried-in-paragraph-6",
 	"/blog",
 	...blogRoutePaths,
 ];
@@ -90,6 +92,14 @@ export const seoByPath: Record<StaticMarketingRoutePath, SeoMetadata> = {
 			"Stop the \"I thought you handled it\" texts. Solenne turns school emails into a shared task list so coparents stop missing handoffs.",
 		imagePath: DEFAULT_OG_IMAGE_PATH,
 		title: "Coparenting School Emails Without Missed Handoffs | Solenne",
+		type: "website",
+	},
+	"/buried-in-paragraph-6": {
+		canonicalPath: "/buried-in-paragraph-6",
+		description:
+			"School newsletters bury important dates between paragraphs of fluff. Solenne reads every line of every email and surfaces only the dates, forms, and fees onto your family calendar.",
+		imagePath: DEFAULT_OG_IMAGE_PATH,
+		title: "The Date Was in Paragraph 6 | Solenne",
 		type: "website",
 	},
 };
@@ -247,6 +257,7 @@ export function normalizeMarketingPath(pathname: string): MarketingRoutePath {
 		normalizedPath === "/terms" ||
 		normalizedPath === "/forgot-permission-slip" ||
 		normalizedPath === "/coparenting-school-emails" ||
+		normalizedPath === "/buried-in-paragraph-6" ||
 		normalizedPath === "/blog"
 	) {
 		return normalizedPath;
@@ -278,6 +289,7 @@ function isStaticMarketingRoutePath(
 		pathname === "/privacy" ||
 		pathname === "/terms" ||
 		pathname === "/forgot-permission-slip" ||
-		pathname === "/coparenting-school-emails"
+		pathname === "/coparenting-school-emails" ||
+		pathname === "/buried-in-paragraph-6"
 	);
 }

@@ -3,6 +3,7 @@ import { AdsPage } from "./pages/AdsPage";
 import { BlogIndexPage } from "./pages/BlogIndexPage";
 import { IconsPage } from "./pages/IconsPage";
 import { BlogPostPage } from "./pages/BlogPostPage";
+import { BuriedInParagraph6Page } from "./pages/BuriedInParagraph6Page";
 import { CoparentingPage } from "./pages/CoparentingPage";
 import { ForgotPermissionSlipPage } from "./pages/ForgotPermissionSlipPage";
 import { HomePage } from "./pages/HomePage";
@@ -97,6 +98,10 @@ export default function App({ pathname }: AppProps) {
 
 	if (normalizedPath === "/coparenting-school-emails") {
 		return <CoparentingPage />;
+	}
+
+	if (normalizedPath === "/buried-in-paragraph-6") {
+		return <BuriedInParagraph6Page />;
 	}
 
 	if (normalizedPath === "/blog") {

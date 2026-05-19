@@ -1,0 +1,14 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "78DMM8VQ8F.life.solenne.mobile",
+        "paths": [
+          "/accept-invite*",
+          "/verify-email*"
+        ]
+      }
+    ]
+  }
+}

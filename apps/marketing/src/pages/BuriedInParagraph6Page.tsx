@@ -33,9 +33,9 @@ export function BuriedInParagraph6Page() {
           </>
         }
         subhead="School newsletters bury the one thing that matters between nine paragraphs that don't. Solenne reads every line — and surfaces only the dates, forms, and fees onto your shared family calendar."
-        primaryCtaLabel="Surface what matters"
+        primaryCtaLabel="Try it free"
         secondaryCtaLabel="See how it works"
-        previewVariant="deadline"
+        previewVariant="default"
       />
       <PainPoints
         eyebrow="Sound familiar?"
@@ -62,7 +62,7 @@ export function BuriedInParagraph6Page() {
         page={PAGE}
         heading="Stop skimming. Start signing on time."
         subhead="Free for early households. Setup takes a few minutes."
-        ctaLabel="Surface what matters"
+        ctaLabel="Try it free"
       />
     </MarketingLayout>
   );

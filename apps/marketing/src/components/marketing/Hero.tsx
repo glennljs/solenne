@@ -11,14 +11,15 @@ type ExtractedItem = {
   color: string;
   assignedTo?: 'mom' | 'dad' | 'both';
   highlight?: boolean;
+  fromAttachment?: boolean;
 };
 
 const defaultItems: ExtractedItem[] = [
   { type: 'event', label: 'Event', text: 'Picture Day', date: 'Oct 17', color: 'bg-type-event/12 text-type-event' },
   { type: 'form', label: 'Form', text: 'Permission form due', date: 'Oct 16', color: 'bg-type-form/12 text-type-form' },
-  { type: 'event', label: 'Event', text: 'Field trip', date: 'Oct 25', color: 'bg-type-event/12 text-type-event' },
-  { type: 'task', label: 'Task', text: 'Bring packed lunch', date: 'Oct 25', color: 'bg-type-task/12 text-type-task' },
-  { type: 'payment', label: 'Payment', text: '$12 museum fee', color: 'bg-type-payment/12 text-type-payment' },
+  { type: 'event', label: 'Event', text: 'Field trip', date: 'Oct 25', color: 'bg-type-event/12 text-type-event', fromAttachment: true },
+  { type: 'task', label: 'Task', text: 'Bring packed lunch', date: 'Oct 25', color: 'bg-type-task/12 text-type-task', fromAttachment: true },
+  { type: 'payment', label: 'Payment', text: '$12 museum fee', color: 'bg-type-payment/12 text-type-payment', fromAttachment: true },
 ];
 
 const deadlineItems: ExtractedItem[] = [
@@ -156,22 +157,26 @@ export function Hero({
                   <div className="flex items-center gap-2">
                     <p className="text-xs font-medium text-espresso-50 uppercase tracking-wider m-0">Email content</p>
                   </div>
-                  <div className="bg-oat-light/60 rounded-xl p-4 text-sm text-espresso-75 leading-relaxed space-y-2">
-                    <p className="m-0">Dear Parents,</p>
-                    <p className="m-0">
-                      A reminder that <span className="bg-type-event/15 px-1 rounded font-medium text-type-event">picture day is next Thursday, Oct 17th</span>. Please
-                      ensure your child brings their <span className="bg-type-form/15 px-1 rounded font-medium text-type-form">signed permission form by Wednesday</span>.
-                    </p>
-                    <p className="m-0">
-                      Please see the attached field trip flyer for the schedule, lunch note, and payment details.
-                    </p>
-                    <div className="rounded-lg border border-oat bg-surface px-3 py-2">
+                  <div className="bg-oat-light/60 rounded-xl p-4 text-sm text-espresso-75 leading-relaxed">
+                    <div className="space-y-2">
+                      <p className="m-0">Dear Parents,</p>
+                      <p className="m-0">
+                        A reminder that <span className="bg-type-event/15 px-1 rounded font-medium text-type-event">picture day is next Thursday, Oct 17th</span>. Please
+                        ensure your child brings their <span className="bg-type-form/15 px-1 rounded font-medium text-type-form">signed permission form by Wednesday</span>.
+                      </p>
+                      <p className="m-0">
+                        Please see the attached field trip flyer for the schedule, lunch note, and payment details.
+                      </p>
+                    </div>
+                    <div className="mt-5 rounded-lg border border-oat bg-surface px-3 py-2.5">
                       <div className="flex items-center gap-2 text-xs font-medium text-espresso mb-1">
                         <Paperclip className="h-3.5 w-3.5 text-espresso-50" />
                         field-trip-flyer.jpg
                       </div>
                       <p className="m-0 text-xs text-espresso-50">
-                        Field trip: Oct 25. Bring packed lunch. Museum fee: $12.
+                        <span className="bg-type-event/15 px-1 rounded font-medium text-type-event">Field trip: Oct 25</span>.{' '}
+                        <span className="bg-type-task/15 px-1 rounded font-medium text-type-task">Bring packed lunch</span>.{' '}
+                        <span className="bg-type-payment/15 px-1 rounded font-medium text-type-payment">Museum fee: $12</span>.
                       </p>
                     </div>
                   </div>
@@ -202,7 +207,18 @@ export function Hero({
                           <span className={`inline-flex px-2 py-0.5 text-[11px] font-medium rounded-full ${item.color}`}>
                             {item.label}
                           </span>
-                          <span className="flex-1 text-sm text-espresso font-medium truncate">{item.text}</span>
+                          <span className="flex-1 flex items-center gap-1.5 min-w-0">
+                            <span className="text-sm text-espresso font-medium truncate">{item.text}</span>
+                            {item.fromAttachment && (
+                              <span
+                                className="inline-flex items-center shrink-0 text-espresso-50"
+                                title="Pulled from field-trip-flyer.jpg"
+                                aria-label="From attachment"
+                              >
+                                <Paperclip className="w-3 h-3" />
+                              </span>
+                            )}
+                          </span>
                           {showAssignees && item.assignedTo && (
                             <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full ${assigneeStyles[item.assignedTo].chip}`}>
                               <User className="w-3 h-3" />

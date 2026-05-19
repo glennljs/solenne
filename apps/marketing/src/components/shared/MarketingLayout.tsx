@@ -82,6 +82,12 @@ export function MarketingLayout({
 						>
 							Get started free
 						</a>
+						<a
+							href={appSignUpUrl()}
+							className="inline-flex items-center rounded-lg bg-sage px-3 py-1.5 text-sm font-medium text-white no-underline transition-colors hover:bg-sage-dark md:hidden"
+						>
+							Start free
+						</a>
 						<button
 							type="button"
 							aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}

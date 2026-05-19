@@ -12,6 +12,10 @@ import { components, internal } from "./_generated/api";
 import type { DataModel, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { buildAppleAuthProfile } from "./lib/appleAuth";
+import {
+	type AppleNativeProviderOptions,
+	appleNativeCredentialsProvider,
+} from "./lib/appleNativeAuth";
 import { normalizeEmailAddress } from "./lib/email_addresses";
 import { getNoreplyFromAddress } from "./lib/email_config";
 import { buildGoogleAuthProfile } from "./lib/googleAuth";
@@ -143,12 +147,19 @@ const passwordVerificationEmail = Email({
 	sendVerificationRequest: sendPasswordVerificationRequest,
 });
 
-export function buildOptionalOAuthProviders(env = process.env) {
+export function buildOptionalOAuthProviders(
+	env = process.env,
+	options: { appleNative?: AppleNativeProviderOptions } = {},
+) {
 	const googleAuthClientId = env.AUTH_GOOGLE_CLIENT_ID ?? env.GOOGLE_CLIENT_ID;
 	const googleAuthClientSecret =
 		env.AUTH_GOOGLE_CLIENT_SECRET ?? env.GOOGLE_CLIENT_SECRET;
 	const appleAuthClientId = env.AUTH_APPLE_CLIENT_ID;
 	const appleAuthClientSecret = env.AUTH_APPLE_CLIENT_SECRET;
+	const appleNativeBundleId = env.AUTH_APPLE_IOS_BUNDLE_ID;
+	const hasAppleNativeAudience = Boolean(
+		appleAuthClientId ?? appleNativeBundleId,
+	);
 
 	return [
 		...(googleAuthClientId && googleAuthClientSecret
@@ -170,6 +181,9 @@ export function buildOptionalOAuthProviders(env = process.env) {
 						profile: buildAppleAuthProfile,
 					}),
 				]
+			: []),
+		...(hasAppleNativeAudience
+			? [appleNativeCredentialsProvider(options.appleNative)]
 			: []),
 	];
 }

@@ -1,11 +1,12 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { Ionicons } from "@expo/vector-icons";
 import { useConvexAuth } from "convex/react";
+import * as AppleAuthentication from "expo-apple-authentication";
 import * as Linking from "expo-linking";
 import { Link, Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import {
 	getAppleAuthErrorMessage,
@@ -94,6 +95,21 @@ type NativeOAuthSignIn = (
 	provider: string | undefined,
 	params: { code: string },
 ) => Promise<{ signingIn: boolean; redirect?: URL }>;
+
+type AppleNativeSignIn = (
+	provider: "apple-native",
+	params: {
+		idToken: string;
+		firstName?: string;
+		lastName?: string;
+	},
+) => Promise<{ signingIn: boolean }>;
+
+const isAppleSignInCanceled = (err: unknown) =>
+	typeof err === "object" &&
+	err !== null &&
+	"code" in err &&
+	(err as { code?: string }).code === "ERR_REQUEST_CANCELED";
 
 const errorTint = mixColor(solenneColors.typeDeadline, 0.08);
 const errorBorder = mixColor(solenneColors.typeDeadline, 0.2);
@@ -224,8 +240,71 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 		}
 	};
 
+	const handleAppleNativeSignIn = async () => {
+		if (submitting) return;
+		setError(null);
+		setInfo(null);
+		setAppleLoading(true);
+		try {
+			trackEvent("apple_auth_started", {
+				flow: flow === "signIn" ? "sign_in" : "sign_up",
+			});
+			const credential = await AppleAuthentication.signInAsync({
+				requestedScopes: [
+					AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+					AppleAuthentication.AppleAuthenticationScope.EMAIL,
+				],
+			});
+			if (!credential.identityToken) {
+				throw new Error("Apple sign-in did not return an identityToken");
+			}
+
+			const nativeAppleSignIn = signIn as AppleNativeSignIn;
+			const result = await nativeAppleSignIn("apple-native", {
+				idToken: credential.identityToken,
+				...(credential.fullName?.givenName
+					? { firstName: credential.fullName.givenName }
+					: {}),
+				...(credential.fullName?.familyName
+					? { lastName: credential.fullName.familyName }
+					: {}),
+			});
+
+			if (!result.signingIn) {
+				throw new Error("Apple sign-in did not create a session");
+			}
+
+			trackEvent(flow === "signIn" ? "user_signed_in" : "user_signed_up", {
+				method: "apple",
+			});
+			setWaitingForSession(true);
+		} catch (err) {
+			if (isAppleSignInCanceled(err)) {
+				return;
+			}
+			const message = getAppleAuthErrorMessage(err);
+			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
+			setError(message);
+			trackEvent("auth_failed", {
+				flow: flow === "signIn" ? "apple_sign_in" : "apple_sign_up",
+				source: "password_form",
+			});
+			log.warn(
+				flow === "signIn" ? "Apple sign in failed" : "Apple sign up failed",
+				{ message, rawMessage },
+			);
+		} finally {
+			setAppleLoading(false);
+		}
+	};
+
 	const handleOAuthSignIn = async (provider: OAuthProvider) => {
 		if (submitting) return;
+
+		if (provider === "apple" && Platform.OS === "ios") {
+			await handleAppleNativeSignIn();
+			return;
+		}
 
 		setError(null);
 		setInfo(null);

@@ -1,5 +1,11 @@
 import { convexTest } from "convex-test";
-import { exportJWK, exportPKCS8, generateKeyPair } from "jose";
+import {
+	exportJWK,
+	exportPKCS8,
+	generateKeyPair,
+	type KeyObject,
+	SignJWT,
+} from "jose";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { api } from "./_generated/api";
 import { buildAppleAuthProfile } from "./lib/appleAuth";
@@ -7,6 +13,8 @@ import { buildGoogleAuthProfile } from "./lib/googleAuth";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
+
+let appleTestSigningKey: KeyObject;
 
 beforeAll(async () => {
 	const keys = await generateKeyPair("RS256", { extractable: true });
@@ -16,7 +24,34 @@ beforeAll(async () => {
 	});
 	process.env.CONVEX_SITE_URL ??= "https://example.convex.site";
 	process.env.SITE_URL ??= "https://app.example.com";
+
+	const appleKeys = await generateKeyPair("RS256", { extractable: true });
+	appleTestSigningKey = appleKeys.privateKey as KeyObject;
+	const appleJwk = await exportJWK(appleKeys.publicKey);
+	appleJwk.kid = "apple-test-key";
+	appleJwk.alg = "RS256";
+	appleJwk.use = "sig";
+	process.env.AUTH_APPLE_LOCAL_JWKS = JSON.stringify({ keys: [appleJwk] });
 });
+
+async function signAppleTestIdToken(claims: {
+	sub: string;
+	email?: string;
+	email_verified?: boolean;
+	audience: string;
+}) {
+	const builder = new SignJWT({
+		email: claims.email,
+		email_verified: claims.email_verified,
+	})
+		.setProtectedHeader({ alg: "RS256", kid: "apple-test-key" })
+		.setSubject(claims.sub)
+		.setIssuer("https://appleid.apple.com")
+		.setAudience(claims.audience)
+		.setIssuedAt()
+		.setExpirationTime("10m");
+	return builder.sign(appleTestSigningKey);
+}
 
 beforeEach(() => {
 	process.env.CONVEX_SITE_URL = "https://example.convex.site";
@@ -376,6 +411,61 @@ describe("auth.signIn", () => {
 			"redirectTo=solenne%3A%2F%2Fauth-callback%3Fnext%3Donboarding",
 		);
 		expect(result.verifier).toBeTypeOf("string");
+	});
+
+	test("apple-native creates and links an account from a verified idToken", async () => {
+		const t = convexTest(schema, modules);
+		const audience = "apple-client-id";
+		const idToken = await signAppleTestIdToken({
+			sub: "001234.abcdef.5678",
+			email: "Apple.User@Example.com",
+			email_verified: true,
+			audience,
+		});
+
+		const result = await t.action(api.auth.signIn, {
+			provider: "apple-native",
+			params: {
+				idToken,
+				firstName: "Apple",
+				lastName: "User",
+			},
+		});
+
+		expect(result.tokens).not.toBeNull();
+
+		await t.run(async (ctx) => {
+			const accounts = await ctx.db
+				.query("authAccounts")
+				.withIndex("providerAndAccountId", (q) =>
+					q
+						.eq("provider", "apple-native")
+						.eq("providerAccountId", "001234.abcdef.5678"),
+				)
+				.take(10);
+			expect(accounts).toHaveLength(1);
+			const user = await ctx.db.get(accounts[0].userId);
+			expect(user?.email).toBe("apple.user@example.com");
+			expect(user?.name).toBe("Apple User");
+			expect(user?.emailVerificationTime).toBeTypeOf("number");
+		});
+	});
+
+	test("apple-native rejects an idToken with the wrong audience", async () => {
+		const t = convexTest(schema, modules);
+		const idToken = await signAppleTestIdToken({
+			sub: "001234.wrong.aud",
+			email: "wrong@example.com",
+			email_verified: true,
+			audience: "some-other-client",
+		});
+
+		await expect(
+			t.action(api.auth.signIn, {
+				provider: "apple-native",
+				params: { idToken },
+			}),
+		).rejects.toThrow();
 	});
 
 	test("allows mobile google oauth callback redirect", async () => {

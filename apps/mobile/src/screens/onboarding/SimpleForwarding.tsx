@@ -25,19 +25,16 @@ const STEPS = [
 
 interface SimpleForwardingProps {
 	forwardingAddress?: string;
-	onBack: () => void;
 	onComplete: () => void;
 	onSwitchToAdvanced: () => void;
 }
 
 export const SimpleForwarding = ({
 	forwardingAddress = FALLBACK_FORWARDING_ADDRESS,
-	onBack,
 	onComplete,
 	onSwitchToAdvanced,
 }: SimpleForwardingProps) => (
 	<ForwardingStepLayout
-		onBack={onBack}
 		iconName="mail-outline"
 		title="Simple forwarding"
 		subtitle="Forward emails to Solenne when you need to"
@@ -103,7 +100,7 @@ export const SimpleForwarding = ({
 		<Pressable
 			accessibilityRole="button"
 			onPress={onComplete}
-			className="flex-row items-center justify-center gap-2 rounded-xl py-3.5 mb-5"
+			className="flex-row items-center justify-center gap-2 rounded-xl py-3.5"
 			style={{ backgroundColor: solenneColors.sage }}
 		>
 			<Text className="font-body-medium text-[15px] text-white">
@@ -112,24 +109,26 @@ export const SimpleForwarding = ({
 			<Ionicons name="arrow-forward" size={16} color="white" />
 		</Pressable>
 
-		<View
-			className="flex-row items-center gap-3 border-t pt-5"
-			style={{ borderColor: solenneColors.oat }}
+		<Pressable
+			accessibilityRole="button"
+			onPress={onSwitchToAdvanced}
+			className="flex-row items-center justify-center gap-2 rounded-xl py-3.5 mt-3 border"
+			style={{
+				borderColor: solenneColors.sage,
+				backgroundColor: solenneColors.surface,
+			}}
 		>
-			<Ionicons
-				name="flash-outline"
-				size={16}
-				color={solenneColors.espresso50}
-			/>
-			<Text className="flex-1 font-body text-[13px] text-espresso-50">
-				Want emails to arrive automatically?{" "}
-				<Text
-					className="font-body-medium text-sage"
-					onPress={onSwitchToAdvanced}
-				>
-					Set up Gmail automation instead
-				</Text>
+			<Ionicons name="flash-outline" size={16} color={solenneColors.sage} />
+			<Text
+				className="font-body-medium text-[15px]"
+				style={{ color: solenneColors.sage }}
+			>
+				Set up Gmail automation instead
 			</Text>
-		</View>
+		</Pressable>
+
+		<Text className="font-body text-[12px] text-espresso-50 text-center mt-3 mb-2">
+			Automation takes ~5 min and needs Gmail settings access.
+		</Text>
 	</ForwardingStepLayout>
 );

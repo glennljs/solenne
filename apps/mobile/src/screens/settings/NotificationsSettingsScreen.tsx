@@ -131,6 +131,7 @@ export const NotificationsSettingsScreen = () => {
 	const emailEnabled = prefs?.emailEnabled ?? false;
 	const pushEnabled =
 		prefs && "pushEnabled" in prefs ? prefs.pushEnabled : false;
+	const notificationTypesDisabled = !emailEnabled && !pushEnabled;
 
 	return (
 		<SettingsSubScreen>
@@ -149,45 +150,6 @@ export const NotificationsSettingsScreen = () => {
 				/>
 			</SettingsGroup>
 
-			<SettingsGroup title="What to send">
-				<SettingsToggleRow
-					label="Processing receipts"
-					description="A short confirmation after Solenne processes forwarded email."
-					value={prefs?.ingestionReceiptEnabled ?? true}
-					onChange={(next) => {
-						void update("ingestionReceiptEnabled", next);
-					}}
-					disabled={!emailEnabled || savingKey === "ingestionReceiptEnabled"}
-				/>
-				<SettingsToggleRow
-					label="Due reminders"
-					description="A morning email when items are due soon or overdue."
-					value={prefs?.dueSoonEnabled ?? false}
-					onChange={(next) => {
-						void update("dueSoonEnabled", next);
-					}}
-					disabled={!emailEnabled || savingKey === "dueSoonEnabled"}
-				/>
-				<SettingsToggleRow
-					label="Assignment alerts"
-					description="An email when someone assigns an item to you."
-					value={prefs?.assignmentAlertEnabled ?? false}
-					onChange={(next) => {
-						void update("assignmentAlertEnabled", next);
-					}}
-					disabled={!emailEnabled || savingKey === "assignmentAlertEnabled"}
-				/>
-				<SettingsToggleRow
-					label="Weekly digest"
-					description="A weekly recap of what's due, waiting, new, and done."
-					value={prefs?.digestEnabled ?? false}
-					onChange={(next) => {
-						void update("digestEnabled", next);
-					}}
-					disabled={!emailEnabled || savingKey === "digestEnabled"}
-				/>
-			</SettingsGroup>
-
 			<SettingsGroup title="Push">
 				<SettingsToggleRow
 					label="Push notifications"
@@ -200,6 +162,52 @@ export const NotificationsSettingsScreen = () => {
 					}}
 					disabled={savingKey === "pushEnabled"}
 				/>
+			</SettingsGroup>
+
+			<SettingsGroup title="What to send">
+				<SettingsToggleRow
+					label="Processing receipts"
+					description="Confirm when Solenne processes forwarded email."
+					value={prefs?.ingestionReceiptEnabled ?? true}
+					onChange={(next) => {
+						void update("ingestionReceiptEnabled", next);
+					}}
+					disabled={
+						notificationTypesDisabled || savingKey === "ingestionReceiptEnabled"
+					}
+				/>
+				<SettingsToggleRow
+					label="Due reminders"
+					description="Remind me when items are due soon or overdue."
+					value={prefs?.dueSoonEnabled ?? false}
+					onChange={(next) => {
+						void update("dueSoonEnabled", next);
+					}}
+					disabled={notificationTypesDisabled || savingKey === "dueSoonEnabled"}
+				/>
+				<SettingsToggleRow
+					label="Assignment alerts"
+					description="Notify me when someone assigns an item to me."
+					value={prefs?.assignmentAlertEnabled ?? false}
+					onChange={(next) => {
+						void update("assignmentAlertEnabled", next);
+					}}
+					disabled={
+						notificationTypesDisabled || savingKey === "assignmentAlertEnabled"
+					}
+				/>
+				<SettingsToggleRow
+					label="Weekly digest"
+					description="A weekly recap of what's due, waiting, new, and done."
+					value={prefs?.digestEnabled ?? false}
+					onChange={(next) => {
+						void update("digestEnabled", next);
+					}}
+					disabled={notificationTypesDisabled || savingKey === "digestEnabled"}
+				/>
+			</SettingsGroup>
+
+			<SettingsGroup title="Test">
 				<SettingsRow
 					label="Test push notification"
 					description="Send a test notification to this device."

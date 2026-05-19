@@ -36,7 +36,21 @@ const enabledNotificationCount = (prefs: NotificationPrefs | undefined) => {
 		prefs.assignmentAlertEnabled ?? false,
 		prefs.digestEnabled,
 	];
-	return prefs?.emailEnabled ? flags.filter(Boolean).length : 0;
+	return flags.filter(Boolean).length;
+};
+
+const getNotificationSummary = (
+	prefs: NotificationPrefs | undefined,
+	enabledCount: number,
+) => {
+	if (prefs === undefined) return "Loading";
+	if (!prefs) return "Off";
+	const emailEnabled = prefs.emailEnabled;
+	const pushEnabled = prefs.pushEnabled ?? false;
+	if (emailEnabled && pushEnabled) return `Email ${enabledCount}/4, push on`;
+	if (emailEnabled) return `Email ${enabledCount}/4`;
+	if (pushEnabled) return `Push ${enabledCount}/4`;
+	return "Off";
 };
 
 export const SettingsScreen = () => {
@@ -65,14 +79,10 @@ export const SettingsScreen = () => {
 		(memberCount === undefined
 			? "Loading"
 			: `${memberCount} member${memberCount === 1 ? "" : "s"}`);
-	const notificationSummary =
-		notificationPrefs === undefined
-			? "Loading"
-			: notificationPrefs?.pushEnabled
-				? `Email ${enabledCount}/4, push on`
-				: notificationPrefs?.emailEnabled
-					? `Email ${enabledCount}/4`
-					: "Off";
+	const notificationSummary = getNotificationSummary(
+		notificationPrefs,
+		enabledCount,
+	);
 	const forwardingSummary =
 		forwardingInbox === undefined
 			? "Loading"

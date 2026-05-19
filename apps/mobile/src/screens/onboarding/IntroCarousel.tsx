@@ -26,21 +26,9 @@ type IntroStep = {
 const STEPS: IntroStep[] = [
 	{
 		icon: "mail",
-		eyebrow: "What Solenne does",
+		eyebrow: "Welcome to Solenne",
 		title: "School emails,\nsorted for you.",
-		body: "Forward permission slips, fee notices, and event invites — Solenne reads them and pulls out the deadlines, events, and to-dos.",
-	},
-	{
-		icon: "check-circle",
-		eyebrow: "How it works",
-		title: "Forward.\nReview.\nDone.",
-		body: "Solenne suggests items. You approve, edit, or dismiss with a tap. Everything lands in one inbox you can plan your week around.",
-	},
-	{
-		icon: "shield",
-		eyebrow: "How we treat your inbox",
-		title: "Nothing happens\nwithout your tap.",
-		body: "Solenne never adds tasks or events on its own. You stay in control of what makes the cut — and what your household sees.",
+		body: "Forward permission slips, fee notices, and event invites — Solenne pulls out the deadlines, events, and to-dos. Nothing gets added without your tap.",
 	},
 	{
 		icon: "bell",

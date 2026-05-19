@@ -56,7 +56,9 @@ export type AnalyticsEvents = {
 		kind: "address" | "confirmation_code";
 		source: "onboarding_advanced" | "onboarding_simple" | "settings" | "inbox";
 	};
-	gmail_setup_opened: { source: "onboarding_advanced" | "settings" };
+	gmail_setup_opened: {
+		source: "onboarding_advanced" | "settings" | "emails_empty";
+	};
 	gmail_verification_check_requested: Record<string, never>;
 	gmail_confirmation_link_opened: Record<string, never>;
 	member_removed: { householdId: string };

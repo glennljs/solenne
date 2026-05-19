@@ -1,8 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
 import { fontFamilies } from "@/design/fonts";
-import { Card } from "@/design/primitives";
-import { solenneColors, solenneSpacing } from "@/design/tokens";
+import { solenneColors } from "@/design/tokens";
 
 import { EmailStatusChip } from "./EmailStatusChip";
 
@@ -42,86 +41,118 @@ type EmailCardProps = {
 	onPress: () => void;
 };
 
+const stripGreeting = (snippet: string | null | undefined) => {
+	if (!snippet) return "";
+	const trimmed = snippet.trim();
+	const greetingPattern =
+		/^(dear|hi|hello|hey|good (morning|afternoon|evening))[^,\n]*[,:]?\s*/i;
+	const withoutGreeting = trimmed.replace(greetingPattern, "").trim();
+	return withoutGreeting.length > 0 ? withoutGreeting : trimmed;
+};
+
 export const EmailCard = ({ message, onPress }: EmailCardProps) => {
 	const subject = message.subject?.trim() ? message.subject : "(no subject)";
-	const hasChips =
-		message.isExtractionProcessing ||
-		message.pendingCount > 0 ||
-		message.promotedCount > 0 ||
-		message.dismissedCount > 0 ||
-		message.hasAttachments;
+	const snippet = stripGreeting(message.snippet);
+
+	// Pick a single most-informative status chip to keep the row compact.
+	const primaryChip = message.isExtractionProcessing
+		? { tone: "processing" as const, label: "Processing" }
+		: message.pendingCount > 0
+			? { tone: "pending" as const, label: `${message.pendingCount} pending` }
+			: message.promotedCount > 0
+				? { tone: "added" as const, label: `${message.promotedCount} added` }
+				: message.dismissedCount > 0
+					? {
+							tone: "dismissed" as const,
+							label: `${message.dismissedCount} dismissed`,
+						}
+					: null;
+
+	// Leading dot for at-a-glance status.
+	const dotColor = message.isExtractionProcessing
+		? solenneColors.typePayment
+		: message.pendingCount > 0
+			? solenneColors.typePayment
+			: message.promotedCount > 0
+				? solenneColors.sageDark
+				: null;
 
 	return (
 		<Pressable
 			accessibilityRole="button"
 			accessibilityLabel={subject}
 			onPress={onPress}
-			className="active:opacity-70"
+			className="active:bg-oat-light px-4 py-3"
 		>
-			<Card padding="md" style={{ gap: solenneSpacing[2] }}>
-				<View className="flex-row gap-3" style={{ alignItems: "baseline" }}>
-					<Text
-						style={[{ fontFamily: fontFamilies.displayBold }]}
-						className="text-espresso flex-1 shrink text-[17px] tracking-[-0.2px] leading-[22px]"
-						numberOfLines={1}
-					>
-						{subject}
-					</Text>
-					<Text
-						style={[{ fontFamily: fontFamilies.bodyRegular }]}
-						className="text-espresso-50 shrink-0 text-[13px] leading-[18px]"
-					>
-						{message.dateLabel}
-					</Text>
+			<View className="flex-row items-center gap-3">
+				<View className="w-[8px] items-center justify-center">
+					{dotColor ? (
+						<View
+							style={{
+								width: 7,
+								height: 7,
+								borderRadius: 999,
+								backgroundColor: dotColor,
+							}}
+						/>
+					) : null}
 				</View>
-				<Text
-					style={[{ fontFamily: fontFamilies.bodyRegular }]}
-					className="text-espresso-75 text-[14px] leading-[20px]"
-					numberOfLines={1}
-				>
-					{message.snippet}
-				</Text>
-				{hasChips ? (
-					<View className="flex-row flex-wrap gap-2" style={{ marginTop: 2 }}>
-						{message.isExtractionProcessing ? (
-							<EmailStatusChip tone="processing" label="Processing" />
-						) : null}
-						{message.pendingCount > 0 ? (
-							<EmailStatusChip
-								tone="pending"
-								label={`${message.pendingCount} pending`}
-							/>
-						) : null}
-						{message.promotedCount > 0 ? (
-							<EmailStatusChip
-								tone="added"
-								label={`${message.promotedCount} added`}
-							/>
-						) : null}
-						{message.dismissedCount > 0 ? (
-							<EmailStatusChip
-								tone="dismissed"
-								label={`${message.dismissedCount} dismissed`}
-							/>
-						) : null}
+
+				<View className="flex-1 gap-1">
+					<View
+						className="flex-row gap-3"
+						style={{ alignItems: "baseline" }}
+					>
+						<Text
+							style={[{ fontFamily: fontFamilies.displayBold }]}
+							className="text-espresso flex-1 shrink text-[16px] tracking-[-0.2px] leading-[21px]"
+							numberOfLines={1}
+						>
+							{subject}
+						</Text>
+						<Text
+							style={[{ fontFamily: fontFamilies.bodyRegular }]}
+							className="text-espresso-50 shrink-0 text-[12px] leading-[16px]"
+						>
+							{message.dateLabel}
+						</Text>
+					</View>
+
+					<View
+						className="flex-row gap-2"
+						style={{ alignItems: "center" }}
+					>
+						<Text
+							style={[{ fontFamily: fontFamilies.bodyRegular }]}
+							className="text-espresso-50 flex-1 shrink text-[13px] leading-[18px]"
+							numberOfLines={1}
+						>
+							{snippet || " "}
+						</Text>
 						{message.hasAttachments ? (
-							<View className="items-center flex-row gap-1">
+							<View className="items-center flex-row gap-[2px] shrink-0">
 								<Feather
 									name="paperclip"
-									size={12}
+									size={11}
 									color={solenneColors.espresso50}
 								/>
 								<Text
 									style={[{ fontFamily: fontFamilies.bodyRegular }]}
-									className="text-espresso-50 text-[12px] leading-[16px]"
+									className="text-espresso-50 text-[11px] leading-[14px]"
 								>
 									{message.attachmentCount}
 								</Text>
 							</View>
 						) : null}
+						{primaryChip ? (
+							<EmailStatusChip
+								tone={primaryChip.tone}
+								label={primaryChip.label}
+							/>
+						) : null}
 					</View>
-				) : null}
-			</Card>
+				</View>
+			</View>
 		</Pressable>
 	);
 };

@@ -5,7 +5,7 @@ import { Pressable, Text, View } from "react-native";
 import { solenneColors } from "@/design/tokens";
 
 interface ForwardingStepLayoutProps {
-	onBack: () => void;
+	onBack?: () => void;
 	iconName: React.ComponentProps<typeof Ionicons>["name"];
 	title: string;
 	subtitle: string;
@@ -20,35 +20,35 @@ export const ForwardingStepLayout = ({
 	children,
 }: ForwardingStepLayoutProps) => (
 	<View>
-		<View className="flex-row items-center justify-between">
-			<Pressable
-				accessibilityRole="button"
-				onPress={onBack}
-				className="flex-row items-center gap-1.5"
-			>
-				<Ionicons
-					name="arrow-back"
-					size={16}
-					color={solenneColors.espresso50}
-				/>
-				<Text className="font-body text-[13px] text-espresso-50">
-					Back to options
-				</Text>
-			</Pressable>
-			<View className="flex-row items-center gap-2">
-				<View
-					className="h-2 w-2 rounded-full"
-					style={{ backgroundColor: solenneColors.sage }}
-				/>
-				<View
-					className="h-2 w-2 rounded-full"
-					style={{ backgroundColor: solenneColors.sage }}
-				/>
-				<Text className="font-body text-[11px] text-espresso-50 ml-1">
-					Email setup
-				</Text>
+		{onBack ? (
+			<View className="flex-row items-center justify-between">
+				<Pressable
+					accessibilityRole="button"
+					onPress={onBack}
+					className="flex-row items-center gap-1.5"
+				>
+					<Ionicons
+						name="arrow-back"
+						size={16}
+						color={solenneColors.espresso50}
+					/>
+					<Text className="font-body text-[13px] text-espresso-50">Back</Text>
+				</Pressable>
+				<View className="flex-row items-center gap-2">
+					<View
+						className="h-2 w-2 rounded-full"
+						style={{ backgroundColor: solenneColors.sage }}
+					/>
+					<View
+						className="h-2 w-2 rounded-full"
+						style={{ backgroundColor: solenneColors.sage }}
+					/>
+					<Text className="font-body text-[11px] text-espresso-50 ml-1">
+						Email setup
+					</Text>
+				</View>
 			</View>
-		</View>
+		) : null}
 
 		<View className="flex-row items-center gap-3 mb-6 pt-4">
 			<View

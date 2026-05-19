@@ -6,10 +6,9 @@ import { View } from "react-native";
 import { api } from "@/convex/api";
 import { trackEvent } from "@/lib/analytics";
 import { AdvancedForwarding } from "./AdvancedForwarding";
-import { SetupChooser } from "./SetupChooser";
 import { SimpleForwarding } from "./SimpleForwarding";
 
-type EmailSetupStep = "chooser" | "simple" | "advanced";
+type EmailSetupStep = "simple" | "advanced";
 
 type GmailVerification = {
 	messageId: string;
@@ -36,7 +35,7 @@ export const EmailSetupWizard = ({
 	const completeForwardingFilterStep = useMutation(
 		api.onboarding.completeForwardingFilterStep,
 	);
-	const [step, setStep] = useState<EmailSetupStep>("chooser");
+	const [step, setStep] = useState<EmailSetupStep>("simple");
 	const previousStep = useRef(step);
 
 	useEffect(() => {
@@ -66,29 +65,9 @@ export const EmailSetupWizard = ({
 
 	return (
 		<View className="pt-4">
-			{step === "chooser" && (
-				<SetupChooser
-					onChooseSimple={() => {
-						trackEvent("email_setup_option_selected", {
-							option: "simple",
-							source: "chooser",
-						});
-						setStep("simple");
-					}}
-					onChooseAdvanced={() => {
-						trackEvent("email_setup_option_selected", {
-							option: "advanced",
-							source: "chooser",
-						});
-						setStep("advanced");
-					}}
-				/>
-			)}
-
 			{step === "simple" && (
 				<SimpleForwarding
 					forwardingAddress={forwardingAddress}
-					onBack={() => setStep("chooser")}
 					onComplete={() => void handleComplete("confirmed")}
 					onSwitchToAdvanced={() => {
 						trackEvent("email_setup_option_selected", {
@@ -104,7 +83,7 @@ export const EmailSetupWizard = ({
 				<AdvancedForwarding
 					forwardingAddress={forwardingAddress}
 					gmailVerification={gmailVerification}
-					onBack={() => setStep("chooser")}
+					onBack={() => setStep("simple")}
 					onComplete={() => void handleComplete("confirmed")}
 					onSkip={() => void handleComplete("skipped")}
 					onSwitchToSimple={() => {

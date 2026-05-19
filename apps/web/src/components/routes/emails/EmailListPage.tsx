@@ -1,15 +1,17 @@
 import { api } from "@convex/_generated/api";
 import { useQueryClient } from "@tanstack/react-query";
-import { Navigate } from "@tanstack/react-router";
+import { Link, Navigate } from "@tanstack/react-router";
 import { usePaginatedQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { Mail } from "lucide-react";
+import { ArrowUpRight, Forward, Mail } from "lucide-react";
+import { trackEvent } from "@/lib/analytics";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
 import {
 	EMAIL_LIST_PAGE_SIZE,
 	getEmailListFirstPageQuery,
 } from "@/lib/emailListPrefetch";
 import { LoadingScreen } from "../../LoadingScreen";
+import { InboxForwardingHint } from "../inbox/InboxForwardingHint";
 import { EmailListRow } from "./EmailListRow";
 
 type EmailListFirstPage = FunctionReturnType<
@@ -71,10 +73,41 @@ export const EmailListPage = () => {
 					Loading…
 				</div>
 			) : isEmpty ? (
-				<div className="rounded-xl border border-dashed border-stone/60 px-5 py-8 text-center">
-					<p className="m-0 text-sm text-espresso-50">
-						No emails have been ingested yet.
-					</p>
+				<div className="rounded-xl border border-oat bg-surface px-6 py-10">
+					<div className="mx-auto flex max-w-md flex-col items-center text-center">
+						<div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-oat-light">
+							<Forward className="h-5 w-5 text-espresso-75" />
+						</div>
+						<p className="m-0 font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-espresso-50">
+							No emails yet
+						</p>
+						<h2 className="m-0 mt-2 font-display text-lg font-medium text-espresso">
+							Forward your first email
+						</h2>
+						<p className="mb-5 mt-2 text-sm text-espresso-50">
+							Send any email to your Solenne address and we'll pull out
+							anything worth tracking.
+						</p>
+						<div className="w-full">
+							<InboxForwardingHint householdId={household._id} />
+						</div>
+						<Link
+							to="/onboarding"
+							search={{
+								step: "forwarding-filter",
+								tab: undefined,
+								invite: undefined,
+								inviteStatus: undefined,
+							}}
+							onClick={() =>
+								trackEvent("gmail_setup_opened", { source: "emails_empty" })
+							}
+							className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-espresso-75 underline-offset-4 transition-colors hover:text-espresso hover:underline"
+						>
+							Or set up automated forwarding
+							<ArrowUpRight className="h-3.5 w-3.5" />
+						</Link>
+					</div>
 				</div>
 			) : (
 				<div className="overflow-hidden divide-y divide-oat rounded-xl border border-oat bg-surface">

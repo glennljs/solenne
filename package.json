@@ -25,6 +25,7 @@
 		"format": "pnpm exec biome format --write .",
 		"check:react-singleton": "node scripts/check-react-singletons.mjs",
 		"build:icons": "node scripts/build-icons.mjs",
+		"test:apple-client-secret": "node --test scripts/apple-client-secret.test.mjs",
 		"test:email-contract": "node --test packages/email-extraction-core/tests/*.test.mjs",
 		"test:convex": "pnpm exec vitest run",
 		"test:web": "pnpm --filter @solenne/web test",

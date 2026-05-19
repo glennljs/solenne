@@ -5,7 +5,10 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { trackEvent } from "../lib/analytics";
 import { buildEmailVerificationRedirectTo } from "../lib/authEmailVerification";
-import { getGoogleAuthErrorMessage } from "../lib/authErrors";
+import {
+	getAppleAuthErrorMessage,
+	getGoogleAuthErrorMessage,
+} from "../lib/authErrors";
 import type {
 	AuthCompletionTarget,
 	AuthRedirectState,
@@ -23,6 +26,7 @@ import { PasswordAuthMessages } from "./PasswordAuthMessages";
 type PasswordAuthFlow = "signIn" | "signUp";
 type PasswordAuthEvent = "user_signed_in" | "user_signed_up";
 type PasswordAuthLinkTarget = "/sign-in" | "/sign-up";
+type OAuthProvider = "apple" | "google";
 
 export type PasswordAuthFormConfig = {
 	title: string;
@@ -66,6 +70,17 @@ function GoogleIcon() {
 	);
 }
 
+function AppleIcon() {
+	return (
+		<svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
+			<path
+				fill="currentColor"
+				d="M16.37 1.15c.06 1.03-.3 2.04-.99 2.83-.72.87-1.9 1.54-3.01 1.45-.08-.99.32-2.04.99-2.78.75-.85 2.04-1.48 3.01-1.5Zm3.36 17.07c-.6 1.36-.89 1.97-1.66 3.18-1.07 1.64-2.58 3.69-4.45 3.71-1.66.02-2.09-1.08-4.34-1.07-2.25.01-2.72 1.09-4.38 1.08-1.87-.02-3.29-1.86-4.36-3.51-2.98-4.57-3.29-9.94-1.45-12.79 1.31-2.02 3.38-3.2 5.33-3.2 1.98 0 3.23 1.09 4.87 1.09 1.59 0 2.56-1.09 4.85-1.09 1.73 0 3.56.94 4.86 2.57-4.27 2.34-3.58 8.43.73 10.03Z"
+			/>
+		</svg>
+	);
+}
+
 function SolenneLogo() {
 	return (
 		<Link
@@ -102,6 +117,7 @@ export const PasswordAuthForm = ({
 	const [remember, setRemember] = useState(persistence === "local");
 	const [error, setError] = useState<string | null>(null);
 	const [info, setInfo] = useState<string | null>(null);
+	const [isAppleLoading, setIsAppleLoading] = useState(false);
 	const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 	const [loading, setLoading] = useState(false);
 
@@ -203,35 +219,51 @@ export const PasswordAuthForm = ({
 		}
 	};
 
-	const handleGoogleSignIn = async () => {
+	const handleOAuthSignIn = async (provider: OAuthProvider) => {
 		setError(null);
 		setInfo(null);
-		setIsGoogleLoading(true);
+		const isApple = provider === "apple";
+		const providerLabel = isApple ? "Apple" : "Google";
+		const setProviderLoading = isApple ? setIsAppleLoading : setIsGoogleLoading;
+		setProviderLoading(true);
 		try {
 			applySessionPersistence();
-			trackEvent("google_auth_started", {
+			trackEvent(isApple ? "apple_auth_started" : "google_auth_started", {
 				flow: isSignIn ? "sign_in" : "sign_up",
 			});
-			await signInRef.current("google", {
+			await signInRef.current(provider, {
 				redirectTo: buildAuthCompletionRedirectTo(
 					config.defaultTo,
 					authRedirectState,
 				),
 			});
 		} catch (err) {
-			const message = getGoogleAuthErrorMessage(err);
+			const message = isApple
+				? getAppleAuthErrorMessage(err)
+				: getGoogleAuthErrorMessage(err);
 			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
 			setError(message);
 			trackEvent("auth_failed", {
-				flow: isSignIn ? "google_sign_in" : "google_sign_up",
+				flow: isSignIn
+					? isApple
+						? "apple_sign_in"
+						: "google_sign_in"
+					: isApple
+						? "apple_sign_up"
+						: "google_sign_up",
 				source: "password_form",
 			});
-			log.warn(isSignIn ? "Google sign in failed" : "Google sign up failed", {
-				message,
-				rawMessage,
-			});
+			log.warn(
+				isSignIn
+					? `${providerLabel} sign in failed`
+					: `${providerLabel} sign up failed`,
+				{
+					message,
+					rawMessage,
+				},
+			);
 		} finally {
-			setIsGoogleLoading(false);
+			setProviderLoading(false);
 		}
 	};
 
@@ -248,7 +280,8 @@ export const PasswordAuthForm = ({
 	const subtitle = isSignIn
 		? "Pick up where you left off — your calendar, to-dos, and extracted items are waiting."
 		: "One shared place for school email, calendar, and to-dos — set up in just a few minutes.";
-	const submitting = loading || isWaitingForRedirect || isGoogleLoading;
+	const submitting =
+		loading || isWaitingForRedirect || isAppleLoading || isGoogleLoading;
 
 	return (
 		<div className="min-h-screen bg-gradient-to-b from-cream via-cream to-oat-light flex flex-col">
@@ -271,7 +304,7 @@ export const PasswordAuthForm = ({
 						{/* Google sign-in */}
 						<button
 							type="button"
-							onClick={() => void handleGoogleSignIn()}
+							onClick={() => void handleOAuthSignIn("google")}
 							disabled={submitting}
 							className="w-full inline-flex items-center justify-center gap-3 px-4 py-3 bg-surface border border-oat rounded-xl text-espresso font-medium text-sm hover:bg-surface-hover hover:border-stone transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
 						>
@@ -279,6 +312,16 @@ export const PasswordAuthForm = ({
 							{isGoogleLoading
 								? "Redirecting to Google…"
 								: "Continue with Google"}
+						</button>
+
+						<button
+							type="button"
+							onClick={() => void handleOAuthSignIn("apple")}
+							disabled={submitting}
+							className="mt-3 w-full inline-flex items-center justify-center gap-3 px-4 py-3 bg-espresso border border-espresso rounded-xl text-white font-medium text-sm hover:bg-espresso/90 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
+						>
+							<AppleIcon />
+							{isAppleLoading ? "Redirecting to Apple…" : "Continue with Apple"}
 						</button>
 
 						{/* Divider */}

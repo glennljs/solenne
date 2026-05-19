@@ -1,3 +1,4 @@
+import Apple from "@auth/core/providers/apple";
 import Google from "@auth/core/providers/google";
 import { Email } from "@convex-dev/auth/providers/Email";
 import { Password } from "@convex-dev/auth/providers/Password";
@@ -10,6 +11,7 @@ import { Resend } from "@convex-dev/resend";
 import { components, internal } from "./_generated/api";
 import type { DataModel, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
+import { buildAppleAuthProfile } from "./lib/appleAuth";
 import { normalizeEmailAddress } from "./lib/email_addresses";
 import { getNoreplyFromAddress } from "./lib/email_config";
 import { buildGoogleAuthProfile } from "./lib/googleAuth";
@@ -141,20 +143,36 @@ const passwordVerificationEmail = Email({
 	sendVerificationRequest: sendPasswordVerificationRequest,
 });
 
-const googleAuthClientId =
-	process.env.AUTH_GOOGLE_CLIENT_ID ?? process.env.GOOGLE_CLIENT_ID;
-const googleAuthClientSecret =
-	process.env.AUTH_GOOGLE_CLIENT_SECRET ?? process.env.GOOGLE_CLIENT_SECRET;
+export function buildOptionalOAuthProviders(env = process.env) {
+	const googleAuthClientId = env.AUTH_GOOGLE_CLIENT_ID ?? env.GOOGLE_CLIENT_ID;
+	const googleAuthClientSecret =
+		env.AUTH_GOOGLE_CLIENT_SECRET ?? env.GOOGLE_CLIENT_SECRET;
+	const appleAuthClientId = env.AUTH_APPLE_CLIENT_ID;
+	const appleAuthClientSecret = env.AUTH_APPLE_CLIENT_SECRET;
 
-const googleAuthProvider =
-	googleAuthClientId && googleAuthClientSecret
-		? Google({
-				clientId: googleAuthClientId,
-				clientSecret: googleAuthClientSecret,
-				allowDangerousEmailAccountLinking: true,
-				profile: buildGoogleAuthProfile,
-			})
-		: null;
+	return [
+		...(googleAuthClientId && googleAuthClientSecret
+			? [
+					Google({
+						clientId: googleAuthClientId,
+						clientSecret: googleAuthClientSecret,
+						allowDangerousEmailAccountLinking: true,
+						profile: buildGoogleAuthProfile,
+					}),
+				]
+			: []),
+		...(appleAuthClientId && appleAuthClientSecret
+			? [
+					Apple({
+						clientId: appleAuthClientId,
+						clientSecret: appleAuthClientSecret,
+						allowDangerousEmailAccountLinking: true,
+						profile: buildAppleAuthProfile,
+					}),
+				]
+			: []),
+	];
+}
 
 const mobileAuthRedirectScheme =
 	process.env.AUTH_MOBILE_REDIRECT_SCHEME ?? "solenne";
@@ -191,7 +209,7 @@ async function redirect({ redirectTo }: { redirectTo: string }) {
 
 export const { auth, signIn, signOut, store } = convexAuth({
 	providers: [
-		...(googleAuthProvider ? [googleAuthProvider] : []),
+		...buildOptionalOAuthProviders(),
 		Password({
 			profile: getPasswordProfile,
 			validatePasswordRequirements,

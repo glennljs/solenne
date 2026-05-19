@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import {
+	getAppleAuthErrorMessage,
 	getGoogleAuthErrorMessage,
 	getSignInErrorMessage,
 	getSignUpErrorMessage,
@@ -35,10 +36,12 @@ import {
 } from "@/lib/externalLinks";
 import { log } from "@/lib/logger";
 import { ScreenScaffold } from "@/screens/ScreenScaffold";
+import { AppleAuthButton } from "./AppleAuthButton";
 import { GoogleAuthButton } from "./GoogleAuthButton";
 import { PasswordAuthMessages } from "./PasswordAuthMessages";
 
 type PasswordAuthFlow = "signIn" | "signUp";
+type OAuthProvider = "apple" | "google";
 
 type PasswordAuthScreenProps = {
 	flow: PasswordAuthFlow;
@@ -114,11 +117,13 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 	const [error, setError] = useState<string | null>(null);
 	const [info, setInfo] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
+	const [appleLoading, setAppleLoading] = useState(false);
 	const [googleLoading, setGoogleLoading] = useState(false);
 	const [waitingForSession, setWaitingForSession] = useState(false);
 
 	const trimmedEmail = email.trim();
-	const submitting = loading || googleLoading || waitingForSession;
+	const submitting =
+		loading || appleLoading || googleLoading || waitingForSession;
 	const completionHref = useMemo(
 		() => getAuthCompletionHref(copy.defaultTo, redirectState),
 		[copy.defaultTo, redirectState],
@@ -219,12 +224,15 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 		}
 	};
 
-	const handleGoogleSignIn = async () => {
+	const handleOAuthSignIn = async (provider: OAuthProvider) => {
 		if (submitting) return;
 
 		setError(null);
 		setInfo(null);
-		setGoogleLoading(true);
+		const isApple = provider === "apple";
+		const providerLabel = isApple ? "Apple" : "Google";
+		const setProviderLoading = isApple ? setAppleLoading : setGoogleLoading;
+		setProviderLoading(true);
 		try {
 			const redirectTo = Linking.createURL("auth-callback", {
 				scheme: authRedirectScheme,
@@ -240,10 +248,10 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 				},
 			});
 
-			trackEvent("google_auth_started", {
+			trackEvent(isApple ? "apple_auth_started" : "google_auth_started", {
 				flow: flow === "signIn" ? "sign_in" : "sign_up",
 			});
-			const result = await signIn("google", { redirectTo });
+			const result = await signIn(provider, { redirectTo });
 
 			if (!result.redirect) {
 				if (result.signingIn) {
@@ -262,36 +270,51 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 
 			const code = new URL(authResult.url).searchParams.get("code");
 			if (!code) {
-				throw new Error("Google OAuth callback is missing a callback code");
+				throw new Error(
+					`${providerLabel} OAuth callback is missing a callback code`,
+				);
 			}
 
 			const completeOAuthSignIn = signIn as NativeOAuthSignIn;
 			const completionResult = await completeOAuthSignIn(undefined, { code });
 			if (!completionResult.signingIn) {
-				throw new Error("Google OAuth callback did not create a session");
+				throw new Error(
+					`${providerLabel} OAuth callback did not create a session`,
+				);
 			}
 
 			trackEvent(flow === "signIn" ? "user_signed_in" : "user_signed_up", {
-				method: "google",
+				method: provider,
 			});
 			setWaitingForSession(true);
 		} catch (err) {
-			const message = getGoogleAuthErrorMessage(err);
+			const message = isApple
+				? getAppleAuthErrorMessage(err)
+				: getGoogleAuthErrorMessage(err);
 			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
 			setError(message);
 			trackEvent("auth_failed", {
-				flow: flow === "signIn" ? "google_sign_in" : "google_sign_up",
+				flow:
+					flow === "signIn"
+						? isApple
+							? "apple_sign_in"
+							: "google_sign_in"
+						: isApple
+							? "apple_sign_up"
+							: "google_sign_up",
 				source: "password_form",
 			});
 			log.warn(
-				flow === "signIn" ? "Google sign in failed" : "Google sign up failed",
+				flow === "signIn"
+					? `${providerLabel} sign in failed`
+					: `${providerLabel} sign up failed`,
 				{
 					message,
 					rawMessage,
 				},
 			);
 		} finally {
-			setGoogleLoading(false);
+			setProviderLoading(false);
 		}
 	};
 
@@ -330,7 +353,15 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 						isLoading={googleLoading}
 						label="Continue with Google"
 						onPress={() => {
-							void handleGoogleSignIn();
+							void handleOAuthSignIn("google");
+						}}
+					/>
+					<AppleAuthButton
+						disabled={submitting}
+						isLoading={appleLoading}
+						label="Continue with Apple"
+						onPress={() => {
+							void handleOAuthSignIn("apple");
 						}}
 					/>
 

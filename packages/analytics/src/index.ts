@@ -1,13 +1,18 @@
 export type AnalyticsEvents = {
-	user_signed_in: { method?: "password" | "email_verification" };
+	user_signed_in: {
+		method?: "apple" | "google" | "password" | "email_verification";
+	};
 	user_signed_up: {
-		method?: "password" | "google";
+		method?: "apple" | "password" | "google";
 		verificationRequired?: boolean;
 	};
 	user_signed_out: Record<string, never>;
 	google_auth_started: { flow: "sign_in" | "sign_up" };
+	apple_auth_started: { flow: "sign_in" | "sign_up" };
 	auth_failed: {
 		flow:
+			| "apple_sign_in"
+			| "apple_sign_up"
 			| "email_verification"
 			| "google_sign_in"
 			| "google_sign_up"

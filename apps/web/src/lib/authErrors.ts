@@ -20,6 +20,24 @@ export function getGoogleAuthErrorMessage(error: unknown) {
 	return "We couldn't start Google sign-in right now. Please try again.";
 }
 
+export function getAppleAuthErrorMessage(error: unknown) {
+	const rawMessage = getErrorMessage(error);
+
+	if (rawMessage.includes("Provider `apple` is not configured")) {
+		return "Apple sign-in isn't configured yet.";
+	}
+
+	if (rawMessage.includes("Invalid `redirectTo`")) {
+		return "We couldn't complete Apple sign-in from this page.";
+	}
+
+	if (rawMessage.includes("OAuthAccountNotLinked")) {
+		return "That Apple account couldn't be linked automatically. Sign in with email instead.";
+	}
+
+	return "We couldn't start Apple sign-in right now. Please try again.";
+}
+
 export function getSignInErrorMessage(error: unknown) {
 	const rawMessage = getErrorMessage(error);
 

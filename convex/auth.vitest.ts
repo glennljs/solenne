@@ -2,6 +2,7 @@ import { convexTest } from "convex-test";
 import { exportJWK, exportPKCS8, generateKeyPair } from "jose";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { api } from "./_generated/api";
+import { buildAppleAuthProfile } from "./lib/appleAuth";
 import { buildGoogleAuthProfile } from "./lib/googleAuth";
 import schema from "./schema";
 
@@ -22,6 +23,8 @@ beforeEach(() => {
 	process.env.SITE_URL = "https://app.example.com";
 	process.env.AUTH_GOOGLE_CLIENT_ID = "google-client-id";
 	process.env.AUTH_GOOGLE_CLIENT_SECRET = "google-client-secret";
+	process.env.AUTH_APPLE_CLIENT_ID = "apple-client-id";
+	process.env.AUTH_APPLE_CLIENT_SECRET = "apple-client-secret";
 	delete process.env.SOLENNE_TEST_PASSWORD_VERIFICATION_TOKEN;
 });
 
@@ -330,6 +333,51 @@ describe("auth.signIn", () => {
 		expect(result.verifier).toBeTypeOf("string");
 	});
 
+	test("omits apple oauth provider when env vars are absent", async () => {
+		const { buildOptionalOAuthProviders } = await import("./auth");
+		const providers = buildOptionalOAuthProviders({
+			AUTH_GOOGLE_CLIENT_ID: "google-client-id",
+			AUTH_GOOGLE_CLIENT_SECRET: "google-client-secret",
+		});
+
+		expect(providers.map((provider) => provider.id)).toEqual(["google"]);
+	});
+
+	test("starts apple oauth redirect when env vars are present", async () => {
+		const t = convexTest(schema, modules);
+
+		const result = await t.action(api.auth.signIn, {
+			provider: "apple",
+			params: {
+				redirectTo: "/onboarding?invite=handoff_123",
+			},
+		});
+
+		expect(result.redirect).toContain(
+			"https://example.convex.site/api/auth/signin/apple",
+		);
+		expect(result.redirect).toContain(
+			"redirectTo=%2Fonboarding%3Finvite%3Dhandoff_123",
+		);
+		expect(result.verifier).toBeTypeOf("string");
+	});
+
+	test("allows mobile apple oauth callback redirect", async () => {
+		const t = convexTest(schema, modules);
+
+		const result = await t.action(api.auth.signIn, {
+			provider: "apple",
+			params: {
+				redirectTo: "solenne://auth-callback?next=onboarding",
+			},
+		});
+
+		expect(result.redirect).toContain(
+			"redirectTo=solenne%3A%2F%2Fauth-callback%3Fnext%3Donboarding",
+		);
+		expect(result.verifier).toBeTypeOf("string");
+	});
+
 	test("allows mobile google oauth callback redirect", async () => {
 		const t = convexTest(schema, modules);
 
@@ -344,6 +392,42 @@ describe("auth.signIn", () => {
 			"redirectTo=solenne%3A%2F%2Fauth-callback%3Fnext%3Donboarding",
 		);
 		expect(result.verifier).toBeTypeOf("string");
+	});
+});
+
+describe("buildAppleAuthProfile", () => {
+	test("normalizes the Apple email and preserves verified profile fields", () => {
+		expect(
+			buildAppleAuthProfile({
+				aud: "client-id",
+				email: "User@Example.com",
+				email_verified: "true",
+				exp: 1,
+				iat: 1,
+				iss: "https://appleid.apple.com",
+				is_private_email: false,
+				nonce: "nonce",
+				nonce_supported: true,
+				real_user_status: 2,
+				sub: "apple-user-123",
+				transfer_sub: "transfer",
+				at_hash: "hash",
+				auth_time: 1,
+				user: {
+					name: {
+						firstName: "User",
+						lastName: "Example",
+					},
+					email: "User@Example.com",
+				},
+			}),
+		).toEqual({
+			id: "apple-user-123",
+			name: "User Example",
+			email: "user@example.com",
+			image: null,
+			emailVerified: true,
+		});
 	});
 });
 

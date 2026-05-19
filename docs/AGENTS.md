@@ -9,6 +9,8 @@
 - `old/`: archived planning docs kept for historical reference only.
 - `product-tour-flow.md`: current signed-in web product tour contract, including entry points, step order, required anchors, demo data behavior, analytics, and regression checks.
 - `resilience-test-plan.md`: current cross-layer testing strategy and journey coverage matrix for Convex, shared packages, web, mobile, and Maestro smoke coverage.
+- `potential-monetisation.md`: working pricing and tier plan (Free / Household / Family Plus / Concierge), founders' deal, and open decisions before paid launch.
+- `mobile-release.md`: mobile release process and checklist.
 
 ## Boundaries
 

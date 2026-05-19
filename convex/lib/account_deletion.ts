@@ -7,6 +7,7 @@ export const deleteAccountSteps = [
 	"memberships",
 	"authAccounts",
 	"authSessions",
+	"userPushDevices",
 	"userNotificationDeliveries",
 	"userNotificationEvents",
 	"userNotificationPrefs",
@@ -157,6 +158,22 @@ export async function deleteUserNotificationPrefsBatch(
 				.take(DELETE_BATCH_SIZE),
 		async (preference) => {
 			await ctx.db.delete(preference._id);
+		},
+	);
+}
+
+export async function deleteUserPushDevicesBatch(
+	ctx: MutationCtx,
+	userId: Id<"users">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("pushDevices")
+				.withIndex("by_userId", (q) => q.eq("userId", userId))
+				.take(DELETE_BATCH_SIZE),
+		async (device) => {
+			await ctx.db.delete(device._id);
 		},
 	);
 }
@@ -546,9 +563,15 @@ const accountCleanupPlan = [
 	},
 	{
 		step: "authSessions",
-		nextStep: "userNotificationDeliveries",
+		nextStep: "userPushDevices",
 		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
 			(await deleteFirstAuthSessionBatch(ctx, userId)) ? "repeat" : "advance",
+	},
+	{
+		step: "userPushDevices",
+		nextStep: "userNotificationDeliveries",
+		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
+			(await deleteUserPushDevicesBatch(ctx, userId)) ? "repeat" : "advance",
 	},
 	{
 		step: "userNotificationDeliveries",

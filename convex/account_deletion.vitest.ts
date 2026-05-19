@@ -276,6 +276,15 @@ describe("users.deleteAccount", () => {
 				createdAt: now,
 				updatedAt: now,
 			});
+			const pushDeviceId = await ctx.db.insert("pushDevices", {
+				userId: memberId,
+				token: "ExponentPushToken[member]",
+				platform: "ios",
+				enabled: true,
+				lastRegisteredAt: now,
+				createdAt: now,
+				updatedAt: now,
+			});
 			const sourceId = await ctx.db.insert("sources", {
 				householdId,
 				kind: "forwardingEmail",
@@ -294,6 +303,7 @@ describe("users.deleteAccount", () => {
 				ownerMembershipId,
 				memberMembershipId,
 				preferenceId,
+				pushDeviceId,
 				sourceId,
 			};
 		});
@@ -313,6 +323,7 @@ describe("users.deleteAccount", () => {
 			expect(await ctx.db.get(seeded.ownerMembershipId)).not.toBeNull();
 			expect(await ctx.db.get(seeded.memberMembershipId)).toBeNull();
 			expect(await ctx.db.get(seeded.preferenceId)).toBeNull();
+			expect(await ctx.db.get(seeded.pushDeviceId)).toBeNull();
 			expect(await ctx.db.get(seeded.sourceId)).not.toBeNull();
 
 			const remainingPreferences = await ctx.db

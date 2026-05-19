@@ -29,14 +29,14 @@ type NotificationPrefs = FunctionReturnType<
 >;
 
 const enabledNotificationCount = (prefs: NotificationPrefs | undefined) => {
-	if (!prefs?.emailEnabled) return 0;
+	if (!prefs) return 0;
 	const flags = [
 		prefs.ingestionReceiptEnabled ?? true,
 		prefs.dueSoonEnabled,
 		prefs.assignmentAlertEnabled ?? false,
 		prefs.digestEnabled,
 	];
-	return flags.filter(Boolean).length;
+	return prefs?.emailEnabled ? flags.filter(Boolean).length : 0;
 };
 
 export const SettingsScreen = () => {
@@ -68,9 +68,11 @@ export const SettingsScreen = () => {
 	const notificationSummary =
 		notificationPrefs === undefined
 			? "Loading"
-			: notificationPrefs?.emailEnabled
-				? `${enabledCount} of 4 on`
-				: "Off";
+			: notificationPrefs?.pushEnabled
+				? `Email ${enabledCount}/4, push on`
+				: notificationPrefs?.emailEnabled
+					? `Email ${enabledCount}/4`
+					: "Off";
 	const forwardingSummary =
 		forwardingInbox === undefined
 			? "Loading"

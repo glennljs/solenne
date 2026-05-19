@@ -18,6 +18,7 @@ import { AppErrorBoundary } from "@/navigation/AppErrorBoundary";
 import { HeaderBackButton } from "@/navigation/HeaderBackButton";
 import { LoadingFonts } from "@/navigation/LoadingFonts";
 import { MissingConfig } from "@/navigation/MissingConfig";
+import { PushNotificationBridge } from "@/notifications/PushNotificationBridge";
 import { MobilePostHogProvider } from "@/telemetry/MobilePostHogProvider";
 import { TelemetryBridge } from "@/telemetry/TelemetryBridge";
 
@@ -75,6 +76,7 @@ export default function RootLayout() {
 								>
 									<BottomSheetModalProvider>
 										<TelemetryBridge />
+										<PushNotificationBridge />
 										<Stack
 											initialRouteName="(tabs)"
 											screenOptions={{

@@ -2,16 +2,37 @@ import { useMutation, useQuery } from "convex/react";
 import { useEffect, useState } from "react";
 
 import { api } from "@/convex/api";
+import { Button } from "@/design/primitives";
 import { trackEvent } from "@/lib/analytics";
+import { registerPushNotifications } from "@/notifications/registerPushNotifications";
 
 import { SettingsGroup } from "./SettingsGroup";
+import { SettingsRow } from "./SettingsRow";
 import { SettingsSubScreen } from "./SettingsSubScreen";
 import { SettingsToggleRow } from "./SettingsToggleRow";
+
+const getPushUnavailableMessage = (reason: string) => {
+	if (reason === "missing_ios_push_entitlement") {
+		return "Push needs a new iOS build before it can be enabled.";
+	}
+	if (reason === "missing_project_id") {
+		return "Push notifications are missing the EAS project ID.";
+	}
+	return "Push notifications are unavailable on this device.";
+};
 
 export const NotificationsSettingsScreen = () => {
 	const prefs = useQuery(api.notifications.getCurrentPreferences);
 	const updatePrefs = useMutation(api.notifications.updateCurrentPreferences);
+	const registerPushDevice = useMutation(api.notifications.registerPushDevice);
+	const disablePushDevice = useMutation(api.notifications.disablePushDevice);
+	const sendTestPush = useMutation(api.notifications.sendTestPushNotification);
+	const markPushPrompted = useMutation(
+		api.notifications.markPushPermissionPrompted,
+	);
 	const [savingKey, setSavingKey] = useState<string | null>(null);
+	const [pushStatus, setPushStatus] = useState<string | null>(null);
+	const [isSendingTestPush, setIsSendingTestPush] = useState(false);
 
 	useEffect(() => {
 		trackEvent("settings_viewed", { tab: "notifications" });
@@ -23,7 +44,8 @@ export const NotificationsSettingsScreen = () => {
 			| "dueSoonEnabled"
 			| "digestEnabled"
 			| "assignmentAlertEnabled"
-			| "ingestionReceiptEnabled",
+			| "ingestionReceiptEnabled"
+			| "pushEnabled",
 		value: boolean,
 	) => {
 		setSavingKey(key);
@@ -36,6 +58,57 @@ export const NotificationsSettingsScreen = () => {
 			});
 		} finally {
 			setSavingKey(null);
+		}
+	};
+
+	const updatePush = async (value: boolean) => {
+		setSavingKey("pushEnabled");
+		setPushStatus(null);
+		try {
+			if (!value) {
+				await updatePrefs({ pushEnabled: false });
+				await disablePushDevice({});
+				return;
+			}
+			const result = await registerPushNotifications(registerPushDevice);
+			await markPushPrompted({});
+			if (result.status !== "registered") {
+				setPushStatus(
+					result.status === "denied"
+						? "Permission was not granted."
+						: getPushUnavailableMessage(result.reason),
+				);
+				await updatePrefs({ pushEnabled: false });
+				return;
+			}
+			await updatePrefs({ pushEnabled: true });
+		} catch (error) {
+			setPushStatus("Push notification setup failed.");
+			console.warn("Push notification preference update failed", {
+				error: error instanceof Error ? error.message : String(error),
+			});
+		} finally {
+			setSavingKey(null);
+		}
+	};
+
+	const sendTest = async () => {
+		setIsSendingTestPush(true);
+		setPushStatus(null);
+		try {
+			await sendTestPush({});
+			setPushStatus("Test notification sent.");
+		} catch (error) {
+			setPushStatus(
+				error instanceof Error
+					? error.message.replace(/^\[CONVEX [^\]]+\]\s*/u, "")
+					: "Test notification failed.",
+			);
+			console.warn("Test push notification failed", {
+				error: error instanceof Error ? error.message : String(error),
+			});
+		} finally {
+			setIsSendingTestPush(false);
 		}
 	};
 
@@ -56,6 +129,8 @@ export const NotificationsSettingsScreen = () => {
 	}
 
 	const emailEnabled = prefs?.emailEnabled ?? false;
+	const pushEnabled =
+		prefs && "pushEnabled" in prefs ? prefs.pushEnabled : false;
 
 	return (
 		<SettingsSubScreen>
@@ -116,10 +191,31 @@ export const NotificationsSettingsScreen = () => {
 			<SettingsGroup title="Push">
 				<SettingsToggleRow
 					label="Push notifications"
-					description="Coming soon — get pinged on your phone."
-					value={prefs && "pushEnabled" in prefs ? prefs.pushEnabled : false}
-					onChange={() => undefined}
-					disabled
+					description={
+						pushStatus ?? "Get signed-in household updates on this device."
+					}
+					value={pushEnabled}
+					onChange={(next) => {
+						void updatePush(next);
+					}}
+					disabled={savingKey === "pushEnabled"}
+				/>
+				<SettingsRow
+					label="Test push notification"
+					description="Send a test notification to this device."
+					rightSlot={
+						<Button
+							size="sm"
+							variant="outline"
+							disabled={!pushEnabled}
+							isLoading={isSendingTestPush}
+							onPress={() => {
+								void sendTest();
+							}}
+						>
+							Send
+						</Button>
+					}
 				/>
 			</SettingsGroup>
 		</SettingsSubScreen>

@@ -1,8 +1,10 @@
 import { Resend } from "@convex-dev/resend";
 import { ConvexError, v } from "convex/values";
-import { components } from "./_generated/api";
+import { components, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
+	type ActionCtx,
+	internalAction,
 	internalMutation,
 	type MutationCtx,
 	mutation,
@@ -36,6 +38,7 @@ const notificationType = v.union(
 	v.literal("assignmentAlert"),
 	v.literal("dueReminder"),
 	v.literal("weeklyDigest"),
+	v.literal("testPush"),
 );
 const notificationMetadata = v.object({
 	acceptUrl: v.optional(v.string()),
@@ -63,6 +66,11 @@ const notificationMetadata = v.object({
 	reviewCount: v.optional(v.number()),
 	totalCount: v.optional(v.number()),
 });
+const pushDevicePlatformValidator = v.union(
+	v.literal("ios"),
+	v.literal("android"),
+	v.literal("unknown"),
+);
 
 type NotificationType = Doc<"notificationEvents">["type"];
 type NotificationMetadata = Doc<"notificationEvents">["metadata"];
@@ -72,6 +80,12 @@ type Recipient = {
 	userId?: Id<"users">;
 	email: string;
 	name?: string;
+};
+
+type PushContent = {
+	title: string;
+	body: string;
+	path: string;
 };
 
 type EnqueueArgs = {
@@ -230,6 +244,89 @@ async function buildItemRows(
 	return undefined;
 }
 
+function summarizeTitles(titles: string[] | undefined, fallback: string) {
+	const unique = uniqueStrings(titles, 2);
+	if (unique.length === 0) return fallback;
+	if (unique.length === 1) return unique[0];
+	return `${unique[0]} and ${unique.length - 1} more`;
+}
+
+function buildPushContent(
+	event: Doc<"notificationEvents">,
+	householdName?: string,
+): PushContent {
+	const householdLabel =
+		event.metadata.householdName ?? householdName ?? "your household";
+
+	if (event.type === "ingestionReceipt") {
+		const count =
+			event.metadata.reviewCount ?? event.metadata.candidateIds?.length ?? 0;
+		const title = count > 0 ? "New items to review" : "Email processed";
+		const body =
+			count > 0
+				? `${count} ${count === 1 ? "item needs" : "items need"} review in ${householdLabel}.`
+				: `Solenne processed a forwarded email for ${householdLabel}.`;
+		return { title, body, path: "/inbox" };
+	}
+
+	if (event.type === "assignmentAlert") {
+		return {
+			title: "Assigned to you",
+			body: summarizeTitles(
+				event.metadata.itemTitle
+					? [event.metadata.itemTitle]
+					: event.metadata.itemTitles,
+				"An item was assigned to you.",
+			),
+			path: "/inbox",
+		};
+	}
+
+	if (event.type === "dueReminder") {
+		return {
+			title: "Due reminder",
+			body: summarizeTitles(
+				event.metadata.itemTitles,
+				"You have items due soon or overdue.",
+			),
+			path: "/inbox",
+		};
+	}
+
+	if (event.type === "weeklyDigest") {
+		return {
+			title: "Weekly digest",
+			body: summarizeTitles(
+				event.metadata.itemTitles,
+				"Your weekly Solenne recap is ready.",
+			),
+			path: "/inbox",
+		};
+	}
+
+	if (event.type === "testPush") {
+		return {
+			title: "Solenne test notification",
+			body: "Push notifications are working on this device.",
+			path: "/settings/notifications",
+		};
+	}
+
+	if (event.type === "inviteAccepted") {
+		return {
+			title: "Invite accepted",
+			body: `${event.metadata.recipientName ?? "A household member"} joined ${householdLabel}.`,
+			path: "/settings/household",
+		};
+	}
+
+	return {
+		title: "Solenne",
+		body: "You have a new household update.",
+		path: "/inbox",
+	};
+}
+
 function isNonTransactionalPaused() {
 	return process.env.NON_TRANSACTIONAL_EMAILS_DISABLED === "true";
 }
@@ -341,6 +438,7 @@ async function getPrefs(
 function defaultPrefs() {
 	return {
 		emailEnabled: true,
+		pushEnabled: false,
 		digestEnabled: true,
 		dueSoonEnabled: true,
 		ingestionReceiptEnabled: true,
@@ -355,6 +453,7 @@ function normalizePrefs(
 	return {
 		...prefs,
 		emailEnabled: prefs.emailEnabled,
+		pushEnabled: "pushEnabled" in prefs ? prefs.pushEnabled : false,
 		digestEnabled: prefs.digestEnabled,
 		dueSoonEnabled: prefs.dueSoonEnabled,
 		ingestionReceiptEnabled: prefs.ingestionReceiptEnabled ?? true,
@@ -363,11 +462,48 @@ function normalizePrefs(
 	};
 }
 
+async function pushAllowedByPrefs(
+	ctx: QueryCtx | MutationCtx,
+	event: Doc<"notificationEvents">,
+	recipient: Recipient,
+) {
+	if (!recipient.userId) return false;
+	if (event.type === "invite" || event.type === "welcome") return false;
+	const prefs =
+		(await getPrefs(ctx, event.householdId, recipient.userId)) ??
+		defaultPrefs();
+	if (!prefs.pushEnabled) return false;
+	if (event.type === "testPush") return true;
+	if (event.transactional) return true;
+	if (event.type === "weeklyDigest") return prefs.digestEnabled;
+	if (event.type === "dueReminder") return prefs.dueSoonEnabled;
+	if (event.type === "ingestionReceipt") {
+		return prefs.ingestionReceiptEnabled ?? true;
+	}
+	if (event.type === "assignmentAlert") {
+		return prefs.assignmentAlertEnabled ?? false;
+	}
+	return true;
+}
+
+async function getEnabledPushDevices(
+	ctx: QueryCtx | MutationCtx,
+	userId: Id<"users">,
+) {
+	return await ctx.db
+		.query("pushDevices")
+		.withIndex("by_userId_and_enabled", (q) =>
+			q.eq("userId", userId).eq("enabled", true),
+		)
+		.take(20);
+}
+
 async function emailAllowedByPrefs(
 	ctx: QueryCtx | MutationCtx,
 	event: Doc<"notificationEvents">,
 	recipient: Recipient,
 ) {
+	if (event.type === "testPush") return false;
 	if (event.transactional || !recipient.userId) return true;
 	const prefs =
 		(await getPrefs(ctx, event.householdId, recipient.userId)) ??
@@ -395,7 +531,8 @@ async function resolveRecipients(
 	if (
 		event.type === "welcome" ||
 		event.type === "weeklyDigest" ||
-		event.type === "ingestionReceipt"
+		event.type === "ingestionReceipt" ||
+		event.type === "testPush"
 	) {
 		return event.userId
 			? dedupeRecipients(
@@ -537,20 +674,25 @@ async function insertDelivery(
 	ctx: MutationCtx,
 	args: {
 		eventId: Id<"notificationEvents">;
-		recipient: Recipient;
+		recipient?: Recipient;
+		channel?: Doc<"notificationDeliveries">["channel"];
 		status: "queued" | "sent" | "failed" | "skipped";
 		attemptCount?: number;
 		providerMessageId?: string;
 		error?: string;
 		sentAt?: number;
+		pushDeviceId?: Id<"pushDevices">;
+		recipientPushToken?: string;
 	},
 ) {
 	const now = Date.now();
-	await ctx.db.insert("notificationDeliveries", {
+	return await ctx.db.insert("notificationDeliveries", {
 		notificationEventId: args.eventId,
-		recipientUserId: args.recipient.userId,
-		recipientEmail: args.recipient.email,
-		channel: "email",
+		recipientUserId: args.recipient?.userId,
+		recipientEmail: args.recipient?.email,
+		pushDeviceId: args.pushDeviceId,
+		recipientPushToken: args.recipientPushToken,
+		channel: args.channel ?? "email",
 		status: args.status,
 		providerMessageId: args.providerMessageId,
 		attemptCount: args.attemptCount ?? 0,
@@ -607,78 +749,125 @@ async function sendEvent(ctx: MutationCtx, eventId: Id<"notificationEvents">) {
 			await insertDelivery(ctx, {
 				eventId: event._id,
 				recipient,
+				channel: "email",
 				status: "skipped",
 				error: "actorSuppressed",
 			});
 			continue;
 		}
-		if (!(await emailAllowedByPrefs(ctx, event, recipient))) {
+		const emailAllowed = await emailAllowedByPrefs(ctx, event, recipient);
+		const pushAllowed = await pushAllowedByPrefs(ctx, event, recipient);
+		if (!emailAllowed && !pushAllowed) {
 			skippedCount += 1;
 			firstSkipReason ??= "emailDisabled";
 			await insertDelivery(ctx, {
 				eventId: event._id,
 				recipient,
+				channel: "email",
 				status: "skipped",
 				error: "emailDisabled",
 			});
 			continue;
 		}
-		const preferencesUrl = `${getAppUrl("/settings")}?tab=notifications`;
-		const privacyUrl =
-			process.env.PRIVACY_URL ?? "https://solenne.life/privacy";
-		const itemRows = await buildItemRows(ctx, event);
-		const rendered = renderNotificationEmail({
-			event: {
-				...event,
-				metadata: {
-					...event.metadata,
-					appUrl: event.metadata.appUrl ?? getAppUrl("/inbox"),
-					householdName: event.metadata.householdName ?? householdName,
-				},
-			},
-			recipientName: recipient.name,
-			recipientEmail: recipient.email,
-			appUrl: getAppUrl("/inbox"),
-			preferencesUrl,
-			privacyUrl,
-			itemRows,
-		});
 
-		await insertDelivery(ctx, {
-			eventId: event._id,
-			recipient,
-			status: "queued",
-			attemptCount: 1,
-		});
-		try {
-			const providerMessageId = await resend.sendEmail(ctx, {
-				from: fromAddressFor(event.type),
-				to: recipient.email,
-				subject: rendered.subject,
-				html: rendered.html,
-				text: rendered.text,
-				replyTo: getReplyTo(event.type),
+		if (emailAllowed) {
+			const preferencesUrl = `${getAppUrl("/settings")}?tab=notifications`;
+			const privacyUrl =
+				process.env.PRIVACY_URL ?? "https://solenne.life/privacy";
+			const itemRows = await buildItemRows(ctx, event);
+			const rendered = renderNotificationEmail({
+				event: {
+					...event,
+					metadata: {
+						...event.metadata,
+						appUrl: event.metadata.appUrl ?? getAppUrl("/inbox"),
+						householdName: event.metadata.householdName ?? householdName,
+					},
+				},
+				recipientName: recipient.name,
+				recipientEmail: recipient.email,
+				appUrl: getAppUrl("/inbox"),
+				preferencesUrl,
+				privacyUrl,
+				itemRows,
 			});
-			sentCount += 1;
+
 			await insertDelivery(ctx, {
 				eventId: event._id,
 				recipient,
-				status: "sent",
+				channel: "email",
+				status: "queued",
 				attemptCount: 1,
-				providerMessageId: String(providerMessageId),
-				sentAt: Date.now(),
 			});
-		} catch (error) {
-			failureCount += 1;
-			const message =
-				error instanceof Error ? error.message : "notification_send_failed";
-			await insertDelivery(ctx, {
-				eventId: event._id,
-				recipient,
-				status: "failed",
-				attemptCount: 1,
-				error: message,
-			});
+			try {
+				const providerMessageId = await resend.sendEmail(ctx, {
+					from: fromAddressFor(event.type),
+					to: recipient.email,
+					subject: rendered.subject,
+					html: rendered.html,
+					text: rendered.text,
+					replyTo: getReplyTo(event.type),
+				});
+				sentCount += 1;
+				await insertDelivery(ctx, {
+					eventId: event._id,
+					recipient,
+					channel: "email",
+					status: "sent",
+					attemptCount: 1,
+					providerMessageId: String(providerMessageId),
+					sentAt: Date.now(),
+				});
+			} catch (error) {
+				failureCount += 1;
+				const message =
+					error instanceof Error ? error.message : "notification_send_failed";
+				await insertDelivery(ctx, {
+					eventId: event._id,
+					recipient,
+					channel: "email",
+					status: "failed",
+					attemptCount: 1,
+					error: message,
+				});
+			}
+		}
+
+		if (pushAllowed && recipient.userId) {
+			const devices = await getEnabledPushDevices(ctx, recipient.userId);
+			if (devices.length === 0) {
+				skippedCount += 1;
+				await insertDelivery(ctx, {
+					eventId: event._id,
+					recipient,
+					channel: "push",
+					status: "skipped",
+					error: "noPushDevice",
+				});
+				continue;
+			}
+			const content = buildPushContent(event, householdName);
+			for (const device of devices) {
+				const deliveryId = await insertDelivery(ctx, {
+					eventId: event._id,
+					recipient,
+					channel: "push",
+					status: "queued",
+					attemptCount: 1,
+					pushDeviceId: device._id,
+					recipientPushToken: device.token,
+				});
+				sentCount += 1;
+				await ctx.scheduler.runAfter(0, internal.notifications.sendPushDelivery, {
+					deliveryId,
+					pushDeviceId: device._id,
+					token: device.token,
+					title: content.title,
+					body: content.body,
+					path: content.path,
+					notificationEventId: event._id,
+				});
+			}
 		}
 	}
 
@@ -781,6 +970,244 @@ export const recordDelivery = internalMutation({
 	},
 });
 
+export const recordPushDeliveryResult = internalMutation({
+	args: {
+		deliveryId: v.id("notificationDeliveries"),
+		pushDeviceId: v.id("pushDevices"),
+		status: v.union(v.literal("sent"), v.literal("failed")),
+		providerMessageId: v.optional(v.string()),
+		error: v.optional(v.string()),
+		disableDevice: v.optional(v.boolean()),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const now = Date.now();
+		await ctx.db.patch(args.deliveryId, {
+			status: args.status,
+			providerMessageId: args.providerMessageId,
+			error: args.error,
+			sentAt: args.status === "sent" ? now : undefined,
+			updatedAt: now,
+		});
+		if (args.disableDevice) {
+			await ctx.db.patch(args.pushDeviceId, {
+				enabled: false,
+				disabledReason: args.error ?? "pushDeviceDisabled",
+				updatedAt: now,
+			});
+		}
+		return null;
+	},
+});
+
+function isDeviceInvalidError(error: string | undefined) {
+	return error === "DeviceNotRegistered" || error === "InvalidPushToken";
+}
+
+export const sendPushDelivery = internalAction({
+	args: {
+		deliveryId: v.id("notificationDeliveries"),
+		pushDeviceId: v.id("pushDevices"),
+		token: v.string(),
+		title: v.string(),
+		body: v.string(),
+		path: v.string(),
+		notificationEventId: v.id("notificationEvents"),
+	},
+	returns: v.null(),
+	handler: async (ctx: ActionCtx, args) => {
+		try {
+			const response = await fetch("https://exp.host/--/api/v2/push/send", {
+				method: "POST",
+				headers: {
+					Accept: "application/json",
+					"Accept-encoding": "gzip, deflate",
+					"Content-Type": "application/json",
+				},
+				body: JSON.stringify({
+					to: args.token,
+					sound: "default",
+					title: args.title,
+					body: args.body,
+					data: {
+						path: args.path,
+						notificationEventId: args.notificationEventId,
+					},
+				}),
+			});
+			const payload = (await response.json().catch(() => null)) as
+				| {
+						data?: {
+							status?: string;
+							id?: string;
+							message?: string;
+							details?: { error?: string };
+						};
+				  }
+				| null;
+			const data = payload?.data;
+			if (response.ok && data?.status === "ok") {
+				await ctx.runMutation(internal.notifications.recordPushDeliveryResult, {
+					deliveryId: args.deliveryId,
+					pushDeviceId: args.pushDeviceId,
+					status: "sent",
+					providerMessageId: data.id,
+				});
+				return null;
+			}
+			const providerError =
+				data?.details?.error ??
+				data?.message ??
+				`expo_push_failed_${response.status}`;
+			await ctx.runMutation(internal.notifications.recordPushDeliveryResult, {
+				deliveryId: args.deliveryId,
+				pushDeviceId: args.pushDeviceId,
+				status: "failed",
+				error: providerError,
+				disableDevice: isDeviceInvalidError(data?.details?.error),
+			});
+		} catch (error) {
+			await ctx.runMutation(internal.notifications.recordPushDeliveryResult, {
+				deliveryId: args.deliveryId,
+				pushDeviceId: args.pushDeviceId,
+				status: "failed",
+				error: error instanceof Error ? error.message : "expo_push_failed",
+			});
+		}
+		return null;
+	},
+});
+
+export const registerPushDevice = mutation({
+	args: {
+		token: v.string(),
+		platform: pushDevicePlatformValidator,
+		deviceId: v.optional(v.string()),
+		deviceName: v.optional(v.string()),
+		appVersion: v.optional(v.string()),
+		buildNumber: v.optional(v.string()),
+		projectId: v.optional(v.string()),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const { userId } = await requireUser(ctx);
+		const token = args.token.trim();
+		if (!token) throw new ConvexError("Push token is required");
+		const now = Date.now();
+		const existing = await ctx.db
+			.query("pushDevices")
+			.withIndex("by_token", (q) => q.eq("token", token))
+			.unique();
+		const patch = {
+			userId,
+			token,
+			platform: args.platform,
+			deviceId: args.deviceId,
+			deviceName: args.deviceName,
+			appVersion: args.appVersion,
+			buildNumber: args.buildNumber,
+			projectId: args.projectId,
+			enabled: true,
+			disabledReason: undefined,
+			lastRegisteredAt: now,
+			updatedAt: now,
+		};
+		if (existing) {
+			await ctx.db.patch(existing._id, patch);
+			return null;
+		}
+		await ctx.db.insert("pushDevices", {
+			...patch,
+			createdAt: now,
+		});
+		return null;
+	},
+});
+
+export const disablePushDevice = mutation({
+	args: {
+		token: v.optional(v.string()),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const { userId } = await requireUser(ctx);
+		const now = Date.now();
+		if (args.token !== undefined) {
+			const token = args.token.trim();
+			const device = await ctx.db
+				.query("pushDevices")
+				.withIndex("by_token", (q) => q.eq("token", token))
+				.unique();
+			if (device?.userId === userId) {
+				await ctx.db.patch(device._id, {
+					enabled: false,
+					disabledReason: "userDisabled",
+					updatedAt: now,
+				});
+			}
+			return null;
+		}
+		const devices = await ctx.db
+			.query("pushDevices")
+			.withIndex("by_userId_and_enabled", (q) =>
+				q.eq("userId", userId).eq("enabled", true),
+			)
+			.take(50);
+		for (const device of devices) {
+			await ctx.db.patch(device._id, {
+				enabled: false,
+				disabledReason: "userDisabled",
+				updatedAt: now,
+			});
+		}
+		return null;
+	},
+});
+
+export const markPushPermissionPrompted = mutation({
+	args: {},
+	returns: v.null(),
+	handler: async (ctx) => {
+		const { userId } = await requireUser(ctx);
+		const user = await ctx.db.get(userId);
+		if (user && user.mobilePushPromptedAt === undefined) {
+			await ctx.db.patch(userId, { mobilePushPromptedAt: Date.now() });
+		}
+		return null;
+	},
+});
+
+export const sendTestPushNotification = mutation({
+	args: {},
+	returns: v.object({
+		queued: v.number(),
+	}),
+	handler: async (ctx) => {
+		const { userId } = await requireUser(ctx);
+		const householdId = await getCurrentHouseholdForUser(ctx, userId);
+		if (!householdId) throw new ConvexError("No household found");
+		const prefs =
+			(await getPrefs(ctx, householdId, userId)) ?? defaultPrefs();
+		if (!prefs.pushEnabled) {
+			throw new ConvexError("Push notifications are not enabled");
+		}
+		const devices = await getEnabledPushDevices(ctx, userId);
+		if (devices.length === 0) {
+			throw new ConvexError("No enabled push device found");
+		}
+
+		const eventId = await enqueueNotification(ctx, {
+			type: "testPush",
+			idempotencyKey: `testPush:${userId}:${Date.now()}`,
+			householdId,
+			userId,
+			metadata: {},
+		});
+		await sendEvent(ctx, eventId);
+		return { queued: devices.length };
+	},
+});
+
 async function getCurrentHouseholdForUser(
 	ctx: QueryCtx | MutationCtx,
 	userId: Id<"users">,
@@ -811,6 +1238,7 @@ export const getCurrentPreferences = query({
 export const updateCurrentPreferences = mutation({
 	args: {
 		emailEnabled: v.optional(v.boolean()),
+		pushEnabled: v.optional(v.boolean()),
 		digestEnabled: v.optional(v.boolean()),
 		dueSoonEnabled: v.optional(v.boolean()),
 		ingestionReceiptEnabled: v.optional(v.boolean()),
@@ -826,7 +1254,7 @@ export const updateCurrentPreferences = mutation({
 		const now = Date.now();
 		const patch = {
 			emailEnabled: args.emailEnabled ?? existing?.emailEnabled ?? true,
-			pushEnabled: existing?.pushEnabled ?? false,
+			pushEnabled: args.pushEnabled ?? existing?.pushEnabled ?? false,
 			digestEnabled: args.digestEnabled ?? existing?.digestEnabled ?? true,
 			dueSoonEnabled: args.dueSoonEnabled ?? existing?.dueSoonEnabled ?? true,
 			ingestionReceiptEnabled:

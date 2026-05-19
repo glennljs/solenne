@@ -6,6 +6,7 @@ import { type ScrollView, Text, View } from "react-native";
 import { api } from "@/convex/api";
 import { trackEvent } from "@/lib/analytics";
 import { FullScreenStatus } from "@/navigation/FullScreenStatus";
+import { registerPushNotifications } from "@/notifications/registerPushNotifications";
 import { ScreenScaffold } from "@/screens/ScreenScaffold";
 import { EmailSetupWizard } from "./EmailSetupWizard";
 import { HouseholdChooser } from "./HouseholdChooser";
@@ -28,6 +29,26 @@ export const OnboardingScreen = () => {
 		isAuthenticated ? {} : "skip",
 	);
 	const markIntroSeen = useMutation(api.users.markMobileIntroSeen);
+	const registerPushDevice = useMutation(api.notifications.registerPushDevice);
+	const updatePrefs = useMutation(api.notifications.updateCurrentPreferences);
+	const markPushPrompted = useMutation(
+		api.notifications.markPushPermissionPrompted,
+	);
+
+	const handleRequestNotifications = useCallback(async () => {
+		try {
+			const result = await registerPushNotifications(registerPushDevice);
+			await markPushPrompted({});
+			if (result.status === "registered") {
+				await updatePrefs({ pushEnabled: true });
+			}
+		} catch (error) {
+			await markPushPrompted({}).catch(() => {});
+			console.warn("Push notification registration failed", {
+				error: error instanceof Error ? error.message : String(error),
+			});
+		}
+	}, [markPushPrompted, registerPushDevice, updatePrefs]);
 
 	const stepState = useQuery(
 		api.onboarding.getForwardingFilterStepState,
@@ -81,6 +102,7 @@ export const OnboardingScreen = () => {
 				onFinish={() => {
 					void markIntroSeen({});
 				}}
+				onRequestNotifications={handleRequestNotifications}
 			/>
 		);
 	}

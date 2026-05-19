@@ -399,6 +399,7 @@ describe("notifications", () => {
 
 		await authed.mutation(api.notifications.updateCurrentPreferences, {
 			emailEnabled: false,
+			pushEnabled: true,
 			digestEnabled: false,
 			assignmentAlertEnabled: true,
 		});
@@ -406,6 +407,7 @@ describe("notifications", () => {
 			authed.query(api.notifications.getCurrentPreferences, {}),
 		).resolves.toMatchObject({
 			emailEnabled: false,
+			pushEnabled: true,
 			digestEnabled: false,
 			dueSoonEnabled: true,
 			assignmentAlertEnabled: true,
@@ -421,6 +423,309 @@ describe("notifications", () => {
 			digestEnabled: false,
 			dueSoonEnabled: false,
 			assignmentAlertEnabled: true,
+		});
+	});
+
+	test("registers and disables push devices for the signed-in user", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_711_230_500_000;
+		const { ownerId } = await seedHousehold(t, now);
+		const authed = t.withIdentity({
+			subject: `${ownerId}|test-session`,
+			tokenIdentifier: `test|${ownerId}`,
+		});
+
+		await authed.mutation(api.notifications.registerPushDevice, {
+			token: "ExponentPushToken[test-token]",
+			platform: "ios",
+			deviceId: "life.solenne.mobile",
+			deviceName: "iPhone",
+			appVersion: "0.1.0",
+			buildNumber: "1",
+			projectId: "project-id",
+		});
+
+		await t.run(async (ctx) => {
+			const [device] = await ctx.db
+				.query("pushDevices")
+				.withIndex("by_userId", (q) => q.eq("userId", ownerId))
+				.take(10);
+			expect(device).toMatchObject({
+				userId: ownerId,
+				token: "ExponentPushToken[test-token]",
+				platform: "ios",
+				enabled: true,
+				projectId: "project-id",
+			});
+		});
+
+		await authed.mutation(api.notifications.disablePushDevice, {
+			token: "ExponentPushToken[test-token]",
+		});
+
+		await t.run(async (ctx) => {
+			const [device] = await ctx.db
+				.query("pushDevices")
+				.withIndex("by_userId", (q) => q.eq("userId", ownerId))
+				.take(10);
+			expect(device).toMatchObject({
+				enabled: false,
+				disabledReason: "userDisabled",
+			});
+		});
+	});
+
+	test("queues push delivery alongside email when push is enabled", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_711_230_750_000;
+		const { householdId, ownerId } = await seedHousehold(t, now);
+
+		await t.run(async (ctx) => {
+			await ctx.db.insert("notificationPrefs", {
+				householdId,
+				userId: ownerId,
+				emailEnabled: true,
+				pushEnabled: true,
+				digestEnabled: true,
+				dueSoonEnabled: true,
+				ingestionReceiptEnabled: true,
+				changeSummaryEnabled: true,
+				createdAt: now,
+				updatedAt: now,
+			});
+			await ctx.db.insert("pushDevices", {
+				userId: ownerId,
+				token: "ExponentPushToken[test-token]",
+				platform: "ios",
+				enabled: true,
+				lastRegisteredAt: now,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		const eventId = await t.mutation(internal.notifications.enqueue, {
+			type: "dueReminder",
+			idempotencyKey: `dueReminder:${householdId}:${ownerId}:summary`,
+			householdId,
+			userId: ownerId,
+			metadata: {
+				householdName: "Home",
+				itemTitles: ["Bring library book"],
+				dueReminderKind: "summary",
+			},
+		});
+		await t.mutation(internal.notifications.flushEmailQueue, { limit: 5 });
+
+		await t.run(async (ctx) => {
+			const deliveries = await ctx.db
+				.query("notificationDeliveries")
+				.withIndex("by_notificationEventId", (q) =>
+					q.eq("notificationEventId", eventId),
+				)
+				.collect();
+			expect(deliveries.some((delivery) => delivery.channel === "email")).toBe(
+				true,
+			);
+			expect(deliveries).toContainEqual(
+				expect.objectContaining({
+					channel: "push",
+					recipientUserId: ownerId,
+					recipientPushToken: "ExponentPushToken[test-token]",
+					status: "queued",
+				}),
+			);
+		});
+	});
+
+	test("failed push delivery disables invalid devices", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_711_230_900_000;
+		const { householdId, ownerId } = await seedHousehold(t, now);
+		const { deliveryId, deviceId } = await t.run(async (ctx) => {
+			const pushDeviceId = await ctx.db.insert("pushDevices", {
+				userId: ownerId,
+				token: "ExponentPushToken[stale-token]",
+				platform: "ios",
+				enabled: true,
+				lastRegisteredAt: now,
+				createdAt: now,
+				updatedAt: now,
+			});
+			const eventId = await ctx.db.insert("notificationEvents", {
+				type: "dueReminder",
+				status: "sent",
+				idempotencyKey: `dueReminder:${householdId}:${ownerId}:invalid`,
+				transactional: false,
+				householdId,
+				userId: ownerId,
+				metadata: {},
+				createdAt: now,
+				updatedAt: now,
+			});
+			const notificationDeliveryId = await ctx.db.insert(
+				"notificationDeliveries",
+				{
+					notificationEventId: eventId,
+					recipientUserId: ownerId,
+					channel: "push",
+					status: "queued",
+					pushDeviceId,
+					recipientPushToken: "ExponentPushToken[stale-token]",
+					attemptCount: 1,
+					createdAt: now,
+					updatedAt: now,
+				},
+			);
+			return { deliveryId: notificationDeliveryId, deviceId: pushDeviceId };
+		});
+
+		await t.mutation(internal.notifications.recordPushDeliveryResult, {
+			deliveryId,
+			pushDeviceId: deviceId,
+			status: "failed",
+			error: "DeviceNotRegistered",
+			disableDevice: true,
+		});
+
+		await t.run(async (ctx) => {
+			expect(await ctx.db.get(deviceId)).toMatchObject({
+				enabled: false,
+				disabledReason: "DeviceNotRegistered",
+			});
+			expect(await ctx.db.get(deliveryId)).toMatchObject({
+				status: "failed",
+				error: "DeviceNotRegistered",
+			});
+		});
+	});
+
+	test("failed push delivery keeps devices enabled for provider configuration errors", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_711_230_925_000;
+		const { householdId, ownerId } = await seedHousehold(t, now);
+		const { deliveryId, deviceId } = await t.run(async (ctx) => {
+			const pushDeviceId = await ctx.db.insert("pushDevices", {
+				userId: ownerId,
+				token: "ExponentPushToken[valid-token]",
+				platform: "ios",
+				enabled: true,
+				lastRegisteredAt: now,
+				createdAt: now,
+				updatedAt: now,
+			});
+			const eventId = await ctx.db.insert("notificationEvents", {
+				type: "dueReminder",
+				status: "sent",
+				idempotencyKey: `dueReminder:${householdId}:${ownerId}:credentials`,
+				transactional: false,
+				householdId,
+				userId: ownerId,
+				metadata: {},
+				createdAt: now,
+				updatedAt: now,
+			});
+			const notificationDeliveryId = await ctx.db.insert(
+				"notificationDeliveries",
+				{
+					notificationEventId: eventId,
+					recipientUserId: ownerId,
+					channel: "push",
+					status: "queued",
+					pushDeviceId,
+					recipientPushToken: "ExponentPushToken[valid-token]",
+					attemptCount: 1,
+					createdAt: now,
+					updatedAt: now,
+				},
+			);
+			return { deliveryId: notificationDeliveryId, deviceId: pushDeviceId };
+		});
+
+		await t.mutation(internal.notifications.recordPushDeliveryResult, {
+			deliveryId,
+			pushDeviceId: deviceId,
+			status: "failed",
+			error: "InvalidCredentials",
+			disableDevice: false,
+		});
+
+		await t.run(async (ctx) => {
+			expect(await ctx.db.get(deviceId)).toMatchObject({
+				enabled: true,
+			});
+			expect(await ctx.db.get(deliveryId)).toMatchObject({
+				status: "failed",
+				error: "InvalidCredentials",
+			});
+		});
+	});
+
+	test("queues a test push notification for the signed-in user", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_711_230_950_000;
+		const { householdId, ownerId } = await seedHousehold(t, now);
+		const authed = t.withIdentity({
+			subject: `${ownerId}|test-session`,
+			tokenIdentifier: `test|${ownerId}`,
+		});
+
+		await t.run(async (ctx) => {
+			await ctx.db.insert("notificationPrefs", {
+				householdId,
+				userId: ownerId,
+				emailEnabled: true,
+				pushEnabled: true,
+				digestEnabled: true,
+				dueSoonEnabled: true,
+				ingestionReceiptEnabled: true,
+				changeSummaryEnabled: true,
+				createdAt: now,
+				updatedAt: now,
+			});
+			await ctx.db.insert("pushDevices", {
+				userId: ownerId,
+				token: "ExponentPushToken[test-token]",
+				platform: "ios",
+				enabled: true,
+				lastRegisteredAt: now,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		await expect(
+			authed.mutation(api.notifications.sendTestPushNotification, {}),
+		).resolves.toMatchObject({ queued: 1 });
+
+		await t.run(async (ctx) => {
+			const [event] = await ctx.db
+				.query("notificationEvents")
+				.withIndex("by_userId", (q) => q.eq("userId", ownerId))
+				.filter((q) => q.eq(q.field("type"), "testPush"))
+				.take(1);
+			expect(event).toMatchObject({
+				type: "testPush",
+				status: "sent",
+				userId: ownerId,
+			});
+			const deliveries = await ctx.db
+				.query("notificationDeliveries")
+				.withIndex("by_notificationEventId", (q) =>
+					q.eq("notificationEventId", event._id),
+				)
+				.collect();
+			expect(deliveries).toContainEqual(
+				expect.objectContaining({
+					channel: "push",
+					recipientUserId: ownerId,
+					recipientPushToken: "ExponentPushToken[test-token]",
+					status: "queued",
+				}),
+			);
+			expect(deliveries.some((delivery) => delivery.channel === "email")).toBe(
+				false,
+			);
 		});
 	});
 

@@ -42,13 +42,23 @@ const STEPS: IntroStep[] = [
 		title: "Nothing happens\nwithout your tap.",
 		body: "Solenne never adds tasks or events on its own. You stay in control of what makes the cut — and what your household sees.",
 	},
+	{
+		icon: "bell",
+		eyebrow: "One last thing",
+		title: "Stay ahead\nof deadlines.",
+		body: "Turn on notifications so Solenne can ping you when a new permission slip, fee, or event needs a tap — and a reminder before each deadline. You can fine-tune what gets sent in Settings.",
+	},
 ];
 
 type IntroCarouselProps = {
 	onFinish: () => void;
+	onRequestNotifications?: () => Promise<void> | void;
 };
 
-export const IntroCarousel = ({ onFinish }: IntroCarouselProps) => {
+export const IntroCarousel = ({
+	onFinish,
+	onRequestNotifications,
+}: IntroCarouselProps) => {
 	const insets = useSafeAreaInsets();
 	const [index, setIndex] = useState(0);
 	const listRef = useRef<FlatList<IntroStep>>(null);
@@ -70,8 +80,19 @@ export const IntroCarousel = ({ onFinish }: IntroCarouselProps) => {
 		[index, width],
 	);
 
-	const handleContinue = () => {
+	const [isRequestingNotifications, setIsRequestingNotifications] =
+		useState(false);
+
+	const handleContinue = async () => {
 		if (index >= STEPS.length - 1) {
+			if (onRequestNotifications && !isRequestingNotifications) {
+				setIsRequestingNotifications(true);
+				try {
+					await onRequestNotifications();
+				} finally {
+					setIsRequestingNotifications(false);
+				}
+			}
 			trackEvent("mobile_intro_completed", { atStepIndex: index });
 			onFinish();
 			return;
@@ -81,12 +102,19 @@ export const IntroCarousel = ({ onFinish }: IntroCarouselProps) => {
 		setIndex(nextIndex);
 	};
 
+	const isLast = index === STEPS.length - 1;
+
 	const handleSkip = () => {
 		trackEvent("mobile_intro_skipped", { atStepIndex: index });
+		if (!isLast) {
+			const lastIndex = STEPS.length - 1;
+			listRef.current?.scrollToIndex({ index: lastIndex, animated: true });
+			setIndex(lastIndex);
+			trackEvent("mobile_intro_step_viewed", { stepIndex: lastIndex });
+			return;
+		}
 		onFinish();
 	};
-
-	const isLast = index === STEPS.length - 1;
 
 	return (
 		<View
@@ -94,16 +122,20 @@ export const IntroCarousel = ({ onFinish }: IntroCarouselProps) => {
 			style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
 		>
 			<View className="flex-row items-center justify-end px-4 py-3">
-				<Pressable
-					accessibilityLabel="Skip intro"
-					accessibilityRole="button"
-					hitSlop={12}
-					onPress={handleSkip}
-				>
-					<Text className="text-espresso-50 font-body-medium text-[14px] leading-[20px]">
-						Skip
-					</Text>
-				</Pressable>
+				{!isLast ? (
+					<Pressable
+						accessibilityLabel="Skip intro"
+						accessibilityRole="button"
+						hitSlop={12}
+						onPress={handleSkip}
+					>
+						<Text className="text-espresso-50 font-body-medium text-[14px] leading-[20px]">
+							Skip
+						</Text>
+					</Pressable>
+				) : (
+					<View style={{ height: 20 }} />
+				)}
 			</View>
 
 			<FlatList
@@ -170,8 +202,12 @@ export const IntroCarousel = ({ onFinish }: IntroCarouselProps) => {
 						/>
 					))}
 				</View>
-				<Button onPress={handleContinue} size="lg">
-					{isLast ? "Get started" : "Continue"}
+				<Button
+					isLoading={isRequestingNotifications}
+					onPress={handleContinue}
+					size="lg"
+				>
+					{isLast ? "Turn on notifications" : "Continue"}
 				</Button>
 			</View>
 		</View>

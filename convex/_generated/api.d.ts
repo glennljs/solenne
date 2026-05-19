@@ -28,6 +28,8 @@ import type * as invites from "../invites.js";
 import type * as items from "../items.js";
 import type * as lib_account_deletion from "../lib/account_deletion.js";
 import type * as lib_actionability from "../lib/actionability.js";
+import type * as lib_appleAuth from "../lib/appleAuth.js";
+import type * as lib_appleNativeAuth from "../lib/appleNativeAuth.js";
 import type * as lib_editable_planning_record from "../lib/editable_planning_record.js";
 import type * as lib_email_addresses from "../lib/email_addresses.js";
 import type * as lib_email_config from "../lib/email_config.js";
@@ -81,6 +83,8 @@ declare const fullApi: ApiFromModules<{
   items: typeof items;
   "lib/account_deletion": typeof lib_account_deletion;
   "lib/actionability": typeof lib_actionability;
+  "lib/appleAuth": typeof lib_appleAuth;
+  "lib/appleNativeAuth": typeof lib_appleNativeAuth;
   "lib/editable_planning_record": typeof lib_editable_planning_record;
   "lib/email_addresses": typeof lib_email_addresses;
   "lib/email_config": typeof lib_email_config;

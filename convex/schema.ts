@@ -137,6 +137,7 @@ const notificationType = v.union(
 	v.literal("assignmentAlert"),
 	v.literal("dueReminder"),
 	v.literal("weeklyDigest"),
+	v.literal("testPush"),
 );
 const notificationStatus = v.union(
 	v.literal("pending"),
@@ -155,12 +156,17 @@ const notificationCanceledReason = v.union(
 	v.literal("renderFailed"),
 	v.literal("sendFailed"),
 );
-const notificationChannel = v.union(v.literal("email"));
+const notificationChannel = v.union(v.literal("email"), v.literal("push"));
 const notificationDeliveryStatus = v.union(
 	v.literal("queued"),
 	v.literal("sent"),
 	v.literal("failed"),
 	v.literal("skipped"),
+);
+const pushDevicePlatform = v.union(
+	v.literal("ios"),
+	v.literal("android"),
+	v.literal("unknown"),
 );
 const inboundEmailSkipReason = v.union(v.literal("solenne_sender"));
 
@@ -220,6 +226,7 @@ export default defineSchema({
 		activationChecklistDismissedAt: v.optional(v.number()),
 		mobileTipApproveSeenAt: v.optional(v.number()),
 		mobileTipCalendarSeenAt: v.optional(v.number()),
+		mobilePushPromptedAt: v.optional(v.number()),
 	})
 		.index("email", ["email"])
 		.index("phone", ["phone"])
@@ -586,6 +593,25 @@ export default defineSchema({
 		.index("by_userId", ["userId"])
 		.index("by_householdId_and_userId", ["householdId", "userId"]),
 
+	pushDevices: defineTable({
+		userId: v.id("users"),
+		token: v.string(),
+		platform: pushDevicePlatform,
+		deviceId: v.optional(v.string()),
+		deviceName: v.optional(v.string()),
+		appVersion: v.optional(v.string()),
+		buildNumber: v.optional(v.string()),
+		projectId: v.optional(v.string()),
+		enabled: v.boolean(),
+		disabledReason: v.optional(v.string()),
+		lastRegisteredAt: v.number(),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	})
+		.index("by_userId", ["userId"])
+		.index("by_token", ["token"])
+		.index("by_userId_and_enabled", ["userId", "enabled"]),
+
 	notificationEvents: defineTable({
 		type: notificationType,
 		status: notificationStatus,
@@ -615,7 +641,9 @@ export default defineSchema({
 	notificationDeliveries: defineTable({
 		notificationEventId: v.id("notificationEvents"),
 		recipientUserId: v.optional(v.id("users")),
-		recipientEmail: v.string(),
+		recipientEmail: v.optional(v.string()),
+		pushDeviceId: v.optional(v.id("pushDevices")),
+		recipientPushToken: v.optional(v.string()),
 		channel: notificationChannel,
 		status: notificationDeliveryStatus,
 		providerMessageId: v.optional(v.string()),
@@ -627,6 +655,7 @@ export default defineSchema({
 	})
 		.index("by_notificationEventId", ["notificationEventId"])
 		.index("by_recipientUserId", ["recipientUserId"])
+		.index("by_pushDeviceId", ["pushDeviceId"])
 		.index("by_status", ["status"]),
 
 	inboundEmailSkips: defineTable({

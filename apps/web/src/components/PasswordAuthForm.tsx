@@ -28,6 +28,8 @@ type PasswordAuthEvent = "user_signed_in" | "user_signed_up";
 type PasswordAuthLinkTarget = "/sign-in" | "/sign-up";
 type OAuthProvider = "apple" | "google";
 
+const shouldRenderAppleSignIn = false;
+
 export type PasswordAuthFormConfig = {
 	title: string;
 	submitLabel: string;
@@ -314,15 +316,19 @@ export const PasswordAuthForm = ({
 								: "Continue with Google"}
 						</button>
 
-						<button
-							type="button"
-							onClick={() => void handleOAuthSignIn("apple")}
-							disabled={submitting}
-							className="mt-3 w-full inline-flex items-center justify-center gap-3 px-4 py-3 bg-espresso border border-espresso rounded-xl text-white font-medium text-sm hover:bg-espresso/90 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
-						>
-							<AppleIcon />
-							{isAppleLoading ? "Redirecting to Apple…" : "Continue with Apple"}
-						</button>
+						{shouldRenderAppleSignIn ? (
+							<button
+								type="button"
+								onClick={() => void handleOAuthSignIn("apple")}
+								disabled={submitting}
+								className="mt-3 w-full inline-flex items-center justify-center gap-3 px-4 py-3 bg-espresso border border-espresso rounded-xl text-white font-medium text-sm hover:bg-espresso/90 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
+							>
+								<AppleIcon />
+								{isAppleLoading
+									? "Redirecting to Apple…"
+									: "Continue with Apple"}
+							</button>
+						) : null}
 
 						{/* Divider */}
 						<div className="relative my-6">

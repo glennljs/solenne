@@ -1,3 +1,4 @@
+import type { AppleProfile } from "@auth/core/providers/apple";
 import { convexTest } from "convex-test";
 import {
 	exportJWK,
@@ -486,11 +487,43 @@ describe("auth.signIn", () => {
 });
 
 describe("buildAppleAuthProfile", () => {
+	const appleProfileWithEmail = {
+		aud: "client-id",
+		email: "User@Example.com",
+		email_verified: "true",
+		exp: 1,
+		iat: 1,
+		iss: "https://appleid.apple.com",
+		is_private_email: false,
+		nonce: "nonce",
+		nonce_supported: true,
+		real_user_status: 2,
+		sub: "apple-user-123",
+		transfer_sub: "transfer",
+		at_hash: "hash",
+		auth_time: 1,
+		user: {
+			name: {
+				firstName: "User",
+				lastName: "Example",
+			},
+			email: "User@Example.com",
+		},
+	} satisfies AppleProfile;
+
 	test("normalizes the Apple email and preserves verified profile fields", () => {
+		expect(buildAppleAuthProfile(appleProfileWithEmail)).toEqual({
+			id: "apple-user-123",
+			name: "User Example",
+			email: "user@example.com",
+			emailVerified: true,
+		});
+	});
+
+	test("handles Apple profiles without email on repeat authorization", () => {
 		expect(
 			buildAppleAuthProfile({
 				aud: "client-id",
-				email: "User@Example.com",
 				email_verified: "true",
 				exp: 1,
 				iat: 1,
@@ -503,20 +536,32 @@ describe("buildAppleAuthProfile", () => {
 				transfer_sub: "transfer",
 				at_hash: "hash",
 				auth_time: 1,
-				user: {
-					name: {
-						firstName: "User",
-						lastName: "Example",
-					},
-					email: "User@Example.com",
-				},
-			}),
+			} as AppleProfile),
 		).toEqual({
 			id: "apple-user-123",
-			name: "User Example",
-			email: "user@example.com",
-			image: null,
-			emailVerified: true,
+			name: "Apple user",
+			emailVerified: false,
+		});
+	});
+
+	test("produces a schema-valid user payload for Apple OAuth signup", async () => {
+		const t = convexTest(schema, modules);
+		const {
+			id: _providerAccountId,
+			emailVerified,
+			...profile
+		} = buildAppleAuthProfile(appleProfileWithEmail);
+
+		await t.run(async (ctx) => {
+			const userId = await ctx.db.insert("users", {
+				...(emailVerified ? { emailVerificationTime: Date.now() } : null),
+				...profile,
+			});
+			const user = await ctx.db.get(userId);
+			expect(user?.name).toBe("User Example");
+			expect(user?.email).toBe("user@example.com");
+			expect(user?.image).toBeUndefined();
+			expect(user?.emailVerificationTime).toBeTypeOf("number");
 		});
 	});
 });

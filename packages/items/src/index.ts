@@ -200,6 +200,7 @@ export type InboxSections<TItem extends InboxItemLike> = {
 	overdue: TItem[];
 	needsAction: TItem[];
 	upcomingEvents: TItem[];
+	laterEvents: TItem[];
 	waitingOn: TItem[];
 	done: TItem[];
 };
@@ -230,6 +231,7 @@ export const groupItemsIntoInboxSections = <TItem extends InboxItemLike>(
 	const overdue: TItem[] = [];
 	const needsAction: TItem[] = [];
 	const upcomingEvents: TItem[] = [];
+	const laterEvents: TItem[] = [];
 	const waitingOn: TItem[] = [];
 	const done: TItem[] = [];
 
@@ -237,8 +239,8 @@ export const groupItemsIntoInboxSections = <TItem extends InboxItemLike>(
 		if (item.status === "dismissed") continue;
 		if (item.actionability === "fyi" && isOpenInboxItem(item)) {
 			const start = startBoundary(item);
-			if (start !== undefined && start >= now && start <= upcomingEnd) {
-				upcomingEvents.push(item);
+			if (start !== undefined && start >= now) {
+				(start <= upcomingEnd ? upcomingEvents : laterEvents).push(item);
 			}
 			continue;
 		}
@@ -268,8 +270,8 @@ export const groupItemsIntoInboxSections = <TItem extends InboxItemLike>(
 
 		const start = startBoundary(item);
 		if (start !== undefined) {
-			if (start >= now && start <= upcomingEnd) {
-				upcomingEvents.push(item);
+			if (start >= now) {
+				(start <= upcomingEnd ? upcomingEvents : laterEvents).push(item);
 			}
 			continue;
 		}
@@ -280,10 +282,49 @@ export const groupItemsIntoInboxSections = <TItem extends InboxItemLike>(
 	overdue.sort(compareByDueAsc);
 	needsAction.sort(compareByDueAsc);
 	upcomingEvents.sort(compareByStartAsc);
+	laterEvents.sort(compareByStartAsc);
 	waitingOn.sort(compareByUrgencyAsc);
 	done.sort(compareByCompletedDesc);
 
-	return { overdue, needsAction, upcomingEvents, waitingOn, done };
+	return { overdue, needsAction, upcomingEvents, laterEvents, waitingOn, done };
+};
+
+export type DatedItemGroup<TItem> = {
+	key: string;
+	label: string;
+	items: TItem[];
+};
+
+/**
+ * Groups date-bearing items into chronological month buckets for scannable
+ * "later" lists. Assumes `items` is already sorted ascending by start; the
+ * resulting groups preserve that order. The year is appended to the label only
+ * when it differs from the current year.
+ */
+export const groupEventsByMonth = <TItem extends { startAt?: number }>(
+	items: TItem[],
+	now = Date.now(),
+): DatedItemGroup<TItem>[] => {
+	const currentYear = new Date(now).getFullYear();
+	const groups: DatedItemGroup<TItem>[] = [];
+	const byKey = new Map<string, DatedItemGroup<TItem>>();
+	for (const item of items) {
+		if (item.startAt === undefined) continue;
+		const date = new Date(item.startAt);
+		const key = `${date.getFullYear()}-${date.getMonth()}`;
+		let group = byKey.get(key);
+		if (group === undefined) {
+			const label = date.toLocaleDateString("en-US", {
+				month: "long",
+				...(date.getFullYear() === currentYear ? {} : { year: "numeric" }),
+			});
+			group = { key, label, items: [] };
+			byKey.set(key, group);
+			groups.push(group);
+		}
+		group.items.push(item);
+	}
+	return groups;
 };
 
 const compareByDueAsc = <TItem extends InboxItemLike>(a: TItem, b: TItem) =>

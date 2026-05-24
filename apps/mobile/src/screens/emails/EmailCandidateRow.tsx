@@ -40,6 +40,7 @@ export const EmailCandidateRow = ({
 	const isPending = candidate.status === "pendingReview";
 	const promotedItemId =
 		candidate.status === "promoted" ? candidate.promotedItemId : null;
+	const displayRecord = candidate.promotedItem ?? candidate;
 	const confidencePct =
 		typeof candidate.confidenceScore === "number"
 			? Math.round(candidate.confidenceScore * 100)
@@ -67,7 +68,7 @@ export const EmailCandidateRow = ({
 				}}
 			>
 				<View className="items-center flex-row flex-wrap gap-2">
-					<TypeBadge itemType={candidate.itemType} />
+					<TypeBadge itemType={displayRecord.itemType} />
 					{confidencePct !== null ? (
 						<View className="items-center flex-row gap-1">
 							<View
@@ -103,11 +104,11 @@ export const EmailCandidateRow = ({
 					) : null}
 				</View>
 				<Text className="text-espresso font-body-bold text-[14px] leading-[20px]">
-					{candidate.title}
+					{displayRecord.title}
 				</Text>
-				{candidate.summary ? (
+				{displayRecord.summary ? (
 					<Text className="text-espresso-75 font-body text-[13px] leading-[19px]">
-						{candidate.summary}
+						{displayRecord.summary}
 					</Text>
 				) : null}
 			</Pressable>

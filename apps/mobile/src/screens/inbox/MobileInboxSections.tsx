@@ -11,6 +11,7 @@ import {
 import type { QuickAction } from "./QuickActionButton";
 import { RowMeta } from "./RowMeta";
 import { UpcomingEventMeta } from "./UpcomingEventMeta";
+import { UpcomingEventsSection } from "./UpcomingEventsSection";
 
 type MobileInboxSectionsProps = {
 	groups: GroupedItems;
@@ -89,14 +90,10 @@ export const MobileInboxSections = ({
 			))}
 		</InboxSection>
 
-		<InboxSection
-			title="Upcoming events"
-			count={groups.upcomingEvents.length}
-			tone="neutral"
-			icon="calendar"
-			emptyMessage="No events coming up."
-		>
-			{groups.upcomingEvents.map((item: InboxItem) => (
+		<UpcomingEventsSection
+			upcomingEvents={groups.upcomingEvents}
+			laterEvents={groups.laterEvents}
+			renderRow={(item: InboxItem) => (
 				<InboxItemRow
 					key={item._id}
 					item={item}
@@ -105,8 +102,8 @@ export const MobileInboxSections = ({
 					onOpen={onOpenItem}
 					meta={<UpcomingEventMeta item={item} />}
 				/>
-			))}
-		</InboxSection>
+			)}
+		/>
 
 		<InboxSection
 			title="Waiting on"

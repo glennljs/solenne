@@ -17,6 +17,7 @@ import {
 } from "./inboxSections";
 import type { InboxItem } from "./inboxTypes";
 import { UpcomingEventMeta } from "./UpcomingEventMeta";
+import { UpcomingEventsSection } from "./UpcomingEventsSection";
 
 type OperationalInboxSectionsProps = {
 	sections: InboxSections;
@@ -104,14 +105,10 @@ export const OperationalInboxSections = ({
 			})}
 		</InboxSection>
 
-		<InboxSection
-			title="Upcoming events"
-			count={sections.upcomingEvents.length}
-			tone="neutral"
-			icon={<Calendar className="h-4 w-4" />}
-			emptyMessage="No events coming up."
-		>
-			{sections.upcomingEvents.map((item) => (
+		<UpcomingEventsSection
+			upcomingEvents={sections.upcomingEvents}
+			laterEvents={sections.laterEvents}
+			renderRow={(item) => (
 				<InboxItemRow
 					key={item._id}
 					item={item}
@@ -122,8 +119,8 @@ export const OperationalInboxSections = ({
 				>
 					<UpcomingEventMeta item={item} />
 				</InboxItemRow>
-			))}
-		</InboxSection>
+			)}
+		/>
 
 		<InboxSection
 			title="Waiting on"

@@ -8,6 +8,7 @@ import {
 	getDueSoonRelativeLabel,
 	getItemType,
 	getItemTypeLabel,
+	groupEventsByMonth,
 	groupItemsIntoInboxSections,
 	type InboxItemLike,
 } from "./index";
@@ -45,6 +46,25 @@ describe("groupItemsIntoInboxSections", () => {
 		const item = makeItem({ _id: "c", dueAt: now + 3 * DAY_MS });
 		const sections = groupItemsIntoInboxSections([item], now);
 		expect(sections.needsAction.map((i) => i._id)).toEqual(["c"]);
+	});
+
+	test("splits events into upcoming (<=7d) and later (>7d) buckets", () => {
+		const items = [
+			makeItem({ _id: "soon", type: "event", startAt: now + 2 * DAY_MS }),
+			makeItem({ _id: "later", type: "event", startAt: now + 20 * DAY_MS }),
+			makeItem({
+				_id: "later-fyi",
+				actionability: "fyi",
+				type: "event",
+				startAt: now + 45 * DAY_MS,
+			}),
+		];
+		const sections = groupItemsIntoInboxSections(items, now);
+		expect(sections.upcomingEvents.map((i) => i._id)).toEqual(["soon"]);
+		expect(sections.laterEvents.map((i) => i._id)).toEqual([
+			"later",
+			"later-fyi",
+		]);
 	});
 
 	test("sorts realistic inbox sections while ignoring dismissed and stale completed items", () => {
@@ -197,5 +217,33 @@ describe("item display helpers", () => {
 		expect(getDaysOverdue({}, now)).toBe(0);
 		expect(getDaysOverdue({ dueAt: now - 2 * DAY_MS }, now)).toBe(2);
 		expect(getDaysOverdue({ dueAt: yesterday, allDay: true }, now)).toBe(1);
+	});
+});
+
+describe("groupEventsByMonth", () => {
+	const now = new Date(2026, 4, 25, 12, 0).getTime();
+
+	test("buckets chronologically by month and appends year only across years", () => {
+		const items = [
+			{ _id: "jun-a", startAt: new Date(2026, 5, 3).getTime() },
+			{ _id: "jun-b", startAt: new Date(2026, 5, 18).getTime() },
+			{ _id: "jul", startAt: new Date(2026, 6, 1).getTime() },
+			{ _id: "jan-next", startAt: new Date(2027, 0, 9).getTime() },
+		];
+
+		const groups = groupEventsByMonth(items, now);
+
+		expect(groups.map((group) => group.label)).toEqual([
+			"June",
+			"July",
+			"January 2027",
+		]);
+		expect(groups[0]?.items.map((i) => i._id)).toEqual(["jun-a", "jun-b"]);
+	});
+
+	test("ignores items without a start time", () => {
+		const items: { _id: string; startAt?: number }[] = [{ _id: "no-date" }];
+		const groups = groupEventsByMonth(items, now);
+		expect(groups).toHaveLength(0);
 	});
 });

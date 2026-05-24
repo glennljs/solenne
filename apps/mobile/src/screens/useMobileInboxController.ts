@@ -120,6 +120,7 @@ export const useMobileInboxController = () => {
 		groups.overdue.length > 0 ||
 		groups.needsAction.length > 0 ||
 		groups.upcomingEvents.length > 0 ||
+		groups.laterEvents.length > 0 ||
 		groups.waitingOn.length > 0 ||
 		groups.done.length > 0;
 	const showFilterEmptyNotice =

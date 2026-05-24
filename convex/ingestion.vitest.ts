@@ -214,6 +214,15 @@ describe("ingestion candidate editing", () => {
 				allDay: null,
 			});
 
+		const editedMessage = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.ingestion.getMessageForReview, { messageId });
+		const editedCandidate = editedMessage?.candidates.find(
+			(candidate) => candidate._id === candidateId,
+		);
+		expect(editedCandidate?.itemType).toBe("event");
+		expect(editedCandidate?.location).toBe("Auditorium");
+
 		await t
 			.withIdentity(asUserIdentity(userId))
 			.mutation(api.ingestion.approveCandidate, {
@@ -255,6 +264,37 @@ describe("ingestion candidate editing", () => {
 		});
 
 		expect(promotedCandidate?.promotedItemId).toBe(promotedItem?._id);
+		expect(promotedCandidate?.promotedItem?.itemType).toBe("event");
+		expect(promotedCandidate?.promotedItem?.title).toBe(
+			"Updated concert title",
+		);
+		expect(promotedCandidate?.promotedItem?.location).toBe("Auditorium");
+
+		if (!promotedItem) throw new Error("Expected promoted item");
+		await t.withIdentity(asUserIdentity(userId)).mutation(api.items.update, {
+			itemId: promotedItem._id,
+			type: "payment",
+			title: "Updated payment title",
+			summary: promotedItem.summary ?? null,
+			location: promotedItem.location ?? null,
+			actionability: "action",
+			allDay: null,
+			startAt: null,
+			endAt: null,
+			dueAt: now + 2 * 86_400_000,
+		});
+
+		const updatedPromotedMessage = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.ingestion.getMessageForReview, { messageId });
+		const updatedPromotedCandidate = updatedPromotedMessage?.candidates.find(
+			(candidate) => candidate._id === candidateId,
+		);
+		expect(updatedPromotedCandidate?.itemType).toBe("event");
+		expect(updatedPromotedCandidate?.promotedItem?.itemType).toBe("payment");
+		expect(updatedPromotedCandidate?.promotedItem?.title).toBe(
+			"Updated payment title",
+		);
 	});
 
 	test("rejects candidate updates with conflicting start and due dates", async () => {

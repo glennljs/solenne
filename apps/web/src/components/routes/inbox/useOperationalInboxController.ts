@@ -148,6 +148,7 @@ export const useOperationalInboxController = () => {
 			sections.overdue.length > 0 ||
 			sections.needsAction.length > 0 ||
 			sections.upcomingEvents.length > 0 ||
+			sections.laterEvents.length > 0 ||
 			sections.waitingOn.length > 0 ||
 			sections.done.length > 0;
 		const isInboxEmpty =

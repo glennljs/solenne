@@ -80,6 +80,64 @@ const isOpenableUrl = (href: string) => {
 	);
 };
 
+const BASE_STYLE = {
+	color: solenneColors.espresso75,
+	fontFamily: fontFamilies.bodyRegular,
+	fontSize: 15,
+	lineHeight: 24,
+} as const;
+
+const RENDERERS_PROPS = {
+	a: {
+		onPress: (_event: unknown, href: string) => {
+			if (!isOpenableUrl(href)) return;
+			void Linking.openURL(href);
+		},
+	},
+	img: {
+		enableExperimentalPercentWidth: true,
+	},
+} as const;
+
+const SYSTEM_FONTS = [
+	...defaultSystemFonts,
+	fontFamilies.bodyRegular,
+	fontFamilies.bodyMedium,
+	fontFamilies.monoRegular,
+];
+
+const TAGS_STYLES = {
+	a: {
+		color: solenneColors.sageDark,
+		textDecorationLine: "underline",
+	},
+	blockquote: {
+		borderLeftColor: solenneColors.oat,
+		borderLeftWidth: 3,
+		color: solenneColors.espresso50,
+		marginBottom: 8,
+		marginTop: 8,
+		paddingLeft: 12,
+	},
+	mark: {
+		backgroundColor: "rgb(255, 235, 130)",
+		borderRadius: 2,
+		color: solenneColors.espresso,
+	},
+	p: {
+		marginBottom: 8,
+		marginTop: 0,
+	},
+	pre: {
+		fontFamily: fontFamilies.monoRegular,
+		fontSize: 13,
+		lineHeight: 20,
+	},
+} as const;
+
+const IGNORED_TAGS_WITH_IMAGES = FORBIDDEN_TAGS;
+const IGNORED_TAGS_NO_IMAGES = [...FORBIDDEN_TAGS, "img"];
+
 const HighlightedText = ({
 	text,
 	highlight,
@@ -147,6 +205,8 @@ export const EmailBodyViewer = ({
 		return addHtmlHighlight(sanitizeHtml(normalizedHtml), highlight);
 	}, [normalizedHtml, highlight]);
 
+	const source = useMemo(() => ({ html }), [html]);
+
 	if (!hasHtml) {
 		return (
 			<Card padding="lg" style={{ gap: solenneSpacing[3] }}>
@@ -191,62 +251,15 @@ export const EmailBodyViewer = ({
 
 			<Card padding="lg" style={{ gap: solenneSpacing[3] }}>
 				<RenderHTML
-					baseStyle={{
-						color: solenneColors.espresso75,
-						fontFamily: fontFamilies.bodyRegular,
-						fontSize: 15,
-						lineHeight: 24,
-					}}
+					baseStyle={BASE_STYLE}
 					contentWidth={contentWidth}
 					ignoredDomTags={
-						showImages ? FORBIDDEN_TAGS : [...FORBIDDEN_TAGS, "img"]
+						showImages ? IGNORED_TAGS_WITH_IMAGES : IGNORED_TAGS_NO_IMAGES
 					}
-					renderersProps={{
-						a: {
-							onPress: (_event, href) => {
-								if (!isOpenableUrl(href)) return;
-								void Linking.openURL(href);
-							},
-						},
-						img: {
-							enableExperimentalPercentWidth: true,
-						},
-					}}
-					source={{ html }}
-					systemFonts={[
-						...defaultSystemFonts,
-						fontFamilies.bodyRegular,
-						fontFamilies.bodyMedium,
-						fontFamilies.monoRegular,
-					]}
-					tagsStyles={{
-						a: {
-							color: solenneColors.sageDark,
-							textDecorationLine: "underline",
-						},
-						blockquote: {
-							borderLeftColor: solenneColors.oat,
-							borderLeftWidth: 3,
-							color: solenneColors.espresso50,
-							marginBottom: 8,
-							marginTop: 8,
-							paddingLeft: 12,
-						},
-						mark: {
-							backgroundColor: "rgb(255, 235, 130)",
-							borderRadius: 2,
-							color: solenneColors.espresso,
-						},
-						p: {
-							marginBottom: 8,
-							marginTop: 0,
-						},
-						pre: {
-							fontFamily: fontFamilies.monoRegular,
-							fontSize: 13,
-							lineHeight: 20,
-						},
-					}}
+					renderersProps={RENDERERS_PROPS}
+					source={source}
+					systemFonts={SYSTEM_FONTS}
+					tagsStyles={TAGS_STYLES}
 				/>
 			</Card>
 		</View>

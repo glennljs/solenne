@@ -187,7 +187,7 @@ export const useCreateTaskSheetEditorState = ({
 			});
 			await approveCandidate({ candidateId: request.candidate._id });
 			trackEvent("inbox_candidate_approved", {
-				itemType: request.candidate.itemType,
+				itemType: payload.type,
 			});
 			hapticSuccess();
 			sheetRef.current?.dismiss();

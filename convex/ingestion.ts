@@ -128,7 +128,7 @@ const isExtractionProcessing = (
 	return message.status === "received";
 };
 
-async function getPromotedItemIdByCandidateId(
+async function getPromotedItemByCandidateId(
 	ctx: QueryCtx,
 	messageId: Id<"messages">,
 	candidates: Doc<"extractionCandidates">[],
@@ -137,28 +137,25 @@ async function getPromotedItemIdByCandidateId(
 		(candidate) => candidate.status === "promoted",
 	);
 	if (promotedCandidates.length === 0) {
-		return new Map<Id<"extractionCandidates">, Id<"items">>();
+		return new Map<Id<"extractionCandidates">, Doc<"items">>();
 	}
 
 	const promotedItems = await ctx.db
 		.query("items")
 		.withIndex("by_messageId", (q) => q.eq("messageId", messageId))
 		.collect();
-	const itemIdByCandidateId = new Map<
-		Id<"extractionCandidates">,
-		Id<"items">
-	>();
+	const itemByCandidateId = new Map<Id<"extractionCandidates">, Doc<"items">>();
 
 	for (const candidate of promotedCandidates) {
 		const matchingItem = promotedItems.find((item) =>
 			itemMatchesPromotedCandidate(item, candidate),
 		);
 		if (matchingItem) {
-			itemIdByCandidateId.set(candidate._id, matchingItem._id);
+			itemByCandidateId.set(candidate._id, matchingItem);
 		}
 	}
 
-	return itemIdByCandidateId;
+	return itemByCandidateId;
 }
 
 async function upsertGmailForwardingVerificationRecord(
@@ -530,7 +527,7 @@ export const getMessageForReview = query({
 			.query("extractionCandidates")
 			.withIndex("by_messageId", (q) => q.eq("messageId", args.messageId))
 			.collect();
-		const promotedItemIdByCandidateId = await getPromotedItemIdByCandidateId(
+		const promotedItemByCandidateId = await getPromotedItemByCandidateId(
 			ctx,
 			args.messageId,
 			candidates,
@@ -587,36 +584,58 @@ export const getMessageForReview = query({
 				latestExtractionRun,
 			),
 			missedExtractionFeedbackSubmitted: missedFeedbackSubmitted,
-			candidates: candidates.map((candidate) => ({
-				_id: candidate._id,
-				status: candidate.status,
-				itemType: candidate.itemType,
-				actionability: normalizeActionability(candidate.actionability),
-				title: candidate.title,
-				summary: candidate.summary,
-				evidenceText: candidate.evidenceText,
-				evidenceSource: candidate.evidenceSource,
-				attachmentFilename: candidate.attachmentFilename,
-				confidenceScore: candidate.confidenceScore,
-				requiresReview: candidate.requiresReview,
-				dueAt: candidate.dueAt,
-				startAt: candidate.startAt,
-				endAt: candidate.endAt,
-				allDay: candidate.allDay,
-				promotedItemId:
+			candidates: candidates.map((candidate) => {
+				const promotedItem =
 					candidate.status === "promoted"
-						? (promotedItemIdByCandidateId.get(candidate._id) ?? null)
+						? (promotedItemByCandidateId.get(candidate._id) ?? null)
+						: null;
+				return {
+					_id: candidate._id,
+					status: candidate.status,
+					itemType: candidate.itemType,
+					actionability: normalizeActionability(candidate.actionability),
+					title: candidate.title,
+					summary: candidate.summary,
+					location: candidate.location,
+					evidenceText: candidate.evidenceText,
+					evidenceSource: candidate.evidenceSource,
+					attachmentFilename: candidate.attachmentFilename,
+					confidenceScore: candidate.confidenceScore,
+					requiresReview: candidate.requiresReview,
+					dueAt: candidate.dueAt,
+					startAt: candidate.startAt,
+					endAt: candidate.endAt,
+					allDay: candidate.allDay,
+					promotedItemId: promotedItem?._id ?? null,
+					promotedItem: promotedItem
+						? {
+								_id: promotedItem._id,
+								status: promotedItem.status,
+								itemType: promotedItem.type,
+								actionability: normalizeActionability(
+									promotedItem.actionability,
+								),
+								title: promotedItem.title,
+								summary: promotedItem.summary,
+								location: promotedItem.location,
+								dueAt: promotedItem.dueAt,
+								startAt: promotedItem.startAt,
+								endAt: promotedItem.endAt,
+								allDay: promotedItem.allDay,
+								updatedAt: promotedItem.updatedAt,
+							}
 						: null,
-				updatedAt: candidate.updatedAt,
-				message: {
-					_id: message._id,
-					subject: message.subject,
-					fromName: message.fromName,
-					fromAddress: message.fromAddress,
-					receivedAt: message.receivedAt,
-					snippet: message.snippet,
-				},
-			})),
+					updatedAt: candidate.updatedAt,
+					message: {
+						_id: message._id,
+						subject: message.subject,
+						fromName: message.fromName,
+						fromAddress: message.fromAddress,
+						receivedAt: message.receivedAt,
+						snippet: message.snippet,
+					},
+				};
+			}),
 		};
 	},
 });

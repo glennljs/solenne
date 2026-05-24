@@ -73,15 +73,12 @@ export const ConnectionsSettingsScreen = () => {
 					icon="mail"
 					iconBackground={mixColor(solenneColors.sage, 0.16)}
 					iconColor={solenneColors.sageDark}
-					label="Open Gmail setup guide"
-					description="Auto-forwarding filters for Gmail."
+					label="Set up auto-forwarding"
+					description="Gmail filters — set up on the web, from a computer."
 					showChevron
 					onPress={() => {
 						trackEvent("gmail_setup_opened", { source: "settings" });
-						router.push({
-							pathname: "/onboarding",
-							params: { step: "forwarding-filter" },
-						});
+						router.push("/forwarding");
 					}}
 				/>
 				<SettingsRow

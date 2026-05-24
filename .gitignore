@@ -35,6 +35,8 @@ apps/mobile/.expo/
 apps/mobile/ios
 apps/mobile/android
 
+apps/mobile/AppstoreConnectApiKey.p8
+
 coverage/
 
 .DS_Store

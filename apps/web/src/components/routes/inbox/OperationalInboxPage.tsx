@@ -86,7 +86,9 @@ export const OperationalInboxPage = () => {
 			)}
 
 			<div data-tour-id="tour-inbox-sections" className="space-y-6">
-				{loadedState.isInboxEmpty ? <InboxEmptyState /> : null}
+				{loadedState.isInboxEmpty ? (
+					<InboxEmptyState hasReceivedEmail={loadedState.hasReceivedEmail} />
+				) : null}
 				{loadedState.showAssigneeFilter && !loadedState.isInboxEmpty ? (
 					<div className="flex items-center justify-end px-1">
 						<AssigneeFilterToggle

@@ -264,23 +264,10 @@ describe("onboarding route", () => {
 		renderRoute("/onboarding?step=forwarding-filter");
 
 		expect(
-			await screen.findByText("Choose how email reaches Solenne"),
+			await screen.findByText("Automated Gmail forwarding"),
 		).toBeInTheDocument();
-
-		vi.mocked(window.scrollTo).mockClear();
-		fireEvent.click(
-			screen.getByRole("button", { name: /Use simple forwarding/i }),
-		);
-
-		await waitFor(() => {
-			expect(window.scrollTo).toHaveBeenCalledWith({
-				left: 0,
-				top: 0,
-				behavior: "auto",
-			});
-		});
 		expect(
-			screen.getByText("oak-house@inbox.solenne.life"),
-		).toBeInTheDocument();
+			screen.getAllByText("oak-house@inbox.solenne.life").length,
+		).toBeGreaterThan(0);
 	});
 });

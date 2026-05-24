@@ -47,6 +47,10 @@ export type AnalyticsEvents = {
 	forwarding_filter_verification_surfaced: Record<string, never>;
 	forwarding_filter_onboarding_confirmed: Record<string, never>;
 	forwarding_filter_onboarding_skipped: Record<string, never>;
+	forwarding_web_setup_opened: { source: "settings" };
+	notifications_onboarding_viewed: Record<string, never>;
+	notifications_onboarding_enabled: Record<string, never>;
+	notifications_onboarding_skipped: Record<string, never>;
 	onboarding_tab_selected: { tab: "create" | "join" };
 	email_setup_option_selected: {
 		option: "advanced" | "simple";
@@ -101,7 +105,7 @@ export type AnalyticsEvents = {
 	product_tour_step_viewed: { stepId: string; stepIndex: number };
 	product_tour_completed: Record<string, never>;
 	product_tour_skipped: { atStepIndex: number };
-	inbox_empty_state_viewed: Record<string, never>;
+	inbox_empty_state_viewed: { hasReceivedEmail?: boolean };
 	inbox_first_candidate_banner_shown: Record<string, never>;
 	inbox_first_candidate_banner_dismissed: Record<string, never>;
 	mobile_intro_started: Record<string, never>;

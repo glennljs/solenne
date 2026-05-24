@@ -1,6 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, type QueryCtx, query } from "./_generated/server";
 import { FORWARDING_SOURCE_KIND } from "./forwarding";
 import { requireUser } from "./lib/helpers";
 
@@ -14,99 +14,163 @@ const gmailVerificationStatusRank = {
 	emailOnly: 1,
 } as const;
 
+type GmailVerificationSummary = {
+	messageId: string;
+	receivedAt: number;
+	subject?: string;
+	fromAddress?: string;
+	status: "link" | "code" | "emailOnly";
+	confirmationUrl?: string;
+	confirmationCode?: string;
+} | null;
+
+type ForwardingFilterState =
+	| { applicability: "noHousehold" }
+	| { applicability: "notCreator" }
+	| {
+			applicability: "pending" | "completed";
+			householdName: string;
+			forwardingAddress?: string;
+			gmailVerification: GmailVerificationSummary;
+	  };
+
+// Single source of truth for the household / creator / forwarding progression.
+// Both the web-facing getForwardingFilterStepState query and the mobile
+// getMobileOnboardingState query are thin wrappers around this so the two
+// platforms can never disagree about where a user is in setup.
+const resolveForwardingFilterState = async (
+	ctx: QueryCtx,
+): Promise<ForwardingFilterState> => {
+	const userId = await getAuthUserId(ctx);
+	if (!userId) {
+		return { applicability: "noHousehold" };
+	}
+
+	const [membership] = await ctx.db
+		.query("householdMembers")
+		.withIndex("by_userId", (q) => q.eq("userId", userId))
+		.take(1);
+	if (!membership) {
+		return { applicability: "noHousehold" };
+	}
+
+	const [user, household, source] = await Promise.all([
+		ctx.db.get(userId),
+		ctx.db.get(membership.householdId),
+		ctx.db
+			.query("sources")
+			.withIndex("by_householdId_and_kind", (q) =>
+				q
+					.eq("householdId", membership.householdId)
+					.eq("kind", FORWARDING_SOURCE_KIND),
+			)
+			.unique(),
+	]);
+	if (!user || !household) {
+		return { applicability: "noHousehold" };
+	}
+
+	if (household.createdBy !== userId) {
+		return { applicability: "notCreator" };
+	}
+
+	const onboardingCompleted =
+		user.forwardingFilterOnboardingStatus !== undefined &&
+		user.forwardingFilterOnboardingCompletedAt !== undefined &&
+		user.forwardingFilterOnboardingCompletedAt >= household.createdAt;
+
+	const gmailVerification: GmailVerificationSummary = source?.forwardingAddress
+		? (
+				await ctx.db
+					.query("gmailForwardingVerifications")
+					.withIndex("by_sourceId_and_receivedAt", (q) =>
+						q.eq("sourceId", source._id),
+					)
+					.order("desc")
+					.take(10)
+			).reduce<GmailVerificationSummary>((best, verification) => {
+				const currentRank = gmailVerificationStatusRank[verification.status];
+				const bestRank = best ? gmailVerificationStatusRank[best.status] : -1;
+				if (best && currentRank <= bestRank) {
+					return best;
+				}
+
+				return {
+					messageId: verification.messageId,
+					receivedAt: verification.receivedAt,
+					subject: verification.subject,
+					fromAddress: verification.fromAddress,
+					status: verification.status,
+					confirmationUrl: verification.confirmationUrl,
+					confirmationCode: verification.confirmationCode,
+				};
+			}, null)
+		: null;
+
+	return {
+		applicability: onboardingCompleted ? "completed" : "pending",
+		householdName: household.name,
+		forwardingAddress: source?.forwardingAddress,
+		gmailVerification,
+	};
+};
+
 export const getForwardingFilterStepState = query({
+	args: {},
+	handler: async (ctx) => resolveForwardingFilterState(ctx),
+});
+
+// Mobile-only resolver that collapses the whole onboarding flow into the single
+// step the app should render. The route gate and the onboarding screen both read
+// this, so they always route consistently. The flow is strictly linear:
+//   intro -> household -> forwarding (creators only) -> notifications -> complete
+// Each step advances reactively: the screen records the step, this query re-runs,
+// and the next step renders. Re-entering forwarding after setup lives on its own
+// /forwarding route, so it is intentionally absent here.
+export const getMobileOnboardingState = query({
 	args: {},
 	handler: async (ctx) => {
 		const userId = await getAuthUserId(ctx);
 		if (!userId) {
+			return { step: "household" as const };
+		}
+		const user = await ctx.db.get(userId);
+		if (!user) {
+			return { step: "household" as const };
+		}
+
+		// 1. The intro carousel is the first thing every mobile user sees.
+		if (user.mobileIntroSeenAt === undefined) {
+			return { step: "intro" as const };
+		}
+
+		// 2. Everyone needs a household before anything else works.
+		const state: ForwardingFilterState =
+			await resolveForwardingFilterState(ctx);
+		if (state.applicability === "noHousehold") {
+			return { step: "household" as const };
+		}
+
+		// 3. Only the household creator runs forwarding setup, and only until it
+		//    is done. Joiners ("notCreator") and finished creators fall through.
+		if (state.applicability === "pending") {
 			return {
-				applicability: "noHousehold" as const,
+				step: "forwarding" as const,
+				householdName: state.householdName,
+				forwardingAddress: state.forwardingAddress,
+				gmailVerification: state.gmailVerification,
 			};
 		}
 
-		const [membership] = await ctx.db
-			.query("householdMembers")
-			.withIndex("by_userId", (q) => q.eq("userId", userId))
-			.take(1);
-		if (!membership) {
-			return {
-				applicability: "noHousehold" as const,
-			};
+		// 4. Notifications run last, after a household exists, so enabling push
+		//    preferences succeeds (it requires a household). The OS prompt fires
+		//    here once; whether granted or skipped, mobilePushPromptedAt is set.
+		if (user.mobilePushPromptedAt === undefined) {
+			return { step: "notifications" as const };
 		}
 
-		const [user, household, source] = await Promise.all([
-			ctx.db.get(userId),
-			ctx.db.get(membership.householdId),
-			ctx.db
-				.query("sources")
-				.withIndex("by_householdId_and_kind", (q) =>
-					q
-						.eq("householdId", membership.householdId)
-						.eq("kind", FORWARDING_SOURCE_KIND),
-				)
-				.unique(),
-		]);
-		if (!user || !household) {
-			return {
-				applicability: "noHousehold" as const,
-			};
-		}
-
-		if (household.createdBy !== userId) {
-			return {
-				applicability: "notCreator" as const,
-			};
-		}
-
-		const onboardingCompleted =
-			user.forwardingFilterOnboardingStatus !== undefined &&
-			user.forwardingFilterOnboardingCompletedAt !== undefined &&
-			user.forwardingFilterOnboardingCompletedAt >= household.createdAt;
-
-		const gmailVerification = source?.forwardingAddress
-			? (
-					await ctx.db
-						.query("gmailForwardingVerifications")
-						.withIndex("by_sourceId_and_receivedAt", (q) =>
-							q.eq("sourceId", source._id),
-						)
-						.order("desc")
-						.take(10)
-				).reduce<{
-					messageId: string;
-					receivedAt: number;
-					subject?: string;
-					fromAddress?: string;
-					status: "link" | "code" | "emailOnly";
-					confirmationUrl?: string;
-					confirmationCode?: string;
-				} | null>((best, verification) => {
-					const currentRank = gmailVerificationStatusRank[verification.status];
-					const bestRank = best ? gmailVerificationStatusRank[best.status] : -1;
-					if (best && currentRank <= bestRank) {
-						return best;
-					}
-
-					return {
-						messageId: verification.messageId,
-						receivedAt: verification.receivedAt,
-						subject: verification.subject,
-						fromAddress: verification.fromAddress,
-						status: verification.status,
-						confirmationUrl: verification.confirmationUrl,
-						confirmationCode: verification.confirmationCode,
-					};
-				}, null)
-			: null;
-
-		return {
-			applicability: onboardingCompleted
-				? ("completed" as const)
-				: ("pending" as const),
-			householdName: household.name,
-			forwardingAddress: source?.forwardingAddress,
-			gmailVerification,
-		};
+		// 5. Setup is finished.
+		return { step: "complete" as const };
 	},
 });
 

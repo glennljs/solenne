@@ -1,61 +1,36 @@
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Redirect, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { type ScrollView, Text, View } from "react-native";
 
 import { api } from "@/convex/api";
 import { trackEvent } from "@/lib/analytics";
 import { FullScreenStatus } from "@/navigation/FullScreenStatus";
-import { registerPushNotifications } from "@/notifications/registerPushNotifications";
 import { ScreenScaffold } from "@/screens/ScreenScaffold";
 import { EmailSetupWizard } from "./EmailSetupWizard";
 import { HouseholdChooser } from "./HouseholdChooser";
 import { IntroCarousel } from "./IntroCarousel";
+import { NotificationsPrompt } from "./NotificationsPrompt";
 
+// Drives the linear onboarding flow purely from getMobileOnboardingState:
+//   intro -> household -> forwarding -> notifications -> complete
+// Each step records its completion via a mutation; the query re-runs and the
+// next step renders, so steps never navigate to one another by hand.
 export const OnboardingScreen = () => {
-	const { invite, inviteStatus, step } = useLocalSearchParams<{
+	const { invite, inviteStatus } = useLocalSearchParams<{
 		invite?: string;
 		inviteStatus?: string;
-		step?: string;
 	}>();
 	const { isAuthenticated, isLoading } = useConvexAuth();
 	const scrollRef = useRef<ScrollView>(null);
-	const scrollToTop = useCallback(() => {
-		scrollRef.current?.scrollTo({ y: 0, animated: false });
-	}, []);
 
-	const currentUser = useQuery(
-		api.users.getCurrentUser,
+	const onboarding = useQuery(
+		api.onboarding.getMobileOnboardingState,
 		isAuthenticated ? {} : "skip",
 	);
+
 	const markIntroSeen = useMutation(api.users.markMobileIntroSeen);
-	const registerPushDevice = useMutation(api.notifications.registerPushDevice);
-	const updatePrefs = useMutation(api.notifications.updateCurrentPreferences);
-	const markPushPrompted = useMutation(
-		api.notifications.markPushPermissionPrompted,
-	);
 
-	const handleRequestNotifications = useCallback(async () => {
-		try {
-			const result = await registerPushNotifications(registerPushDevice);
-			await markPushPrompted({});
-			if (result.status === "registered") {
-				await updatePrefs({ pushEnabled: true });
-			}
-		} catch (error) {
-			await markPushPrompted({}).catch(() => {});
-			console.warn("Push notification registration failed", {
-				error: error instanceof Error ? error.message : String(error),
-			});
-		}
-	}, [markPushPrompted, registerPushDevice, updatePrefs]);
-
-	const stepState = useQuery(
-		api.onboarding.getForwardingFilterStepState,
-		isAuthenticated ? {} : "skip",
-	);
-
-	const shouldForceForwardingStep = step === "forwarding-filter";
 	const hasTrackedForwardingStepRef = useRef(false);
 
 	const resolvedInviteStatus =
@@ -67,77 +42,67 @@ export const OnboardingScreen = () => {
 			: undefined;
 
 	useEffect(() => {
-		const shouldShowForwardingStep =
-			stepState?.applicability === "pending" ||
-			(shouldForceForwardingStep && stepState?.applicability === "completed");
-		if (!shouldShowForwardingStep || hasTrackedForwardingStepRef.current) {
+		if (
+			onboarding?.step !== "forwarding" ||
+			hasTrackedForwardingStepRef.current
+		) {
 			return;
 		}
 		hasTrackedForwardingStepRef.current = true;
 		trackEvent("forwarding_filter_onboarding_viewed");
-	}, [shouldForceForwardingStep, stepState?.applicability]);
+	}, [onboarding?.step]);
 
 	if (isLoading) {
-		return (
-			<FullScreenStatus title="Loading Solenne" body="Checking your session." />
-		);
+		return <FullScreenStatus message="Getting things ready" />;
 	}
 
 	if (!isAuthenticated) {
 		return <Redirect href="/sign-in" />;
 	}
 
-	if (stepState === undefined || currentUser === undefined) {
-		return (
-			<FullScreenStatus
-				title="Setting up"
-				body="Loading your onboarding status."
-			/>
-		);
+	if (onboarding === undefined) {
+		return <FullScreenStatus message="Setting up your space" />;
 	}
 
-	if (currentUser && currentUser.mobileIntroSeenAt === undefined) {
-		return (
-			<IntroCarousel
-				onFinish={() => {
-					void markIntroSeen({});
-				}}
-				onRequestNotifications={handleRequestNotifications}
-			/>
-		);
-	}
-
-	if (
-		stepState.applicability === "pending" ||
-		(shouldForceForwardingStep && stepState.applicability === "completed")
-	) {
-		return (
-			<ScreenScaffold ref={scrollRef} respectSafeArea avoidKeyboard>
-				<View className="gap-2">
+	switch (onboarding.step) {
+		case "intro":
+			return (
+				<IntroCarousel
+					onFinish={() => {
+						void markIntroSeen({});
+					}}
+				/>
+			);
+		case "household":
+			return (
+				<ScreenScaffold respectSafeArea avoidKeyboard>
 					<OnboardingHeader />
-					<EmailSetupWizard
-						forwardingAddress={stepState.forwardingAddress}
-						gmailVerification={stepState.gmailVerification}
-						scrollToTop={scrollToTop}
+					<HouseholdChooser
+						initialInviteHandoffId={invite}
+						initialInviteStatus={resolvedInviteStatus}
 					/>
-				</View>
-			</ScreenScaffold>
-		);
+				</ScreenScaffold>
+			);
+		case "forwarding":
+			// onDone is a no-op: completing the wizard records the step, the query
+			// re-runs, and this screen advances to the notifications step.
+			return (
+				<ScreenScaffold ref={scrollRef} respectSafeArea avoidKeyboard>
+					<View className="gap-2">
+						<OnboardingHeader />
+						<EmailSetupWizard
+							forwardingAddress={onboarding.forwardingAddress}
+							onDone={() => {}}
+						/>
+					</View>
+				</ScreenScaffold>
+			);
+		case "notifications":
+			return <NotificationsPrompt />;
+		default:
+			// "complete" — setup is finished, drop the user into the app.
+			return <Redirect href="/inbox" />;
 	}
-
-	if (stepState.applicability !== "noHousehold") {
-		return <Redirect href="/inbox" />;
-	}
-
-	return (
-		<ScreenScaffold respectSafeArea avoidKeyboard>
-			<OnboardingHeader />
-			<HouseholdChooser
-				initialInviteHandoffId={invite}
-				initialInviteStatus={resolvedInviteStatus}
-			/>
-		</ScreenScaffold>
-	);
 };
 
 const OnboardingHeader = () => (

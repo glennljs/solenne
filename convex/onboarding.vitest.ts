@@ -11,6 +11,20 @@ const asUserIdentity = (userId: Id<"users">) => ({
 	tokenIdentifier: `test|${userId}`,
 });
 
+// getForwardingFilterStepState returns a discriminated union; these tests always
+// drive the creator-with-household path, so narrow to the forwarding member.
+const asForwardingDetails = <T extends { applicability: string }>(state: T) => {
+	if (
+		state.applicability !== "pending" &&
+		state.applicability !== "completed"
+	) {
+		throw new Error(
+			`Expected forwarding details, received "${state.applicability}"`,
+		);
+	}
+	return state as Extract<T, { applicability: "pending" | "completed" }>;
+};
+
 const seedCreatorHousehold = async (
 	t: ReturnType<typeof convexTest>,
 	now: number,
@@ -86,9 +100,11 @@ describe("onboarding forwarding filter step", () => {
 			});
 		});
 
-		const result = await t
-			.withIdentity(asUserIdentity(seeded.userId))
-			.query(api.onboarding.getForwardingFilterStepState, {});
+		const result = asForwardingDetails(
+			await t
+				.withIdentity(asUserIdentity(seeded.userId))
+				.query(api.onboarding.getForwardingFilterStepState, {}),
+		);
 
 		expect(result.applicability).toBe("pending");
 		expect(result.forwardingAddress).toBe("oak-house@inbox.solenne.life");
@@ -134,9 +150,11 @@ describe("onboarding forwarding filter step", () => {
 			});
 		});
 
-		const result = await t
-			.withIdentity(asUserIdentity(seeded.userId))
-			.query(api.onboarding.getForwardingFilterStepState, {});
+		const result = asForwardingDetails(
+			await t
+				.withIdentity(asUserIdentity(seeded.userId))
+				.query(api.onboarding.getForwardingFilterStepState, {}),
+		);
 
 		expect(result.gmailVerification?.status).toBe("link");
 		expect(result.gmailVerification?.confirmationUrl).toBe(
@@ -205,9 +223,11 @@ describe("onboarding forwarding filter step", () => {
 
 		await t.mutation(internal.ingestion.onMessageIngested, { messageId });
 
-		const result = await t
-			.withIdentity(asUserIdentity(seeded.userId))
-			.query(api.onboarding.getForwardingFilterStepState, {});
+		const result = asForwardingDetails(
+			await t
+				.withIdentity(asUserIdentity(seeded.userId))
+				.query(api.onboarding.getForwardingFilterStepState, {}),
+		);
 
 		expect(result.gmailVerification?.status).toBe("code");
 		expect(result.gmailVerification?.confirmationCode).toBe("847291");
@@ -256,9 +276,11 @@ describe("onboarding forwarding filter step", () => {
 			}
 		});
 
-		const result = await t
-			.withIdentity(asUserIdentity(seeded.userId))
-			.query(api.onboarding.getForwardingFilterStepState, {});
+		const result = asForwardingDetails(
+			await t
+				.withIdentity(asUserIdentity(seeded.userId))
+				.query(api.onboarding.getForwardingFilterStepState, {}),
+		);
 
 		expect(result.gmailVerification?.status).toBe("link");
 		expect(result.gmailVerification?.confirmationUrl).toBe(
@@ -283,5 +305,118 @@ describe("onboarding forwarding filter step", () => {
 			expect(user?.forwardingFilterOnboardingCompletedAt).toBeTypeOf("number");
 			expect(user?.onboardingCompletedAt).toBeTypeOf("number");
 		});
+	});
+});
+
+describe("getMobileOnboardingState step machine", () => {
+	const seedBareUser = async (t: ReturnType<typeof convexTest>, now: number) =>
+		t.run(async (ctx) =>
+			ctx.db.insert("users", {
+				name: "New User",
+				tokenIdentifier: `test|bare-${now}`,
+				createdAt: now,
+				updatedAt: now,
+			}),
+		);
+
+	const seedHouseholdForUser = async (
+		t: ReturnType<typeof convexTest>,
+		userId: Id<"users">,
+		now: number,
+		options: { createdBy?: Id<"users"> } = {},
+	) =>
+		t.run(async (ctx) => {
+			const householdId = await ctx.db.insert("households", {
+				name: "Oak House",
+				timezone: "Asia/Singapore",
+				createdBy: options.createdBy ?? userId,
+				createdAt: now,
+				updatedAt: now,
+			});
+			await ctx.db.insert("householdMembers", {
+				householdId,
+				userId,
+				role: options.createdBy ? "member" : "owner",
+				status: "active",
+				createdAt: now,
+				joinedAt: now,
+			});
+			await ctx.db.insert("sources", {
+				householdId,
+				kind: "forwardingEmail",
+				status: "active",
+				forwardingAddress: "oak-house@inbox.solenne.life",
+				connectionEmail: "oak-house@inbox.solenne.life",
+				createdAt: now,
+				updatedAt: now,
+			});
+			return householdId;
+		});
+
+	test("walks a creator through intro -> household -> forwarding -> notifications -> complete", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_300_000_000;
+		const userId = await seedBareUser(t, now);
+		const asUser = t.withIdentity(asUserIdentity(userId));
+
+		// 1. Intro is first for every mobile user.
+		expect(
+			(await asUser.query(api.onboarding.getMobileOnboardingState, {})).step,
+		).toBe("intro");
+
+		// 2. After the intro, a user with no household lands on household.
+		await asUser.mutation(api.users.markMobileIntroSeen, {});
+		expect(
+			(await asUser.query(api.onboarding.getMobileOnboardingState, {})).step,
+		).toBe("household");
+
+		// 3. A creator with pending forwarding runs forwarding setup.
+		await seedHouseholdForUser(t, userId, now);
+		expect(
+			(await asUser.query(api.onboarding.getMobileOnboardingState, {})).step,
+		).toBe("forwarding");
+
+		// 4. Completing forwarding advances to notifications (after a household
+		//    exists, so enabling push works).
+		await asUser.mutation(api.onboarding.completeForwardingFilterStep, {
+			outcome: "confirmed",
+		});
+		expect(
+			(await asUser.query(api.onboarding.getMobileOnboardingState, {})).step,
+		).toBe("notifications");
+
+		// 5. Recording the push prompt finishes onboarding.
+		await asUser.mutation(api.notifications.markPushPermissionPrompted, {});
+		expect(
+			(await asUser.query(api.onboarding.getMobileOnboardingState, {})).step,
+		).toBe("complete");
+	});
+
+	test("skips forwarding for a joiner: intro -> household -> notifications -> complete", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_300_000_000;
+		const ownerId = await seedBareUser(t, now);
+		const joinerId = await t.run(async (ctx) =>
+			ctx.db.insert("users", {
+				name: "Joiner",
+				tokenIdentifier: `test|joiner-${now}`,
+				mobileIntroSeenAt: now,
+				createdAt: now,
+				updatedAt: now,
+			}),
+		);
+		const asJoiner = t.withIdentity(asUserIdentity(joinerId));
+
+		// Joiner belongs to a household created by someone else: forwarding is
+		// only the creator's job, so the joiner goes straight to notifications.
+		await seedHouseholdForUser(t, joinerId, now, { createdBy: ownerId });
+		expect(
+			(await asJoiner.query(api.onboarding.getMobileOnboardingState, {})).step,
+		).toBe("notifications");
+
+		await asJoiner.mutation(api.notifications.markPushPermissionPrompted, {});
+		expect(
+			(await asJoiner.query(api.onboarding.getMobileOnboardingState, {})).step,
+		).toBe("complete");
 	});
 });

@@ -18,6 +18,7 @@ import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { log } from "@/lib/logger";
 import type { InboxRowQuickAction } from "./InboxItemRow";
 import type { InboxDrawerState } from "./InboxPlanningDrawerHost";
+import { hasReceivedForwardedEmail } from "./inboxDisplay";
 import { groupItemsIntoSections, type InboxSections } from "./inboxSections";
 import type { InboxItem } from "./inboxTypes";
 import {
@@ -174,7 +175,7 @@ export const useOperationalInboxController = () => {
 			forwardingInbox && "forwardingAddress" in forwardingInbox
 				? forwardingInbox.forwardingAddress
 				: undefined;
-		const hasReceivedEmail = candidates.length > 0 || items.length > 0;
+		const hasReceivedEmail = hasReceivedForwardedEmail(forwardingInbox);
 		const hasApprovedItem = items.length > 0;
 		const hasHouseholdPartner = members.length > 1;
 		const allChecklistStepsDone =

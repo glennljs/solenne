@@ -84,9 +84,22 @@ export const DeveloperOnboardingPanel = () => {
 				icon="play"
 				iconBackground={mixColor(solenneColors.sage, 0.16)}
 				iconColor={solenneColors.sageDark}
-				label="Open /onboarding"
-				description="Jump to the onboarding route as a brand-new user would."
-				onPress={() => router.push("/onboarding")}
+				label="Replay onboarding"
+				description="Resets the intro and reopens onboarding (intro → household → forwarding → notifications)."
+				onPress={() => {
+					void setFlag({ flag: "intro", seen: false });
+					router.push("/onboarding");
+				}}
+			/>
+			<SettingsRow
+				icon="mail"
+				iconBackground={solenneColors.oatLight}
+				iconColor={solenneColors.espresso}
+				label="Open forwarding setup"
+				description="Opens the standalone /forwarding route (web-only automation notice)."
+				onPress={() => {
+					router.push("/forwarding");
+				}}
 			/>
 		</SettingsGroup>
 	);

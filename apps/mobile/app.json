@@ -3,28 +3,26 @@
     "name": "Solenne",
     "slug": "solenne",
     "version": "0.1.0",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/843149e4-2c6c-4276-823f-da3b0be3f16d"
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "solenne",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "backgroundColor": "#F1E7DA",
-      "resizeMode": "contain"
-    },
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "life.solenne.mobile",
-      "buildNumber": "1",
+      "buildNumber": "5",
       "associatedDomains": [
         "applinks:app.solenne.life"
       ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      },
-      "entitlements": {
-        "aps-environment": "development"
       },
       "appleTeamId": "78DMM8VQ8F",
       "usesAppleSignIn": true
@@ -73,7 +71,16 @@
       "expo-font",
       "expo-web-browser",
       "expo-apple-authentication",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-updates",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "backgroundColor": "#F1E7DA",
+          "resizeMode": "contain"
+        }
+      ]
     ],
     "owner": "solennelife"
   }

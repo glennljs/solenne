@@ -427,20 +427,20 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 				</View>
 
 				<Card padding="lg" className="gap-5">
-					<GoogleAuthButton
-						disabled={submitting}
-						isLoading={googleLoading}
-						label="Continue with Google"
-						onPress={() => {
-							void handleOAuthSignIn("google");
-						}}
-					/>
 					<AppleAuthButton
 						disabled={submitting}
 						isLoading={appleLoading}
 						label="Continue with Apple"
 						onPress={() => {
 							void handleOAuthSignIn("apple");
+						}}
+					/>
+					<GoogleAuthButton
+						disabled={submitting}
+						isLoading={googleLoading}
+						label="Continue with Google"
+						onPress={() => {
+							void handleOAuthSignIn("google");
 						}}
 					/>
 
@@ -580,6 +580,7 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 						</Text>
 						<Link
 							asChild
+							replace
 							href={getAlternateAuthHref(copy.alternateTo, redirectState)}
 						>
 							<Pressable accessibilityRole="link">

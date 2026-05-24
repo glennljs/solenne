@@ -204,7 +204,7 @@ export const SettingsScreen = () => {
 					void resetOnboarding({}).then(() => {
 						trackEvent("mobile_onboarding_reset");
 						setHasJustReset(true);
-						router.push("/onboarding");
+						router.replace("/onboarding");
 					});
 					setIsResetDialogOpen(false);
 				}}

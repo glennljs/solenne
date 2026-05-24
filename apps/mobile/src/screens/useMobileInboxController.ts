@@ -20,6 +20,7 @@ import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 
 import {
 	groupItems,
+	hasReceivedForwardedEmail,
 	type InboxItem,
 	isTypeBadgeItemType,
 } from "./inbox/inboxUtils";
@@ -136,6 +137,7 @@ export const useMobileInboxController = () => {
 		items !== undefined &&
 		candidates.length === 0 &&
 		mobileItems.length === 0;
+	const hasReceivedEmail = hasReceivedForwardedEmail(forwardingInbox);
 
 	useEffect(() => {
 		let isMounted = true;
@@ -157,9 +159,9 @@ export const useMobileInboxController = () => {
 
 	useEffect(() => {
 		if (isInboxEmpty) {
-			trackEvent("inbox_empty_state_viewed");
+			trackEvent("inbox_empty_state_viewed", { hasReceivedEmail });
 		}
-	}, [isInboxEmpty]);
+	}, [isInboxEmpty, hasReceivedEmail]);
 
 	const shouldPresentFirstCandidateBanner =
 		candidates !== undefined &&
@@ -168,8 +170,6 @@ export const useMobileInboxController = () => {
 		currentUser !== null &&
 		currentUser.firstCandidateBannerSeenAt === undefined;
 
-	const hasReceivedEmail =
-		(candidates?.length ?? 0) > 0 || mobileItems.length > 0;
 	const hasApprovedItem = mobileItems.length > 0;
 	const hasHouseholdPartner = (members?.length ?? 0) > 1;
 	const allChecklistStepsDone =

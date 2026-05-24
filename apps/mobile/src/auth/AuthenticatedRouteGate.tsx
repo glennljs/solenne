@@ -13,22 +13,20 @@ export const AuthenticatedRouteGate = ({
 	children,
 }: AuthenticatedRouteGateProps) => {
 	const { isAuthenticated, isLoading } = useConvexAuth();
-	const currentHousehold = useQuery(
-		api.households.getCurrentHousehold,
+	const onboarding = useQuery(
+		api.onboarding.getMobileOnboardingState,
 		isAuthenticated ? {} : "skip",
 	);
 
-	if (isLoading || (isAuthenticated && currentHousehold === undefined)) {
-		return (
-			<FullScreenStatus title="Loading Solenne" body="Checking your session." />
-		);
+	if (isLoading || (isAuthenticated && onboarding === undefined)) {
+		return <FullScreenStatus message="Getting things ready" />;
 	}
 
 	if (!isAuthenticated) {
 		return <Redirect href="/sign-in" />;
 	}
 
-	if (currentHousehold === null) {
+	if (onboarding && onboarding.step !== "complete") {
 		return <Redirect href="/onboarding" />;
 	}
 

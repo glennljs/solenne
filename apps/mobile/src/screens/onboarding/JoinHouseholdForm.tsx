@@ -84,7 +84,7 @@ export const JoinHouseholdForm = ({
 		return (
 			<InvitePreviewCard
 				title="Join from your invite email"
-				description="Ask a household owner to send you a fresh invite email. Manual token entry is not supported."
+				description="Ask a household owner to send you a fresh invite email."
 			/>
 		);
 	}

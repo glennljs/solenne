@@ -425,6 +425,7 @@ Acceptance criteria:
 - [x] Document release, rollback, and update procedures.
 
 Progress: 2026-05-13 - Added Expo-facing mobile icon/adaptive icon/splash assets from the Solenne brand mark, set native version/build identifiers, configured EAS development/preview/production build profiles, documented internal store metadata, release, smoke, and rollback procedures, and added a sanitized app-level render error boundary that reports through the existing PostHog exception path. Kept OTA updates out of scope for the first internal release. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/mobile lint`, `pnpm check:react-singleton`, and `pnpm --filter @solenne/mobile exec expo config --type public`.
+Progress: 2026-05-21 - Added EAS Update support with `expo-updates`, fingerprint runtime versions, preview/production update channels, checked-in iOS updates config, and the release-runbook OTA publish/rollback procedure.
 Left out: Internal iOS/Android build installation and physical-device parity smoke testing still need to run before M15 acceptance criteria are complete.
 Follow-up: Run preview EAS builds for iOS and Android, install them on internal test devices, and execute the documented smoke flow in `docs/mobile-release.md`.
 

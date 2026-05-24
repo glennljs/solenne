@@ -2,9 +2,8 @@ import { Feather } from "@expo/vector-icons";
 import { usePaginatedQuery, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useRouter } from "expo-router";
-import { Pressable, Text, View } from "react-native";
-
 import { Fragment } from "react";
+import { Pressable, Text, View } from "react-native";
 
 import { api } from "@/convex/api";
 import { Button, Card, Separator } from "@/design/primitives";
@@ -125,15 +124,12 @@ export const EmailsListScreen = () => {
 						accessibilityRole="button"
 						onPress={() => {
 							trackEvent("gmail_setup_opened", { source: "emails_empty" });
-							router.push({
-								pathname: "/onboarding",
-								params: { step: "forwarding-filter" },
-							});
+							router.push("/forwarding");
 						}}
 						className="items-center flex-row gap-1 pt-1"
 					>
 						<Text className="text-espresso-75 font-body-medium text-[13px] leading-[18px]">
-							Or set up automated forwarding
+							Set up auto-forwarding (on the web)
 						</Text>
 						<Feather
 							name="arrow-up-right"

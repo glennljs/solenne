@@ -9,6 +9,7 @@ import { ForgotPermissionSlipPage } from "./pages/ForgotPermissionSlipPage";
 import { HomePage } from "./pages/HomePage";
 import { PricingPage } from "./pages/PricingPage";
 import { PrivacyPolicyPage } from "./pages/PrivacyPolicyPage";
+import { SplashPage } from "./pages/SplashPage";
 import { TermsPage } from "./pages/TermsPage";
 import { normalizeMarketingPath } from "./seo";
 
@@ -53,6 +54,8 @@ export default function App({ pathname }: AppProps) {
 		decodedPathname.replace(/\/+$/, "") === "/ads" && import.meta.env.DEV;
 	const isIconsRoute =
 		decodedPathname.replace(/\/+$/, "") === "/icons" && import.meta.env.DEV;
+	const isSplashRoute =
+		decodedPathname.replace(/\/+$/, "") === "/splash" && import.meta.env.DEV;
 	const normalizedPath = normalizeMarketingPath(decodedPathname);
 
 	useEffect(() => {
@@ -78,6 +81,10 @@ export default function App({ pathname }: AppProps) {
 
 	if (isIconsRoute) {
 		return <IconsPage />;
+	}
+
+	if (isSplashRoute) {
+		return <SplashPage />;
 	}
 
 	if (normalizedPath === "/pricing") {

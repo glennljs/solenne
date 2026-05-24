@@ -22,6 +22,14 @@ export type InboxItem = InboxItemLike<Id<"items">, Id<"users">> & {
 
 export type GroupedItems = InboxSections<InboxItem>;
 
+type ForwardingInboxReceiptState = {
+	lastReceivedAt?: number;
+} | null | undefined;
+
+export const hasReceivedForwardedEmail = (
+	forwardingInbox: ForwardingInboxReceiptState,
+) => forwardingInbox?.lastReceivedAt !== undefined;
+
 export const groupItems = (
 	items: InboxItem[],
 	now = Date.now(),

@@ -2,15 +2,17 @@ import "@/global.css";
 
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
-import { ConvexReactClient } from "convex/react";
+import { ConvexReactClient, useConvexAuth, useQuery } from "convex/react";
 import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { secureTokenStorage } from "@/auth/secureTokenStorage";
+import { api } from "@/convex/api";
 import { fontFamilies, useSolenneFonts } from "@/design/fonts";
 import { solenneColors } from "@/design/tokens";
 import { getMobileEnv } from "@/env";
@@ -21,6 +23,33 @@ import { MissingConfig } from "@/navigation/MissingConfig";
 import { PushNotificationBridge } from "@/notifications/PushNotificationBridge";
 import { MobilePostHogProvider } from "@/telemetry/MobilePostHogProvider";
 import { TelemetryBridge } from "@/telemetry/TelemetryBridge";
+
+// Hold the native splash until the boot gate knows where to route, so a cold
+// start goes splash -> destination with no loading-spinner flash. No-ops in
+// builds without the native module (auto-hides on first frame instead).
+void SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.setOptions({ fade: true });
+
+// Hides the native splash once auth (and, when signed in, onboarding) resolve.
+// Mounted inside ConvexAuthProvider so it can read auth + warm the onboarding
+// query cache that AuthenticatedRouteGate reads. Runs on every cold start
+// regardless of which route was opened, so the splash never hangs.
+const SplashGate = () => {
+	const { isAuthenticated, isLoading } = useConvexAuth();
+	const onboarding = useQuery(
+		api.onboarding.getMobileOnboardingState,
+		isAuthenticated ? {} : "skip",
+	);
+	const booted = !isLoading && (!isAuthenticated || onboarding !== undefined);
+
+	useEffect(() => {
+		if (booted) {
+			void SplashScreen.hideAsync().catch(() => {});
+		}
+	}, [booted]);
+
+	return null;
+};
 
 const headerScreenOptions = {
 	headerShown: true,
@@ -50,6 +79,17 @@ export default function RootLayout() {
 		[convexUrl],
 	);
 
+	// The MissingConfig / no-client branches render outside ConvexAuthProvider, so
+	// SplashGate never mounts there — hide the splash directly so it can't hang.
+	const showsConfigError =
+		env.status === "missing" ||
+		((fonts.loaded || Boolean(fonts.error)) && !convex);
+	useEffect(() => {
+		if (showsConfigError) {
+			void SplashScreen.hideAsync().catch(() => {});
+		}
+	}, [showsConfigError]);
+
 	return (
 		<SafeAreaProvider>
 			<GestureHandlerRootView className="flex-1 bg-cream">
@@ -75,6 +115,7 @@ export default function RootLayout() {
 									storageNamespace={env.convexUrl}
 								>
 									<BottomSheetModalProvider>
+										<SplashGate />
 										<TelemetryBridge />
 										<PushNotificationBridge />
 										<Stack
@@ -84,16 +125,39 @@ export default function RootLayout() {
 												headerShown: false,
 											}}
 										>
-											<Stack.Screen name="index" />
+											<Stack.Screen
+												name="index"
+												options={{ animation: "none" }}
+											/>
 											<Stack.Screen
 												name="(tabs)"
-												options={{ title: "Settings" }}
+												options={{ title: "Settings", animation: "none" }}
 											/>
-											<Stack.Screen name="sign-in" />
-											<Stack.Screen name="sign-up" />
+											<Stack.Screen
+												name="sign-in"
+												options={{ animation: "none" }}
+											/>
+											<Stack.Screen
+												name="sign-up"
+												options={{ animation: "none" }}
+											/>
 											<Stack.Screen name="accept-invite" />
-											<Stack.Screen name="verify-email" />
-											<Stack.Screen name="onboarding" />
+											<Stack.Screen
+												name="verify-email"
+												options={{ animation: "none" }}
+											/>
+											<Stack.Screen
+												name="onboarding"
+												options={{ animation: "none" }}
+											/>
+											<Stack.Screen
+												name="forwarding"
+												options={{
+													...headerScreenOptions,
+													title: "Email setup",
+													headerLeft: () => <HeaderBackButton title="Back" />,
+												}}
+											/>
 											<Stack.Screen
 												name="settings/account"
 												options={{ ...headerScreenOptions, title: "Account" }}

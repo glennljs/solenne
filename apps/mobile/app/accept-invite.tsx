@@ -78,10 +78,7 @@ export default function AcceptInviteRoute() {
 
 	return (
 		<View className="flex-1 bg-cream">
-			<FullScreenStatus
-				title="Checking invite"
-				body="Looking up your invite…"
-			/>
+			<FullScreenStatus message="Getting things ready" />
 		</View>
 	);
 }

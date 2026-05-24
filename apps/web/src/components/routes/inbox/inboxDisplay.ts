@@ -6,6 +6,14 @@ export const getConfig = getItemTypeConfig;
 
 export const getDotClass = getItemTypeDotClass;
 
+type ForwardingInboxReceiptState = {
+	lastReceivedAt?: number;
+} | null | undefined;
+
+export const hasReceivedForwardedEmail = (
+	forwardingInbox: ForwardingInboxReceiptState,
+) => forwardingInbox?.lastReceivedAt !== undefined;
+
 export const getCandidateDate = (candidate: CandidateReviewItemData) => {
 	if (candidate.startAt !== undefined) {
 		return formatItemDateLabel({

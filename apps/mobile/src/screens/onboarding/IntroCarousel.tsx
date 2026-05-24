@@ -27,26 +27,22 @@ const STEPS: IntroStep[] = [
 	{
 		icon: "mail",
 		eyebrow: "Welcome to Solenne",
-		title: "School emails,\nsorted for you.",
-		body: "Forward permission slips, fee notices, and event invites — Solenne pulls out the deadlines, events, and to-dos. Nothing gets added without your tap.",
+		title: "Your emails,\nsorted for you.",
+		body: "Forward permission slips, fee notices, and event invites — Solenne pulls out the deadlines, events, and to-dos so nothing slips through.",
 	},
 	{
-		icon: "bell",
-		eyebrow: "One last thing",
-		title: "Stay ahead\nof deadlines.",
-		body: "Turn on notifications so Solenne can ping you when a new permission slip, fee, or event needs a tap — and a reminder before each deadline. You can fine-tune what gets sent in Settings.",
+		icon: "check-circle",
+		eyebrow: "You're in control",
+		title: "Review before\nanything sticks.",
+		body: "Solenne surfaces what it finds as suggestions. Tap to approve what's real and skip the rest — nothing lands on your calendar or to-do list without your say-so.",
 	},
 ];
 
 type IntroCarouselProps = {
 	onFinish: () => void;
-	onRequestNotifications?: () => Promise<void> | void;
 };
 
-export const IntroCarousel = ({
-	onFinish,
-	onRequestNotifications,
-}: IntroCarouselProps) => {
+export const IntroCarousel = ({ onFinish }: IntroCarouselProps) => {
 	const insets = useSafeAreaInsets();
 	const [index, setIndex] = useState(0);
 	const listRef = useRef<FlatList<IntroStep>>(null);
@@ -68,19 +64,8 @@ export const IntroCarousel = ({
 		[index, width],
 	);
 
-	const [isRequestingNotifications, setIsRequestingNotifications] =
-		useState(false);
-
-	const handleContinue = async () => {
+	const handleContinue = () => {
 		if (index >= STEPS.length - 1) {
-			if (onRequestNotifications && !isRequestingNotifications) {
-				setIsRequestingNotifications(true);
-				try {
-					await onRequestNotifications();
-				} finally {
-					setIsRequestingNotifications(false);
-				}
-			}
 			trackEvent("mobile_intro_completed", { atStepIndex: index });
 			onFinish();
 			return;
@@ -190,12 +175,8 @@ export const IntroCarousel = ({
 						/>
 					))}
 				</View>
-				<Button
-					isLoading={isRequestingNotifications}
-					onPress={handleContinue}
-					size="lg"
-				>
-					{isLast ? "Turn on notifications" : "Continue"}
+				<Button onPress={handleContinue} size="lg">
+					{isLast ? "Get started" : "Continue"}
 				</Button>
 			</View>
 		</View>

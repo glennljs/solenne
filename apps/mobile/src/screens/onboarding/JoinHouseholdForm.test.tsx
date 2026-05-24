@@ -142,7 +142,7 @@ describe("mobile JoinHouseholdForm", () => {
 		expect(screen.getByText("Join from your invite email")).toBeOnTheScreen();
 		expect(
 			screen.getByText(
-				"Ask a household owner to send you a fresh invite email. Manual token entry is not supported.",
+				"Ask a household owner to send you a fresh invite email.",
 			),
 		).toBeOnTheScreen();
 	});

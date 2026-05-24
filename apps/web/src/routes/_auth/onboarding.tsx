@@ -84,12 +84,13 @@ function OnboardingPage() {
 		invite,
 		inviteStatus: rawInviteStatus,
 	} = Route.useSearch();
-	const [emailSetupStep, setEmailSetupStep] =
-		useState<EmailSetupStep>("chooser");
+	const shouldForceForwardingStep = step === "forwarding-filter";
+	const [emailSetupStep, setEmailSetupStep] = useState<EmailSetupStep>(
+		shouldForceForwardingStep ? "advanced" : "chooser",
+	);
 	const inviteStatus = getInviteRedirectStatus(rawInviteStatus);
 	const stepState = useQuery(api.onboarding.getForwardingFilterStepState);
 	const activeTab = tab ?? (invite || inviteStatus ? "join" : "create");
-	const shouldForceForwardingStep = step === "forwarding-filter";
 
 	useEffect(() => {
 		if (

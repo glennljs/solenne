@@ -44,6 +44,9 @@ const defaultDate = () => {
 	return d;
 };
 
+const addMinutes = (date: Date, minutes: number) =>
+	new Date(date.getTime() + minutes * 60 * 1000);
+
 export const firstInitial = (name: string) =>
 	name.trim().split(/\s+/)[0]?.[0]?.toUpperCase() ?? "?";
 
@@ -175,6 +178,58 @@ export const createFormFromCandidate = (
 export const valueToDate = (value: string, allDay: boolean) => {
 	const timestamp = parseInputValue(value, allDay);
 	return timestamp === null ? defaultDate() : new Date(timestamp);
+};
+
+export const ensurePickerDefaultValues = (
+	form: MobilePlanningFormState,
+	baseDate = defaultDate(),
+): MobilePlanningFormState => {
+	if (form.timingMode === "none") return form;
+
+	const existingStart = parseInputValue(form.startAt, form.allDay);
+	const defaultStartDate =
+		existingStart === null ? baseDate : new Date(existingStart);
+	const defaultStart = formatInputValue(
+		defaultStartDate.getTime(),
+		form.allDay,
+	);
+	const defaultEnd = formatInputValue(
+		(form.allDay
+			? defaultStartDate
+			: addMinutes(defaultStartDate, 60)
+		).getTime(),
+		form.allDay,
+	);
+
+	if (form.timingMode === "due") {
+		return form.dueAt ? form : { ...form, dueAt: defaultStart };
+	}
+
+	if (form.timingMode === "start") {
+		return form.startAt ? form : { ...form, startAt: defaultStart };
+	}
+
+	const startAt = form.startAt || defaultStart;
+	let endAt = form.endAt || defaultEnd;
+	const parsedStartAt = parseInputValue(startAt, form.allDay);
+	const parsedEndAt = parseInputValue(endAt, form.allDay);
+	if (
+		!form.allDay &&
+		parsedStartAt !== null &&
+		parsedEndAt !== null &&
+		parsedEndAt <= parsedStartAt
+	) {
+		endAt = formatInputValue(
+			addMinutes(new Date(parsedStartAt), 60).getTime(),
+			false,
+		);
+	}
+
+	return {
+		...form,
+		startAt,
+		endAt,
+	};
 };
 
 export const replaceDatePart = (

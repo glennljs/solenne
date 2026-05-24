@@ -38,9 +38,32 @@ Profile intent:
 - `production`: store-bound builds with automatic native build number
   increments.
 
-EAS Update and OTA channels are intentionally out of scope for the first
-internal release. Add `expo-updates` and configure update channels only after
-internal binary distribution is stable.
+EAS Update is configured for new `preview` and `production` builds. The app uses
+Expo's `fingerprint` runtime-version policy so updates only apply to compatible
+native runtimes.
+
+## EAS Updates
+
+Use OTA updates only for JavaScript, styling, copy, and bundled asset changes
+that are compatible with the currently installed binary. Native dependency,
+plugin, entitlement, SDK, deep-link, permission, or app-config changes still
+require a new binary build.
+
+Publish to the internal update channel first:
+
+```sh
+pnpm --filter @solenne/mobile exec eas update --channel preview --message "Describe the update" --environment preview
+```
+
+After validating the installed preview build with the smoke flow, publish the
+same compatible change to production:
+
+```sh
+pnpm --filter @solenne/mobile exec eas update --channel production --message "Describe the update" --environment production
+```
+
+SDK 55 and later require the `--environment` flag so update bundling uses the
+same EAS environment variables as the target build.
 
 ## Environment
 
@@ -109,9 +132,9 @@ accepted:
 
 ## Rollback
 
-- Bad OTA update: OTA is not configured for the first internal release. If it is
-  added later, republish the last known-good update to the affected channel or
-  repoint testers to a known-good build while the channel is fixed.
+- Bad OTA update: republish the last known-good update to the affected channel,
+  roll back the update in EAS if available, or create a fresh binary if the
+  failed update exposed a runtime-compatibility issue.
 - Bad internal binary: disable tester distribution for that build and create a
   new `preview` build with an incremented native version.
 - Bad production binary after store release: pause staged rollout where

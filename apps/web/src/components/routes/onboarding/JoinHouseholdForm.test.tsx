@@ -134,7 +134,7 @@ describe("JoinHouseholdForm", () => {
 		expect(screen.getByText("Join from your invite email")).toBeInTheDocument();
 		expect(
 			screen.getByText(
-				"Ask a household owner to send you a fresh invite email. Manual token entry is no longer supported.",
+				"Ask a household owner to send you a fresh invite email.",
 			),
 		).toBeInTheDocument();
 	});

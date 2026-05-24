@@ -26,13 +26,11 @@ const STEPS = [
 interface SimpleForwardingProps {
 	forwardingAddress?: string;
 	onComplete: () => void;
-	onSwitchToAdvanced: () => void;
 }
 
 export const SimpleForwarding = ({
 	forwardingAddress = FALLBACK_FORWARDING_ADDRESS,
 	onComplete,
-	onSwitchToAdvanced,
 }: SimpleForwardingProps) => (
 	<ForwardingStepLayout
 		iconName="mail-outline"
@@ -108,27 +106,5 @@ export const SimpleForwarding = ({
 			</Text>
 			<Ionicons name="arrow-forward" size={16} color="white" />
 		</Pressable>
-
-		<Pressable
-			accessibilityRole="button"
-			onPress={onSwitchToAdvanced}
-			className="flex-row items-center justify-center gap-2 rounded-xl py-3.5 mt-3 border"
-			style={{
-				borderColor: solenneColors.sage,
-				backgroundColor: solenneColors.surface,
-			}}
-		>
-			<Ionicons name="flash-outline" size={16} color={solenneColors.sage} />
-			<Text
-				className="font-body-medium text-[15px]"
-				style={{ color: solenneColors.sage }}
-			>
-				Set up Gmail automation instead
-			</Text>
-		</Pressable>
-
-		<Text className="font-body text-[12px] text-espresso-50 text-center mt-3 mb-2">
-			Automation takes ~5 min and needs Gmail settings access.
-		</Text>
 	</ForwardingStepLayout>
 );

@@ -21,6 +21,7 @@ import type {
 	CreateTaskSheetRequest,
 	MobilePlanningFormState,
 } from "./CreateTaskSheetSession";
+import { ensurePickerDefaultValues } from "./CreateTaskSheetSession";
 
 type UseCreateTaskSheetEditorStateProps = {
 	sheetRef: RefObject<SheetRef | null>;
@@ -77,7 +78,9 @@ export const useCreateTaskSheetEditorState = ({
 
 	const handleTimingModeChange = (mode: PlanningTimingMode) => {
 		resetMessages();
-		setForm((current) => setPlanningTimingMode(current, mode));
+		setForm((current) =>
+			ensurePickerDefaultValues(setPlanningTimingMode(current, mode)),
+		);
 	};
 
 	const handleAllDayChange = (checked: boolean) => {
@@ -86,13 +89,13 @@ export const useCreateTaskSheetEditorState = ({
 			const startAt = parseInputValue(current.startAt, current.allDay);
 			const endAt = parseInputValue(current.endAt, current.allDay);
 			const dueAt = parseInputValue(current.dueAt, current.allDay);
-			return {
+			return ensurePickerDefaultValues({
 				...current,
 				allDay: checked,
 				startAt: formatInputValue(startAt ?? undefined, checked),
 				endAt: formatInputValue(endAt ?? undefined, checked),
 				dueAt: formatInputValue(dueAt ?? undefined, checked),
-			};
+			});
 		});
 	};
 

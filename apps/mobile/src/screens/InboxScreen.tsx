@@ -172,12 +172,14 @@ export const InboxScreen = () => {
 					</View>
 					<View className="gap-1 items-center">
 						<Text className="text-espresso font-body-bold text-[16px] leading-[22px] text-center">
-							Waiting for your first email
+							{hasReceivedEmail
+								? "You're all caught up"
+								: "Waiting for your first email"}
 						</Text>
 						<Text className="text-espresso-50 font-body text-[13px] leading-[18px] text-center max-w-[280px]">
-							Forward a permission slip, fee notice, or event invite to the
-							address above. Solenne will read it and post suggestions here in
-							seconds.
+							{hasReceivedEmail
+								? "Nothing to review right now. New suggestions will appear here as you forward more emails."
+								: "Forward a permission slip, fee notice, or event invite to the address above. Solenne will read it and post suggestions here in seconds."}
 						</Text>
 					</View>
 					<Text className="text-espresso-50 font-body text-[12px] leading-[16px] text-center">

@@ -349,7 +349,7 @@ export const EmailVerificationScreen = () => {
 						>
 							{resending ? "Sending" : "Resend verification email"}
 						</Button>
-						<Link asChild href={fallbackHref}>
+						<Link asChild replace href={fallbackHref}>
 							<Pressable accessibilityRole="link" className="self-start py-2">
 								<Text className="text-espresso font-body-medium text-[14px] underline">
 									Back to {fallbackLabel}

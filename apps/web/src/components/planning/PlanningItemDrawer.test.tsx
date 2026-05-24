@@ -36,7 +36,7 @@ let selectedItem:
 			householdId: Id<"households">;
 			updatedAt: number;
 			actionability: "action" | "fyi";
-			status?: "new" | "active" | "waiting" | "done" | "dismissed";
+			status?: "new" | "active" | "done" | "dismissed";
 			type:
 				| "task"
 				| "event"

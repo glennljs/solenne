@@ -1,11 +1,6 @@
 import type { Id } from "@convex/_generated/dataModel";
 
-export type InboxItemStatus =
-	| "new"
-	| "active"
-	| "waiting"
-	| "done"
-	| "dismissed";
+export type InboxItemStatus = "new" | "active" | "done" | "dismissed";
 
 export type InboxItem = {
 	_id: Id<"items">;

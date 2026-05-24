@@ -9,7 +9,7 @@ export const ACTIONABILITY_OPTIONS = [
 
 export type PlanningTimingMode = "none" | "start" | "range" | "due";
 export type ItemTypeValue = (typeof ITEM_TYPE_OPTIONS)[number]["value"];
-export type ItemStatus = "new" | "active" | "waiting" | "done" | "dismissed";
+export type ItemStatus = "new" | "active" | "done" | "dismissed";
 
 export type CreateItemDraft<TUserId extends string = string> = {
 	title?: string;

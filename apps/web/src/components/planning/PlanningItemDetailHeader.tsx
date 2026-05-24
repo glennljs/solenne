@@ -20,10 +20,6 @@ const STATUS_PILL: Record<
 		label: "Open",
 		className: "bg-oat-light text-espresso-75",
 	},
-	waiting: {
-		label: "Open",
-		className: "bg-oat-light text-espresso-75",
-	},
 	done: {
 		label: "Done",
 		className: "bg-sage/15 text-sage-dark",

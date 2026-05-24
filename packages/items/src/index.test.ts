@@ -87,16 +87,6 @@ describe("groupItemsIntoInboxSections", () => {
 				startAt: now + DAY_MS,
 			}),
 			makeItem({
-				_id: "waiting-sooner",
-				status: "waiting",
-				dueAt: now + DAY_MS,
-			}),
-			makeItem({
-				_id: "waiting-later",
-				status: "waiting",
-				startAt: now + 4 * DAY_MS,
-			}),
-			makeItem({
 				_id: "done-recent",
 				status: "done",
 				completedAt: now - DAY_MS,
@@ -121,14 +111,12 @@ describe("groupItemsIntoInboxSections", () => {
 		]);
 		expect(sections.needsAction.map((i) => i._id)).toEqual([
 			"due-sooner",
-			"waiting-sooner",
 			"due-later",
 			"action-without-date",
 		]);
 		expect(sections.upcomingEvents.map((i) => i._id)).toEqual([
 			"future-fyi",
 			"future-action-event",
-			"waiting-later",
 		]);
 		expect(sections.done.map((i) => i._id)).toEqual([
 			"done-newer",

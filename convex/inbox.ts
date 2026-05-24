@@ -126,7 +126,7 @@ const countPendingCandidates = async (
 };
 
 const listOpenItems = async (ctx: QueryCtx, householdId: Id<"households">) => {
-	const statuses = ["new", "active", "waiting"] as const;
+	const statuses = ["new", "active"] as const;
 	const itemGroups = await Promise.all(
 		statuses.map((status) =>
 			ctx.db

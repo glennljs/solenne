@@ -175,7 +175,6 @@ export const formatCompletedLabel = (timestamp?: number, now = Date.now()) => {
 export type InboxItemStatus =
 	| "new"
 	| "active"
-	| "waiting"
 	| "done"
 	| "dismissed";
 

@@ -85,7 +85,6 @@ const extractionCandidateEvidenceSource = v.union(
 const itemStatus = v.union(
 	v.literal("new"),
 	v.literal("active"),
-	v.literal("waiting"),
 	v.literal("done"),
 	v.literal("dismissed"),
 );

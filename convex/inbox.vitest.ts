@@ -95,7 +95,7 @@ const seedItem = async (
 	householdId: Id<"households">,
 	now: number,
 	patch: Partial<{
-		status: "new" | "active" | "waiting" | "done" | "dismissed";
+		status: "new" | "active" | "done" | "dismissed";
 		actionability: "action" | "fyi";
 		dueAt: number;
 		startAt: number;
@@ -173,11 +173,6 @@ describe("inbox actionable badge count", () => {
 			title: "Undated legacy action",
 		});
 		await seedItem(t, householdId, now, {
-			title: "Waiting",
-			status: "waiting",
-			dueAt: now - DAY_MS,
-		});
-		await seedItem(t, householdId, now, {
 			title: "Done",
 			status: "done",
 			dueAt: now - DAY_MS,
@@ -207,9 +202,9 @@ describe("inbox actionable badge count", () => {
 			.query(api.inbox.getActionableBadgeCount, { householdId });
 
 		expect(result).toEqual({
-			count: 4,
+			count: 3,
 			candidateCount: 0,
-			overdueCount: 2,
+			overdueCount: 1,
 			needsActionCount: 2,
 		});
 	});

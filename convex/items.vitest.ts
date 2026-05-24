@@ -1,6 +1,6 @@
 import { register as registerMigrationsComponent } from "@convex-dev/migrations/test";
 import { convexTest } from "convex-test";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
@@ -364,6 +364,80 @@ describe("items date semantics", () => {
 		});
 	});
 
+	test("backfills legacy waiting items to active", async () => {
+		const t = convexTest(schema, modules);
+		registerMigrationsComponent(t);
+		const now = 1_712_225_000_000;
+		const migrationNow = now + 60_000;
+		const { householdId } = await seedHousehold(t, now);
+
+		const seeded = await t.run(async (ctx) => {
+			const waitingId = await ctx.db.insert("items", {
+				householdId,
+				status: "waiting",
+				actionability: "action",
+				type: "form",
+				origin: "ai",
+				changeState: "none",
+				needsReview: false,
+				title: "Waiting form",
+				dueAt: now + 2 * 86_400_000,
+				primaryDateAt: now + 2 * 86_400_000,
+				visiblePrimaryDateAt: Number.MAX_SAFE_INTEGER,
+				createdAt: now,
+				updatedAt: now,
+			});
+			const activeId = await ctx.db.insert("items", {
+				householdId,
+				status: "active",
+				actionability: "action",
+				type: "task",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Already active",
+				createdAt: now,
+				updatedAt: now,
+			});
+			return { waitingId, activeId };
+		});
+
+		vi.useFakeTimers();
+		vi.setSystemTime(migrationNow);
+		await t.mutation(internal.migrations.runBackfillWaitingItemsToActive, {
+			batchSize: 10,
+		});
+		await t.mutation(internal.migrations.runBackfillWaitingItemsToActive, {
+			batchSize: 10,
+		});
+		vi.useRealTimers();
+
+		await t.run(async (ctx) => {
+			expect(await ctx.db.get(seeded.waitingId)).toMatchObject({
+				status: "active",
+				visiblePrimaryDateAt: now + 2 * 86_400_000,
+				updatedAt: migrationNow,
+			});
+			expect(await ctx.db.get(seeded.activeId)).toMatchObject({
+				status: "active",
+				updatedAt: now,
+			});
+
+			const events = await ctx.db
+				.query("itemEvents")
+				.withIndex("by_itemId", (q) => q.eq("itemId", seeded.waitingId))
+				.collect();
+			expect(events).toHaveLength(1);
+			expect(events[0]).toMatchObject({
+				householdId,
+				itemId: seeded.waitingId,
+				eventType: "statusChanged",
+				summary: "Reopened from removed waiting state",
+				createdAt: migrationNow,
+			});
+		});
+	});
+
 	test("creates a manual item and records a created event", async () => {
 		const t = convexTest(schema, modules);
 		const now = 1_712_250_000_000;
@@ -683,7 +757,7 @@ describe("items date semantics", () => {
 		});
 	});
 
-	test("setStatus moves an item to waiting", async () => {
+	test("setStatus treats deprecated waiting requests as active", async () => {
 		const t = convexTest(schema, modules);
 		const now = 1_712_500_000_000;
 		const { userId, householdId } = await seedHousehold(t, now);
@@ -713,13 +787,13 @@ describe("items date semantics", () => {
 
 		await t.run(async (ctx) => {
 			const item = await ctx.db.get(itemId);
-			expect(item?.status).toBe("waiting");
+			expect(item?.status).toBe("active");
 
 			const events = await ctx.db
 				.query("itemEvents")
 				.withIndex("by_itemId", (q) => q.eq("itemId", itemId))
 				.take(10);
-			expect(events.map((event) => event.eventType)).toContain("statusChanged");
+			expect(events).toHaveLength(0);
 		});
 	});
 

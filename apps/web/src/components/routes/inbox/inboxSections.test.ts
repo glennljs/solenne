@@ -76,15 +76,14 @@ describe("groupItemsIntoSections", () => {
 		expect(sections.upcomingEvents).toHaveLength(0);
 	});
 
-	test("places waiting items in Waiting on regardless of date", () => {
+	test("treats legacy waiting items as open active items", () => {
 		const waitingOverdue = makeItem({
 			_id: "e" as unknown as InboxItem["_id"],
 			status: "waiting",
 			dueAt: now - 5 * DAY_MS,
 		});
 		const sections = groupItemsIntoSections([waitingOverdue], now);
-		expect(sections.waitingOn.map((i) => i._id)).toEqual([waitingOverdue._id]);
-		expect(sections.overdue).toHaveLength(0);
+		expect(sections.overdue.map((i) => i._id)).toEqual([waitingOverdue._id]);
 	});
 
 	test("places recently completed items in Done", () => {
@@ -105,7 +104,6 @@ describe("groupItemsIntoSections", () => {
 		});
 		const sections = groupItemsIntoSections([item], now);
 		expect(sections.overdue).toHaveLength(0);
-		expect(sections.waitingOn).toHaveLength(0);
 		expect(sections.done).toHaveLength(0);
 	});
 });

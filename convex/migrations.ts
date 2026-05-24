@@ -65,6 +65,36 @@ export const backfillHouseholdDateFormatPreference = migrations.define({
 	},
 });
 
+export const backfillWaitingItemsToActive = migrations.define({
+	table: "items",
+	migrateOne: async (ctx, item) => {
+		if (item.status !== "waiting") {
+			return;
+		}
+
+		const now = Date.now();
+		await ctx.db.insert("itemEvents", {
+			householdId: item.householdId,
+			itemId: item._id,
+			messageId: item.messageId,
+			eventType: "statusChanged",
+			summary: "Reopened from removed waiting state",
+			createdAt: now,
+		});
+
+		return {
+			status: "active" as const,
+			visiblePrimaryDateAt: getVisiblePrimaryDateAt({
+				status: "active",
+				primaryDateAt: item.primaryDateAt,
+				startAt: item.startAt,
+				dueAt: item.dueAt,
+			}),
+			updatedAt: now,
+		};
+	},
+});
+
 export const run = migrations.runner();
 
 export const runBackfillItemPrimaryDateAt = migrations.runner(
@@ -81,4 +111,8 @@ export const runBackfillWaitlistAggregate = migrations.runner(
 
 export const runBackfillHouseholdDateFormatPreference = migrations.runner(
 	internal.migrations.backfillHouseholdDateFormatPreference,
+);
+
+export const runBackfillWaitingItemsToActive = migrations.runner(
+	internal.migrations.backfillWaitingItemsToActive,
 );

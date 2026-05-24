@@ -31,7 +31,7 @@ type UseCreateTaskSheetEditorStateProps = {
 	itemDetail?: CreateTaskSheetItemDetail | null;
 };
 
-type ItemStatusChange = "active" | "done" | "waiting";
+type ItemStatusChange = "active" | "done";
 
 export const useCreateTaskSheetEditorState = ({
 	sheetRef,

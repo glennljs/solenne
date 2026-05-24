@@ -286,17 +286,6 @@ export const PlanningItemDrawerSession = ({
 								onOpenChange(false);
 							})
 						}
-						onMoveToWaiting={() =>
-							void runAction("markWaiting", async () => {
-								if (!itemId) return;
-								await setItemStatus({ itemId, status: "waiting" });
-								trackEvent("inbox_item_status_changed", {
-									source: "drawer",
-									status: "waiting",
-								});
-								onOpenChange(false);
-							})
-						}
 						onReopen={() =>
 							void runAction("reopen", async () => {
 								if (!itemId) return;

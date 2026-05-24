@@ -1,4 +1,4 @@
-import { Check, Flag, PauseCircle, RotateCcw } from "lucide-react";
+import { Check, Flag, RotateCcw } from "lucide-react";
 import type { PlanningItemDetailMode } from "./PlanningItemDetailPanel.shared";
 import type { ItemStatus } from "./planningItemDrawerShared";
 
@@ -19,7 +19,6 @@ interface PlanningItemDetailFooterProps {
 		onDismissCandidate: () => void;
 		onDismissItem: () => void;
 		onMarkDone: () => void;
-		onMoveToWaiting: () => void;
 		onReopen: () => void;
 		onShowFlagFormChange: (open: boolean) => void;
 	};
@@ -122,7 +121,6 @@ export const PlanningItemDetailFooter = ({
 	}
 
 	const isDone = state.status === "done";
-	const isWaiting = state.status === "waiting";
 
 	return (
 		<div className="shrink-0 border-t border-oat-light bg-surface px-5 py-4">
@@ -148,7 +146,7 @@ export const PlanningItemDetailFooter = ({
 				) : null}
 
 				<div className="flex items-center gap-2">
-					{isDone || isWaiting ? (
+					{isDone ? (
 						<button
 							type="button"
 							onClick={actions.onReopen}
@@ -159,30 +157,15 @@ export const PlanningItemDetailFooter = ({
 							{state.inflightAction === "reopen" ? "Reopening..." : "Reopen"}
 						</button>
 					) : (
-						<>
-							<button
-								type="button"
-								onClick={actions.onMarkDone}
-								disabled={secondaryActionsDisabled}
-								className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-none bg-sage px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
-							>
-								<Check className="h-4 w-4" />
-								{state.inflightAction === "markDone"
-									? "Marking..."
-									: "Mark done"}
-							</button>
-							<button
-								type="button"
-								onClick={actions.onMoveToWaiting}
-								disabled={secondaryActionsDisabled}
-								className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-oat bg-surface px-4 py-2.5 text-sm font-medium text-espresso transition-colors hover:bg-oat-light disabled:cursor-not-allowed disabled:opacity-50"
-							>
-								<PauseCircle className="h-4 w-4" />
-								{state.inflightAction === "markWaiting"
-									? "Moving..."
-									: "Move to waiting"}
-							</button>
-						</>
+						<button
+							type="button"
+							onClick={actions.onMarkDone}
+							disabled={secondaryActionsDisabled}
+							className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-none bg-sage px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
+						>
+							<Check className="h-4 w-4" />
+							{state.inflightAction === "markDone" ? "Marking..." : "Mark done"}
+						</button>
 					)}
 				</div>
 

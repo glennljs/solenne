@@ -21,8 +21,8 @@ const STATUS_PILL: Record<
 		className: "bg-oat-light text-espresso-75",
 	},
 	waiting: {
-		label: "Waiting",
-		className: "bg-solenne-amber/15 text-espresso-75",
+		label: "Open",
+		className: "bg-oat-light text-espresso-75",
 	},
 	done: {
 		label: "Done",

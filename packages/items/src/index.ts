@@ -201,7 +201,6 @@ export type InboxSections<TItem extends InboxItemLike> = {
 	needsAction: TItem[];
 	upcomingEvents: TItem[];
 	laterEvents: TItem[];
-	waitingOn: TItem[];
 	done: TItem[];
 };
 
@@ -232,7 +231,6 @@ export const groupItemsIntoInboxSections = <TItem extends InboxItemLike>(
 	const needsAction: TItem[] = [];
 	const upcomingEvents: TItem[] = [];
 	const laterEvents: TItem[] = [];
-	const waitingOn: TItem[] = [];
 	const done: TItem[] = [];
 
 	for (const item of items) {
@@ -242,11 +240,6 @@ export const groupItemsIntoInboxSections = <TItem extends InboxItemLike>(
 			if (start !== undefined && start >= now) {
 				(start <= upcomingEnd ? upcomingEvents : laterEvents).push(item);
 			}
-			continue;
-		}
-
-		if (item.status === "waiting") {
-			waitingOn.push(item);
 			continue;
 		}
 
@@ -283,10 +276,9 @@ export const groupItemsIntoInboxSections = <TItem extends InboxItemLike>(
 	needsAction.sort(compareByDueAsc);
 	upcomingEvents.sort(compareByStartAsc);
 	laterEvents.sort(compareByStartAsc);
-	waitingOn.sort(compareByUrgencyAsc);
 	done.sort(compareByCompletedDesc);
 
-	return { overdue, needsAction, upcomingEvents, laterEvents, waitingOn, done };
+	return { overdue, needsAction, upcomingEvents, laterEvents, done };
 };
 
 export type DatedItemGroup<TItem> = {
@@ -333,12 +325,6 @@ const compareByDueAsc = <TItem extends InboxItemLike>(a: TItem, b: TItem) =>
 const compareByStartAsc = <TItem extends InboxItemLike>(a: TItem, b: TItem) =>
 	(a.startAt ?? Number.POSITIVE_INFINITY) -
 	(b.startAt ?? Number.POSITIVE_INFINITY);
-
-const compareByUrgencyAsc = <TItem extends InboxItemLike>(a: TItem, b: TItem) => {
-	const aDate = a.dueAt ?? a.startAt ?? Number.POSITIVE_INFINITY;
-	const bDate = b.dueAt ?? b.startAt ?? Number.POSITIVE_INFINITY;
-	return aDate - bDate;
-};
 
 const compareByCompletedDesc = <TItem extends InboxItemLike>(a: TItem, b: TItem) =>
 	(b.completedAt ?? 0) - (a.completedAt ?? 0);

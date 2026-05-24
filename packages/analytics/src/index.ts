@@ -79,7 +79,7 @@ export type AnalyticsEvents = {
 	inbox_item_opened: { source: "calendar" | "inbox" };
 	inbox_item_status_changed: {
 		source: "drawer" | "quick_action";
-		status: "active" | "done" | "waiting";
+		status: "active" | "done";
 	};
 	inbox_assignee_filter_changed: { value: "mine" | "everyone" | "user" };
 	calendar_assignee_filter_changed: { value: "mine" | "everyone" | "user" };

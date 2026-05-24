@@ -84,6 +84,5 @@ describe("tour demo data", () => {
 		expect(sections.overdue).toHaveLength(1);
 		expect(sections.needsAction).toHaveLength(1);
 		expect(sections.upcomingEvents).toHaveLength(1);
-		expect(sections.waitingOn).toHaveLength(1);
 	});
 });

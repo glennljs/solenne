@@ -20,7 +20,6 @@ export const OperationalInboxPage = () => {
 		drawerState,
 		getAssigneeLabel,
 		getIsMine,
-		getWaitingOnLabel,
 		handleAssigneeFilterChange,
 		household,
 		isLoading,
@@ -117,7 +116,6 @@ export const OperationalInboxPage = () => {
 				<OperationalInboxSections
 					sections={loadedState.sections}
 					getAssigneeLabel={getAssigneeLabel}
-					getWaitingOnLabel={getWaitingOnLabel}
 					getIsMine={getIsMine}
 					onOpenItem={openItem}
 					onPrefetchItem={prefetchItem}

@@ -138,16 +138,4 @@ export const buildTourDemoItems = (
 		allDay: false,
 		status: "active",
 	},
-	{
-		_id: demoId<"items">("tour_demo_item_waiting"),
-		actionability: "action",
-		type: "pickup",
-		title: "[Demo] Confirm pickup swap for Friday",
-		summary: "Waiting for household confirmation before updating the plan.",
-		primaryDateAt: atStartOfDay(now, 2),
-		dueAt: atStartOfDay(now, 2),
-		allDay: true,
-		status: "waiting",
-		ownerUserId,
-	},
 ];

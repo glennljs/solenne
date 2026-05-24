@@ -66,7 +66,7 @@ export type DemoItem = {
 	ownerUserId?: string;
 	primaryDateAt?: number;
 	startAt?: number;
-	status: "new" | "active" | "waiting" | "done" | "dismissed";
+	status: "new" | "active" | "done" | "dismissed";
 	summary: string;
 	title: string;
 	type: TypeBadgeItemType;
@@ -250,8 +250,8 @@ export const demoItems: DemoItem[] = [
 		dueAt: now + 10 * day,
 		ownerUserId: "users:marcus",
 		primaryDateAt: now + 10 * day,
-		status: "waiting",
-		summary: "Waiting for the updated passport scan from the travel agent.",
+		status: "active",
+		summary: "Send the updated passport scan to the travel agent.",
 		title: "Send passport scan",
 		type: "task",
 	},

@@ -26,7 +26,7 @@ import {
 } from "./inbox/inboxUtils";
 
 type ItemRow = FunctionReturnType<typeof api.items.listByHousehold>[number];
-type ItemStatusChange = "done" | "waiting" | "active";
+type ItemStatusChange = "done" | "active";
 
 const firstName = (nameOrEmail: string | undefined) =>
 	nameOrEmail?.trim().split(/\s+/)[0] ?? "Member";
@@ -121,7 +121,6 @@ export const useMobileInboxController = () => {
 		groups.needsAction.length > 0 ||
 		groups.upcomingEvents.length > 0 ||
 		groups.laterEvents.length > 0 ||
-		groups.waitingOn.length > 0 ||
 		groups.done.length > 0;
 	const showFilterEmptyNotice =
 		filterIsActive && mobileItems.length > 0 && !hasVisibleSectionItems;
@@ -281,15 +280,6 @@ export const useMobileInboxController = () => {
 			disabled: busyItemId === itemId,
 			onPress: () => {
 				void handleStatusChange(itemId, "done");
-			},
-		},
-		{
-			key: "waiting",
-			icon: "pause-circle" as const,
-			label: "Move to waiting",
-			disabled: busyItemId === itemId,
-			onPress: () => {
-				void handleStatusChange(itemId, "waiting");
 			},
 		},
 	];

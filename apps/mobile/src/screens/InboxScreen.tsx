@@ -205,7 +205,7 @@ export const InboxScreen = () => {
 				tip="approve"
 				icon="check"
 				title="Quick actions on each item"
-				body="Tap an item to mark done, move to waiting, or open it for edits."
+				body="Tap an item to mark done or open it for edits."
 				visible={showApproveTip}
 			/>
 

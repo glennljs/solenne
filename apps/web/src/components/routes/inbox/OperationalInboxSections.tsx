@@ -4,7 +4,6 @@ import {
 	Calendar,
 	CalendarClock,
 	CheckCircle2,
-	PauseCircle,
 } from "lucide-react";
 import { formatItemDateLabel } from "@/lib/itemDates";
 import { InboxItemRow, type InboxRowQuickAction } from "./InboxItemRow";
@@ -22,7 +21,6 @@ import { UpcomingEventsSection } from "./UpcomingEventsSection";
 type OperationalInboxSectionsProps = {
 	sections: InboxSections;
 	getAssigneeLabel: (item: InboxItem) => string | null;
-	getWaitingOnLabel: (item: InboxItem) => string | null;
 	getIsMine: (item: InboxItem) => boolean;
 	onOpenItem: (itemId: Id<"items">) => void;
 	onPrefetchItem: (itemId: Id<"items">) => void;
@@ -33,7 +31,6 @@ type OperationalInboxSectionsProps = {
 export const OperationalInboxSections = ({
 	sections,
 	getAssigneeLabel,
-	getWaitingOnLabel,
 	getIsMine,
 	onOpenItem,
 	onPrefetchItem,
@@ -121,41 +118,6 @@ export const OperationalInboxSections = ({
 				</InboxItemRow>
 			)}
 		/>
-
-		<InboxSection
-			title="Waiting on"
-			count={sections.waitingOn.length}
-			tone="muted"
-			icon={<PauseCircle className="h-4 w-4" />}
-			emptyMessage="Nothing blocked right now."
-		>
-			{sections.waitingOn.map((item) => {
-				const waitingOnName = getWaitingOnLabel(item);
-				const originalDate = formatItemDateLabel(item);
-				return (
-					<InboxItemRow
-						key={item._id}
-						item={item}
-						assigneeLabel={null}
-						onOpenItem={onOpenItem}
-						onPrefetchItem={onPrefetchItem}
-						quickActions={buildReopenActions(item)}
-					>
-						<div className="flex items-center gap-2">
-							<span className="flex items-center gap-1 text-xs text-espresso-50">
-								<PauseCircle className="h-3 w-3" />
-								{waitingOnName ? `Waiting on ${waitingOnName}` : "Blocked"}
-							</span>
-							{originalDate ? (
-								<span className="text-xs text-espresso-50">
-									· {originalDate}
-								</span>
-							) : null}
-						</div>
-					</InboxItemRow>
-				);
-			})}
-		</InboxSection>
 
 		{sections.done.length > 0 ? (
 			<InboxSection

@@ -51,7 +51,7 @@ The tour must work for new households with no real candidates or items:
 
 - When `isDemoPreviewActive` is true and real candidates are empty, the inbox uses demo candidates.
 - When `isDemoPreviewActive` is true and real items are empty, or real items do not populate the visible tour sections, the inbox uses demo items.
-- Demo rows must cover the candidate queue plus these visible sections: overdue, needs action, upcoming events, and waiting on.
+- Demo rows must cover the candidate queue plus these visible sections: overdue, needs action, and upcoming events.
 - Real rows take priority over demo rows when they already populate the relevant tour surfaces.
 
 ## Analytics

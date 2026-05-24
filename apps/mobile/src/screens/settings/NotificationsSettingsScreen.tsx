@@ -198,7 +198,7 @@ export const NotificationsSettingsScreen = () => {
 				/>
 				<SettingsToggleRow
 					label="Weekly digest"
-					description="A weekly recap of what's due, waiting, new, and done."
+					description="A weekly recap of what's due, new, and done."
 					value={prefs?.digestEnabled ?? false}
 					onChange={(next) => {
 						void update("digestEnabled", next);

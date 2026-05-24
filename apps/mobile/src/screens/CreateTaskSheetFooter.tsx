@@ -25,7 +25,6 @@ type CreateTaskSheetFooterProps = {
 	onFlagCandidate: () => Promise<void>;
 	onDismissItem: () => Promise<void>;
 	onMarkDone: () => Promise<void>;
-	onMoveToWaiting: () => Promise<void>;
 	onReopen: () => Promise<void>;
 };
 
@@ -49,7 +48,6 @@ export const CreateTaskSheetFooter = ({
 	onFlagCandidate,
 	onDismissItem,
 	onMarkDone,
-	onMoveToWaiting,
 	onReopen,
 }: CreateTaskSheetFooterProps) => {
 	if (isCandidate) {
@@ -120,7 +118,6 @@ export const CreateTaskSheetFooter = ({
 
 	if (request.mode === "item") {
 		const isDone = status === "done";
-		const isWaiting = status === "waiting";
 
 		return (
 			<View className="gap-3 border-t border-oat pt-4">
@@ -136,7 +133,7 @@ export const CreateTaskSheetFooter = ({
 				) : null}
 
 				<View className="flex-row gap-2">
-					{isDone || isWaiting ? (
+					{isDone ? (
 						<View className="flex-1">
 							<Button
 								disabled={isSaving}
@@ -149,29 +146,16 @@ export const CreateTaskSheetFooter = ({
 							</Button>
 						</View>
 					) : (
-						<>
-							<View className="flex-1">
-								<Button
-									disabled={isSaving}
-									onPress={() => {
-										void onMarkDone();
-									}}
-								>
-									Mark done
-								</Button>
-							</View>
-							<View className="flex-1">
-								<Button
-									disabled={isSaving}
-									variant="outline"
-									onPress={() => {
-										void onMoveToWaiting();
-									}}
-								>
-									Move to waiting
-								</Button>
-							</View>
-						</>
+						<View className="flex-1">
+							<Button
+								disabled={isSaving}
+								onPress={() => {
+									void onMarkDone();
+								}}
+							>
+								Mark done
+							</Button>
+						</View>
 					)}
 				</View>
 

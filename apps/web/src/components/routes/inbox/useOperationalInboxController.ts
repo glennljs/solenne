@@ -2,7 +2,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMutation } from "convex/react";
-import { Check, PauseCircle, RotateCcw } from "lucide-react";
+import { Check, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useProductTour } from "@/components/ProductTour";
 import { trackEvent } from "@/lib/analytics";
@@ -27,7 +27,7 @@ import {
 	getTourPreviewRows,
 } from "./tourDemoData";
 
-type StatusChange = "done" | "waiting" | "active";
+type StatusChange = "done" | "active";
 
 export const useOperationalInboxController = () => {
 	const queryClient = useQueryClient();
@@ -106,8 +106,7 @@ export const useOperationalInboxController = () => {
 		const hasVisibleTourSectionItems =
 			realSections.overdue.length > 0 ||
 			realSections.needsAction.length > 0 ||
-			realSections.upcomingEvents.length > 0 ||
-			realSections.waitingOn.length > 0;
+			realSections.upcomingEvents.length > 0;
 		const { candidates: visibleCandidates, items: visibleItems } =
 			getTourPreviewRows({
 				isDemoPreviewActive: tour.isDemoPreviewActive,
@@ -149,7 +148,6 @@ export const useOperationalInboxController = () => {
 			sections.needsAction.length > 0 ||
 			sections.upcomingEvents.length > 0 ||
 			sections.laterEvents.length > 0 ||
-			sections.waitingOn.length > 0 ||
 			sections.done.length > 0;
 		const isInboxEmpty =
 			!tour.isDemoPreviewActive &&
@@ -229,10 +227,6 @@ export const useOperationalInboxController = () => {
 		loadedState && item.ownerUserId
 			? (loadedState.assigneeNameByUserId.get(item.ownerUserId) ?? null)
 			: null;
-	const getWaitingOnLabel = (item: InboxItem) =>
-		loadedState && item.ownerUserId
-			? (loadedState.assigneeNameByUserId.get(item.ownerUserId) ?? null)
-			: null;
 	const getIsMine = (item: InboxItem) =>
 		loadedState?.currentUserId !== undefined &&
 		item.ownerUserId === loadedState.currentUserId;
@@ -286,14 +280,6 @@ export const useOperationalInboxController = () => {
 			onClick: (id) => void handleStatusChange(id, "done"),
 			pending: pendingStatusItemId === item._id,
 		},
-		{
-			key: "waiting",
-			label: "Move to waiting",
-			icon: PauseCircle,
-			tone: "muted",
-			onClick: (id) => void handleStatusChange(id, "waiting"),
-			pending: pendingStatusItemId === item._id,
-		},
 	];
 
 	const buildReopenActions = (item: InboxItem): InboxRowQuickAction[] => [
@@ -315,7 +301,6 @@ export const useOperationalInboxController = () => {
 		drawerState,
 		getAssigneeLabel,
 		getIsMine,
-		getWaitingOnLabel,
 		handleAssigneeFilterChange,
 		household,
 		isLoading,

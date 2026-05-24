@@ -141,7 +141,6 @@ export const CreateTaskSheetEditor = ({
 				onFlagCandidate={handleFlagCandidate}
 				onDismissItem={handleDismissItem}
 				onMarkDone={() => handleStatusChange("done")}
-				onMoveToWaiting={() => handleStatusChange("waiting")}
 				onReopen={() => handleStatusChange("active")}
 			/>
 		</>

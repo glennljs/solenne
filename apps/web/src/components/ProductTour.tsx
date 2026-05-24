@@ -189,7 +189,7 @@ export function ProductTourProvider({ children }: ProductTourProviderProps) {
 				target: '[data-tour-id="tour-inbox-sections"]',
 				title: "Sorted by what's next",
 				content:
-					"Approved items land here, sorted by what needs attention. Quick-tap ✓ to mark done, or ⏸ to park as 'waiting on' someone.",
+					"Approved items land here, sorted by what needs attention. Quick-tap ✓ to mark done when something is handled.",
 				placement: "top",
 			},
 			{

@@ -36,6 +36,7 @@ let selectedItem:
 			householdId: Id<"households">;
 			updatedAt: number;
 			actionability: "action" | "fyi";
+			status?: "new" | "active" | "waiting" | "done" | "dismissed";
 			type:
 				| "task"
 				| "event"
@@ -275,6 +276,33 @@ describe("PlanningItemDrawer", () => {
 			});
 		});
 		expect(onOpenChange).toHaveBeenCalledWith(false);
+	});
+
+	test("does not offer move-to-waiting for approved items", () => {
+		selectedItem = {
+			_id: "item1" as Id<"items">,
+			householdId: "household1" as Id<"households">,
+			updatedAt: 1,
+			actionability: "action",
+			status: "active",
+			type: "task",
+			title: "Pack snacks",
+			message: null,
+		};
+
+		render(
+			<PlanningItemDrawer
+				mode="item"
+				itemId={"item1" as Id<"items">}
+				open
+				onOpenChange={() => undefined}
+			/>,
+		);
+
+		expect(screen.getByRole("button", { name: "Mark done" })).toBeVisible();
+		expect(
+			screen.queryByRole("button", { name: "Move to waiting" }),
+		).not.toBeInTheDocument();
 	});
 
 	test("shows approved item evidence and keeps full email highlighting", () => {

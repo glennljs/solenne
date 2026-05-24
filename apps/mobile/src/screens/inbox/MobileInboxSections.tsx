@@ -105,34 +105,6 @@ export const MobileInboxSections = ({
 			)}
 		/>
 
-		<InboxSection
-			title="Waiting on"
-			count={groups.waitingOn.length}
-			tone="muted"
-			icon="pause-circle"
-			emptyMessage="Nothing blocked right now."
-		>
-			{groups.waitingOn.map((item) => (
-				<InboxItemRow
-					key={item._id}
-					item={item}
-					hideAssignee
-					onOpen={onOpenItem}
-					meta={
-						<RowMeta
-							icon="pause-circle"
-							label={
-								getAssigneeLabel(item)
-									? `Waiting on ${getAssigneeLabel(item)}`
-									: "Blocked"
-							}
-						/>
-					}
-					actions={buildReopenActions(item._id)}
-				/>
-			))}
-		</InboxSection>
-
 		{groups.done.length > 0 ? (
 			<InboxSection
 				title="Done"

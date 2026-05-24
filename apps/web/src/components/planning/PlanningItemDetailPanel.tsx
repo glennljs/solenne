@@ -49,7 +49,6 @@ interface PlanningItemDetailPanelProps {
 	onDismissCandidate: () => void;
 	onDismissItem: () => void;
 	onMarkDone: () => void;
-	onMoveToWaiting: () => void;
 	onReopen: () => void;
 	onFlagCategoryChange: (value: string) => void;
 	onFlagCommentChange: (value: string) => void;
@@ -78,7 +77,6 @@ export const PlanningItemDetailPanel = ({
 	onDismissCandidate,
 	onDismissItem,
 	onMarkDone,
-	onMoveToWaiting,
 	onReopen,
 	onFlagCategoryChange,
 	onFlagCommentChange,
@@ -122,7 +120,6 @@ export const PlanningItemDetailPanel = ({
 			onDismissCandidate={onDismissCandidate}
 			onDismissItem={onDismissItem}
 			onMarkDone={onMarkDone}
-			onMoveToWaiting={onMoveToWaiting}
 			onReopen={onReopen}
 			onFlagCategoryChange={onFlagCategoryChange}
 			onFlagCommentChange={onFlagCommentChange}
@@ -157,7 +154,6 @@ const PlanningItemDetailPanelEditor = ({
 	onDismissCandidate,
 	onDismissItem,
 	onMarkDone,
-	onMoveToWaiting,
 	onReopen,
 	onFlagCategoryChange,
 	onFlagCommentChange,
@@ -182,7 +178,6 @@ const PlanningItemDetailPanelEditor = ({
 	const validationError = getPlanningFormValidationError(form);
 	const displayError = showErrors ? validationError : null;
 	const status = mode === "item" ? record.status : undefined;
-	const isWaiting = status === "waiting";
 
 	const revealValidationError = () => {
 		if (!validationError) return false;
@@ -213,13 +208,6 @@ const PlanningItemDetailPanelEditor = ({
 				onClose={onClose}
 			/>
 			<div className="flex-1 overflow-y-auto">
-				{isWaiting ? (
-					<div className="border-b border-oat-light bg-solenne-amber/[0.06] px-5 py-2">
-						<p className="m-0 text-xs text-espresso-50">
-							This item is out of the active queue until reopened.
-						</p>
-					</div>
-				) : null}
 				<PlanningItemDetailBody
 					content={{
 						mode,
@@ -266,7 +254,6 @@ const PlanningItemDetailPanelEditor = ({
 					onDismissCandidate,
 					onDismissItem,
 					onMarkDone,
-					onMoveToWaiting,
 					onReopen,
 					onShowFlagFormChange,
 				}}

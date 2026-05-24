@@ -207,9 +207,9 @@ describe("inbox actionable badge count", () => {
 			.query(api.inbox.getActionableBadgeCount, { householdId });
 
 		expect(result).toEqual({
-			count: 3,
+			count: 4,
 			candidateCount: 0,
-			overdueCount: 1,
+			overdueCount: 2,
 			needsActionCount: 2,
 		});
 	});

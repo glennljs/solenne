@@ -121,15 +121,13 @@ describe("groupItemsIntoInboxSections", () => {
 		]);
 		expect(sections.needsAction.map((i) => i._id)).toEqual([
 			"due-sooner",
+			"waiting-sooner",
 			"due-later",
 			"action-without-date",
 		]);
 		expect(sections.upcomingEvents.map((i) => i._id)).toEqual([
 			"future-fyi",
 			"future-action-event",
-		]);
-		expect(sections.waitingOn.map((i) => i._id)).toEqual([
-			"waiting-sooner",
 			"waiting-later",
 		]);
 		expect(sections.done.map((i) => i._id)).toEqual([

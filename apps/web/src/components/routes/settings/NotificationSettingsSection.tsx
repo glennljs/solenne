@@ -99,7 +99,7 @@ export const NotificationSettingsSection = () => {
 					/>
 					<SettingsRow
 						title="Weekly digest"
-						description="A weekly recap of what is due, waiting, new, and done."
+						description="A weekly recap of what is due, new, and done."
 						action={
 							<SettingsToggle
 								ariaLabel="Weekly digest"

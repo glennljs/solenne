@@ -350,20 +350,21 @@ export const setStatus = mutation({
 
 		await requireHouseholdMember(ctx, item.householdId);
 		const { userId } = await requireUser(ctx);
+		const nextStatus = args.status === "waiting" ? "active" : args.status;
 
-		if (item.status === args.status) {
+		if (item.status === nextStatus) {
 			return { itemId: args.itemId };
 		}
 
 		const now = Date.now();
 		const wasDone = item.status === "done";
-		const becameDone = args.status === "done";
+		const becameDone = nextStatus === "done";
 
 		await ctx.db.patch(args.itemId, {
-			status: args.status,
+			status: nextStatus,
 			completedAt: becameDone ? now : wasDone ? undefined : item.completedAt,
 			visiblePrimaryDateAt: getVisiblePrimaryDateAt({
-				status: args.status,
+				status: nextStatus,
 				primaryDateAt: item.primaryDateAt,
 				startAt: item.startAt,
 				dueAt: item.dueAt,
@@ -378,11 +379,9 @@ export const setStatus = mutation({
 				: "statusChanged";
 		const summary = becameDone
 			? "Marked done"
-			: args.status === "waiting"
-				? "Moved to waiting"
-				: wasDone
-					? "Reopened item"
-					: `Status changed to ${args.status}`;
+			: wasDone
+				? "Reopened item"
+				: `Status changed to ${nextStatus}`;
 
 		await ctx.db.insert("itemEvents", {
 			householdId: item.householdId,

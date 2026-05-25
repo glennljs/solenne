@@ -1,8 +1,9 @@
 import { convexTest } from "convex-test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { renderNotificationEmail } from "./lib/notification_email_templates";
+import { buildPushContent } from "./notifications";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
@@ -475,6 +476,33 @@ describe("notifications", () => {
 		});
 	});
 
+	test("hasEnabledPushDevice tracks the user's enabled devices", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_711_230_600_000;
+		const { ownerId } = await seedHousehold(t, now);
+		const authed = t.withIdentity({
+			subject: `${ownerId}|test-session`,
+			tokenIdentifier: `test|${ownerId}`,
+		});
+
+		expect(await authed.query(api.notifications.hasEnabledPushDevice, {})).toBe(
+			false,
+		);
+
+		await authed.mutation(api.notifications.registerPushDevice, {
+			token: "ExponentPushToken[test-token]",
+			platform: "ios",
+		});
+		expect(await authed.query(api.notifications.hasEnabledPushDevice, {})).toBe(
+			true,
+		);
+
+		await authed.mutation(api.notifications.disablePushDevice, {});
+		expect(await authed.query(api.notifications.hasEnabledPushDevice, {})).toBe(
+			false,
+		);
+	});
+
 	test("queues push delivery alongside email when push is enabled", async () => {
 		const t = convexTest(schema, modules);
 		const now = 1_711_230_750_000;
@@ -534,6 +562,119 @@ describe("notifications", () => {
 					recipientPushToken: "ExponentPushToken[test-token]",
 					status: "queued",
 				}),
+			);
+		});
+	});
+
+	test("builds targeted push paths for receipts, assignments, and due reminders", () => {
+		const baseEvent = {
+			_id: "notificationEvents:event",
+			_creationTime: 1,
+			status: "pending",
+			idempotencyKey: "event:key",
+			transactional: false,
+			metadata: {},
+			createdAt: 1,
+			updatedAt: 1,
+		} as Doc<"notificationEvents">;
+
+		expect(
+			buildPushContent({
+				...baseEvent,
+				type: "ingestionReceipt",
+				messageId: "messages:receipt" as Id<"messages">,
+			}).path,
+		).toBe("/emails/messages%3Areceipt?from=inbox");
+		expect(
+			buildPushContent({
+				...baseEvent,
+				type: "ingestionReceipt",
+			}).path,
+		).toBe("/emails");
+		expect(
+			buildPushContent({
+				...baseEvent,
+				type: "assignmentAlert",
+				itemId: "items:assigned" as Id<"items">,
+			}).path,
+		).toBe("/inbox?itemId=items%3Aassigned");
+		expect(
+			buildPushContent({
+				...baseEvent,
+				type: "dueReminder",
+				metadata: { itemIds: ["items:due" as Id<"items">] },
+			}).path,
+		).toBe("/inbox?itemId=items%3Adue");
+		expect(
+			buildPushContent({
+				...baseEvent,
+				type: "dueReminder",
+				metadata: {
+					itemIds: [
+						"items:first" as Id<"items">,
+						"items:second" as Id<"items">,
+					],
+				},
+			}).path,
+		).toBe("/inbox");
+		expect(
+			buildPushContent({
+				...baseEvent,
+				type: "dueReminder",
+			}).path,
+		).toBe("/inbox");
+	});
+
+	test("keeps weekly digest email eligible but skips push delivery", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_711_230_800_000;
+		const { householdId, ownerId } = await seedHousehold(t, now);
+
+		await t.run(async (ctx) => {
+			await ctx.db.insert("notificationPrefs", {
+				householdId,
+				userId: ownerId,
+				emailEnabled: true,
+				pushEnabled: true,
+				digestEnabled: true,
+				dueSoonEnabled: true,
+				ingestionReceiptEnabled: true,
+				changeSummaryEnabled: true,
+				createdAt: now,
+				updatedAt: now,
+			});
+			await ctx.db.insert("pushDevices", {
+				userId: ownerId,
+				token: "ExponentPushToken[test-token]",
+				platform: "ios",
+				enabled: true,
+				lastRegisteredAt: now,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		const eventId = await t.mutation(internal.notifications.enqueue, {
+			type: "weeklyDigest",
+			idempotencyKey: `weeklyDigest:${householdId}:${ownerId}:2026-W01-push-skip`,
+			householdId,
+			userId: ownerId,
+			metadata: { itemTitles: ["Sports day"] },
+		});
+		await t.mutation(internal.notifications.flushEmailQueue, { limit: 5 });
+
+		await t.run(async (ctx) => {
+			const deliveries = await ctx.db
+				.query("notificationDeliveries")
+				.withIndex("by_notificationEventId", (q) =>
+					q.eq("notificationEventId", eventId),
+				)
+				.collect();
+			expect(deliveries.some((delivery) => delivery.channel === "email")).toBe(
+				true,
+			);
+			expect(deliveries.some((delivery) => delivery.channel === "push")).toBe(
+				false,
 			);
 		});
 	});

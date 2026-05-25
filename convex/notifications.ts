@@ -251,7 +251,17 @@ function summarizeTitles(titles: string[] | undefined, fallback: string) {
 	return `${unique[0]} and ${unique.length - 1} more`;
 }
 
-function buildPushContent(
+function buildEmailDetailPath(messageId: Id<"messages"> | undefined) {
+	if (!messageId) return "/emails";
+	return `/emails/${encodeURIComponent(messageId)}?from=inbox`;
+}
+
+function buildInboxItemPath(itemId: Id<"items"> | undefined) {
+	if (!itemId) return "/inbox";
+	return `/inbox?itemId=${encodeURIComponent(itemId)}`;
+}
+
+export function buildPushContent(
 	event: Doc<"notificationEvents">,
 	householdName?: string,
 ): PushContent {
@@ -266,7 +276,7 @@ function buildPushContent(
 			count > 0
 				? `${count} ${count === 1 ? "item needs" : "items need"} review in ${householdLabel}.`
 				: `Solenne processed a forwarded email for ${householdLabel}.`;
-		return { title, body, path: "/inbox" };
+		return { title, body, path: buildEmailDetailPath(event.messageId) };
 	}
 
 	if (event.type === "assignmentAlert") {
@@ -278,10 +288,12 @@ function buildPushContent(
 					: event.metadata.itemTitles,
 				"An item was assigned to you.",
 			),
-			path: "/inbox",
+			path: buildInboxItemPath(event.itemId),
 		};
 	}
 
+	const singleDueItemId =
+		event.metadata.itemIds?.length === 1 ? event.metadata.itemIds[0] : undefined;
 	if (event.type === "dueReminder") {
 		return {
 			title: "Due reminder",
@@ -289,7 +301,7 @@ function buildPushContent(
 				event.metadata.itemTitles,
 				"You have items due soon or overdue.",
 			),
-			path: "/inbox",
+			path: buildInboxItemPath(singleDueItemId),
 		};
 	}
 
@@ -469,13 +481,13 @@ async function pushAllowedByPrefs(
 ) {
 	if (!recipient.userId) return false;
 	if (event.type === "invite" || event.type === "welcome") return false;
+	if (event.type === "weeklyDigest") return false;
 	const prefs =
 		(await getPrefs(ctx, event.householdId, recipient.userId)) ??
 		defaultPrefs();
 	if (!prefs.pushEnabled) return false;
 	if (event.type === "testPush") return true;
 	if (event.transactional) return true;
-	if (event.type === "weeklyDigest") return prefs.digestEnabled;
 	if (event.type === "dueReminder") return prefs.dueSoonEnabled;
 	if (event.type === "ingestionReceipt") {
 		return prefs.ingestionReceiptEnabled ?? true;
@@ -1161,6 +1173,16 @@ export const disablePushDevice = mutation({
 			});
 		}
 		return null;
+	},
+});
+
+export const hasEnabledPushDevice = query({
+	args: {},
+	returns: v.boolean(),
+	handler: async (ctx) => {
+		const { userId } = await requireUser(ctx);
+		const devices = await getEnabledPushDevices(ctx, userId);
+		return devices.length > 0;
 	},
 });
 

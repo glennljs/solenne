@@ -17,7 +17,12 @@ import { MobileInboxSections } from "./inbox/MobileInboxSections";
 import { ContextualTip } from "./onboarding/ContextualTip";
 import { useMobileInboxController } from "./useMobileInboxController";
 
-export const InboxScreen = () => {
+type InboxScreenProps = {
+	itemId?: string;
+	pushEventId?: string;
+};
+
+export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 	const {
 		assigneeFilter,
 		buildOpenActions,
@@ -50,7 +55,7 @@ export const InboxScreen = () => {
 		showAssigneeFilter,
 		showFilterEmptyNotice,
 		showFirstCandidateBanner,
-	} = useMobileInboxController();
+	} = useMobileInboxController({ itemId, pushEventId });
 	const [isChecklistDismissedLocally, setIsChecklistDismissedLocally] =
 		useState(false);
 	const currentUser = useQuery(api.users.getCurrentUser);

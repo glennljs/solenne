@@ -1,7 +1,7 @@
 import type { Id } from "@convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { api } from "@/convex/api";
 import { trackEvent } from "@/lib/analytics";
@@ -27,6 +27,10 @@ import {
 
 type ItemRow = FunctionReturnType<typeof api.items.listByHousehold>[number];
 type ItemStatusChange = "done" | "active";
+type UseMobileInboxControllerOptions = {
+	itemId?: string;
+	pushEventId?: string;
+};
 
 const firstName = (nameOrEmail: string | undefined) =>
 	nameOrEmail?.trim().split(/\s+/)[0] ?? "Member";
@@ -36,7 +40,10 @@ const toInboxItem = (item: ItemRow): InboxItem => ({
 	type: isTypeBadgeItemType(item.type) ? item.type : "other",
 });
 
-export const useMobileInboxController = () => {
+export const useMobileInboxController = ({
+	itemId,
+	pushEventId,
+}: UseMobileInboxControllerOptions = {}) => {
 	const currentUser = useQuery(api.users.getCurrentUser);
 	const household = useQuery(api.households.getCurrentHousehold);
 	const forwardingInbox = useQuery(
@@ -68,6 +75,7 @@ export const useMobileInboxController = () => {
 	const [isFirstCandidateBannerDismissed, setIsFirstCandidateBannerDismissed] =
 		useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const openedNotificationItemRef = useRef<string | null>(null);
 
 	const mobileItems = useMemo(() => items?.map(toInboxItem) ?? [], [items]);
 	const assigneeNameByUserId = useMemo(
@@ -306,6 +314,18 @@ export const useMobileInboxController = () => {
 		trackEvent("inbox_item_opened", { source: "inbox" });
 		openItemTaskSheet(itemId, { source: "inbox" });
 	};
+
+	useEffect(() => {
+		if (!itemId || isLoading || household === null) return;
+		const itemExists = mobileItems.some((item) => item._id === itemId);
+		if (!itemExists) return;
+		const targetKey = `${itemId}:${pushEventId ?? "route"}`;
+		if (openedNotificationItemRef.current === targetKey) return;
+		openedNotificationItemRef.current = targetKey;
+		trackEvent("inbox_item_opened", { source: "inbox" });
+		openItemTaskSheet(itemId as Id<"items">, { source: "inbox" });
+	}, [household, isLoading, itemId, mobileItems, openItemTaskSheet, pushEventId]);
+
 	const handleAssigneeFilterChange = (value: AssigneeFilterValue) => {
 		setAssigneeFilter(value);
 		writePersistedAssigneeFilter(value);

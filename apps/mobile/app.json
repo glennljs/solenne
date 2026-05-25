@@ -10,6 +10,10 @@
       "url": "https://u.expo.dev/843149e4-2c6c-4276-823f-da3b0be3f16d"
     },
     "orientation": "portrait",
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "icon": "./assets/icon.png",
     "scheme": "solenne",
     "userInterfaceStyle": "light",
@@ -17,7 +21,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "life.solenne.mobile",
-      "buildNumber": "5",
+      "buildNumber": "7",
       "associatedDomains": [
         "applinks:app.solenne.life"
       ],
@@ -77,6 +81,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash.png",
+          "imageWidth": 220,
           "backgroundColor": "#F1E7DA",
           "resizeMode": "contain"
         }

@@ -1,9 +1,12 @@
 import { useMutation, useQuery } from "convex/react";
-import { useEffect, useState } from "react";
+import * as Notifications from "expo-notifications";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 
 import { api } from "@/convex/api";
 import { Button } from "@/design/primitives";
 import { trackEvent } from "@/lib/analytics";
+import { promptOpenNotificationSettings } from "@/notifications/openNotificationSettings";
 import { registerPushNotifications } from "@/notifications/registerPushNotifications";
 
 import { SettingsGroup } from "./SettingsGroup";
@@ -30,13 +33,61 @@ export const NotificationsSettingsScreen = () => {
 	const markPushPrompted = useMutation(
 		api.notifications.markPushPermissionPrompted,
 	);
+	const hasEnabledPushDevice = useQuery(api.notifications.hasEnabledPushDevice);
 	const [savingKey, setSavingKey] = useState<string | null>(null);
 	const [pushStatus, setPushStatus] = useState<string | null>(null);
 	const [isSendingTestPush, setIsSendingTestPush] = useState(false);
+	// OS-level permission, tracked separately from the Convex pref so we can
+	// detect when the two disagree (e.g. notifications revoked in iOS Settings).
+	const [permissionGranted, setPermissionGranted] = useState<boolean | null>(
+		null,
+	);
+	const healAttemptedRef = useRef(false);
+
+	const pushEnabledPref =
+		prefs && "pushEnabled" in prefs ? prefs.pushEnabled : false;
+
+	const refreshPermission = useCallback(async () => {
+		const { status } = await Notifications.getPermissionsAsync();
+		setPermissionGranted(status === "granted");
+	}, []);
 
 	useEffect(() => {
 		trackEvent("settings_viewed", { tab: "notifications" });
 	}, []);
+
+	// Re-check on mount and whenever the app returns to the foreground, so a
+	// permission change made in Settings is reflected when the user comes back.
+	useEffect(() => {
+		void refreshPermission();
+		const subscription = AppState.addEventListener("change", (state) => {
+			if (state === "active") void refreshPermission();
+		});
+		return () => subscription.remove();
+	}, [refreshPermission]);
+
+	// Self-heal the pref-enabled-but-no-device case: if push is on and the OS
+	// allows it but the server has no enabled device, re-register this one so
+	// delivery (and the test button) work instead of failing with noPushDevice.
+	useEffect(() => {
+		if (permissionGranted !== true) {
+			healAttemptedRef.current = false;
+			return;
+		}
+		if (!pushEnabledPref || hasEnabledPushDevice !== false) return;
+		if (healAttemptedRef.current) return;
+		healAttemptedRef.current = true;
+		void registerPushNotifications(registerPushDevice).catch((error) => {
+			console.warn("Push device re-registration failed", {
+				error: error instanceof Error ? error.message : String(error),
+			});
+		});
+	}, [
+		hasEnabledPushDevice,
+		permissionGranted,
+		pushEnabledPref,
+		registerPushDevice,
+	]);
 
 	const update = async (
 		key:
@@ -72,12 +123,20 @@ export const NotificationsSettingsScreen = () => {
 			}
 			const result = await registerPushNotifications(registerPushDevice);
 			await markPushPrompted({});
+			await refreshPermission();
 			if (result.status !== "registered") {
-				setPushStatus(
-					result.status === "denied"
-						? "Permission was not granted."
-						: getPushUnavailableMessage(result.reason),
-				);
+				if (result.status === "denied") {
+					// canAskAgain === false means the OS will no longer prompt, so the
+					// only way back on is the Settings app — point the user there.
+					if (!result.canAskAgain) promptOpenNotificationSettings();
+					setPushStatus(
+						result.canAskAgain
+							? "Permission was not granted."
+							: "Notifications are turned off in your device settings.",
+					);
+				} else {
+					setPushStatus(getPushUnavailableMessage(result.reason));
+				}
 				await updatePrefs({ pushEnabled: false });
 				return;
 			}
@@ -129,9 +188,11 @@ export const NotificationsSettingsScreen = () => {
 	}
 
 	const emailEnabled = prefs?.emailEnabled ?? false;
-	const pushEnabled =
-		prefs && "pushEnabled" in prefs ? prefs.pushEnabled : false;
+	const pushEnabled = pushEnabledPref;
 	const notificationTypesDisabled = !emailEnabled && !pushEnabled;
+	// Push is on in the pref but the OS is blocking it — delivery silently fails
+	// until this is resolved, so surface it and disable the test action.
+	const pushPermissionRevoked = pushEnabled && permissionGranted === false;
 
 	return (
 		<SettingsSubScreen>
@@ -162,6 +223,25 @@ export const NotificationsSettingsScreen = () => {
 					}}
 					disabled={savingKey === "pushEnabled"}
 				/>
+				{pushPermissionRevoked ? (
+					<SettingsRow
+						icon="alert-triangle"
+						tone="danger"
+						label="Notifications are off in device settings"
+						description="Turn them on for Solenne to get push notifications on this device."
+						rightSlot={
+							<Button
+								size="sm"
+								variant="outline"
+								onPress={() => {
+									promptOpenNotificationSettings();
+								}}
+							>
+								Open Settings
+							</Button>
+						}
+					/>
+				) : null}
 			</SettingsGroup>
 
 			<SettingsGroup title="What to send">
@@ -215,7 +295,7 @@ export const NotificationsSettingsScreen = () => {
 						<Button
 							size="sm"
 							variant="outline"
-							disabled={!pushEnabled}
+							disabled={!pushEnabled || pushPermissionRevoked}
 							isLoading={isSendingTestPush}
 							onPress={() => {
 								void sendTest();

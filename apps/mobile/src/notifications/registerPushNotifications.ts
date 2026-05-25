@@ -25,7 +25,7 @@ type RegisterPushDevice = (args: {
 
 type RegisterPushNotificationsResult =
 	| { status: "registered"; token: string }
-	| { status: "denied" }
+	| { status: "denied"; canAskAgain: boolean }
 	| { status: "unavailable"; reason: string };
 
 const MISSING_IOS_PUSH_ENTITLEMENT = "missing_ios_push_entitlement";
@@ -56,13 +56,18 @@ export async function registerPushNotifications(
 
 	const existingPermission = await Notifications.getPermissionsAsync();
 	let finalStatus = existingPermission.status;
-	if (finalStatus !== "granted") {
+	let canAskAgain = existingPermission.canAskAgain;
+	// Only request when the OS will actually show a prompt. Once notifications
+	// are blocked, requestPermissionsAsync() resolves to denied without a prompt,
+	// and the user can only re-enable from the system Settings app.
+	if (finalStatus !== "granted" && canAskAgain) {
 		const requestedPermission = await Notifications.requestPermissionsAsync();
 		finalStatus = requestedPermission.status;
+		canAskAgain = requestedPermission.canAskAgain;
 	}
 
 	if (finalStatus !== "granted") {
-		return { status: "denied" };
+		return { status: "denied", canAskAgain };
 	}
 
 	const projectId = getProjectId();

@@ -6,26 +6,13 @@ import { useEffect, useRef } from "react";
 import { api } from "@/convex/api";
 
 import { registerPushNotifications } from "./registerPushNotifications";
-
-const PUSH_PATHS = new Set([
-	"/inbox",
-	"/calendar",
-	"/settings",
-	"/settings/notifications",
-	"/settings/household",
-]);
-
-function getPushPath(
-	response: Notifications.NotificationResponse,
-): Href | null {
-	const path = response.notification.request.content.data?.path;
-	if (typeof path !== "string" || !PUSH_PATHS.has(path)) return null;
-	return path as Href;
-}
+import { parsePushNotificationRoute } from "./pushNotificationRouting";
 
 function openPushResponse(response: Notifications.NotificationResponse) {
-	const path = getPushPath(response);
-	if (path) router.push(path);
+	const route = parsePushNotificationRoute(
+		response.notification.request.content.data,
+	);
+	if (route) router.push(route as Href);
 }
 
 export const PushNotificationBridge = () => {
@@ -58,7 +45,7 @@ export const PushNotificationBridge = () => {
 		if (response) {
 			openPushResponse(response);
 		}
-		
+
 		return () => {
 			subscription.remove();
 		};

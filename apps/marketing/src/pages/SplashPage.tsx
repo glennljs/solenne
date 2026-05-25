@@ -4,14 +4,17 @@ import { useState, type ReactNode } from "react";
  * Dev-only page for designing the mobile app splash screen in code.
  * Not pre-rendered, not linked from anywhere. Visit /splash in dev.
  *
- * Each variant is a single SVG drawn at the device resolution (1179×2556,
- * iPhone 15/16 @3x) so the same component renders pixel-identically as a tiny
- * sidebar thumbnail and as the full-size screenshot target. Generating in code
- * (vs. image gen) keeps the geometry of the sunburst mark and the Fraunces
- * wordmark crisp at any size.
+ * Each variant has two renders: a full-device design (1179×2556, preview only)
+ * and a tight logo Lockup (760×620) — the lockup is what actually ships.
  *
- * To export: in DevTools, right-click the framed "screenshot target" element →
- * "Capture node screenshot" for an upload-ready 1179×2556 PNG.
+ * Why the lockup: expo-splash-screen does NOT stretch `image` to fill the
+ * screen. It centers it at `imageWidth` (default 200dp) on a flat
+ * `backgroundColor`. Screenshot a full device frame and the mark scales down to
+ * a speck; screenshot the lockup and it lands at a sensible size.
+ *
+ * To export: in DevTools, right-click the "Export asset" element → "Capture
+ * node screenshot", save as apps/mobile/assets/splash.png. Then set imageWidth
+ * + backgroundColor in app.json to the values shown next to the lockup.
  */
 
 /* ============================================================
@@ -313,6 +316,105 @@ function SplashEditorial(_p: SplashProps) {
 }
 
 /* ============================================================
+   Logo lockup — what actually ships as the splash IMAGE.
+   expo-splash-screen centers `image` at `imageWidth` on a solid
+   `backgroundColor`; it does NOT stretch the image to fill the
+   screen (even with resizeMode "contain"). So the exported asset
+   must be a TIGHT logo lockup on a flat bg — not a full device
+   canvas — or the mark scales down to a speck on launch.
+   ============================================================ */
+const LOCK = { w: 760, h: 620 };
+const LCX = LOCK.w / 2;
+// -> app.json plugins → expo-splash-screen → imageWidth (logo width in dp)
+export const SPLASH_IMAGE_WIDTH = 220;
+
+function StandardLockup({
+	bg,
+	rayColor = T.rayGreen,
+	sunColor = T.rayGreen,
+	coreColor = T.warmCore,
+	markScale = 2.8,
+	wordColor = T.espresso,
+	wordSize = 130,
+	italic = false,
+	sub = "FAMILY LIFE, FINALLY ORGANIZED",
+	subColor = T.espresso50,
+}: {
+	bg: string;
+	rayColor?: string;
+	sunColor?: string;
+	coreColor?: string;
+	markScale?: number;
+	wordColor?: string;
+	wordSize?: number;
+	italic?: boolean;
+	sub?: string | null;
+	subColor?: string;
+}) {
+	const markR = 50 * markScale;
+	const gap1 = 44; // mark → wordmark
+	const gap2 = 20; // wordmark → subtitle
+	const capRatio = 0.72;
+	const descRatio = 0.2;
+	const subSize = 30;
+
+	// Lay the stack out from y=0, then vertically center it in the canvas.
+	const markBottom0 = 2 * markR;
+	const wordBaseline0 = markBottom0 + gap1 + wordSize * capRatio;
+	const subBaseline0 = wordBaseline0 + wordSize * descRatio + gap2 + subSize * capRatio;
+	const contentBottom0 = sub
+		? subBaseline0 + subSize * descRatio
+		: wordBaseline0 + wordSize * descRatio;
+	const offsetY = (LOCK.h - contentBottom0) / 2;
+
+	return (
+		<svg
+			viewBox={`0 0 ${LOCK.w} ${LOCK.h}`}
+			width="100%"
+			height="100%"
+			xmlns="http://www.w3.org/2000/svg"
+			style={{ display: "block" }}
+		>
+			<rect width={LOCK.w} height={LOCK.h} fill={bg} />
+			<Sunburst
+				cx={LCX}
+				cy={offsetY + markR}
+				scale={markScale}
+				rayColor={rayColor}
+				sunColor={sunColor}
+				coreColor={coreColor}
+			/>
+			<text
+				x={LCX}
+				y={offsetY + wordBaseline0}
+				textAnchor="middle"
+				style={{
+					fontFamily: DISPLAY,
+					fontSize: wordSize,
+					fontWeight: italic ? 400 : 500,
+					fontStyle: italic ? "italic" : "normal",
+					letterSpacing: "-3px",
+				}}
+				fill={wordColor}
+			>
+				Solenne
+			</text>
+			{sub && (
+				<text
+					x={LCX}
+					y={offsetY + subBaseline0}
+					textAnchor="middle"
+					style={{ fontFamily: BODY, fontSize: subSize, fontWeight: 500, letterSpacing: "5px" }}
+					fill={subColor}
+				>
+					{sub}
+				</text>
+			)}
+		</svg>
+	);
+}
+
+/* ============================================================
    Catalog
    ============================================================ */
 type Variant = {
@@ -320,7 +422,12 @@ type Variant = {
 	name: string;
 	tagline: string;
 	rationale: string;
+	/** Flat color the lockup sits on — must match app.json splash backgroundColor. */
+	bg: string;
+	/** Full-screen design — preview only, NOT the exported asset. */
 	Component: (p: SplashProps) => ReactNode;
+	/** Tight logo lockup — this is what you screenshot and ship. */
+	Lockup: () => ReactNode;
 };
 
 const variants: Variant[] = [
@@ -330,31 +437,57 @@ const variants: Variant[] = [
 		tagline: "Warm cream, mark + wordmark",
 		rationale:
 			"Closest to what ships today (app.json splash bg #F1E7DA). Sunburst centered with the Fraunces wordmark beneath and a quiet tracked subtitle. Safe, on-brand, instantly recognizable.",
+		bg: T.splashBg,
 		Component: SplashClassic,
+		Lockup: () => <StandardLockup bg={T.splashBg} />,
 	},
 	{
 		id: "dawn",
 		name: "Dawn",
 		tagline: "Warm-to-sage gradient",
 		rationale:
-			"Leans into the Solenne ≈ soleil read with a sunrise gradient from warm sand into sage. Mark switches to mono sage-dark so it holds against the lighter top. More atmospheric than the flat cream.",
+			"Leans into the Solenne ≈ soleil read with a sunrise gradient from warm sand into sage. Mark switches to mono sage-dark so it holds against the lighter top. More atmospheric than the flat cream. Note: the splash API uses a single flat backgroundColor, so the lockup sits on a solid sand — the gradient can't carry to the launch screen.",
+		bg: "hsl(38 34% 92%)",
 		Component: SplashDawn,
+		Lockup: () => (
+			<StandardLockup bg="hsl(38 34% 92%)" rayColor={T.sageDark} sunColor={T.sageDark} sub={null} />
+		),
 	},
 	{
 		id: "nightfall",
 		name: "Nightfall",
 		tagline: "Espresso plate, cream mark",
 		rationale:
-			"Dark-mode / OLED splash: espresso background with a cream sunburst and a warm-gold core. Feels premium and reduces the white flash on launch. Pair with userInterfaceStyle dark or use as the dark variant.",
+			"Dark-mode / OLED splash: espresso background with a cream sunburst and a warm-gold core. Feels premium and reduces the white flash on launch. Set app.json splash backgroundColor to the espresso value below.",
+		bg: T.espresso,
 		Component: SplashDark,
+		Lockup: () => (
+			<StandardLockup
+				bg={T.espresso}
+				rayColor={T.cream}
+				sunColor={T.cream}
+				coreColor={T.gold}
+				wordColor={T.cream}
+				subColor="hsl(39 24% 70%)"
+			/>
+		),
 	},
 	{
 		id: "sunrise",
 		name: "Sunrise",
 		tagline: "Half-sun on a horizon",
 		rationale:
-			"The mark reimagined as a sun cresting a horizon line, rays on the upper half only. Strongest 'fresh start / morning' story, wordmark anchored lower so the sky breathes above it.",
+			"The mark reimagined as a sun cresting a horizon line, rays on the upper half only. The horizon is a full-screen device; as a centered splash lockup it falls back to the standard mark on flat sand.",
+		bg: "hsl(36 30% 90%)",
 		Component: SplashSunrise,
+		Lockup: () => (
+			<StandardLockup
+				bg="hsl(36 30% 90%)"
+				rayColor={T.sageDark}
+				sunColor={T.sageDark}
+				coreColor={T.gold}
+			/>
+		),
 	},
 	{
 		id: "editorial",
@@ -362,7 +495,11 @@ const variants: Variant[] = [
 		tagline: "Oversized italic wordmark",
 		rationale:
 			"Quiet-luxury direction: an oversized italic Fraunces 'Solenne' carries the screen, with a small mark above and lots of negative space. Reads more lifestyle/editorial than app-y — distinctive but less literal.",
+		bg: T.cream,
 		Component: SplashEditorial,
+		Lockup: () => (
+			<StandardLockup bg={T.cream} markScale={2.0} wordSize={150} italic sub={null} />
+		),
 	},
 ];
 
@@ -428,8 +565,10 @@ export function SplashPage() {
 						})}
 					</nav>
 					<p className="mt-6 text-[11px] leading-snug text-espresso-50">
-						Tip: right-click the framed screenshot target → "Capture node screenshot" for an
-						upload-ready PNG.
+						Tip: right-click the "Export asset" lockup → "Capture node screenshot", save as
+						apps/mobile/assets/splash.png. The splash API centers this logo at imageWidth on a
+						flat backgroundColor — don't screenshot a full device frame, or the mark shrinks to a
+						speck.
 					</p>
 				</aside>
 
@@ -452,10 +591,10 @@ export function SplashPage() {
 						</header>
 
 						<div className="flex flex-wrap items-start gap-10">
-							{/* Fit-to-screen preview for choosing */}
+							{/* Fit-to-screen preview: how the whole launch screen reads */}
 							<div>
 								<p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-espresso-50">
-									Preview
+									Launch preview (full screen)
 								</p>
 								<div
 									className="overflow-hidden rounded-[40px] shadow-xl ring-1 ring-oat"
@@ -465,17 +604,28 @@ export function SplashPage() {
 								</div>
 							</div>
 
-							{/* Exact-resolution screenshot target */}
+							{/* The actual exported asset: a tight logo lockup, not a device frame */}
 							<div>
 								<p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-espresso-50">
-									Screenshot target · {DEVICE.w}×{DEVICE.h}
+									Export asset · {LOCK.w}×{LOCK.h} · screenshot THIS
 								</p>
 								<div
 									data-screenshot-target
-									className="ring-1 ring-oat"
-									style={{ width: DEVICE.w, height: DEVICE.h }}
+									className="rounded-2xl ring-1 ring-oat"
+									style={{ width: LOCK.w, height: LOCK.h }}
 								>
-									<Active width={DEVICE.w} />
+									{active.Lockup()}
+								</div>
+								<div className="mt-3 max-w-[640px] rounded-lg border border-oat bg-cream px-4 py-3 font-mono text-[11px] leading-relaxed text-espresso-75">
+									<span className="text-espresso-50">app.json → expo-splash-screen:</span>
+									<br />
+									image: ./assets/splash.png
+									<br />
+									imageWidth: {SPLASH_IMAGE_WIDTH}
+									<br />
+									backgroundColor: {active.bg}
+									<br />
+									resizeMode: contain
 								</div>
 							</div>
 						</div>

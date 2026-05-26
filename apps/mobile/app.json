@@ -2,7 +2,7 @@
   "expo": {
     "name": "Solenne",
     "slug": "solenne",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
@@ -17,11 +17,10 @@
     "icon": "./assets/icon.png",
     "scheme": "solenne",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "life.solenne.mobile",
-      "buildNumber": "7",
+      "buildNumber": "21",
       "associatedDomains": [
         "applinks:app.solenne.life"
       ],
@@ -34,7 +33,6 @@
     "android": {
       "package": "life.solenne.mobile",
       "versionCode": 1,
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "intentFilters": [
         {
@@ -85,7 +83,9 @@
           "backgroundColor": "#F1E7DA",
           "resizeMode": "contain"
         }
-      ]
+      ],
+      "expo-localization",
+      "expo-secure-store"
     ],
     "owner": "solennelife"
   }

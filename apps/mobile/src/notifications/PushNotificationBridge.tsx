@@ -4,9 +4,8 @@ import { type Href, router, usePathname } from "expo-router";
 import { useEffect, useRef } from "react";
 
 import { api } from "@/convex/api";
-
-import { registerPushNotifications } from "./registerPushNotifications";
 import { parsePushNotificationRoute } from "./pushNotificationRouting";
+import { registerPushNotifications } from "./registerPushNotifications";
 
 function openPushResponse(response: Notifications.NotificationResponse) {
 	const route = parsePushNotificationRoute(

@@ -7,7 +7,6 @@ import { api } from "@/convex/api";
 import { StatusPill } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
-import { MARKETING_HOME_URL, openExternalUrl } from "@/lib/externalLinks";
 import { CopyTextButton } from "@/screens/CopyTextButton";
 
 import { EmailUsageCard } from "./EmailUsageCard";
@@ -79,17 +78,6 @@ export const ConnectionsSettingsScreen = () => {
 					onPress={() => {
 						trackEvent("gmail_setup_opened", { source: "settings" });
 						router.push("/forwarding");
-					}}
-				/>
-				<SettingsRow
-					icon="external-link"
-					iconBackground={solenneColors.oatLight}
-					iconColor={solenneColors.espresso}
-					label="Other email providers"
-					description="Outlook, Yahoo, iCloud, and more."
-					showChevron
-					onPress={() => {
-						void openExternalUrl(MARKETING_HOME_URL);
 					}}
 				/>
 			</SettingsGroup>

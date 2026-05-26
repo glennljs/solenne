@@ -49,7 +49,10 @@ export const ForwardingSetupScreen = () => {
 	}
 
 	return (
-		<ScreenScaffold respectSafeArea avoidKeyboard>
+		// This route renders with a navigation header (see app/_layout.tsx), so it
+		// must NOT use respectSafeArea — that would re-apply the top safe-area inset
+		// on top of the header, pushing content down so it looks vertically centered.
+		<ScreenScaffold>
 			<View className="pt-4">
 				<ForwardingStepLayout
 					iconName="laptop-outline"

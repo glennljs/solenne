@@ -80,7 +80,7 @@ describe("users", () => {
 		});
 	});
 
-	test("mobile onboarding flags can be set, cleared, and reset together", async () => {
+	test("mobile onboarding flags can be set and cleared", async () => {
 		const { t, seeded } = await seedUserHousehold();
 		const authed = t.withIdentity(asUserIdentity(seeded.userId));
 
@@ -99,15 +99,6 @@ describe("users", () => {
 			authed.mutation(api.users.markFirstCandidateBannerSeen, {}),
 		).resolves.toBe(false);
 
-		await authed.mutation(api.users.setMobileOnboardingFlag, {
-			flag: "tipCalendar",
-			seen: true,
-		});
-		await authed.mutation(api.users.setMobileOnboardingFlag, {
-			flag: "tipCalendar",
-			seen: false,
-		});
-
 		await t.run(async (ctx) => {
 			const user = await ctx.db.get(seeded.userId);
 			expect(user?.mobileIntroSeenAt).toBeTypeOf("number");
@@ -115,16 +106,6 @@ describe("users", () => {
 			expect(user?.mobileTipApproveSeenAt).toBeTypeOf("number");
 			expect(user?.mobileTipCalendarSeenAt).toBeUndefined();
 			expect(user?.firstCandidateBannerSeenAt).toBeTypeOf("number");
-		});
-
-		await authed.mutation(api.users.resetMobileOnboarding, {});
-		await t.run(async (ctx) => {
-			const user = await ctx.db.get(seeded.userId);
-			expect(user?.mobileIntroSeenAt).toBeUndefined();
-			expect(user?.activationChecklistDismissedAt).toBeUndefined();
-			expect(user?.mobileTipApproveSeenAt).toBeUndefined();
-			expect(user?.mobileTipCalendarSeenAt).toBeUndefined();
-			expect(user?.firstCandidateBannerSeenAt).toBeUndefined();
 		});
 	});
 

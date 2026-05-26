@@ -86,7 +86,9 @@ export const parsePushNotificationRoute = (
 
 	if (url.pathname === "/inbox") {
 		if (!hasOnlyParams(params, ["itemId"])) return null;
-		const itemId = params.has("itemId") ? getSingleParam(params, "itemId") : null;
+		const itemId = params.has("itemId")
+			? getSingleParam(params, "itemId")
+			: null;
 		if (params.has("itemId") && !itemId) return null;
 		const decodedItemId = itemId ? decodeSegment(itemId) : null;
 		if (itemId && !decodedItemId) return null;

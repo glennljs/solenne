@@ -118,7 +118,6 @@ export type AnalyticsEvents = {
 	activation_checklist_dismissed: { completedCount: number };
 	mobile_tip_shown: { tip: "approve" | "calendar" };
 	mobile_tip_dismissed: { tip: "approve" | "calendar" };
-	mobile_onboarding_reset: Record<string, never>;
 };
 
 export type AnalyticsEventName = keyof AnalyticsEvents;

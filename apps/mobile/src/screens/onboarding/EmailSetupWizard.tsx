@@ -1,5 +1,4 @@
 import { useMutation } from "convex/react";
-import { View } from "react-native";
 
 import { api } from "@/convex/api";
 import { trackEvent } from "@/lib/analytics";
@@ -35,11 +34,9 @@ export const EmailSetupWizard = ({
 	};
 
 	return (
-		<View className="pt-4">
-			<SimpleForwarding
-				forwardingAddress={forwardingAddress}
-				onComplete={() => void handleComplete()}
-			/>
-		</View>
+		<SimpleForwarding
+			forwardingAddress={forwardingAddress}
+			onComplete={() => void handleComplete()}
+		/>
 	);
 };

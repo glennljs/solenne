@@ -1,7 +1,7 @@
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef } from "react";
-import { type ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { api } from "@/convex/api";
 import { trackEvent } from "@/lib/analytics";
@@ -22,7 +22,6 @@ export const OnboardingScreen = () => {
 		inviteStatus?: string;
 	}>();
 	const { isAuthenticated, isLoading } = useConvexAuth();
-	const scrollRef = useRef<ScrollView>(null);
 
 	const onboarding = useQuery(
 		api.onboarding.getMobileOnboardingState,
@@ -85,17 +84,14 @@ export const OnboardingScreen = () => {
 			);
 		case "forwarding":
 			// onDone is a no-op: completing the wizard records the step, the query
-			// re-runs, and this screen advances to the notifications step.
+			// re-runs, and this screen advances to the notifications step. Rendered
+			// full-bleed (like the intro and notifications steps) so the editorial
+			// layout owns its own safe area.
 			return (
-				<ScreenScaffold ref={scrollRef} respectSafeArea avoidKeyboard>
-					<View className="gap-2">
-						<OnboardingHeader />
-						<EmailSetupWizard
-							forwardingAddress={onboarding.forwardingAddress}
-							onDone={() => {}}
-						/>
-					</View>
-				</ScreenScaffold>
+				<EmailSetupWizard
+					forwardingAddress={onboarding.forwardingAddress}
+					onDone={() => {}}
+				/>
 			);
 		case "notifications":
 			return <NotificationsPrompt />;

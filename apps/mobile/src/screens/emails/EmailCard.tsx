@@ -99,10 +99,7 @@ export const EmailCard = ({ message, onPress }: EmailCardProps) => {
 				</View>
 
 				<View className="flex-1 gap-1">
-					<View
-						className="flex-row gap-3"
-						style={{ alignItems: "baseline" }}
-					>
+					<View className="flex-row gap-3" style={{ alignItems: "baseline" }}>
 						<Text
 							style={[{ fontFamily: fontFamilies.displayBold }]}
 							className="text-espresso flex-1 shrink text-[16px] tracking-[-0.2px] leading-[21px]"
@@ -118,10 +115,7 @@ export const EmailCard = ({ message, onPress }: EmailCardProps) => {
 						</Text>
 					</View>
 
-					<View
-						className="flex-row gap-2"
-						style={{ alignItems: "center" }}
-					>
+					<View className="flex-row gap-2" style={{ alignItems: "center" }}>
 						<Text
 							style={[{ fontFamily: fontFamilies.bodyRegular }]}
 							className="text-espresso-50 flex-1 shrink text-[13px] leading-[18px]"

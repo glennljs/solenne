@@ -53,10 +53,13 @@ describe("parsePushNotificationRoute", () => {
 			parsePushNotificationRoute({ path: "https://app.solenne.life/inbox" }),
 		).toBeNull();
 		expect(parsePushNotificationRoute({ path: "solenne://inbox" })).toBeNull();
-		expect(parsePushNotificationRoute({ path: "//app.solenne.life/inbox" }))
-			.toBeNull();
+		expect(
+			parsePushNotificationRoute({ path: "//app.solenne.life/inbox" }),
+		).toBeNull();
 		expect(parsePushNotificationRoute({ path: "/unknown" })).toBeNull();
-		expect(parsePushNotificationRoute({ path: "/emails?from=inbox" })).toBeNull();
+		expect(
+			parsePushNotificationRoute({ path: "/emails?from=inbox" }),
+		).toBeNull();
 		expect(
 			parsePushNotificationRoute({ path: "/emails/messages%3Aone?from=push" }),
 		).toBeNull();

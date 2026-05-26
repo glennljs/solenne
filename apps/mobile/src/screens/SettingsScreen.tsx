@@ -1,17 +1,14 @@
 import { Feather } from "@expo/vector-icons";
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useRouter } from "expo-router";
-import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useMobileSignOut } from "@/auth/useMobileSignOut";
 import { api } from "@/convex/api";
-import { AlertDialog, Avatar } from "@/design/primitives";
+import { Avatar } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { typography } from "@/design/typography";
-import { trackEvent } from "@/lib/analytics";
 
-import { DeveloperOnboardingPanel } from "./settings/DeveloperOnboardingPanel";
 import { SettingsGroup } from "./settings/SettingsGroup";
 import { SettingsRow } from "./settings/SettingsRow";
 
@@ -67,9 +64,6 @@ export const SettingsScreen = () => {
 		household ? { householdId: household._id } : "skip",
 	);
 	const { isSigningOut, signOut } = useMobileSignOut();
-	const resetOnboarding = useMutation(api.users.resetMobileOnboarding);
-	const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
-	const [hasJustReset, setHasJustReset] = useState(false);
 	const memberCount = members?.length;
 	const enabledCount = enabledNotificationCount(notificationPrefs);
 	const displayName = user?.name?.trim() || user?.email || "Solenne member";
@@ -159,18 +153,6 @@ export const SettingsScreen = () => {
 				/>
 			</SettingsGroup>
 
-			<SettingsGroup title="Help">
-				<SettingsRow
-					icon="refresh-cw"
-					iconBackground={mixColor(solenneColors.sage, 0.16)}
-					iconColor={solenneColors.sageDark}
-					label="Show tips again"
-					value={hasJustReset ? "Reset" : undefined}
-					description="Replay the intro and checklist on next open."
-					onPress={() => setIsResetDialogOpen(true)}
-				/>
-			</SettingsGroup>
-
 			<SettingsGroup title="About">
 				<SettingsRow
 					icon="info"
@@ -180,8 +162,6 @@ export const SettingsScreen = () => {
 					value="0.1.0 (M01)"
 				/>
 			</SettingsGroup>
-
-			{__DEV__ ? <DeveloperOnboardingPanel /> : null}
 
 			<SettingsGroup>
 				<SettingsRow
@@ -193,22 +173,6 @@ export const SettingsScreen = () => {
 					}}
 				/>
 			</SettingsGroup>
-
-			<AlertDialog
-				open={isResetDialogOpen}
-				onOpenChange={setIsResetDialogOpen}
-				title="Replay onboarding tips?"
-				description="The intro, set-up checklist, and inline tips will reappear. The intro starts now; the rest show up as you move around the app."
-				confirmLabel="Replay"
-				onConfirm={() => {
-					void resetOnboarding({}).then(() => {
-						trackEvent("mobile_onboarding_reset");
-						setHasJustReset(true);
-						router.replace("/onboarding");
-					});
-					setIsResetDialogOpen(false);
-				}}
-			/>
 		</View>
 	);
 };

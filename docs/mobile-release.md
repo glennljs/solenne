@@ -24,10 +24,11 @@ Run these commands from the repository root. Do not start Expo dev servers from
 automation; local dev servers are owner-managed.
 
 ```sh
-pnpm --filter @solenne/mobile exec eas build --profile development --platform ios
-pnpm --filter @solenne/mobile exec eas build --profile development --platform android
-pnpm --filter @solenne/mobile exec eas build --profile preview --platform ios
-pnpm --filter @solenne/mobile exec eas build --profile preview --platform android
+cd apps/mobile
+pnpm dlx eas-cli build --profile development --platform ios
+pnpm dlx eas-cli build --profile development --platform android
+pnpm dlx eas-cli build --profile preview --platform ios
+pnpm dlx eas-cli build --profile preview --platform android
 ```
 
 Profile intent:
@@ -52,14 +53,16 @@ require a new binary build.
 Publish to the internal update channel first:
 
 ```sh
-pnpm --filter @solenne/mobile exec eas update --channel preview --message "Describe the update" --environment preview
+cd apps/mobile
+pnpm dlx eas-cli update --channel preview --message "Describe the update" --environment preview
 ```
 
 After validating the installed preview build with the smoke flow, publish the
 same compatible change to production:
 
 ```sh
-pnpm --filter @solenne/mobile exec eas update --channel production --message "Describe the update" --environment production
+cd apps/mobile
+pnpm dlx eas-cli update --channel production --message "Describe the update" --environment production
 ```
 
 SDK 55 and later require the `--environment` flag so update bundling uses the

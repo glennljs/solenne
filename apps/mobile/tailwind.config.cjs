@@ -3,7 +3,7 @@ const {
 	solenneFonts,
 	solenneRadii,
 	solenneSpacing,
-} = require("@solenne/ui/tokens");
+} = require("../../packages/ui/src/tokens.cjs");
 
 /** @type {import("tailwindcss").Config} */
 module.exports = {

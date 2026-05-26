@@ -1,11 +1,11 @@
-export type { SolenneColorName } from "@solenne/ui/tokens";
+export type { SolenneColorName } from "../../../../packages/ui/src/tokens";
 export {
 	solenneColors,
 	solenneFonts,
 	solenneRadii,
 	solenneShadows,
 	solenneSpacing,
-} from "@solenne/ui/tokens";
+} from "../../../../packages/ui/src/tokens";
 
 const clampChannel = (value: number) =>
 	Math.min(255, Math.max(0, Math.round(value)));

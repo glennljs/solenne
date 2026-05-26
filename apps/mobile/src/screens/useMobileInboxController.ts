@@ -324,7 +324,14 @@ export const useMobileInboxController = ({
 		openedNotificationItemRef.current = targetKey;
 		trackEvent("inbox_item_opened", { source: "inbox" });
 		openItemTaskSheet(itemId as Id<"items">, { source: "inbox" });
-	}, [household, isLoading, itemId, mobileItems, openItemTaskSheet, pushEventId]);
+	}, [
+		household,
+		isLoading,
+		itemId,
+		mobileItems,
+		openItemTaskSheet,
+		pushEventId,
+	]);
 
 	const handleAssigneeFilterChange = (value: AssigneeFilterValue) => {
 		setAssigneeFilter(value);

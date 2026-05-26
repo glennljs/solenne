@@ -10,6 +10,7 @@ Solenne is designed for parents and caregivers who need a reviewable, traceable 
 
 - [Home](https://solenne.life/): Solenne product overview.
 - [Blog](https://solenne.life/blog): Practical systems for school emails, family logistics, permission slips, co-parent handoffs, and household task management.
+- [Support](https://solenne.life/support): Contact and support guidance for account access, forwarding, household invites, reminders, privacy, and data requests.
 - [Forgot the Permission Slip Again?](https://solenne.life/forgot-permission-slip): Product page for permission slips and school deadlines.
 - [Co-parenting School Emails](https://solenne.life/coparenting-school-emails): Product page for shared school-email handoffs.
 - [The Date Was in Paragraph 6](https://solenne.life/buried-in-paragraph-6): Product page for school newsletters that bury dates, forms, and fees inside long paragraphs.
@@ -36,3 +37,4 @@ Solenne turns school emails, coach updates, newsletters, forms, deadlines, fees,
 ## Contact
 
 Use the Solenne website for current product information: https://solenne.life/
+For support, account, privacy, or data requests: https://solenne.life/support

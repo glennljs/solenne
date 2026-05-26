@@ -100,6 +100,7 @@ type EnqueueArgs = {
 	inviteId?: Id<"invites">;
 	metadata: NotificationMetadata;
 	coalesceUntil?: number;
+	pushOnly?: boolean;
 };
 
 function getSiteUrl() {
@@ -516,6 +517,7 @@ async function emailAllowedByPrefs(
 	recipient: Recipient,
 ) {
 	if (event.type === "testPush") return false;
+	if (event.pushOnly) return false;
 	if (event.transactional || !recipient.userId) return true;
 	const prefs =
 		(await getPrefs(ctx, event.householdId, recipient.userId)) ??
@@ -656,6 +658,7 @@ async function enqueueNotification(
 		status: coalescing ? "coalescing" : "pending",
 		idempotencyKey: args.idempotencyKey,
 		transactional: isTransactional(args.type),
+		pushOnly: args.pushOnly,
 		householdId: args.householdId,
 		userId: args.userId,
 		actorUserId: args.actorUserId,
@@ -1224,6 +1227,84 @@ export const sendTestPushNotification = mutation({
 			householdId,
 			userId,
 			metadata: {},
+		});
+		await sendEvent(ctx, eventId);
+		return { queued: devices.length };
+	},
+});
+
+export const sendTestDueReminderNotification = mutation({
+	args: {},
+	returns: v.object({
+		queued: v.number(),
+	}),
+	handler: async (ctx) => {
+		const { userId } = await requireUser(ctx);
+		const householdId = await getCurrentHouseholdForUser(ctx, userId);
+		if (!householdId) throw new ConvexError("No household found");
+		const prefs =
+			(await getPrefs(ctx, householdId, userId)) ?? defaultPrefs();
+		if (!prefs.pushEnabled) {
+			throw new ConvexError("Push notifications are not enabled");
+		}
+		// Due reminders are gated on this pref for both email and push, so a real
+		// dueReminder event would be suppressed if it's off — fail loudly instead.
+		if (!prefs.dueSoonEnabled) {
+			throw new ConvexError("Due reminders are turned off");
+		}
+		const devices = await getEnabledPushDevices(ctx, userId);
+		if (devices.length === 0) {
+			throw new ConvexError("No enabled push device found");
+		}
+
+		// Pull the user's real due-soon/overdue items so the test mirrors a real
+		// reminder; fall back to a sample title when there's nothing due.
+		const now = Date.now();
+		const activeMembers = await getActiveMembers(ctx, householdId);
+		const candidates = [
+			...(await ctx.db
+				.query("items")
+				.withIndex("by_householdId_and_status_and_dueAt", (q) =>
+					q
+						.eq("householdId", householdId)
+						.eq("status", "new")
+						.lte("dueAt", now + 2 * DAY_MS),
+				)
+				.take(100)),
+			...(await ctx.db
+				.query("items")
+				.withIndex("by_householdId_and_status_and_dueAt", (q) =>
+					q
+						.eq("householdId", householdId)
+						.eq("status", "active")
+						.lte("dueAt", now + 2 * DAY_MS),
+				)
+				.take(100)),
+		].filter(isOpenActionItem);
+		const dueItems: Doc<"items">[] = [];
+		for (const item of candidates) {
+			if (item.dueAt === undefined) continue;
+			const recipients = await getRecipientsForDueItem(item, activeMembers);
+			if (recipients.includes(userId)) dueItems.push(item);
+		}
+
+		const household = await ctx.db.get(householdId);
+		const eventId = await enqueueNotification(ctx, {
+			type: "dueReminder",
+			idempotencyKey: `dueReminder:test:${userId}:${now}`,
+			householdId,
+			userId,
+			pushOnly: true,
+			metadata: {
+				householdName: household?.name,
+				itemIds: dueItems.slice(0, MAX_METADATA_ITEMS).map((item) => item._id),
+				itemTitles:
+					dueItems.length > 0
+						? dueItems.slice(0, MAX_METADATA_ITEMS).map((item) => item.title)
+						: ["Sample reminder — nothing is currently due"],
+				dueReminderKind: "summary",
+				appUrl: getAppUrl("/inbox"),
+			},
 		});
 		await sendEvent(ctx, eventId);
 		return { queued: devices.length };

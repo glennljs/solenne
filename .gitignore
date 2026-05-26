@@ -40,3 +40,5 @@ apps/mobile/AppstoreConnectApiKey.p8
 coverage/
 
 .DS_Store
+
+screenshot-studio

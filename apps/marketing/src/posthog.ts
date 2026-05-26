@@ -76,6 +76,7 @@ export type MarketingPage =
 	| "blog"
 	| "pricing"
 	| "privacy"
+	| "support"
 	| "terms"
 	| "forgot_permission_slip"
 	| "coparenting_school_emails"

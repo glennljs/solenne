@@ -9,7 +9,9 @@ import { ForgotPermissionSlipPage } from "./pages/ForgotPermissionSlipPage";
 import { HomePage } from "./pages/HomePage";
 import { PricingPage } from "./pages/PricingPage";
 import { PrivacyPolicyPage } from "./pages/PrivacyPolicyPage";
+import { ScreenshotsPage } from "./pages/ScreenshotsPage";
 import { SplashPage } from "./pages/SplashPage";
+import { SupportPage } from "./pages/SupportPage";
 import { TermsPage } from "./pages/TermsPage";
 import { normalizeMarketingPath } from "./seo";
 
@@ -56,6 +58,8 @@ export default function App({ pathname }: AppProps) {
 		decodedPathname.replace(/\/+$/, "") === "/icons" && import.meta.env.DEV;
 	const isSplashRoute =
 		decodedPathname.replace(/\/+$/, "") === "/splash" && import.meta.env.DEV;
+	const isScreenshotsRoute =
+		decodedPathname.replace(/\/+$/, "") === "/screenshots" && import.meta.env.DEV;
 	const normalizedPath = normalizeMarketingPath(decodedPathname);
 
 	useEffect(() => {
@@ -87,6 +91,10 @@ export default function App({ pathname }: AppProps) {
 		return <SplashPage />;
 	}
 
+	if (isScreenshotsRoute) {
+		return <ScreenshotsPage />;
+	}
+
 	if (normalizedPath === "/pricing") {
 		return <PricingPage />;
 	}
@@ -97,6 +105,10 @@ export default function App({ pathname }: AppProps) {
 
 	if (normalizedPath === "/terms") {
 		return <TermsPage />;
+	}
+
+	if (normalizedPath === "/support") {
+		return <SupportPage />;
 	}
 
 	if (normalizedPath === "/forgot-permission-slip") {

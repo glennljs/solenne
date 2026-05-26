@@ -616,6 +616,8 @@ export default defineSchema({
 		status: notificationStatus,
 		idempotencyKey: v.string(),
 		transactional: v.boolean(),
+		// When set, suppress the email channel and deliver via push only.
+		pushOnly: v.optional(v.boolean()),
 		householdId: v.optional(v.id("households")),
 		userId: v.optional(v.id("users")),
 		actorUserId: v.optional(v.id("users")),

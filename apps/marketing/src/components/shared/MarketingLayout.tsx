@@ -246,10 +246,10 @@ export function MarketingLayout({
 									Terms
 								</a>
 								<a
-									href="mailto:support@solenne.life"
+									href="/support"
 									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
 								>
-									Contact
+									Support
 								</a>
 							</div>
 						</div>

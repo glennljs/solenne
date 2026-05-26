@@ -5,6 +5,7 @@ import {
 	type BlogPost,
 } from "./content/blog";
 import { marketingFaqs } from "./content/marketingFaqs";
+import { supportFaqs } from "./content/support";
 
 export const SITE_URL = "https://solenne.life";
 export const SITE_NAME = "Solenne";
@@ -14,6 +15,7 @@ export type StaticMarketingRoutePath =
 	| "/"
 	| "/pricing"
 	| "/privacy"
+	| "/support"
 	| "/terms"
 	| "/forgot-permission-slip"
 	| "/coparenting-school-emails"
@@ -28,6 +30,7 @@ export const marketingRoutePaths: MarketingRoutePath[] = [
 	"/",
 	"/pricing",
 	"/privacy",
+	"/support",
 	"/terms",
 	"/forgot-permission-slip",
 	"/coparenting-school-emails",
@@ -68,6 +71,14 @@ export const seoByPath: Record<StaticMarketingRoutePath, SeoMetadata> = {
 			"Read how Solenne collects, uses, protects, and shares personal information for the public website, waitlist, and early-access family planning product.",
 		imagePath: DEFAULT_OG_IMAGE_PATH,
 		title: "Privacy Policy | Solenne",
+		type: "website",
+	},
+	"/support": {
+		canonicalPath: "/support",
+		description:
+			"Contact Solenne support for account access, forwarding, email processing, household invites, reminders, privacy, and data requests.",
+		imagePath: DEFAULT_OG_IMAGE_PATH,
+		title: "Support | Solenne",
 		type: "website",
 	},
 	"/terms": {
@@ -205,6 +216,25 @@ export function getStructuredData(pathname: string) {
 		return faq ? [organization, webPage, article, faq] : [organization, webPage, article];
 	}
 
+	if (normalizedPath === "/support") {
+		return [
+			organization,
+			webPage,
+			{
+				"@context": "https://schema.org",
+				"@type": "FAQPage",
+				mainEntity: supportFaqs.map((faq) => ({
+					"@type": "Question",
+					name: faq.question,
+					acceptedAnswer: {
+						"@type": "Answer",
+						text: faq.answer,
+					},
+				})),
+			},
+		];
+	}
+
 	if (normalizedPath !== "/") {
 		return [organization, webPage];
 	}
@@ -254,6 +284,7 @@ export function normalizeMarketingPath(pathname: string): MarketingRoutePath {
 	if (
 		normalizedPath === "/pricing" ||
 		normalizedPath === "/privacy" ||
+		normalizedPath === "/support" ||
 		normalizedPath === "/terms" ||
 		normalizedPath === "/forgot-permission-slip" ||
 		normalizedPath === "/coparenting-school-emails" ||
@@ -287,6 +318,7 @@ function isStaticMarketingRoutePath(
 		pathname === "/" ||
 		pathname === "/pricing" ||
 		pathname === "/privacy" ||
+		pathname === "/support" ||
 		pathname === "/terms" ||
 		pathname === "/forgot-permission-slip" ||
 		pathname === "/coparenting-school-emails" ||

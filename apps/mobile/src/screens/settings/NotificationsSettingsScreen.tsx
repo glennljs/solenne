@@ -29,14 +29,12 @@ export const NotificationsSettingsScreen = () => {
 	const updatePrefs = useMutation(api.notifications.updateCurrentPreferences);
 	const registerPushDevice = useMutation(api.notifications.registerPushDevice);
 	const disablePushDevice = useMutation(api.notifications.disablePushDevice);
-	const sendTestPush = useMutation(api.notifications.sendTestPushNotification);
 	const markPushPrompted = useMutation(
 		api.notifications.markPushPermissionPrompted,
 	);
 	const hasEnabledPushDevice = useQuery(api.notifications.hasEnabledPushDevice);
 	const [savingKey, setSavingKey] = useState<string | null>(null);
 	const [pushStatus, setPushStatus] = useState<string | null>(null);
-	const [isSendingTestPush, setIsSendingTestPush] = useState(false);
 	// OS-level permission, tracked separately from the Convex pref so we can
 	// detect when the two disagree (e.g. notifications revoked in iOS Settings).
 	const [permissionGranted, setPermissionGranted] = useState<boolean | null>(
@@ -68,7 +66,7 @@ export const NotificationsSettingsScreen = () => {
 
 	// Self-heal the pref-enabled-but-no-device case: if push is on and the OS
 	// allows it but the server has no enabled device, re-register this one so
-	// delivery (and the test button) work instead of failing with noPushDevice.
+	// delivery works instead of failing with noPushDevice.
 	useEffect(() => {
 		if (permissionGranted !== true) {
 			healAttemptedRef.current = false;
@@ -151,26 +149,6 @@ export const NotificationsSettingsScreen = () => {
 		}
 	};
 
-	const sendTest = async () => {
-		setIsSendingTestPush(true);
-		setPushStatus(null);
-		try {
-			await sendTestPush({});
-			setPushStatus("Test notification sent.");
-		} catch (error) {
-			setPushStatus(
-				error instanceof Error
-					? error.message.replace(/^\[CONVEX [^\]]+\]\s*/u, "")
-					: "Test notification failed.",
-			);
-			console.warn("Test push notification failed", {
-				error: error instanceof Error ? error.message : String(error),
-			});
-		} finally {
-			setIsSendingTestPush(false);
-		}
-	};
-
 	if (prefs === undefined) {
 		return (
 			<SettingsSubScreen>
@@ -191,7 +169,7 @@ export const NotificationsSettingsScreen = () => {
 	const pushEnabled = pushEnabledPref;
 	const notificationTypesDisabled = !emailEnabled && !pushEnabled;
 	// Push is on in the pref but the OS is blocking it — delivery silently fails
-	// until this is resolved, so surface it and disable the test action.
+	// until this is resolved, so surface it.
 	const pushPermissionRevoked = pushEnabled && permissionGranted === false;
 
 	return (
@@ -284,26 +262,6 @@ export const NotificationsSettingsScreen = () => {
 						void update("digestEnabled", next);
 					}}
 					disabled={notificationTypesDisabled || savingKey === "digestEnabled"}
-				/>
-			</SettingsGroup>
-
-			<SettingsGroup title="Test">
-				<SettingsRow
-					label="Test push notification"
-					description="Send a test notification to this device."
-					rightSlot={
-						<Button
-							size="sm"
-							variant="outline"
-							disabled={!pushEnabled || pushPermissionRevoked}
-							isLoading={isSendingTestPush}
-							onPress={() => {
-								void sendTest();
-							}}
-						>
-							Send
-						</Button>
-					}
 				/>
 			</SettingsGroup>
 		</SettingsSubScreen>

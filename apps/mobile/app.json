@@ -2,7 +2,7 @@
   "expo": {
     "name": "Solenne",
     "slug": "solenne",
-    "version": "0.2.0",
+    "version": "1.0.0",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
@@ -20,7 +20,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "life.solenne.mobile",
-      "buildNumber": "21",
+      "buildNumber": "22",
       "associatedDomains": [
         "applinks:app.solenne.life"
       ],

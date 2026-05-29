@@ -1,6 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
+import * as Application from "expo-application";
+import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useMobileSignOut } from "@/auth/useMobileSignOut";
@@ -49,6 +51,11 @@ const getNotificationSummary = (
 	if (pushEnabled) return `Push ${enabledCount}/4`;
 	return "Off";
 };
+
+const appVersion =
+	Application.nativeApplicationVersion ??
+	Constants.expoConfig?.version ??
+	"development";
 
 export const SettingsScreen = () => {
 	const router = useRouter();
@@ -159,7 +166,7 @@ export const SettingsScreen = () => {
 					iconBackground={solenneColors.oatLight}
 					iconColor={solenneColors.espresso50}
 					label="Version"
-					value="0.1.0 (M01)"
+					value={appVersion}
 				/>
 			</SettingsGroup>
 

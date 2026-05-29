@@ -105,6 +105,53 @@ Restore behavior:
 - Default preference: authenticated-only purchases with conservative restore behavior.
 - Sandbox-test same-device account switching, reinstall, restore, and web-purchased access on iOS before enabling production enforcement.
 
+## Manual Setup Needed
+
+These tasks require owner/admin access in external dashboards. Engineering can implement the Convex, web, and mobile integration before all setup is complete, but paid launch and production enforcement should wait until these are done.
+
+Accounts and agreements:
+
+- RevenueCat account with Solenne production and sandbox/test project access.
+- Stripe account ready for live payments, including business details, tax details, bank account, and any required identity verification.
+- Apple Developer Program and App Store Connect access with paid app agreements, tax, and banking completed for In-App Purchase.
+- Dashboard access for whoever will debug launch issues: RevenueCat, Stripe, App Store Connect, Convex, and app store sandbox/test users.
+
+RevenueCat dashboard setup:
+
+- Create the Solenne RevenueCat project, iOS app, Web Billing config, entitlements, products, offerings, Paywall, and Customer Center.
+- Connect Stripe as the Web Billing payment processor.
+- Use the canonical entitlement and product IDs from this document unless the pricing source of truth changes.
+- Configure the `default`, `founders`, and `test` offerings so only currently sellable plans are exposed.
+- Configure authenticated customer identity only; do not enable anonymous-purchase flows for v1.
+- Decide and document restore behavior in RevenueCat before production enforcement.
+
+App Store Connect setup:
+
+- Create the subscription group and Apple IAP products for every iOS product that will be sold at launch.
+- Match product IDs, billing periods, prices, localizations, review metadata, and subscription terms to the RevenueCat configuration.
+- Add sandbox testers for purchase, restore, cancellation, grace-period, account-switching, and TestFlight QA.
+- Prepare App Review notes explaining that in-app purchases use Apple IAP and web-purchased access is restored through the signed-in Solenne account.
+
+Stripe and web billing setup:
+
+- Confirm the live Stripe account, supported payment methods, receipt/support information, and customer-portal behavior.
+- Configure RevenueCat Web Billing with the Stripe connection and test checkout with identified Solenne users.
+- Confirm web checkout does not create anonymous or unlinked paid access.
+
+Secrets and environment variables:
+
+- Provide RevenueCat public SDK keys for web and iOS, the RevenueCat server/API key, and the webhook Authorization secret.
+- Add the billing webhook URL to RevenueCat after the Convex `httpAction` route exists.
+- Set Convex environment variables separately for development, preview/staging if used, and production.
+- Keep sandbox/test keys separate from production keys.
+
+Product and support decisions:
+
+- Confirm which tiers are actually sellable at launch: Free + Household + Founders by default unless Family Plus and Concierge promises are implemented.
+- Confirm the Founders' Household cap and whether founders access is a public offering, invite-only offering, or manual grant.
+- Decide how existing households are handled before enforcement: founders, legacy, or timed grace access.
+- Prepare support responses for restore failures, duplicate accounts, refund requests, and "paid but capped" reports.
+
 ## Convex Billing Model
 
 Convex owns Solenne access, not provider lifecycle computation.

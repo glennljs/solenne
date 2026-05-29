@@ -25,7 +25,7 @@ type GmailVerificationSummary = {
 } | null;
 
 type ForwardingFilterState =
-	| { applicability: "noHousehold" }
+	| { applicability: "noHousehold"; suggestedName?: string }
 	| { applicability: "notCreator" }
 	| {
 			applicability: "pending" | "completed";
@@ -51,7 +51,11 @@ const resolveForwardingFilterState = async (
 		.withIndex("by_userId", (q) => q.eq("userId", userId))
 		.take(1);
 	if (!membership) {
-		return { applicability: "noHousehold" };
+		// Logged-in user with no household yet — this is the create-household
+		// step. Surface the name captured at sign-in (Google/Apple) so the form
+		// can prefill it without a second query. See web/mobile CreateHouseholdForm.
+		const userForName = await ctx.db.get(userId);
+		return { applicability: "noHousehold", suggestedName: userForName?.name };
 	}
 
 	const [user, household, source] = await Promise.all([
@@ -132,11 +136,11 @@ export const getMobileOnboardingState = query({
 	handler: async (ctx) => {
 		const userId = await getAuthUserId(ctx);
 		if (!userId) {
-			return { step: "household" as const };
+			return { step: "household" as const, suggestedName: undefined };
 		}
 		const user = await ctx.db.get(userId);
 		if (!user) {
-			return { step: "household" as const };
+			return { step: "household" as const, suggestedName: undefined };
 		}
 
 		// 1. The intro carousel is the first thing every mobile user sees.
@@ -144,11 +148,13 @@ export const getMobileOnboardingState = query({
 			return { step: "intro" as const };
 		}
 
-		// 2. Everyone needs a household before anything else works.
+		// 2. Everyone needs a household before anything else works. We surface the
+		//    name captured at sign-in (Google/Apple) so the create form can prefill
+		//    it without a second query — see CreateHouseholdForm.
 		const state: ForwardingFilterState =
 			await resolveForwardingFilterState(ctx);
 		if (state.applicability === "noHousehold") {
-			return { step: "household" as const };
+			return { step: "household" as const, suggestedName: user.name };
 		}
 
 		// 3. Only the household creator runs forwarding setup, and only until it

@@ -53,8 +53,8 @@ const getNotificationSummary = (
 };
 
 const appVersion =
-	Application.nativeApplicationVersion ??
 	Constants.expoConfig?.version ??
+	Application.nativeApplicationVersion ??
 	"development";
 
 export const SettingsScreen = () => {

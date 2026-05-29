@@ -11,11 +11,13 @@ type OnboardingTab = "create" | "join";
 interface HouseholdChooserProps {
 	initialInviteHandoffId?: string;
 	initialInviteStatus?: "accepted" | "expired" | "missing" | "revoked";
+	suggestedDisplayName?: string;
 }
 
 export const HouseholdChooser = ({
 	initialInviteHandoffId,
 	initialInviteStatus,
+	suggestedDisplayName,
 }: HouseholdChooserProps) => {
 	const [activeTab, setActiveTab] = useState<OnboardingTab>(
 		initialInviteHandoffId || initialInviteStatus ? "join" : "create",
@@ -31,7 +33,7 @@ export const HouseholdChooser = ({
 		<Card padding="lg">
 			<OnboardingTabSwitcher activeTab={activeTab} onSwitch={handleSwitch} />
 			{activeTab === "create" ? (
-				<CreateHouseholdForm />
+				<CreateHouseholdForm suggestedDisplayName={suggestedDisplayName} />
 			) : (
 				<JoinHouseholdForm
 					initialInviteHandoffId={initialInviteHandoffId}

@@ -11,10 +11,19 @@ function getDetectedTimezone() {
 	return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 }
 
-export const CreateHouseholdForm = () => {
+interface CreateHouseholdFormProps {
+	// Name captured at sign-in (Google/Apple), threaded down from the already-
+	// resolved onboarding query so we can prefill without a second query or a
+	// post-mount effect that would flash an empty field. See the onboarding route.
+	suggestedDisplayName?: string;
+}
+
+export const CreateHouseholdForm = ({
+	suggestedDisplayName,
+}: CreateHouseholdFormProps) => {
 	const createHousehold = useMutation(api.households.createHousehold);
 	const navigate = useNavigate();
-	const [displayName, setDisplayName] = useState("");
+	const [displayName, setDisplayName] = useState(suggestedDisplayName ?? "");
 	const [name, setName] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);

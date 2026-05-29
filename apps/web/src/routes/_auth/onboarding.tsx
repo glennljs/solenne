@@ -258,7 +258,11 @@ function OnboardingPage() {
 								activeTab={activeTab}
 								onSwitch={handleTabSwitch}
 							/>
-							{activeTab === "create" && <CreateHouseholdForm />}
+							{activeTab === "create" && (
+								<CreateHouseholdForm
+									suggestedDisplayName={stepState.suggestedName}
+								/>
+							)}
 							{activeTab === "join" && (
 								<JoinHouseholdForm
 									initialInviteHandoffId={invite}

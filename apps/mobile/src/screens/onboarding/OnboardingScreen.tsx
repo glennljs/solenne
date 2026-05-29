@@ -79,6 +79,7 @@ export const OnboardingScreen = () => {
 					<HouseholdChooser
 						initialInviteHandoffId={invite}
 						initialInviteStatus={resolvedInviteStatus}
+						suggestedDisplayName={onboarding.suggestedName}
 					/>
 				</ScreenScaffold>
 			);

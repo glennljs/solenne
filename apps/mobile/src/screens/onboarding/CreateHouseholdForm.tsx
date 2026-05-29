@@ -16,9 +16,18 @@ function getDetectedTimezone() {
 const errorTint = mixColor(solenneColors.typeDeadline, 0.08);
 const errorBorder = mixColor(solenneColors.typeDeadline, 0.2);
 
-export const CreateHouseholdForm = () => {
+interface CreateHouseholdFormProps {
+	// Name captured at sign-in (Google/Apple), threaded down from the already-
+	// resolved onboarding query so we can prefill without a second query or a
+	// post-mount effect that would flash an empty field. See OnboardingScreen.
+	suggestedDisplayName?: string;
+}
+
+export const CreateHouseholdForm = ({
+	suggestedDisplayName,
+}: CreateHouseholdFormProps) => {
 	const createHousehold = useMutation(api.households.createHousehold);
-	const [displayName, setDisplayName] = useState("");
+	const [displayName, setDisplayName] = useState(suggestedDisplayName ?? "");
 	const [name, setName] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);

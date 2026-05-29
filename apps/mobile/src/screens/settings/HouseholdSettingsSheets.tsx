@@ -69,9 +69,10 @@ export const HouseholdSettingsSheets = ({
 	onConfirmRemove,
 }: HouseholdSettingsSheetsProps) => (
 	<>
-		<Sheet ref={editNameRef} title="Household name">
+		<Sheet ref={editNameRef} title="Household name" enableDynamicSizing>
 			<View className="gap-3">
 				<Input
+					bottomSheet
 					editable={!savingName}
 					onChangeText={onDraftNameChange}
 					placeholder="Household name"
@@ -170,9 +171,10 @@ export const HouseholdSettingsSheets = ({
 				/>
 			</View>
 		</Sheet>
-		<Sheet ref={inviteComposerRef} title="Invite member">
+		<Sheet ref={inviteComposerRef} title="Invite member" enableDynamicSizing>
 			<View className="gap-3">
 				<Input
+					bottomSheet
 					autoCapitalize="none"
 					autoCorrect={false}
 					editable={!sendingInvite}

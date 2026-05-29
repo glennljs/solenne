@@ -118,9 +118,10 @@ export const AccountSettingsScreen = () => {
 				/>
 			</SettingsGroup>
 
-			<Sheet ref={editProfileRef} title="Edit profile">
+			<Sheet ref={editProfileRef} title="Edit profile" enableDynamicSizing>
 				<View className="gap-3">
 					<Input
+						bottomSheet
 						autoCapitalize="words"
 						autoCorrect
 						editable={!savingProfile}

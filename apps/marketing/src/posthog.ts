@@ -74,6 +74,7 @@ export async function initPostHog() {
 export type MarketingPage =
 	| "home"
 	| "blog"
+	| "about"
 	| "pricing"
 	| "privacy"
 	| "support"

@@ -10,6 +10,7 @@ import { supportFaqs } from "./content/support";
 export const SITE_URL = "https://solenne.life";
 export const SITE_NAME = "Solenne";
 export const DEFAULT_OG_IMAGE_PATH = "/og-image.png";
+export const BLOG_AUTHOR_NAME = "The Solenne Team";
 
 export type StaticMarketingRoutePath =
 	| "/"
@@ -17,6 +18,7 @@ export type StaticMarketingRoutePath =
 	| "/privacy"
 	| "/support"
 	| "/terms"
+	| "/about"
 	| "/forgot-permission-slip"
 	| "/coparenting-school-emails"
 	| "/buried-in-paragraph-6";
@@ -26,18 +28,38 @@ export type MarketingRoutePath =
 	| "/blog"
 	| `/blog/${string}`;
 
-export const marketingRoutePaths: MarketingRoutePath[] = [
-	"/",
+// Static sub-pages (everything except "/" and the blog routes). Used to keep
+// route normalization, known-path detection, and SEO lookups in sync.
+const staticSubPagePaths = [
 	"/pricing",
 	"/privacy",
 	"/support",
 	"/terms",
+	"/about",
 	"/forgot-permission-slip",
 	"/coparenting-school-emails",
 	"/buried-in-paragraph-6",
+] as const;
+
+export const marketingRoutePaths: MarketingRoutePath[] = [
+	"/",
+	...staticSubPagePaths,
 	"/blog",
 	...blogRoutePaths,
 ];
+
+// SEO metadata for the synthetic 404 page. Prerendered to dist/404.html and
+// served by Netlify (with a real 404 status) for any unmatched path, so stray
+// URLs no longer resolve to an indexable copy of the homepage.
+export const notFoundSeo: SeoMetadata = {
+	canonicalPath: "/404",
+	description:
+		"The page you were looking for could not be found. Head back to Solenne to turn family emails into a shared plan.",
+	imagePath: DEFAULT_OG_IMAGE_PATH,
+	noindex: true,
+	title: "Page Not Found | Solenne",
+	type: "website",
+};
 
 export type SeoMetadata = {
 	canonicalPath: MarketingRoutePath | string;
@@ -62,7 +84,7 @@ export const seoByPath: Record<StaticMarketingRoutePath, SeoMetadata> = {
 		description:
 			"Solenne is free for early households. See what's included while in early access and how pricing will work when paid plans launch.",
 		imagePath: DEFAULT_OG_IMAGE_PATH,
-		title: "Pricing | Solenne",
+		title: "Pricing — Free for Early Households | Solenne",
 		type: "website",
 	},
 	"/privacy": {
@@ -89,6 +111,14 @@ export const seoByPath: Record<StaticMarketingRoutePath, SeoMetadata> = {
 		title: "Terms & Conditions | Solenne",
 		type: "website",
 	},
+	"/about": {
+		canonicalPath: "/about",
+		description:
+			"Solenne turns school emails, forms, deadlines, and family messages into a shared household plan. Learn what we build, who it's for, and why it exists.",
+		imagePath: DEFAULT_OG_IMAGE_PATH,
+		title: "About Solenne | The Family Email-to-Calendar System",
+		type: "website",
+	},
 	"/forgot-permission-slip": {
 		canonicalPath: "/forgot-permission-slip",
 		description:
@@ -108,7 +138,7 @@ export const seoByPath: Record<StaticMarketingRoutePath, SeoMetadata> = {
 	"/buried-in-paragraph-6": {
 		canonicalPath: "/buried-in-paragraph-6",
 		description:
-			"School newsletters bury important dates between paragraphs of fluff. Solenne reads every line of every email and surfaces only the dates, forms, and fees onto your family calendar.",
+			"School newsletters bury key dates in paragraphs of fluff. Solenne reads every line and surfaces the dates, forms, and fees onto your family calendar.",
 		imagePath: DEFAULT_OG_IMAGE_PATH,
 		title: "The Date Was in Paragraph 6 | Solenne",
 		type: "website",
@@ -129,6 +159,10 @@ export function absoluteUrl(path: string) {
 }
 
 export function getSeoMetadata(pathname: string) {
+	if (!isKnownMarketingPath(pathname)) {
+		return notFoundSeo;
+	}
+
 	const normalizedPath = normalizeMarketingPath(pathname);
 	const blogPost = getBlogPostByPath(normalizedPath);
 
@@ -148,8 +182,6 @@ export function getSeoMetadata(pathname: string) {
 }
 
 export function getStructuredData(pathname: string) {
-	const normalizedPath = normalizeMarketingPath(pathname);
-	const canonicalUrl = absoluteUrl(normalizedPath);
 	const organization = {
 		"@context": "https://schema.org",
 		"@type": "Organization",
@@ -157,6 +189,15 @@ export function getStructuredData(pathname: string) {
 		url: SITE_URL,
 		logo: absoluteUrl(DEFAULT_OG_IMAGE_PATH),
 	};
+
+	// Unmatched paths render the 404 page; emit only the Organization entity so
+	// the not-found page carries no page-specific structured data.
+	if (!isKnownMarketingPath(pathname)) {
+		return [organization];
+	}
+
+	const normalizedPath = normalizeMarketingPath(pathname);
+	const canonicalUrl = absoluteUrl(normalizedPath);
 	const webPage = {
 		"@context": "https://schema.org",
 		"@type": "WebPage",
@@ -169,6 +210,8 @@ export function getStructuredData(pathname: string) {
 			url: SITE_URL,
 		},
 	};
+
+	const breadcrumb = getBreadcrumb(normalizedPath);
 
 	const blogPost = getBlogPostByPath(normalizedPath);
 
@@ -183,8 +226,8 @@ export function getStructuredData(pathname: string) {
 			dateModified: blogPost.updatedAt ?? blogPost.publishedAt,
 			author: {
 				"@type": "Organization",
-				name: SITE_NAME,
-				url: SITE_URL,
+				name: BLOG_AUTHOR_NAME,
+				url: absoluteUrl("/about"),
 			},
 			publisher: {
 				"@type": "Organization",
@@ -213,11 +256,18 @@ export function getStructuredData(pathname: string) {
 				}
 			: null;
 
-		return faq ? [organization, webPage, article, faq] : [organization, webPage, article];
+		const articleGraph: Record<string, unknown>[] = [
+			organization,
+			webPage,
+			article,
+		];
+		if (breadcrumb) articleGraph.push(breadcrumb);
+		if (faq) articleGraph.push(faq);
+		return articleGraph;
 	}
 
 	if (normalizedPath === "/support") {
-		return [
+		const supportGraph: Record<string, unknown>[] = [
 			organization,
 			webPage,
 			{
@@ -233,10 +283,12 @@ export function getStructuredData(pathname: string) {
 				})),
 			},
 		];
+		if (breadcrumb) supportGraph.push(breadcrumb);
+		return supportGraph;
 	}
 
 	if (normalizedPath !== "/") {
-		return [organization, webPage];
+		return breadcrumb ? [organization, webPage, breadcrumb] : [organization, webPage];
 	}
 
 	return [
@@ -282,16 +334,10 @@ export function normalizeMarketingPath(pathname: string): MarketingRoutePath {
 	const normalizedPath = pathname.trim().replace(/\/+$/, "") || "/";
 
 	if (
-		normalizedPath === "/pricing" ||
-		normalizedPath === "/privacy" ||
-		normalizedPath === "/support" ||
-		normalizedPath === "/terms" ||
-		normalizedPath === "/forgot-permission-slip" ||
-		normalizedPath === "/coparenting-school-emails" ||
-		normalizedPath === "/buried-in-paragraph-6" ||
-		normalizedPath === "/blog"
+		normalizedPath === "/blog" ||
+		(staticSubPagePaths as readonly string[]).includes(normalizedPath)
 	) {
-		return normalizedPath;
+		return normalizedPath as MarketingRoutePath;
 	}
 
 	if (blogPosts.some((post) => normalizedPath === `/blog/${post.slug}`)) {
@@ -299,6 +345,60 @@ export function normalizeMarketingPath(pathname: string): MarketingRoutePath {
 	}
 
 	return "/";
+}
+
+/**
+ * Whether `pathname` maps to a real, prerendered marketing route. Used to
+ * route stray URLs to the 404 page instead of silently rendering the homepage.
+ */
+export function isKnownMarketingPath(pathname: string): boolean {
+	const normalizedPath = pathname.trim().replace(/\/+$/, "") || "/";
+
+	if (
+		normalizedPath === "/" ||
+		normalizedPath === "/blog" ||
+		(staticSubPagePaths as readonly string[]).includes(normalizedPath)
+	) {
+		return true;
+	}
+
+	return blogPosts.some((post) => normalizedPath === `/blog/${post.slug}`);
+}
+
+/**
+ * BreadcrumbList for non-home pages. Blog posts get Home › Blog › Post; every
+ * other sub-page gets Home › Page. Returns null for the homepage.
+ */
+function getBreadcrumb(normalizedPath: MarketingRoutePath) {
+	if (normalizedPath === "/") {
+		return null;
+	}
+
+	const items: { name: string; item: string }[] = [
+		{ name: "Home", item: SITE_URL },
+	];
+
+	const blogPost = getBlogPostByPath(normalizedPath);
+	if (blogPost) {
+		items.push({ name: "Blog", item: absoluteUrl("/blog") });
+		items.push({ name: blogPost.title, item: absoluteUrl(normalizedPath) });
+	} else {
+		// Use the page-name portion of the title (before the " | Solenne"
+		// suffix) so breadcrumbs read as short labels, not full title tags.
+		const pageName = getSeoMetadata(normalizedPath).title.split(" | ")[0];
+		items.push({ name: pageName, item: absoluteUrl(normalizedPath) });
+	}
+
+	return {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: items.map((entry, index) => ({
+			"@type": "ListItem",
+			position: index + 1,
+			name: entry.name,
+			item: entry.item,
+		})),
+	};
 }
 
 function getBlogPostSeo(post: BlogPost): SeoMetadata {
@@ -316,12 +416,6 @@ function isStaticMarketingRoutePath(
 ): pathname is StaticMarketingRoutePath {
 	return (
 		pathname === "/" ||
-		pathname === "/pricing" ||
-		pathname === "/privacy" ||
-		pathname === "/support" ||
-		pathname === "/terms" ||
-		pathname === "/forgot-permission-slip" ||
-		pathname === "/coparenting-school-emails" ||
-		pathname === "/buried-in-paragraph-6"
+		(staticSubPagePaths as readonly string[]).includes(pathname)
 	);
 }

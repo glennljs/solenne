@@ -1,0 +1,4 @@
+# Content-hashed build assets are immutable — cache them for a year so repeat
+# visits don't revalidate on every load.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

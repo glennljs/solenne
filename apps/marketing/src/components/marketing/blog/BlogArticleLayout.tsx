@@ -1,6 +1,7 @@
 import { ArrowRight, ChevronDown, Clock } from "lucide-react";
 
 import type { BlogBlock, BlogPost } from "@/content/blog";
+import { BLOG_AUTHOR_NAME } from "@/seo";
 
 import { ArticleCallout } from "./ArticleCallout";
 import { ArticleChecklist } from "./ArticleChecklist";
@@ -184,6 +185,12 @@ export function BlogArticleLayout({ post, relatedPosts }: BlogArticleLayoutProps
 							{post.summary}
 						</p>
 						<div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-espresso-50">
+							<span className="font-medium text-espresso-75">
+								By {BLOG_AUTHOR_NAME}
+							</span>
+							<span aria-hidden="true" className="text-stone">
+								·
+							</span>
 							<span>Published {formatDate(post.publishedAt)}</span>
 							{post.updatedAt ? (
 								<>

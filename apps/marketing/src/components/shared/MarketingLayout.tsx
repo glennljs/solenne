@@ -234,6 +234,12 @@ export function MarketingLayout({
 							<div className="flex flex-col gap-2">
 								<span className="font-medium text-espresso">Company</span>
 								<a
+									href="/about"
+									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
+								>
+									About
+								</a>
+								<a
 									href="/privacy"
 									className="text-espresso-50 no-underline transition-colors hover:text-espresso"
 								>

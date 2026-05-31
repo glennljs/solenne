@@ -21,6 +21,9 @@ type PricingProps = {
 
 export function Pricing({ page = 'home' }: PricingProps = {}) {
   const sectionRef = useRef<HTMLElement>(null);
+  // On the standalone /pricing page this is the page's primary heading, so it
+  // must be the h1. On the homepage it's a secondary section under the hero h1.
+  const Heading = page === 'pricing' ? 'h1' : 'h2';
 
   useEffect(() => {
     const node = sectionRef.current;
@@ -55,9 +58,9 @@ export function Pricing({ page = 'home' }: PricingProps = {}) {
           <p className="text-sm font-medium text-sage uppercase tracking-wider mb-3">
             Pricing
           </p>
-          <h2 className="font-display text-3xl md:text-4xl font-medium text-espresso tracking-tight">
+          <Heading className="font-display text-3xl md:text-4xl font-medium text-espresso tracking-tight">
             Free for early households
-          </h2>
+          </Heading>
           <p className="text-base text-espresso-50 mt-4 leading-relaxed">
             Solenne is currently free for early households. We're focused on
             the core workflow: turning family emails into a shared plan with

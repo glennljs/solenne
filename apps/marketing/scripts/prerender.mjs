@@ -97,3 +97,15 @@ for (const pathname of marketingRoutePaths) {
 	await writeFile(outputPath, outputHtml);
 	console.log(`Pre-rendered ${pathname} -> ${outputPath}`);
 }
+
+// 404 page: "/404" is intentionally not a known route, so App renders the
+// NotFoundPage and the SEO layer emits noindex metadata. Netlify serves this
+// file with a real HTTP 404 for any unmatched path.
+const notFoundPathname = "/404";
+const notFoundHtml = injectAppHtml(
+	replaceSeoTags(template, notFoundPathname),
+	render(notFoundPathname),
+);
+const notFoundOutputPath = resolve(distDir, "404.html");
+await writeFile(notFoundOutputPath, notFoundHtml);
+console.log(`Pre-rendered ${notFoundPathname} -> ${notFoundOutputPath}`);

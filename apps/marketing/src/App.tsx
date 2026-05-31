@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { AboutPage } from "./pages/AboutPage";
 import { AdsPage } from "./pages/AdsPage";
 import { BlogIndexPage } from "./pages/BlogIndexPage";
 import { IconsPage } from "./pages/IconsPage";
@@ -7,13 +8,14 @@ import { BuriedInParagraph6Page } from "./pages/BuriedInParagraph6Page";
 import { CoparentingPage } from "./pages/CoparentingPage";
 import { ForgotPermissionSlipPage } from "./pages/ForgotPermissionSlipPage";
 import { HomePage } from "./pages/HomePage";
+import { NotFoundPage } from "./pages/NotFoundPage";
 import { PricingPage } from "./pages/PricingPage";
 import { PrivacyPolicyPage } from "./pages/PrivacyPolicyPage";
 import { ScreenshotsPage } from "./pages/ScreenshotsPage";
 import { SplashPage } from "./pages/SplashPage";
 import { SupportPage } from "./pages/SupportPage";
 import { TermsPage } from "./pages/TermsPage";
-import { normalizeMarketingPath } from "./seo";
+import { isKnownMarketingPath, normalizeMarketingPath } from "./seo";
 
 type AppProps = {
 	pathname?: string;
@@ -95,8 +97,18 @@ export default function App({ pathname }: AppProps) {
 		return <ScreenshotsPage />;
 	}
 
+	// Stray URLs render the 404 page (Netlify serves dist/404.html with a real
+	// 404 status) instead of silently falling through to the homepage.
+	if (!isKnownMarketingPath(decodedPathname)) {
+		return <NotFoundPage />;
+	}
+
 	if (normalizedPath === "/pricing") {
 		return <PricingPage />;
+	}
+
+	if (normalizedPath === "/about") {
+		return <AboutPage />;
 	}
 
 	if (normalizedPath === "/privacy") {

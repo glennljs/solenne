@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation } from "convex/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 
 import { api } from "@/convex/api";
@@ -31,6 +31,17 @@ export const CreateHouseholdForm = ({
 	const [name, setName] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
+	const hasEditedDisplayNameRef = useRef(false);
+
+	useEffect(() => {
+		// This is intentionally a narrow prop-to-state sync. The SSO name can arrive
+		// after the form has mounted, but remounting the form with a key would also
+		// clear household name, errors, and loading state. Only apply the suggested
+		// name while the user has not started editing this field.
+		if (!hasEditedDisplayNameRef.current && suggestedDisplayName) {
+			setDisplayName(suggestedDisplayName);
+		}
+	}, [suggestedDisplayName]);
 
 	const handleSubmit = async () => {
 		if (loading) return;
@@ -66,7 +77,10 @@ export const CreateHouseholdForm = ({
 				<Input
 					autoCapitalize="words"
 					autoComplete="name"
-					onChangeText={setDisplayName}
+					onChangeText={(value) => {
+						hasEditedDisplayNameRef.current = true;
+						setDisplayName(value);
+					}}
 					placeholder="Jane Smith"
 					returnKeyType="next"
 					value={displayName}

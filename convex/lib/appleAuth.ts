@@ -1,5 +1,5 @@
 import type { AppleProfile } from "@auth/core/providers/apple";
-import { normalizeEmailAddress } from "./email_addresses";
+import { getEmailUsername, normalizeEmailAddress } from "./email_addresses";
 
 const isAppleEmailVerified = (value: AppleProfile["email_verified"]) =>
 	value === true || value === "true";
@@ -18,7 +18,13 @@ export function buildAppleAuthProfile(profile: AppleProfile) {
 		typeof profile.email === "string"
 			? normalizeEmailAddress(profile.email)
 			: undefined;
-	const name = fullName || email || "Apple user";
+
+	const emailUsername = 
+		typeof profile.email === "string" 
+			? getEmailUsername(profile.email)
+			: undefined;
+
+	const name = fullName || emailUsername || "Apple user";
 
 	return {
 		id: profile.sub,

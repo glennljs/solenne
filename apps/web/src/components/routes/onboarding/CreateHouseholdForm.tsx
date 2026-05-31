@@ -2,7 +2,7 @@ import { api } from "@convex/_generated/api";
 import { Button, Input, Label } from "@solenne/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { trackEvent } from "../../../lib/analytics";
 import { log } from "../../../lib/logger";
 import { getDetectedDateFormatPreference } from "../settings/settingsData";
@@ -27,6 +27,17 @@ export const CreateHouseholdForm = ({
 	const [name, setName] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
+	const hasEditedDisplayNameRef = useRef(false);
+
+	useEffect(() => {
+		// This is intentionally a narrow prop-to-state sync. The SSO name can arrive
+		// after the form has mounted, but remounting the form with a key would also
+		// clear household name, errors, and loading state. Only apply the suggested
+		// name while the user has not started editing this field.
+		if (!hasEditedDisplayNameRef.current && suggestedDisplayName) {
+			setDisplayName(suggestedDisplayName);
+		}
+	}, [suggestedDisplayName]);
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -67,7 +78,10 @@ export const CreateHouseholdForm = ({
 					id="display-name"
 					type="text"
 					value={displayName}
-					onChange={(event) => setDisplayName(event.target.value)}
+					onChange={(event) => {
+						hasEditedDisplayNameRef.current = true;
+						setDisplayName(event.target.value);
+					}}
 					placeholder="Jane Smith"
 					required
 				/>

@@ -59,4 +59,25 @@ describe("CreateHouseholdForm", () => {
 			});
 		});
 	});
+
+	test("applies a suggested name that arrives after mount", () => {
+		const { rerender } = render(<CreateHouseholdForm />);
+
+		expect(screen.getByLabelText("Your name")).toHaveValue("");
+
+		rerender(<CreateHouseholdForm suggestedDisplayName="Alex Parent" />);
+
+		expect(screen.getByLabelText("Your name")).toHaveValue("Alex Parent");
+	});
+
+	test("does not overwrite a display name the user already edited", () => {
+		const { rerender } = render(<CreateHouseholdForm />);
+
+		fireEvent.change(screen.getByLabelText("Your name"), {
+			target: { value: "Manual Name" },
+		});
+		rerender(<CreateHouseholdForm suggestedDisplayName="Alex Parent" />);
+
+		expect(screen.getByLabelText("Your name")).toHaveValue("Manual Name");
+	});
 });

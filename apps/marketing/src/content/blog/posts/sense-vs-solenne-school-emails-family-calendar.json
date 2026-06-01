@@ -1,0 +1,167 @@
+{
+  "coverImage": "/blog/sense-vs-solenne-school-emails-family-calendar-cover.webp",
+  "coverImageAlt": "Illustration comparing a messy stack of school documents with an organized family calendar and reminders",
+  "cta": {
+    "body": "Solenne helps parents turn school emails and supported attachments into reviewable dates, deadlines, tasks, reminders, owners, and source context.",
+    "href": "/",
+    "label": "See how Solenne works",
+    "title": "Review school emails before they become work"
+  },
+  "description": "Sense or Solenne? Compare AI school-email intake, family calendars, tasks, reminders, ownership, and reviewable source context.",
+  "faq": [
+    {
+      "answer": "Sense may be enough for families whose main need is a calendar-centered AI organizer, rather than a focused school-email action workflow.",
+      "question": "When is Sense enough for families?"
+    },
+    {
+      "answer": "Solenne focuses on reviewable extraction from school emails and supported attachments into dates, deadlines, tasks, reminders, owners, and source notes.",
+      "question": "How is Solenne different from Sense?"
+    },
+    {
+      "answer": "Use a real school email and compare whether each tool captures dates, deadlines, tasks, ownership, reminders, and source context in a way your household will trust.",
+      "question": "How should parents compare Sense and Solenne?"
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/",
+      "label": "How Solenne works with school emails"
+    },
+    {
+      "href": "/blog/best-ai-family-calendar-apps-school-emails",
+      "label": "Best AI family calendar apps for school emails"
+    },
+    {
+      "href": "/blog/family-calendar-vs-family-action-inbox",
+      "label": "Family calendar vs family action inbox"
+    },
+    {
+      "href": "/blog/keep-track-school-flyers-pdfs-permission-slips",
+      "label": "Track flyers, PDFs, and permission slips"
+    }
+  ],
+  "metaTitle": "Sense vs Solenne for School Emails",
+  "primaryKeyword": "Sense vs Solenne",
+  "relatedPostSlugs": [
+    "best-ai-family-calendar-apps-school-emails",
+    "family-calendar-vs-family-action-inbox",
+    "keep-track-school-flyers-pdfs-permission-slips",
+    "the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines"
+  ],
+  "publishedAt": "2026-06-01",
+  "secondaryKeywords": [
+    "Sense family calendar alternative",
+    "AI family calendar",
+    "school email to calendar",
+    "family task reminders",
+    "family action inbox"
+  ],
+  "sections": [
+    {
+      "blocks": [
+        {
+          "body": "Parents comparing Sense and Solenne are usually looking for the same outcome: stop rereading school emails and start seeing the family plan clearly.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "The comparison comes down to where the work starts. Sense positions around an AI family organizer and shared calendar. Solenne focuses on reviewable intake from school communication into actions, reminders, ownership, and source context.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Both Start With the Same Pain"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Sense may be enough if your household wants a calendar-centered AI organizer. Its current official site describes forwarding school newsletters so events, deadlines, and details land on a shared family calendar.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "That is a different job from turning each school message into reviewable tasks, owners, reminders, and source notes. The difference matters when a newsletter hides several actions around one date.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Compare the intake result, not the AI label. The question is whether another adult can act without rereading the source message.",
+          "kind": "callout",
+          "title": "Compare the output"
+        }
+      ],
+      "heading": "Where Sense May Be Enough"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The workflow can break if a calendar item is treated as the whole result. Many school messages create deadlines and tasks around an event: sign the form, pay the fee, bring the shirt, email the teacher, arrange pickup, and remind the right adult.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "For parent trust, the source also matters. If a task says Pack costume by Thursday, someone should be able to check the original newsletter for the theme, arrival time, and teacher note.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where the Workflow Can Break"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Use a five-column note before committing to any app. It forces the household to see whether the problem is the calendar, the task list, or the intake step.",
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            "Source: where the message came from.",
+            "Dates: events, deadlines, and schedule changes.",
+            "Actions: sign, pay, pack, buy, reply, upload, register, confirm.",
+            "Owner: the adult responsible for each action.",
+            "Reminder: when the owner needs to be nudged."
+          ],
+          "kind": "checklist",
+          "title": "Five-column intake test"
+        },
+        {
+          "body": "If the five columns are easy to keep up with manually, a simple shared calendar may be enough. If they are the reason everything gets missed, you need a tool that helps before the calendar.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "A Manual Workaround"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Solenne is built for that before-the-calendar step. It helps turn school emails, coach updates, newsletters, supported attachments, forms, fees, bring lists, and schedule changes into a reviewable household plan.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "The plan can include dates, tasks, reminders, owners, and source notes. Parents can review, edit, and confirm instead of trusting a black-box result or manually translating every message from scratch.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Solenne is not a replacement for every family organizer or a full autopilot. It is a focused way to make school-email extraction traceable and shared.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Solenne Fits"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Sense may be enough if your household wants an AI family calendar centered on a shared view of the week. Solenne is the better fit when your priority is turning school communication into a reviewable set of dates, tasks, reminders, owners, and source notes.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "The deciding question is not which product sounds smarter. It is which one makes the original parent job easier: reading the message, finding the work, assigning it, reminding the right person, and checking the source later.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Practical Selection Rule"
+    }
+  ],
+  "slug": "sense-vs-solenne-school-emails-family-calendar",
+  "summary": "A practical comparison of Sense and Solenne for parents choosing between an AI family calendar and a reviewable school-email action workflow.",
+  "supportPath": "/",
+  "tags": [
+    "Tool comparisons",
+    "School emails"
+  ],
+  "title": "Sense vs Solenne for School Emails and Family Calendars"
+}

@@ -1,4 +1,6 @@
 {
+  "coverImage": "/blog/manage-school-emails-family-calendar-tasks-cover.webp",
+  "coverImageAlt": "Illustration of a calm parent at a kitchen table turning school emails into a family calendar, tasks, and reminders",
   "cta": {
     "body": "Solenne helps turn school emails, newsletters, forms, fees, and schedule changes into a shared family plan with dates, tasks, reminders, and owners.",
     "href": "/",
@@ -41,9 +43,9 @@
   "metaTitle": "Manage School Emails, Calendar, and Tasks",
   "primaryKeyword": "manage school emails family calendar tasks",
   "relatedPostSlugs": [
+    "family-calendar-vs-family-action-inbox",
     "the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines",
     "family-calendar-vs-family-task-list",
-    "family-task-management-system-busy-parents",
     "how-to-share-school-emails-with-your-partner"
   ],
   "publishedAt": "2026-05-18",

@@ -1,4 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&display=swap');
+/* Fonts (Fraunces + DM Sans) are loaded non-render-blocking from index.html
+   via preconnect + a print->all stylesheet swap. Do not re-add an @import
+   here: a CSS @import serializes the font request behind this file and
+   reintroduces render-blocking. */
 @import "tailwindcss";
 
 /* ===== TAILWIND THEME ===== */

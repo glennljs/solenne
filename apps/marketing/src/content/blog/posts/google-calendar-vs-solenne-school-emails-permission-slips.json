@@ -1,0 +1,164 @@
+{
+  "coverImage": "/blog/google-calendar-vs-solenne-school-emails-permission-slips-cover.webp",
+  "coverImageAlt": "Illustration comparing a plain calendar with an organized bundle of school permission slips, events, fees, and reminders",
+  "cta": {
+    "body": "Solenne helps parents turn school emails, permission slips, fees, bring lists, and deadlines into a reviewable household plan with owners and reminders.",
+    "href": "/",
+    "label": "See how Solenne works",
+    "title": "Catch the work behind each date"
+  },
+  "description": "Google Calendar or Solenne? Compare family calendars with school-email intake, permission slips, tasks, reminders, and source context.",
+  "faq": [
+    {
+      "answer": "Google Calendar may be enough for shared family events, appointments, activities, school closures, and fixed deadlines when someone already handles the surrounding tasks elsewhere.",
+      "question": "When is Google Calendar enough for a family?"
+    },
+    {
+      "answer": "Use a separate task or action system for signing forms, paying fees, packing items, replying to messages, and tracking source context.",
+      "question": "How should parents handle permission slips in Google Calendar?"
+    },
+    {
+      "answer": "Solenne focuses on turning school emails and supported attachments into reviewable dates, tasks, reminders, owners, and source notes before they need to be placed into the household plan.",
+      "question": "How is Solenne different from Google Calendar?"
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/",
+      "label": "How Solenne handles school emails"
+    },
+    {
+      "href": "/blog/family-calendar-vs-family-task-list",
+      "label": "Family calendar vs family task list"
+    },
+    {
+      "href": "/blog/family-calendar-vs-family-action-inbox",
+      "label": "Family calendar vs family action inbox"
+    },
+    {
+      "href": "/blog/forgot-the-permission-slip-again",
+      "label": "A system for forgotten permission slips"
+    }
+  ],
+  "metaTitle": "Google Calendar vs Solenne",
+  "primaryKeyword": "Google Calendar vs Solenne",
+  "relatedPostSlugs": [
+    "family-calendar-vs-family-task-list",
+    "family-calendar-vs-family-action-inbox",
+    "forgot-the-permission-slip-again",
+    "the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines"
+  ],
+  "publishedAt": "2026-06-01",
+  "secondaryKeywords": [
+    "Google family calendar",
+    "school emails to calendar",
+    "permission slip reminders",
+    "family task app",
+    "family action inbox"
+  ],
+  "sections": [
+    {
+      "blocks": [
+        {
+          "body": "Google Calendar can show the field trip on Friday. It does not automatically make sure the permission slip is signed, the fee is paid, the lunch is packed, and the original email can be found when someone asks what time the bus leaves.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "That is the real comparison. Google Calendar handles the date. Solenne is built for the messy school-email work that happens before and around the calendar entry.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Calendar Is Only One Piece"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Google Calendar may be enough when your household already uses Google accounts and mainly needs one shared place for manually entered events. Google says a Family calendar is created when you create a family on Google, and people with access can add or edit events and manage sharing.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "For appointments, school concerts, no-school days, sports practices, birthdays, and pickup schedules, that shared calendar can cover the where-and-when layer. It does not decide what work sits around each date.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "A calendar answers where and when. It does not, by itself, answer what needs doing before the date arrives.",
+          "kind": "callout",
+          "title": "Calendar first, action second"
+        }
+      ],
+      "heading": "Where Google Calendar May Be Enough"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The workflow breaks when a school message creates both a date and several actions. A permission slip email may need a calendar deadline, a task to print or sign, a task to pay, a reminder to put the form in the backpack, and source context for the teacher's instructions.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "If everything becomes an all-day event, the calendar gets noisy. If the actions stay inside the event description, they are easy to miss. If they stay in the inbox, one parent has to remember what matters.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Google Calendar Can Break"
+    },
+    {
+      "blocks": [
+        {
+          "body": "You can make Google Calendar work better by pairing it with a simple action rule. For every school email, split the date from the work.",
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            "Add fixed events and true deadlines to the family calendar.",
+            "Create separate tasks for sign, pay, pack, buy, reply, upload, register, and confirm.",
+            "Put one owner on each task.",
+            "Add reminders before the task becomes urgent.",
+            "Paste or save a short source note so the original message can be found later.",
+            "Review the next seven days with the calendar and task list side by side."
+          ],
+          "kind": "checklist",
+          "title": "Google Calendar plus task workflow"
+        }
+      ],
+      "heading": "A Manual Workaround"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Solenne helps with the extraction step parents usually do by hand. It turns school emails, coach updates, newsletters, supported attachments, forms, fees, bring lists, and schedule changes into suggested dates, tasks, reminders, owners, and source notes.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Parents review the output before relying on it. The goal is not to replace judgment or the family calendar. The goal is to reduce rereading, copying, reminding, and searching for the original message.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "That makes Solenne useful when Google Calendar is not the problem. The problem is getting the right information into a shared plan in the first place.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Solenne Fits"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Google Calendar may be enough if your main need is a shared view of family events and your household can reliably enter and check those events. Solenne is the better fit when the main pain is turning school emails and permission slips into actions, reminders, ownership, and traceable source context.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "A practical setup can use both: Google Calendar for where and when, Solenne for the school-email intake work that creates the dates and tasks the household needs to review.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Practical Selection Rule"
+    }
+  ],
+  "slug": "google-calendar-vs-solenne-school-emails-permission-slips",
+  "summary": "A practical comparison of Google Calendar and Solenne for families managing school emails, permission slips, deadlines, tasks, reminders, and source context.",
+  "supportPath": "/",
+  "tags": [
+    "Tool comparisons",
+    "Permission slips"
+  ],
+  "title": "Google Calendar vs Solenne for School Emails and Permission Slips"
+}

@@ -155,6 +155,19 @@ export function BlogArticleLayout({ post, relatedPosts }: BlogArticleLayoutProps
 
 	return (
 		<article>
+			{/* Cover */}
+			{post.coverImage ? (
+				<div className="mx-auto max-w-5xl px-6 pt-8 md:px-8 md:pt-12">
+					<img
+						alt={post.coverImageAlt ?? post.title}
+						className="aspect-[5/2] w-full rounded-2xl border border-oat object-cover"
+						height={675}
+						src={post.coverImage}
+						width={1200}
+					/>
+				</div>
+			) : null}
+
 			{/* Header */}
 			<header className="border-b border-oat pt-10 pb-10 md:pt-14 md:pb-14">
 				<div className="mx-auto max-w-5xl px-6 md:grid md:grid-cols-[minmax(0,42rem)_1fr] md:gap-16 md:px-8">

@@ -1,0 +1,164 @@
+{
+  "coverImage": "/blog/jam-vs-solenne-school-emails-family-calendar-cover.webp",
+  "coverImageAlt": "Illustration comparing scattered school messages with an organized family calendar and task list",
+  "cta": {
+    "body": "Solenne helps parents turn school emails and supported attachments into reviewable dates, tasks, reminders, owners, and source notes before the week gets away from them.",
+    "href": "/",
+    "label": "See how Solenne works",
+    "title": "Make school-email sorting reviewable"
+  },
+  "description": "Jam or Solenne? Compare school email intake, shared calendars, family tasks, reminders, ownership, and reviewable source context.",
+  "faq": [
+    {
+      "answer": "Jam may be enough when the main need is a calendar-centered family organizer with connected calendars, shared lists, and a place for family schedules.",
+      "question": "When is Jam enough for families?"
+    },
+    {
+      "answer": "Solenne focuses on turning school emails and supported attachments into a reviewable plan with dates, tasks, reminders, owners, and source context.",
+      "question": "How is Solenne different from Jam?"
+    },
+    {
+      "answer": "Compare how each tool handles a messy real school message: events, tasks, bring items, forms, fees, ownership, reminders, and the original source.",
+      "question": "How should parents compare Jam and Solenne?"
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/",
+      "label": "How Solenne turns school emails into a plan"
+    },
+    {
+      "href": "/blog/best-ai-family-calendar-apps-school-emails",
+      "label": "Best AI family calendar apps for school emails"
+    },
+    {
+      "href": "/blog/family-calendar-vs-family-action-inbox",
+      "label": "Family calendar vs family action inbox"
+    },
+    {
+      "href": "/blog/how-to-share-school-emails-with-your-partner",
+      "label": "Share school emails with your partner"
+    }
+  ],
+  "metaTitle": "Jam vs Solenne for School Emails",
+  "primaryKeyword": "Jam vs Solenne",
+  "relatedPostSlugs": [
+    "best-ai-family-calendar-apps-school-emails",
+    "family-calendar-vs-family-action-inbox",
+    "how-to-share-school-emails-with-your-partner",
+    "manage-school-emails-family-calendar-tasks"
+  ],
+  "publishedAt": "2026-06-01",
+  "secondaryKeywords": [
+    "Jam family calendar alternative",
+    "school email to family calendar",
+    "family calendar app",
+    "family action inbox",
+    "family task reminders"
+  ],
+  "sections": [
+    {
+      "blocks": [
+        {
+          "body": "If you are comparing Jam and Solenne, the question is probably not whether your family needs a calendar. The question is what happens before a school email becomes something your household can act on.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Jam approaches the problem from the shared family calendar. Solenne starts with the school-email intake step: what needs to be extracted, reviewed, assigned, reminded, and kept traceable.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Compare the Intake Step First"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Jam may be enough when the household wants a calendar-centered organizer and someone is still comfortable checking whether each school update became the right event or task.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Its current official pages describe connected calendars, shared lists, family permissions, and forwarding school emails, invitations, and activity schedules so items can be added to the family calendar. Those details matter, but they are still in service of a calendar-first workflow.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Before comparing feature lists, ask whether the tool leaves one parent responsible for interpreting the message and assigning the work.",
+          "kind": "callout",
+          "title": "Start with the bottleneck"
+        }
+      ],
+      "heading": "Where Jam May Be Enough"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The workflow can break when the family needs more than calendar population. A school email might need one calendar event, three tasks, a payment reminder, a bring item, and a source note that explains why the task exists.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "For some households, a calendar-first automation is enough. For others, the missing step is turning mixed communication into a reviewable set of dates and actions with owners.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Calendar Automation Can Fall Short"
+    },
+    {
+      "blocks": [
+        {
+          "body": "A fair comparison uses a real message, not a polished demo. Choose one school newsletter or coach update that includes several different obligations.",
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            "Which dates did the tool identify?",
+            "Which tasks did it create?",
+            "Could you assign owners without extra texting?",
+            "Did reminders appear at useful times?",
+            "Could you find the original message later?",
+            "Could another caregiver understand the plan without being in the original email thread?"
+          ],
+          "kind": "checklist",
+          "title": "Side-by-side workflow test"
+        }
+      ],
+      "heading": "A Manual Workaround"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Solenne is designed for the school-email sorting step. It helps turn school emails, coach updates, newsletters, supported attachments, forms, fees, bring lists, and schedule changes into a reviewable household plan.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "The plan can include calendar dates, tasks, owners, reminders, and source context. Parents still review and edit the output because family logistics need judgment.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "That focus makes Solenne most useful when the bottleneck is not seeing the family calendar. It is extracting the work that should feed the calendar and task list in the first place.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Solenne Fits"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Jam may be enough if your family wants a calendar-centered organizer with family permissions and automation around schedule items. Solenne is the better fit when your main pain is turning school communication into reviewable tasks, dates, owners, reminders, and source context.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "The practical test is simple: after a messy school email arrives, who still has to read, interpret, assign, remind, and explain it? Choose the tool that removes the most repeated work for that person.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Practical Selection Rule"
+    }
+  ],
+  "slug": "jam-vs-solenne-school-emails-family-calendar",
+  "summary": "A fair comparison of Jam and Solenne for families deciding between a calendar-centered organizer and a reviewable school-email action layer.",
+  "supportPath": "/",
+  "tags": [
+    "Tool comparisons",
+    "Family calendar"
+  ],
+  "title": "Jam vs Solenne for Turning School Emails Into a Family Calendar"
+}

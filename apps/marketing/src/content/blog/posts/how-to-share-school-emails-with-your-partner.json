@@ -1,4 +1,6 @@
 {
+  "coverImage": "/blog/how-to-share-school-emails-with-your-partner-cover.webp",
+  "coverImageAlt": "Illustration of two co-parents sharing a school email and a shared family calendar between their phones",
   "cta": {
     "body": "Solenne helps parents turn school communication into shared dates, tasks, reminders, and clear ownership.",
     "href": "/coparenting-school-emails",
@@ -37,10 +39,10 @@
   "metaTitle": "Share School Emails With Your Partner",
   "primaryKeyword": "share school emails with partner",
   "relatedPostSlugs": [
+    "school-communication-apps-vs-family-action-inbox",
     "manage-school-emails-family-calendar-tasks",
     "divide-family-admin-with-your-partner",
-    "the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines",
-    "forgot-the-permission-slip-again"
+    "the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines"
   ],
   "publishedAt": "2026-04-27",
   "secondaryKeywords": [

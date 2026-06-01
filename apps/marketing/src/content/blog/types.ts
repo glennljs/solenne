@@ -53,4 +53,5 @@ export type BlogPost = {
 	tags: string[];
 	title: string;
 	updatedAt?: string;
+	coverImage?: string;
 };

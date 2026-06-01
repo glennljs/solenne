@@ -158,6 +158,24 @@ export function absoluteUrl(path: string) {
 	return new URL(path, SITE_URL).toString();
 }
 
+export type SitemapEntry = { loc: string; lastmod?: string };
+
+/**
+ * Sitemap entries for every known marketing route. Blog posts carry a
+ * `lastmod` derived from `updatedAt ?? publishedAt`; static pages omit it
+ * (lastmod is optional per URL). Generated at build time so the sitemap can
+ * never drift from the actual routes or post dates.
+ */
+export function getSitemapEntries(): SitemapEntry[] {
+	return marketingRoutePaths.map((path) => {
+		const blogPost = getBlogPostByPath(path);
+		const lastmod = blogPost
+			? blogPost.updatedAt ?? blogPost.publishedAt
+			: undefined;
+		return { loc: absoluteUrl(path), lastmod };
+	});
+}
+
 export function getSeoMetadata(pathname: string) {
 	if (!isKnownMarketingPath(pathname)) {
 		return notFoundSeo;
@@ -237,7 +255,7 @@ export function getStructuredData(pathname: string) {
 					url: absoluteUrl(DEFAULT_OG_IMAGE_PATH),
 				},
 			},
-			image: absoluteUrl(DEFAULT_OG_IMAGE_PATH),
+			image: absoluteUrl(blogPost.coverImage ?? DEFAULT_OG_IMAGE_PATH),
 			mainEntityOfPage: canonicalUrl,
 			keywords: [blogPost.primaryKeyword, ...blogPost.secondaryKeywords],
 		};
@@ -405,7 +423,7 @@ function getBlogPostSeo(post: BlogPost): SeoMetadata {
 	return {
 		canonicalPath: `/blog/${post.slug}`,
 		description: post.description,
-		imagePath: DEFAULT_OG_IMAGE_PATH,
+		imagePath: post.coverImage ?? DEFAULT_OG_IMAGE_PATH,
 		title: `${post.metaTitle} | Solenne`,
 		type: "article",
 	};

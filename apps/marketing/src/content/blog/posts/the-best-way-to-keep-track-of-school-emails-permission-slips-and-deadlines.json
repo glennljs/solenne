@@ -1,4 +1,6 @@
 {
+  "coverImage": "/blog/the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines-cover.webp",
+  "coverImageAlt": "Illustration of a parent tracking school emails, permission slips, and deadlines with reminders",
   "cta": {
     "body": "Solenne helps turn school emails, forms, fees, dates, and reminders into a shared household plan with clear ownership.",
     "href": "/",
@@ -38,9 +40,9 @@
   "primaryKeyword": "keep track of school emails",
   "relatedPostSlugs": [
     "manage-school-emails-family-calendar-tasks",
+    "google-calendar-vs-solenne-school-emails-permission-slips",
     "keep-track-school-flyers-pdfs-permission-slips",
-    "forgot-the-permission-slip-again",
-    "how-to-share-school-emails-with-your-partner"
+    "forgot-the-permission-slip-again"
   ],
   "publishedAt": "2026-04-27",
   "secondaryKeywords": [

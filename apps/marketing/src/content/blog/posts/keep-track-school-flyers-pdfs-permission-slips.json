@@ -1,4 +1,6 @@
 {
+  "coverImage": "/blog/keep-track-school-flyers-pdfs-permission-slips-cover.webp",
+  "coverImageAlt": "Illustration of a parent sorting school flyers, PDFs, and permission slips into one organized pile",
   "cta": {
     "body": "Solenne helps parents turn school emails and supported attachments into reviewable dates, deadlines, forms, fees, bring lists, reminders, and assigned tasks.",
     "href": "/",
@@ -42,9 +44,9 @@
   "primaryKeyword": "keep track of school flyers PDFs permission slips",
   "relatedPostSlugs": [
     "forgot-the-permission-slip-again",
+    "school-communication-apps-vs-family-action-inbox",
     "the-best-way-to-keep-track-of-school-emails-permission-slips-and-deadlines",
-    "manage-school-emails-family-calendar-tasks",
-    "how-to-share-school-emails-with-your-partner"
+    "manage-school-emails-family-calendar-tasks"
   ],
   "publishedAt": "2026-05-18",
   "secondaryKeywords": [

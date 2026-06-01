@@ -1,4 +1,6 @@
 {
+  "coverImage": "/blog/family-calendar-vs-family-task-list-cover.webp",
+  "coverImageAlt": "Illustration comparing a family calendar with a family task list",
   "cta": {
     "body": "Solenne helps families turn school and activity communication into the right mix of dates, tasks, reminders, and ownership.",
     "href": "/",
@@ -41,10 +43,10 @@
   "metaTitle": "Family Calendar vs Family Task List",
   "primaryKeyword": "family calendar vs family task list",
   "relatedPostSlugs": [
+    "family-calendar-vs-family-action-inbox",
     "manage-school-emails-family-calendar-tasks",
     "best-way-to-organise-family-tasks",
-    "family-task-management-system-busy-parents",
-    "best-apps-family-task-management"
+    "family-task-management-system-busy-parents"
   ],
   "publishedAt": "2026-05-04",
   "secondaryKeywords": [

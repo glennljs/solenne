@@ -2,6 +2,7 @@ import { renderToString } from "react-dom/server";
 import App from "./App";
 import {
 	absoluteUrl,
+	getSitemapEntries,
 	getStructuredData,
 	getSeoMetadata,
 	marketingRoutePaths,
@@ -11,6 +12,7 @@ import {
 
 export {
 	absoluteUrl,
+	getSitemapEntries,
 	getStructuredData,
 	getSeoMetadata,
 	marketingRoutePaths,

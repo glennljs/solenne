@@ -10,6 +10,7 @@ const templatePath = resolve(distDir, "index.html");
 
 const {
 	absoluteUrl,
+	getSitemapEntries,
 	getStructuredData,
 	getSeoMetadata,
 	marketingRoutePaths,
@@ -109,3 +110,25 @@ const notFoundHtml = injectAppHtml(
 const notFoundOutputPath = resolve(distDir, "404.html");
 await writeFile(notFoundOutputPath, notFoundHtml);
 console.log(`Pre-rendered ${notFoundPathname} -> ${notFoundOutputPath}`);
+
+// Sitemap: generated from the same route list as the prerender, so it can
+// never drift from the pages that actually exist. Blog posts carry <lastmod>
+// from their published/updated date; static pages omit it.
+const sitemapEntries = getSitemapEntries();
+const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${sitemapEntries
+	.map(({ loc, lastmod }) => {
+		const lastmodTag = lastmod
+			? `\n\t\t<lastmod>${escapeHtml(lastmod)}</lastmod>`
+			: "";
+		return `\t<url>\n\t\t<loc>${escapeHtml(loc)}</loc>${lastmodTag}\n\t</url>`;
+	})
+	.join("\n")}
+</urlset>
+`;
+const sitemapOutputPath = resolve(distDir, "sitemap.xml");
+await writeFile(sitemapOutputPath, sitemapXml);
+console.log(
+	`Generated sitemap (${sitemapEntries.length} URLs) -> ${sitemapOutputPath}`,
+);

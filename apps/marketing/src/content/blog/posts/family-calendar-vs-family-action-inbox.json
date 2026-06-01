@@ -1,0 +1,177 @@
+{
+  "coverImage": "/blog/family-calendar-vs-family-action-inbox-cover.webp",
+  "coverImageAlt": "Illustration comparing a family calendar with a family action inbox of tasks and reminders",
+  "cta": {
+    "body": "Solenne helps parents turn messy family communication into a reviewable action inbox with dates, tasks, reminders, owners, and source context.",
+    "href": "/",
+    "label": "See how Solenne works",
+    "title": "Start before the calendar"
+  },
+  "description": "Family calendar or action inbox? Learn when parents need each one, where calendars break, and how to process school emails into tasks.",
+  "faq": [
+    {
+      "answer": "A family action inbox is the place where incoming school emails, forms, flyers, fees, and schedule changes are processed into dates, tasks, owners, and reminders.",
+      "question": "What is a family action inbox?"
+    },
+    {
+      "answer": "No. A shared calendar is still useful for events and deadlines. The action inbox handles the work that needs to happen before those events.",
+      "question": "Does an action inbox replace a family calendar?"
+    },
+    {
+      "answer": "Use one when family information arrives faster than one parent can manually sort it, especially if school emails and activity updates create tasks as well as calendar events.",
+      "question": "When does a family need an action inbox?"
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/",
+      "label": "How Solenne turns family communication into a plan"
+    },
+    {
+      "href": "/blog/family-calendar-vs-family-task-list",
+      "label": "Family calendar vs family task list"
+    },
+    {
+      "href": "/blog/manage-school-emails-family-calendar-tasks",
+      "label": "Manage school emails, calendar, and tasks together"
+    },
+    {
+      "href": "/blog/best-apps-family-task-management",
+      "label": "What to look for in family task apps"
+    }
+  ],
+  "metaTitle": "Family Calendar vs Family Action Inbox",
+  "primaryKeyword": "family calendar vs family action inbox",
+  "relatedPostSlugs": [
+    "family-calendar-vs-family-task-list",
+    "manage-school-emails-family-calendar-tasks",
+    "family-task-management-system-busy-parents",
+    "best-apps-family-task-management"
+  ],
+  "publishedAt": "2026-06-01",
+  "secondaryKeywords": [
+    "family action inbox",
+    "school email organization",
+    "family calendar system",
+    "family task management",
+    "household operations"
+  ],
+  "sections": [
+    {
+      "blocks": [
+        {
+          "body": "A school email arrives at 9:14 p.m. It has a concert date, a black-shirt dress code, a form due Friday, a payment link, and one sentence about early pickup. A family calendar can hold the concert. It cannot, by itself, decide what needs signing, paying, packing, assigning, and reminding.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "That gap is why many parents need something before the calendar: a family action inbox. It is the place where incoming family information gets turned into work the household can actually act on.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Calendar Starts Too Late"
+    },
+    {
+      "blocks": [
+        {
+          "body": "A family calendar may be enough when the question is where and when. It can hold appointments, activities, practices, school concerts, no-school days, pickups, travel, and fixed deadlines.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "If your household already has one adult entering events reliably, another adult checking it, and very little prep work around each event, a calendar may be enough.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Keep the calendar clean. Use it for time-based commitments, not every vague reminder or half-formed task.",
+          "kind": "callout",
+          "title": "Where calendars fit"
+        }
+      ],
+      "heading": "Where a Family Calendar May Be Enough"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The workflow breaks when incoming information contains hidden actions. School and activity messages rarely arrive as one tidy event. They mix dates, forms, fees, supplies, links, room numbers, dress codes, signups, and parent decisions.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "If all of that becomes one calendar entry, the prep work stays invisible. If it stays in the inbox, one parent becomes the household search function. If it becomes a text thread, nobody knows which version is final.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Calendar-Only Systems Break"
+    },
+    {
+      "blocks": [
+        {
+          "body": "An action inbox is more than another inbox. It is a short processing step with a clear rule: every incoming family message is either archived, turned into a date, turned into a task, or saved as source context.",
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            "Capture the source message in one place.",
+            "Extract the fixed dates and add them to the family calendar.",
+            "Extract the verbs: sign, pay, pack, reply, buy, upload, register, confirm.",
+            "Assign one owner to each task.",
+            "Add reminders based on how much lead time the task needs.",
+            "Keep the original source easy to find."
+          ],
+          "kind": "checklist",
+          "title": "Manual action inbox checklist"
+        }
+      ],
+      "heading": "A Manual Action Inbox You Can Use"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The manual system breaks when the volume gets high or when the same parent has to read every message twice. A weekly review helps, but urgent school updates, coach changes, and permission slips often arrive between reviews.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "It also breaks when ownership is unclear. Shared visibility is not the same as shared responsibility. A task that everyone can see still needs one person responsible for noticing, doing, and confirming it.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "What to Watch Out For"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Solenne is built around the action inbox step. It helps turn school emails, coach updates, newsletters, supported attachments, forms, fees, bring lists, and schedule changes into a reviewable family plan.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Instead of asking a parent to manually extract every date and action, Solenne surfaces suggested dates, tasks, reminders, owners, and source notes for review. The calendar still matters, but the work starts before the calendar.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "The goal is traceable sorting, not blind autopilot. Parents review the plan, edit what needs changing, and keep the original message close enough to check.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Solenne Fits"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Use a family calendar when your main problem is remembering where people need to be. Use a family action inbox when your main problem is turning incoming messages into dates, tasks, owners, reminders, and source context.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Most busy households need both. The calendar shows the week. The action inbox protects the work that happens before the week goes sideways.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Practical Selection Rule"
+    }
+  ],
+  "slug": "family-calendar-vs-family-action-inbox",
+  "summary": "A parent-focused comparison of family calendars and action inboxes, with a practical workflow for turning school emails into dates, tasks, owners, and reminders.",
+  "supportPath": "/",
+  "tags": [
+    "Family calendar",
+    "Tool comparisons"
+  ],
+  "title": "Family Calendar vs Family Action Inbox: What Parents Actually Need"
+}

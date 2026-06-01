@@ -1,0 +1,164 @@
+{
+  "coverImage": "/blog/cozi-vs-solenne-school-emails-family-tasks-cover.webp",
+  "coverImageAlt": "Illustration comparing a cluttered calendar of school emails with an organized plan of events, tasks, and reminders",
+  "cta": {
+    "body": "Solenne helps parents turn school emails, forms, fees, bring lists, and schedule changes into reviewable dates, tasks, reminders, owners, and source context.",
+    "href": "/",
+    "label": "See how Solenne works",
+    "title": "Turn school emails into a shared plan"
+  },
+  "description": "Cozi or Solenne? Compare fit for school emails, family tasks, calendar events, reminders, ownership, and source context.",
+  "faq": [
+    {
+      "answer": "Cozi may be enough for families whose main need is a shared place to manually manage calendars, lists, meals, and reminders.",
+      "question": "When is Cozi enough for families?"
+    },
+    {
+      "answer": "Solenne is built for the intake step: turning school emails and supported attachments into reviewable dates, tasks, reminders, owners, and source notes.",
+      "question": "How is Solenne different from Cozi?"
+    },
+    {
+      "answer": "Some families may use both: Cozi as a shared calendar or organizer, and Solenne for extracting action items from school communication before they are reviewed and added to the household plan.",
+      "question": "Can families use Cozi and Solenne together?"
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/",
+      "label": "How Solenne turns school emails into a plan"
+    },
+    {
+      "href": "/blog/best-ai-family-calendar-apps-school-emails",
+      "label": "Best AI family calendar apps for school emails"
+    },
+    {
+      "href": "/blog/family-calendar-vs-family-action-inbox",
+      "label": "Family calendar vs family action inbox"
+    },
+    {
+      "href": "/blog/best-apps-family-task-management",
+      "label": "Best apps for family task management"
+    }
+  ],
+  "metaTitle": "Cozi vs Solenne for Family Tasks",
+  "primaryKeyword": "Cozi vs Solenne",
+  "relatedPostSlugs": [
+    "best-ai-family-calendar-apps-school-emails",
+    "family-calendar-vs-family-action-inbox",
+    "best-apps-family-task-management",
+    "manage-school-emails-family-calendar-tasks"
+  ],
+  "publishedAt": "2026-06-01",
+  "secondaryKeywords": [
+    "Cozi alternative",
+    "school email to task app",
+    "family organizer app",
+    "family calendar app",
+    "family task management"
+  ],
+  "sections": [
+    {
+      "blocks": [
+        {
+          "body": "A parent comparing Cozi and Solenne is usually trying to solve one of two problems. Either the family needs a shared place for calendars, lists, meals, and reminders, or one parent is tired of reading every school email and translating it into tasks for everyone else.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Those are related problems, but they are not identical. Cozi is a calendar-and-list organizer. Solenne is focused on the intake-to-action step for messy family communication.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Start With the Parent Job"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Cozi may be enough when the household already has a reliable person entering events and lists, and the main need is a shared organizer the family can check.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Its current official pages describe shared calendars, lists, reminders, meal planning, and AI Event Import in Cozi Max for turning invitation or calendar details into events. Those are calendar-organizer features. They do not remove the need to decide which school-email details are tasks, who owns them, and what source note should stay attached.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "If the real gap is school-email interpretation, judge the intake workflow before the feature list.",
+          "kind": "callout",
+          "title": "Do not stop at the calendar"
+        }
+      ],
+      "heading": "Where Cozi May Be Enough"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The workflow gets harder when the message contains more than an event. A school newsletter may include picture day, a fee, a volunteer signup, a permission slip, a bring list, and a note about pickup. Some of those belong on a calendar. Some are tasks. Some need an owner. Some need source context.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "If a tool imports the date but not the surrounding work, a parent still has to notice the hidden actions and assign them manually. That may be fine for some families. It is exactly the step that overwhelms others.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where the Workflow Can Break"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Before choosing any tool, test the workflow manually with three school messages from the last month. Do not pick easy ones. Pick the messages that caused a scramble.",
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            "Write down every date and deadline.",
+            "Write down every action: sign, pay, pack, buy, reply, upload, register, confirm.",
+            "Assign one owner to each action.",
+            "Add a reminder before each task becomes urgent.",
+            "Keep a note pointing back to the original message.",
+            "Check whether your chosen app makes those steps faster or just gives you another place to type."
+          ],
+          "kind": "checklist",
+          "title": "Manual comparison test"
+        }
+      ],
+      "heading": "A Manual Workaround"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Solenne is built for parents whose family tasks start in email and attachments. It helps extract dates, deadlines, forms, fees, bring lists, reminders, and assigned tasks from messy school and activity communication.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Parents review the suggested plan before relying on it. That review step matters because school information can be ambiguous, and the household still needs to decide who owns what.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Solenne does not need to replace every family organizer. It can be the layer that turns incoming communication into work the household can review, assign, and trace.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Solenne Fits"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Cozi may be enough if you primarily need a shared calendar-and-list organizer and your household can keep it updated. Solenne is the better fit when the painful part is reading school emails and turning them into tasks, reminders, ownership, and source context.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "If you are unsure, run the same messy school email through your current workflow. The right tool should reduce the amount of rereading, copying, reminding, and asking one parent where the information came from.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Practical Selection Rule"
+    }
+  ],
+  "slug": "cozi-vs-solenne-school-emails-family-tasks",
+  "summary": "A practical comparison of Cozi and Solenne for parents managing school emails, shared calendars, family tasks, reminders, and source context.",
+  "supportPath": "/",
+  "tags": [
+    "Tool comparisons",
+    "School emails"
+  ],
+  "title": "Cozi vs Solenne for School Emails and Family Tasks"
+}

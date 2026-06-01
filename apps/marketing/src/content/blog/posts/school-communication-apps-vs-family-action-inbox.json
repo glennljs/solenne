@@ -1,0 +1,177 @@
+{
+  "coverImage": "/blog/school-communication-apps-vs-family-action-inbox-cover.webp",
+  "coverImageAlt": "Illustration comparing scattered school communication apps with one tidy family action inbox",
+  "cta": {
+    "body": "Solenne helps parents turn school emails and supported attachments into a reviewable family action inbox with dates, tasks, reminders, owners, and source context.",
+    "href": "/",
+    "label": "See how Solenne works",
+    "title": "Turn school communication into household action"
+  },
+  "description": "School communication apps or a family action inbox? Learn what each tool handles and how parents can stop missing forms and deadlines.",
+  "faq": [
+    {
+      "answer": "School communication apps are usually the official source for announcements, teacher updates, class messages, school forms, and school-required channels. They are not always designed to manage household ownership and reminders across parents.",
+      "question": "What role do school communication apps play?"
+    },
+    {
+      "answer": "A family action inbox turns incoming school information into dates, tasks, reminders, owners, and source context that the household can review together.",
+      "question": "What is a family action inbox?"
+    },
+    {
+      "answer": "No. Solenne is not a replacement for school communication platforms. It helps families act on the information that comes from school emails and supported attachments.",
+      "question": "Does Solenne replace school communication apps?"
+    }
+  ],
+  "internalLinks": [
+    {
+      "href": "/",
+      "label": "How Solenne turns school communication into a plan"
+    },
+    {
+      "href": "/blog/family-calendar-vs-family-action-inbox",
+      "label": "Family calendar vs family action inbox"
+    },
+    {
+      "href": "/blog/how-to-share-school-emails-with-your-partner",
+      "label": "Share school emails with your partner"
+    },
+    {
+      "href": "/blog/keep-track-school-flyers-pdfs-permission-slips",
+      "label": "Track flyers, PDFs, and permission slips"
+    }
+  ],
+  "metaTitle": "School Apps vs Family Action Inbox",
+  "primaryKeyword": "school communication apps vs family action inbox",
+  "relatedPostSlugs": [
+    "family-calendar-vs-family-action-inbox",
+    "how-to-share-school-emails-with-your-partner",
+    "keep-track-school-flyers-pdfs-permission-slips",
+    "manage-school-emails-family-calendar-tasks"
+  ],
+  "publishedAt": "2026-06-01",
+  "secondaryKeywords": [
+    "school communication apps",
+    "family action inbox",
+    "school email organization",
+    "permission slip reminders",
+    "co-parent school emails"
+  ],
+  "sections": [
+    {
+      "blocks": [
+        {
+          "body": "The school app sends a reminder. The class email includes a signup link. The coach posts a schedule change. The office sends a PDF. The information exists, but the household still has to turn it into action.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "That is why school communication apps and family action inboxes solve different parts of the problem. One is a channel from school to parent. The other is the household workflow after the message arrives.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "The Message Arrives, but the Work Is Still There"
+    },
+    {
+      "blocks": [
+        {
+          "body": "School communication apps belong in the system because they are often the official school channel. They may handle announcements, teacher messages, class posts, school-wide notices, forms, links, photos, and emergency communications.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Parents should keep using the channels their school requires. A household tool should not pretend to replace the source of truth for school communication.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "If the question is what did school say, the school channel matters. If the question is what does our household need to do now, you need an action workflow.",
+          "kind": "callout",
+          "title": "Different source of truth"
+        }
+      ],
+      "heading": "Where School Apps Fit"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The workflow breaks when information is split across school apps, email, sports apps, paper flyers, PDFs, screenshots, and text threads. None of those channels knows the full household plan.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "A teacher can send the message clearly, and the household can still miss the action. Someone has to notice the date, identify the task, assign an owner, set the reminder, and preserve the source.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where School Apps Can Break for Parents"
+    },
+    {
+      "blocks": [
+        {
+          "body": "A family action inbox gives every school update the same processing path, regardless of where it came from.",
+          "kind": "paragraph"
+        },
+        {
+          "items": [
+            "Capture the source: school app, email, flyer, PDF, screenshot, or coach message.",
+            "Pull out fixed dates and schedule changes.",
+            "Pull out actions: sign, pay, pack, buy, reply, upload, register, confirm.",
+            "Assign one owner to each action.",
+            "Set a reminder before the action becomes urgent.",
+            "Keep enough source context that another parent can check the details."
+          ],
+          "kind": "checklist",
+          "title": "Action inbox workflow"
+        }
+      ],
+      "heading": "A Manual Workaround"
+    },
+    {
+      "blocks": [
+        {
+          "body": "The manual workflow fails when the intake is too scattered or one parent is always the translator. If the school app tells one parent, the email goes to another, and the paper flyer is in a backpack, the family does not have a shared plan.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "It also fails when the household treats visibility as ownership. A message in a shared app is visible, but visibility does not sign the form or pack the costume.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "What to Watch Out For"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Solenne is not a school communication platform. It does not replace the school's official channels. It helps families process the school and activity information that arrives in emails and supported attachments.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "Solenne helps turn those messages into reviewable dates, deadlines, forms, fees, bring lists, reminders, owners, and source notes. The household can then review what needs doing instead of relying on one parent to remember every channel.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "That makes Solenne a family action inbox: a place where incoming communication becomes a plan the household can actually use.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Where Solenne Fits"
+    },
+    {
+      "blocks": [
+        {
+          "body": "Use school communication apps for official school information. Use a family action inbox for the household work that comes after the information arrives.",
+          "kind": "paragraph"
+        },
+        {
+          "body": "The selection rule is simple: if your problem is receiving the message, improve the school channel. If your problem is turning the message into shared action, build an action inbox.",
+          "kind": "paragraph"
+        }
+      ],
+      "heading": "Practical Selection Rule"
+    }
+  ],
+  "slug": "school-communication-apps-vs-family-action-inbox",
+  "summary": "A practical comparison of school communication apps and a family action inbox for parents managing school updates, forms, fees, reminders, and ownership.",
+  "supportPath": "/",
+  "tags": [
+    "School emails",
+    "Tool comparisons"
+  ],
+  "title": "School Communication Apps vs a Family Action Inbox"
+}

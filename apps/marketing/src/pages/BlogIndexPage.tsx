@@ -87,6 +87,15 @@ export function BlogIndexPage() {
 						className="group block border-b border-oat py-10 no-underline md:py-14"
 						href={`/blog/${featuredPost.slug}`}
 					>
+						{featuredPost.coverImage ? (
+							<img
+								alt={featuredPost.coverImageAlt ?? featuredPost.title}
+								className="mb-6 aspect-[16/9] w-full rounded-xl border border-oat object-cover"
+								height={675}
+								src={featuredPost.coverImage}
+								width={1200}
+							/>
+						) : null}
 						<p className="text-[11px] font-medium uppercase tracking-[0.12em] text-sage">
 							Latest
 						</p>
@@ -110,23 +119,35 @@ export function BlogIndexPage() {
 						const readingTime = getReadingTimeMinutes(post);
 						return (
 							<a
-								className="group block py-9 no-underline"
+								className="group flex gap-5 py-9 no-underline"
 								href={`/blog/${post.slug}`}
 								key={post.slug}
 							>
-								<PostMeta post={post} readingTime={readingTime} />
-								<h2 className="mt-3 font-display text-xl font-medium leading-snug tracking-tight text-espresso-75 transition-colors group-hover:text-sage-dark group-hover:underline group-hover:decoration-sage-dark/40 group-hover:underline-offset-4 md:text-[1.375rem]">
-									{post.title}
-									<ArrowRight
-										aria-hidden="true"
-										className="ml-1.5 inline-block translate-y-[-1px] text-stone opacity-0 transition-all group-hover:translate-x-0.5 group-hover:text-sage-dark group-hover:opacity-100"
-										size={16}
-										strokeWidth={2}
+								<div className="min-w-0 flex-1">
+									<PostMeta post={post} readingTime={readingTime} />
+									<h2 className="mt-3 font-display text-xl font-medium leading-snug tracking-tight text-espresso-75 transition-colors group-hover:text-sage-dark group-hover:underline group-hover:decoration-sage-dark/40 group-hover:underline-offset-4 md:text-[1.375rem]">
+										{post.title}
+										<ArrowRight
+											aria-hidden="true"
+											className="ml-1.5 inline-block translate-y-[-1px] text-stone opacity-0 transition-all group-hover:translate-x-0.5 group-hover:text-sage-dark group-hover:opacity-100"
+											size={16}
+											strokeWidth={2}
+										/>
+									</h2>
+									<p className="mt-2 text-[0.9375rem] leading-relaxed text-espresso-50">
+										{post.summary}
+									</p>
+								</div>
+								{post.coverImage ? (
+									<img
+										alt={post.coverImageAlt ?? post.title}
+										className="hidden aspect-[16/9] w-32 shrink-0 self-start rounded-lg border border-oat object-cover sm:block md:w-40"
+										height={675}
+										loading="lazy"
+										src={post.coverImage}
+										width={1200}
 									/>
-								</h2>
-								<p className="mt-2 text-[0.9375rem] leading-relaxed text-espresso-50">
-									{post.summary}
-								</p>
+								) : null}
 							</a>
 						);
 					})}

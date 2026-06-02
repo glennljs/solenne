@@ -4,6 +4,7 @@ import { FinalCTA } from '@/components/marketing/FinalCTA';
 import { Hero } from '@/components/marketing/Hero';
 import { HowItWorks, coparentSteps } from '@/components/marketing/HowItWorks';
 import { PainPoints, type PainPoint } from '@/components/marketing/PainPoints';
+import { Reviews } from '@/components/marketing/Reviews';
 import { MarketingLayout } from '@/components/shared/MarketingLayout';
 
 const PAGE = 'coparenting_school_emails' as const;
@@ -53,12 +54,21 @@ export function CoparentingPage() {
         }
         steps={coparentSteps}
       />
-      <FAQ />
+      <Reviews
+        heading={
+          <>
+            Co-parents who stopped<br />
+            <span className="text-espresso-50">playing telephone</span>
+          </>
+        }
+      />
+      <FAQ background="cream" />
       <FinalCTA
         page={PAGE}
         heading="Stop playing telephone with your coparent."
         subhead="One inbox, one list, both phones. Free for early households."
         ctaLabel="Get on the same page"
+        background="tint"
       />
     </MarketingLayout>
   );

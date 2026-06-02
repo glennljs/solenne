@@ -8,6 +8,8 @@ type FinalCTAProps = {
   heading?: ReactNode;
   subhead?: ReactNode;
   ctaLabel?: string;
+  /** Section background. Defaults to plain cream as used on feature pages. */
+  background?: 'tint' | 'cream';
 };
 
 export function FinalCTA({
@@ -15,9 +17,13 @@ export function FinalCTA({
   heading = 'Ready to stop manually copying dates to your calendar?',
   subhead = 'Solenne is free for early households. Set up takes a few minutes.',
   ctaLabel = 'Get started free',
+  background = 'cream',
 }: FinalCTAProps = {}) {
   return (
-    <section id="get-started" className="py-16 md:py-20">
+    <section
+      id="get-started"
+      className={`py-16 md:py-20 ${background === 'tint' ? 'bg-oat-light/50' : ''}`}
+    >
       <div className="max-w-2xl mx-auto px-6 md:px-8 text-center">
         <h2 className="font-display text-2xl md:text-3xl font-medium text-espresso tracking-tight mb-3">
           {heading}

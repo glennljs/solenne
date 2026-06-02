@@ -4,6 +4,7 @@ import { FinalCTA } from "@/components/marketing/FinalCTA";
 import { Hero } from "@/components/marketing/Hero";
 import { HowItWorks } from "@/components/marketing/HowItWorks";
 import { PainPoints, type PainPoint } from "@/components/marketing/PainPoints";
+import { Reviews } from "@/components/marketing/Reviews";
 import { MarketingLayout } from "@/components/shared/MarketingLayout";
 
 const homePains: PainPoint[] = [
@@ -27,8 +28,9 @@ export function HomePage() {
 			<Hero />
 			<PainPoints pains={homePains} />
 			<HowItWorks />
-			<FAQ />
-			<FinalCTA />
+			<Reviews />
+			<FAQ background="cream" />
+			<FinalCTA background="tint" />
 		</MarketingLayout>
 	);
 }

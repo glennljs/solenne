@@ -4,6 +4,7 @@ import { FinalCTA } from '@/components/marketing/FinalCTA';
 import { Hero } from '@/components/marketing/Hero';
 import { HowItWorks, deadlineSteps } from '@/components/marketing/HowItWorks';
 import { PainPoints, type PainPoint } from '@/components/marketing/PainPoints';
+import { Reviews } from '@/components/marketing/Reviews';
 import { MarketingLayout } from '@/components/shared/MarketingLayout';
 
 const PAGE = 'buried_in_paragraph_6' as const;
@@ -57,12 +58,21 @@ export function BuriedInParagraph6Page() {
         }
         steps={deadlineSteps}
       />
-      <FAQ />
+      <Reviews
+        heading={
+          <>
+            They stopped reading every line<br />
+            <span className="text-espresso-50">so they never miss one</span>
+          </>
+        }
+      />
+      <FAQ background="cream" />
       <FinalCTA
         page={PAGE}
         heading="Stop skimming. Start signing on time."
         subhead="Free for early households. Setup takes a few minutes."
         ctaLabel="Try it free"
+        background="tint"
       />
     </MarketingLayout>
   );

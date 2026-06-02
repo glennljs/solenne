@@ -4,6 +4,7 @@ import { FinalCTA } from '@/components/marketing/FinalCTA';
 import { Hero } from '@/components/marketing/Hero';
 import { HowItWorks, deadlineSteps } from '@/components/marketing/HowItWorks';
 import { PainPoints, type PainPoint } from '@/components/marketing/PainPoints';
+import { Reviews } from '@/components/marketing/Reviews';
 import { MarketingLayout } from '@/components/shared/MarketingLayout';
 
 const PAGE = 'forgot_permission_slip' as const;
@@ -57,12 +58,21 @@ export function ForgotPermissionSlipPage() {
         }
         steps={deadlineSteps}
       />
-      <FAQ />
+      <Reviews
+        heading={
+          <>
+            Parents who used to forget<br />
+            <span className="text-espresso-50">and now never do</span>
+          </>
+        }
+      />
+      <FAQ background="cream" />
       <FinalCTA
         page={PAGE}
         heading="Stop finding out when it's already late."
         subhead="Free for early households. Setup takes a few minutes."
         ctaLabel="Catch my next deadline"
+        background="tint"
       />
     </MarketingLayout>
   );

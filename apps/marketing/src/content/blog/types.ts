@@ -54,4 +54,5 @@ export type BlogPost = {
 	title: string;
 	updatedAt?: string;
 	coverImage?: string;
+	coverImageAlt?: string;
 };

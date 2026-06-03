@@ -20,6 +20,7 @@ import { Route as AuthOnboardingRouteImport } from './routes/_auth/onboarding'
 import { Route as AuthLayoutRouteImport } from './routes/_auth/_layout'
 import { Route as AuthLayoutSettingsRouteImport } from './routes/_auth/_layout/settings'
 import { Route as AuthLayoutInboxRouteImport } from './routes/_auth/_layout/inbox'
+import { Route as AuthLayoutDevAssistantRouteImport } from './routes/_auth/_layout/dev-assistant'
 import { Route as AuthLayoutCalendarRouteImport } from './routes/_auth/_layout/calendar'
 import { Route as AuthLayoutEmailsIndexRouteImport } from './routes/_auth/_layout/emails.index'
 import { Route as AuthLayoutEmailsMessageIdRouteImport } from './routes/_auth/_layout/emails.$messageId'
@@ -77,6 +78,11 @@ const AuthLayoutInboxRoute = AuthLayoutInboxRouteImport.update({
   path: '/inbox',
   getParentRoute: () => AuthLayoutRoute,
 } as any)
+const AuthLayoutDevAssistantRoute = AuthLayoutDevAssistantRouteImport.update({
+  id: '/dev-assistant',
+  path: '/dev-assistant',
+  getParentRoute: () => AuthLayoutRoute,
+} as any)
 const AuthLayoutCalendarRoute = AuthLayoutCalendarRouteImport.update({
   id: '/calendar',
   path: '/calendar',
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/verify-email': typeof VerifyEmailRoute
   '/onboarding': typeof AuthOnboardingRoute
   '/calendar': typeof AuthLayoutCalendarRoute
+  '/dev-assistant': typeof AuthLayoutDevAssistantRoute
   '/inbox': typeof AuthLayoutInboxRoute
   '/settings': typeof AuthLayoutSettingsRoute
   '/emails/$messageId': typeof AuthLayoutEmailsMessageIdRoute
@@ -117,6 +124,7 @@ export interface FileRoutesByTo {
   '/verify-email': typeof VerifyEmailRoute
   '/onboarding': typeof AuthOnboardingRoute
   '/calendar': typeof AuthLayoutCalendarRoute
+  '/dev-assistant': typeof AuthLayoutDevAssistantRoute
   '/inbox': typeof AuthLayoutInboxRoute
   '/settings': typeof AuthLayoutSettingsRoute
   '/emails/$messageId': typeof AuthLayoutEmailsMessageIdRoute
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/_auth/_layout': typeof AuthLayoutRouteWithChildren
   '/_auth/onboarding': typeof AuthOnboardingRoute
   '/_auth/_layout/calendar': typeof AuthLayoutCalendarRoute
+  '/_auth/_layout/dev-assistant': typeof AuthLayoutDevAssistantRoute
   '/_auth/_layout/inbox': typeof AuthLayoutInboxRoute
   '/_auth/_layout/settings': typeof AuthLayoutSettingsRoute
   '/_auth/_layout/emails/$messageId': typeof AuthLayoutEmailsMessageIdRoute
@@ -150,6 +159,7 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/onboarding'
     | '/calendar'
+    | '/dev-assistant'
     | '/inbox'
     | '/settings'
     | '/emails/$messageId'
@@ -164,6 +174,7 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/onboarding'
     | '/calendar'
+    | '/dev-assistant'
     | '/inbox'
     | '/settings'
     | '/emails/$messageId'
@@ -180,6 +191,7 @@ export interface FileRouteTypes {
     | '/_auth/_layout'
     | '/_auth/onboarding'
     | '/_auth/_layout/calendar'
+    | '/_auth/_layout/dev-assistant'
     | '/_auth/_layout/inbox'
     | '/_auth/_layout/settings'
     | '/_auth/_layout/emails/$messageId'
@@ -275,6 +287,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLayoutInboxRouteImport
       parentRoute: typeof AuthLayoutRoute
     }
+    '/_auth/_layout/dev-assistant': {
+      id: '/_auth/_layout/dev-assistant'
+      path: '/dev-assistant'
+      fullPath: '/dev-assistant'
+      preLoaderRoute: typeof AuthLayoutDevAssistantRouteImport
+      parentRoute: typeof AuthLayoutRoute
+    }
     '/_auth/_layout/calendar': {
       id: '/_auth/_layout/calendar'
       path: '/calendar'
@@ -301,6 +320,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthLayoutRouteChildren {
   AuthLayoutCalendarRoute: typeof AuthLayoutCalendarRoute
+  AuthLayoutDevAssistantRoute: typeof AuthLayoutDevAssistantRoute
   AuthLayoutInboxRoute: typeof AuthLayoutInboxRoute
   AuthLayoutSettingsRoute: typeof AuthLayoutSettingsRoute
   AuthLayoutEmailsMessageIdRoute: typeof AuthLayoutEmailsMessageIdRoute
@@ -309,6 +329,7 @@ interface AuthLayoutRouteChildren {
 
 const AuthLayoutRouteChildren: AuthLayoutRouteChildren = {
   AuthLayoutCalendarRoute: AuthLayoutCalendarRoute,
+  AuthLayoutDevAssistantRoute: AuthLayoutDevAssistantRoute,
   AuthLayoutInboxRoute: AuthLayoutInboxRoute,
   AuthLayoutSettingsRoute: AuthLayoutSettingsRoute,
   AuthLayoutEmailsMessageIdRoute: AuthLayoutEmailsMessageIdRoute,

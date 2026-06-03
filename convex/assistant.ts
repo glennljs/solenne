@@ -3,6 +3,7 @@ import {
 	createThread as createAgentThread,
 	createTool,
 	listMessages as listAgentMessages,
+	saveMessage as saveAgentMessage,
 	stepCountIs,
 } from "@convex-dev/agent";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
@@ -36,6 +37,7 @@ const DEFAULT_ASSISTANT_MAX_OUTPUT_TOKENS = 1_200;
 const DEFAULT_ASSISTANT_PROPOSAL_TTL_MS = 24 * 60 * 60 * 1_000;
 const DEFAULT_ASSISTANT_BASE_URL = "https://openrouter.ai/api/v1";
 const ASSISTANT_NAME = "SolenneAssistant";
+const ASSISTANT_GREETING = "Hi! What can I help you with?";
 
 const editableOptionalString = v.union(v.string(), v.null());
 const editableOptionalNumber = v.union(v.number(), v.null());
@@ -178,7 +180,12 @@ function getPositiveIntEnv(name: string, fallback: number): number {
 }
 
 function getAssistantModelName() {
-	return process.env.ASSISTANT_MODEL ?? DEFAULT_ASSISTANT_MODEL;
+	// Priority: explicit assistant model → shared OpenRouter model → code default.
+	return (
+		process.env.ASSISTANT_MODEL ??
+		process.env.OPENROUTER_MODEL ??
+		DEFAULT_ASSISTANT_MODEL
+	);
 }
 
 function getAssistantMaxSteps() {
@@ -488,6 +495,12 @@ export const createThread = mutation({
 			userId,
 			title: getAssistantThreadTitle(household),
 		});
+		// Seed an opening assistant message so a fresh thread isn't empty.
+		await saveAgentMessage(ctx, components.agent, {
+			threadId: componentThreadId,
+			agentName: ASSISTANT_NAME,
+			message: { role: "assistant", content: ASSISTANT_GREETING },
+		});
 		const now = Date.now();
 		return await ctx.db.insert("assistantThreads", {
 			componentThreadId,
@@ -767,6 +780,41 @@ export const rejectProposal = mutation({
 			return { status: "rejected" as const };
 		}
 		return { status: proposal.status as AssistantProposal["status"] };
+	},
+});
+
+// Fully clear a thread: the Agent component's messages/streams/thread plus our
+// own thread-scoped rows (proposals, turn-idempotency records, the thread row).
+// Mirrors the account-deletion cleanup in lib/account_deletion.ts. After this,
+// createThread will mint a fresh thread for the household.
+export const deleteThread = mutation({
+	args: {
+		threadId: v.id("assistantThreads"),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const thread = await requireAssistantThread(ctx, args.threadId);
+		await ctx.runMutation(components.agent.threads.deleteAllForThreadIdAsync, {
+			threadId: thread.componentThreadId,
+		});
+		const proposals = await ctx.db
+			.query("assistantProposals")
+			.withIndex("by_threadId", (q) => q.eq("threadId", args.threadId))
+			.collect();
+		for (const proposal of proposals) {
+			await ctx.db.delete(proposal._id);
+		}
+		const turns = await ctx.db
+			.query("assistantTurns")
+			.withIndex("by_threadId_and_requestId", (q) =>
+				q.eq("threadId", args.threadId),
+			)
+			.collect();
+		for (const turn of turns) {
+			await ctx.db.delete(turn._id);
+		}
+		await ctx.db.delete(thread._id);
+		return null;
 	},
 });
 

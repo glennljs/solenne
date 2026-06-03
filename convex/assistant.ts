@@ -30,6 +30,7 @@ import {
 } from "./items";
 import { normalizeActionability } from "./lib/actionability";
 import { requireHouseholdMember, requireUser } from "./lib/helpers";
+import { captureAiGeneration } from "./lib/llm_analytics";
 
 const DEFAULT_ASSISTANT_MODEL = "openai/gpt-4.1-mini";
 const DEFAULT_ASSISTANT_MAX_STEPS = 5;
@@ -146,6 +147,11 @@ type AssistantGenerateTextResult = {
 			role?: string;
 		};
 	}>;
+	usage?: {
+		inputTokens?: number;
+		outputTokens?: number;
+		totalTokens?: number;
+	};
 };
 
 const zItemType = z.enum([
@@ -645,6 +651,7 @@ export const sendMessage = action({
 			};
 		}
 
+		const generationStartedAt = Date.now();
 		try {
 			const agent: Agent<object, ToolSet> = getAssistantAgent();
 			const result: AssistantGenerateTextResult = await agent.generateText(
@@ -662,6 +669,17 @@ export const sendMessage = action({
 			await ctx.runMutation(internal.ai_usage.complete, {
 				opKey,
 				nowTs: Date.now(),
+			});
+			await captureAiGeneration({
+				traceId: args.requestId,
+				spanName: "assistant_chat",
+				distinctId: thread.userId,
+				householdId: thread.householdId,
+				provider: "openrouter",
+				model: getAssistantModelName(),
+				inputTokens: result.usage?.inputTokens,
+				outputTokens: result.usage?.outputTokens,
+				latencyMs: Date.now() - generationStartedAt,
 			});
 			const assistantMessage = result.savedMessages?.find(
 				(message) => message.message?.role === "assistant",
@@ -695,6 +713,17 @@ export const sendMessage = action({
 			await ctx.runMutation(internal.ai_usage.release, {
 				opKey,
 				nowTs: Date.now(),
+			});
+			await captureAiGeneration({
+				traceId: args.requestId,
+				spanName: "assistant_chat",
+				distinctId: thread.userId,
+				householdId: thread.householdId,
+				provider: "openrouter",
+				model: getAssistantModelName(),
+				latencyMs: Date.now() - generationStartedAt,
+				isError: true,
+				errorMessage: error instanceof Error ? error.message : String(error),
 			});
 			return { status: "error", code: "provider_failed" };
 		}

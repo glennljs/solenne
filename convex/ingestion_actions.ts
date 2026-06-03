@@ -9,7 +9,11 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalAction } from "./_generated/server";
-import { getJsonChatProvider } from "./lib/ai_provider";
+import {
+	getJsonChatProvider,
+	type JsonChatCompletionResult,
+} from "./lib/ai_provider";
+import { captureAiGeneration } from "./lib/llm_analytics";
 import {
 	buildCandidateFingerprint,
 	dedupeCandidates,
@@ -126,7 +130,7 @@ export const processMessageExtraction = internalAction({
 		});
 
 		try {
-			const providerResult =
+			const providerResult: JsonChatCompletionResult =
 				canonicalized.extractionText.length === 0
 					? {
 							rawText:
@@ -143,6 +147,23 @@ export const processMessageExtraction = internalAction({
 							responseSchema: getExtractionResponseSchema(),
 							temperature: 0.1,
 						});
+			// Only emit an LLM analytics event when an actual model call happened
+			// (the empty-text branch is a local stub, not a generation).
+			if (canonicalized.extractionText.length > 0) {
+				await captureAiGeneration({
+					traceId: runId,
+					spanName: "email_extraction",
+					distinctId: `household:${message.householdId}`,
+					householdId: message.householdId,
+					provider: provider.provider,
+					model: provider.model,
+					inputTokens: providerResult.usage?.inputTokens,
+					outputTokens: providerResult.usage?.outputTokens,
+					totalCostUsd: providerResult.usage?.totalCostUsd,
+					httpStatus: providerResult.httpStatus,
+					latencyMs: Date.now() - startedAt,
+				});
+			}
 			if (shouldLogRawResponse()) {
 				console.log("[email-extraction] raw llm response", {
 					messageId: message._id,
@@ -227,6 +248,17 @@ export const processMessageExtraction = internalAction({
 			console.error("[email-extraction] run failed", {
 				messageId: message._id,
 				runId,
+				errorMessage: messageText,
+			});
+			await captureAiGeneration({
+				traceId: runId,
+				spanName: "email_extraction",
+				distinctId: `household:${message.householdId}`,
+				householdId: message.householdId,
+				provider: provider.provider,
+				model: provider.model,
+				latencyMs: Date.now() - startedAt,
+				isError: true,
 				errorMessage: messageText,
 			});
 			await ctx.runMutation(internal.ingestion.failExtractionRun, {

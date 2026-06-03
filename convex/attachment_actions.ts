@@ -6,6 +6,7 @@ import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { type ActionCtx, internalAction } from "./_generated/server";
+import { captureAiGeneration } from "./lib/llm_analytics";
 
 const RESEND_API_BASE_URL = "https://api.resend.com";
 const OPENROUTER_API_BASE_URL = "https://openrouter.ai/api/v1";
@@ -71,7 +72,15 @@ type AttachmentExtractionProvider = {
 		extractedText?: string;
 		summary?: string;
 		confidenceScore?: number;
+		usage?: AttachmentUsage;
+		httpStatus?: number;
 	}>;
+};
+
+type AttachmentUsage = {
+	inputTokens?: number;
+	outputTokens?: number;
+	totalCostUsd?: number;
 };
 
 type OpenRouterChatCompletionResponse = {
@@ -85,6 +94,11 @@ type OpenRouterChatCompletionResponse = {
 				  }>;
 		};
 	}>;
+	usage?: {
+		prompt_tokens?: number;
+		completion_tokens?: number;
+		cost?: number;
+	};
 };
 
 function requireEnv(name: string): string {
@@ -409,6 +423,8 @@ function getAttachmentProvider(): AttachmentExtractionProvider {
 							type: "json_schema",
 							json_schema: getAttachmentResponseSchema(),
 						},
+						// Return token usage and real USD cost for LLM analytics.
+						usage: { include: true },
 					}),
 				});
 			} finally {
@@ -430,6 +446,12 @@ function getAttachmentProvider(): AttachmentExtractionProvider {
 				...normalizeAttachmentPayload(
 					parseAttachmentJsonText(getOpenRouterMessageContent(responsePayload)),
 				),
+				usage: {
+					inputTokens: responsePayload.usage?.prompt_tokens,
+					outputTokens: responsePayload.usage?.completion_tokens,
+					totalCostUsd: responsePayload.usage?.cost,
+				},
+				httpStatus: response.status,
 			};
 		},
 	};
@@ -549,10 +571,24 @@ async function processOneAttachment(
 			inputHash,
 			inputBytes: bytes.byteLength,
 		});
+		const generationStartedAt = Date.now();
 		const result = await provider.extractAttachment({
 			attachment,
 			bytes,
 			contentType: supportedContentType,
+		});
+		await captureAiGeneration({
+			traceId: prepared.attachmentExtractionId,
+			spanName: "attachment_extraction",
+			distinctId: `household:${message.householdId}`,
+			householdId: message.householdId,
+			provider: result.provider,
+			model: result.model,
+			inputTokens: result.usage?.inputTokens,
+			outputTokens: result.usage?.outputTokens,
+			totalCostUsd: result.usage?.totalCostUsd,
+			httpStatus: result.httpStatus,
+			latencyMs: Date.now() - generationStartedAt,
 		});
 		console.log("[attachment-extraction] provider completed", {
 			...logContext,
@@ -587,6 +623,16 @@ async function processOneAttachment(
 		console.error("[attachment-extraction] run failed", {
 			...logContext,
 			attachmentExtractionId: prepared.attachmentExtractionId,
+			errorMessage,
+		});
+		await captureAiGeneration({
+			traceId: prepared.attachmentExtractionId,
+			spanName: "attachment_extraction",
+			distinctId: `household:${message.householdId}`,
+			householdId: message.householdId,
+			provider: "openrouter",
+			model: getOpenRouterAttachmentModel(),
+			isError: true,
 			errorMessage,
 		});
 		await ctx.runMutation(

@@ -47,6 +47,7 @@ import type * as lib_html from "../lib/html.js";
 import type * as lib_inbound_recursion_guard from "../lib/inbound_recursion_guard.js";
 import type * as lib_itemDates from "../lib/itemDates.js";
 import type * as lib_itemVisibility from "../lib/itemVisibility.js";
+import type * as lib_llm_analytics from "../lib/llm_analytics.js";
 import type * as lib_notification_email_templates from "../lib/notification_email_templates.js";
 import type * as lib_resend_inbound_payload from "../lib/resend_inbound_payload.js";
 import type * as lib_waitlistAggregate from "../lib/waitlistAggregate.js";
@@ -107,6 +108,7 @@ declare const fullApi: ApiFromModules<{
   "lib/inbound_recursion_guard": typeof lib_inbound_recursion_guard;
   "lib/itemDates": typeof lib_itemDates;
   "lib/itemVisibility": typeof lib_itemVisibility;
+  "lib/llm_analytics": typeof lib_llm_analytics;
   "lib/notification_email_templates": typeof lib_notification_email_templates;
   "lib/resend_inbound_payload": typeof lib_resend_inbound_payload;
   "lib/waitlistAggregate": typeof lib_waitlistAggregate;

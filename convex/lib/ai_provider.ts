@@ -13,6 +13,18 @@ type ChatCompletionResponse = {
 				  }>;
 		};
 	}>;
+	usage?: {
+		prompt_tokens?: number;
+		completion_tokens?: number;
+		// OpenRouter returns real USD cost here when the request sets usage.include.
+		cost?: number;
+	};
+};
+
+export type JsonChatUsage = {
+	inputTokens?: number;
+	outputTokens?: number;
+	totalCostUsd?: number;
 };
 
 export class JsonResponseParseError extends Error {
@@ -35,12 +47,19 @@ type JsonChatCompletionArgs = {
 	temperature?: number;
 };
 
+export type JsonChatCompletionResult = {
+	rawText: string;
+	payload: unknown;
+	usage?: JsonChatUsage;
+	httpStatus?: number;
+};
+
 export type JsonChatProvider = {
 	provider: string;
 	model: string;
 	completeJson: (
 		args: JsonChatCompletionArgs,
-	) => Promise<{ rawText: string; payload: unknown }>;
+	) => Promise<JsonChatCompletionResult>;
 };
 
 function requireEnv(name: string): string {
@@ -122,6 +141,9 @@ function getOpenRouterJsonProvider({
 							type: "json_schema",
 							json_schema: responseSchema,
 						},
+						// Ask OpenRouter to return token usage and real USD cost so we can
+						// forward them to LLM analytics.
+						usage: { include: true },
 					}),
 				});
 			} finally {
@@ -137,10 +159,17 @@ function getOpenRouterJsonProvider({
 
 			const payload = (await response.json()) as ChatCompletionResponse;
 			const rawText = getMessageContent(payload);
+			const usage: JsonChatUsage = {
+				inputTokens: payload.usage?.prompt_tokens,
+				outputTokens: payload.usage?.completion_tokens,
+				totalCostUsd: payload.usage?.cost,
+			};
 			try {
 				return {
 					rawText,
 					payload: JSON.parse(rawText) as unknown,
+					usage,
+					httpStatus: response.status,
 				};
 			} catch (error) {
 				const message =

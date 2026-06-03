@@ -23,6 +23,7 @@ import {
 	JsonResponseParseError,
 } from "./lib/ai_provider";
 import { requireHouseholdMember } from "./lib/helpers";
+import { captureAiGeneration } from "./lib/llm_analytics";
 
 const DEFAULT_NL_MAX_INPUT_LENGTH = 2_000;
 const DEFAULT_NL_MAX_DRAFTS = 10;
@@ -416,6 +417,19 @@ async function executeParse(
 			responseSchema: getInstructionResponseSchema(),
 			temperature: 0.1,
 		});
+		await captureAiGeneration({
+			traceId: runId,
+			spanName: "quickcreate_parse",
+			distinctId: parseContext.actorUserId,
+			householdId: parseContext.householdId,
+			provider: provider.provider,
+			model: provider.model,
+			inputTokens: providerResult.usage?.inputTokens,
+			outputTokens: providerResult.usage?.outputTokens,
+			totalCostUsd: providerResult.usage?.totalCostUsd,
+			httpStatus: providerResult.httpStatus,
+			latencyMs: Date.now() - startedAt,
+		});
 		if (shouldLogRawResponse()) {
 			console.log("[nl-create] raw llm response", {
 				runId,
@@ -501,6 +515,17 @@ async function executeParse(
 		console.error("[nl-create] run failed", {
 			runId,
 			code,
+			errorMessage: error instanceof Error ? error.message : code,
+		});
+		await captureAiGeneration({
+			traceId: runId,
+			spanName: "quickcreate_parse",
+			distinctId: parseContext.actorUserId,
+			householdId: parseContext.householdId,
+			provider: provider.provider,
+			model: provider.model,
+			latencyMs: Date.now() - startedAt,
+			isError: true,
 			errorMessage: error instanceof Error ? error.message : code,
 		});
 		return await fail(code);

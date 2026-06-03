@@ -91,6 +91,25 @@ const CASES = Object.freeze([
 		],
 	},
 	{
+		id: "tennis-reminder-prep",
+		description:
+			"Folds a reminder to bring items into the parent practice event.",
+		utterance:
+			"create tennis practice this friday afternoon at 5pm at Sports Hub. reminder to bring racket and water",
+		context: {
+			nowIso: "2026-06-03T08:00:00+08:00",
+			timezone: "Asia/Singapore",
+			dateFormatPreference: "day_month",
+		},
+		expectedDrafts: [
+			{
+				type: "event",
+				title: "Tennis practice",
+				startAtIso: "2026-06-05T09:00:00.000Z",
+			},
+		],
+	},
+	{
 		id: "clarification-needed",
 		description: "Unclear instructions should ask for clarification.",
 		utterance: "add that thing for next time",

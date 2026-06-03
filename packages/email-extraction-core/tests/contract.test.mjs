@@ -178,9 +178,10 @@ test("instruction prompt and schema use draft-oriented contracts", () => {
 	});
 	const schema = getInstructionResponseSchema();
 
-	assert.equal(INSTRUCTION_PROMPT_VERSION, "instruction-extraction-v1");
+	assert.equal(INSTRUCTION_PROMPT_VERSION, "instruction-extraction-v2");
 	assert.match(prompt, /Instruction:\npay school fees Friday/);
 	assert.match(prompt, /Household timezone: Asia\/Singapore/);
+	assert.match(prompt, /Fold dependent prep or logistics into the parent event or activity summary/);
 	assert.ok(schema.schema.required.includes("drafts"));
 	assert.ok(schema.schema.required.includes("needsClarification"));
 	assert.equal(schema.name, "instruction_extraction_response");
@@ -408,6 +409,55 @@ test("mergeDependentPrepCandidates leaves standalone or ambiguous bring items fl
 	assert.equal(timed[1]?.itemType, "bring");
 	assert.equal(multiEvent.length, 3);
 	assert.equal(multiEvent[2]?.itemType, "bring");
+});
+
+test("mergeDependentPrepCandidates can fold task-typed prep for instruction drafts", () => {
+	const candidates = parseInstructionResponse({
+		drafts: [
+			{
+				actionability: "action",
+				itemType: "event",
+				title: "Tennis practice",
+				summary: "Practice this Friday afternoon at 5pm at Sports Hub",
+				location: "Sports Hub",
+				dueText: null,
+				startText: "this Friday afternoon at 5pm",
+				endText: null,
+				allDay: false,
+				confidenceScore: 0.9,
+				requiresReview: true,
+				evidenceText:
+					"tennis practice this friday afternoon at 5pm at Sports Hub",
+			},
+			{
+				actionability: "action",
+				itemType: "task",
+				title: "Bring racket and water for tennis practice",
+				summary: null,
+				location: null,
+				dueText: null,
+				startText: null,
+				endText: null,
+				allDay: null,
+				confidenceScore: 0.82,
+				requiresReview: false,
+				evidenceText: "reminder to bring racket and water",
+			},
+		],
+		needsClarification: null,
+	}).drafts;
+
+	assert.equal(mergeDependentPrepCandidates(candidates).length, 2);
+
+	const merged = mergeDependentPrepCandidates(candidates, {
+		includeTaskPrep: true,
+	});
+	assert.equal(merged.length, 1);
+	assert.equal(merged[0]?.itemType, "event");
+	assert.equal(
+		merged[0]?.summary,
+		"Practice this Friday afternoon at 5pm at Sports Hub. Bring racket and water for tennis practice.",
+	);
 });
 
 test("prompt text changes require version review", () => {

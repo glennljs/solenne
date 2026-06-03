@@ -159,7 +159,7 @@ describe("quickCreate.parse", () => {
 				requestId: "req-ok",
 				status: "completed",
 				draftCount: 2,
-				promptVersion: "instruction-extraction-v1",
+				promptVersion: "instruction-extraction-v2",
 			});
 
 			const usage = await ctx.db
@@ -171,6 +171,79 @@ describe("quickCreate.parse", () => {
 			expect(usage).toMatchObject({
 				completedUnits: 1,
 				reservedUnits: 0,
+			});
+		});
+	});
+
+	test("folds task-typed prep into the parent event draft", async () => {
+		setupProviderEnv();
+		mockOpenRouterPayload({
+			drafts: [
+				{
+					actionability: "action",
+					itemType: "event",
+					title: "Tennis practice",
+					summary: "Practice this Friday afternoon at 5pm at Sports Hub",
+					location: "Sports Hub",
+					dueText: null,
+					startText: "this Friday afternoon at 5pm",
+					endText: null,
+					allDay: false,
+					confidenceScore: 0.9,
+					requiresReview: true,
+					evidenceText:
+						"tennis practice this friday afternoon at 5pm at Sports Hub",
+				},
+				{
+					actionability: "action",
+					itemType: "task",
+					title: "Bring racket and water for tennis practice",
+					summary: null,
+					location: null,
+					dueText: null,
+					startText: null,
+					endText: null,
+					allDay: null,
+					confidenceScore: 0.82,
+					requiresReview: false,
+					evidenceText: "reminder to bring racket and water",
+				},
+			],
+			needsClarification: null,
+		});
+		const t = convexTest(schema, modules);
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const result = await t
+			.withIdentity(asUserIdentity(userId))
+			.action(api.quickcreate.parse, {
+				householdId,
+				text: "create tennis practice this friday afternoon at 5pm at Sports Hub. reminder to bring racket and water",
+				requestId: "req-prep-merge",
+			});
+
+		expect(result.status).toBe("ok");
+		if (result.status !== "ok") throw new Error("Expected ok result");
+		expect(result.drafts).toHaveLength(1);
+		expect(result.drafts[0]).toMatchObject({
+			type: "event",
+			title: "Tennis practice",
+			summary:
+				"Practice this Friday afternoon at 5pm at Sports Hub. Bring racket and water for tennis practice.",
+			location: "Sports Hub",
+		});
+
+		await t.run(async (ctx) => {
+			const [run] = await ctx.db
+				.query("quickCreateRuns")
+				.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
+				.take(1);
+			expect(run).toMatchObject({
+				requestId: "req-prep-merge",
+				status: "completed",
+				draftCount: 1,
+				promptVersion: "instruction-extraction-v2",
 			});
 		});
 	});

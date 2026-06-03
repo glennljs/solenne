@@ -2,7 +2,7 @@ import { casual } from "chrono-node";
 import { DateTime, FixedOffsetZone, IANAZone } from "luxon";
 
 export const EXTRACTION_PROMPT_VERSION = "email-extraction-v11";
-export const INSTRUCTION_PROMPT_VERSION = "instruction-extraction-v1";
+export const INSTRUCTION_PROMPT_VERSION = "instruction-extraction-v2";
 export const MAX_EXTRACTION_INPUT_LENGTH = 12_000;
 export const DATE_FORMAT_PREFERENCE_VALUES = Object.freeze([
 	"month_day",
@@ -46,8 +46,9 @@ const UNSTABLE_RELATIVE_PATTERN =
 	/\b(?:next|this)\s+(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs?(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/i;
 const VAGUE_TIMING_PATTERN =
 	/\b(?:this week|next week|this weekend|next weekend|sometime|soon|later|eventually|tbd|to be determined|tentative|tentatively|around|about|approximately|approx\.?|maybe|possibly)\b/i;
+const PREP_ACTION_PATTERN = /\b(bring|pack|wear|carry)\b/i;
 const PREP_DETAIL_PATTERN =
-	/\b(bring|pack|wear|carry|water|attire|uniform|closed-toe shoes|hat|lunch|snacks?|bottle|bag|dry clothes|sheet music|costume bag|charger|badge|laptop stand|shin guards?|cleats?|towel|mask|jersey|goggles?|swimwear)\b/i;
+	/\b(bring|pack|wear|carry|water|attire|uniform|closed-toe shoes|hat|lunch|snacks?|bottle|bag|dry clothes|sheet music|costume bag|charger|badge|laptop stand|shin guards?|cleats?|towel|mask|jersey|goggles?|swimwear|rackets?|racquets?)\b/i;
 
 function isRecord(value) {
 	return typeof value === "object" && value !== null;
@@ -817,6 +818,10 @@ export const DEFAULT_INSTRUCTION_PROMPT_INSTRUCTIONS = [
 	'Always return an object with a top-level "drafts" array and top-level "needsClarification".',
 	"The user is explicitly asking Solenne to create one or more household items. Do not apply email-only filtering rules for newsletters, reply chains, FYI-only messages, or marketing content.",
 	"Faithfully convert each independently trackable instruction into one draft.",
+	"Represent one independently trackable household commitment per draft.",
+	"Fold dependent prep or logistics into the parent event or activity summary when they do not have their own lifecycle.",
+	"Dependent prep or logistics include bring or wear notes, hydration reminders, generic packing notes, and venue-flow notes for the same event.",
+	"Create separate prep or bring drafts only when the prep is the item to track, has its own timing, location, status, or completion state, or no single parent event can clearly absorb it.",
 	'Default actionability to "action" unless the user clearly says the item is informational only.',
 	"Use only grounded fields from the instruction. Do not invent people, locations, times, or details.",
 	"Use these exact field names in every draft object: actionability, itemType, title, summary, location, dueText, startText, endText, allDay, confidenceScore, requiresReview, evidenceText.",
@@ -845,6 +850,7 @@ export const DEFAULT_INSTRUCTION_PROMPT_INSTRUCTIONS = [
 	"Examples:",
 	'Instruction: "pay school fees Friday and book dentist next week" -> {"drafts":[{"actionability":"action","itemType":"payment","title":"Pay school fees","summary":null,"location":null,"dueText":"Friday","startText":null,"endText":null,"allDay":null,"confidenceScore":0.9,"requiresReview":false,"evidenceText":"pay school fees Friday"},{"actionability":"action","itemType":"task","title":"Book dentist appointment","summary":null,"location":null,"dueText":"next week","startText":null,"endText":null,"allDay":null,"confidenceScore":0.86,"requiresReview":true,"evidenceText":"book dentist next week"}],"needsClarification":null}',
 	'Instruction: "soccer at east field tomorrow 8:15, bring blue jersey" -> {"drafts":[{"actionability":"action","itemType":"event","title":"Soccer at east field","summary":"Bring blue jersey.","location":"east field","dueText":null,"startText":"tomorrow 8:15","endText":null,"allDay":false,"confidenceScore":0.89,"requiresReview":true,"evidenceText":"soccer at east field tomorrow 8:15"}],"needsClarification":null}',
+	'Instruction: "create tennis practice this friday afternoon at 5pm at Sports Hub. reminder to bring racket and water" -> {"drafts":[{"actionability":"action","itemType":"event","title":"Tennis practice","summary":"Bring racket and water.","location":"Sports Hub","dueText":null,"startText":"this friday afternoon at 5pm","endText":null,"allDay":false,"confidenceScore":0.9,"requiresReview":true,"evidenceText":"tennis practice this friday afternoon at 5pm at Sports Hub"}],"needsClarification":null}',
 ].join("\n");
 
 export function getDefaultInstructionPromptTemplate() {
@@ -1132,8 +1138,13 @@ function appendSummary(summary, addition) {
 	return base ? `${base} ${sentence}` : sentence;
 }
 
-function isMergeablePrepCandidate(candidate) {
-	if (candidate.itemType !== "bring") return false;
+function isMergeablePrepCandidate(candidate, { includeTaskPrep = false } = {}) {
+	if (
+		candidate.itemType !== "bring" &&
+		!(includeTaskPrep && candidate.itemType === "task")
+	) {
+		return false;
+	}
 	if (hasIndependentTracking(candidate)) return false;
 	const haystack = [
 		candidate.title,
@@ -1142,10 +1153,13 @@ function isMergeablePrepCandidate(candidate) {
 	]
 		.filter(Boolean)
 		.join(" ");
+	if (candidate.itemType === "task" && !PREP_ACTION_PATTERN.test(haystack)) {
+		return false;
+	}
 	return PREP_DETAIL_PATTERN.test(haystack);
 }
 
-export function mergeDependentPrepCandidates(candidates) {
+export function mergeDependentPrepCandidates(candidates, options = {}) {
 	const eventCandidates = candidates.filter((candidate) => candidate.itemType === "event");
 	if (eventCandidates.length !== 1) return candidates;
 
@@ -1154,7 +1168,7 @@ export function mergeDependentPrepCandidates(candidates) {
 	let didMerge = false;
 
 	for (const candidate of candidates) {
-		if (!isMergeablePrepCandidate(candidate)) continue;
+		if (!isMergeablePrepCandidate(candidate, options)) continue;
 		didMerge = true;
 		mergedEvent = {
 			...mergedEvent,
@@ -1172,7 +1186,7 @@ export function mergeDependentPrepCandidates(candidates) {
 
 	return candidates.flatMap((candidate) => {
 		if (candidate === eventCandidate) return [mergedEvent];
-		if (isMergeablePrepCandidate(candidate)) return [];
+		if (isMergeablePrepCandidate(candidate, options)) return [];
 		return [candidate];
 	});
 }

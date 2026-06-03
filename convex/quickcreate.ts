@@ -4,6 +4,7 @@ import {
 	dedupeCandidates,
 	getInstructionResponseSchema,
 	INSTRUCTION_PROMPT_VERSION,
+	mergeDependentPrepCandidates,
 	parseInstructionResponse,
 	resolveCandidateTiming,
 } from "@solenne/email-extraction-core/shared";
@@ -449,7 +450,10 @@ async function executeParse(
 			});
 			return await fail("parse_failed");
 		}
-		const deduped = dedupeCandidates(parsed.drafts, (candidate) =>
+		const mergedDrafts = mergeDependentPrepCandidates(parsed.drafts, {
+			includeTaskPrep: true,
+		});
+		const deduped = dedupeCandidates(mergedDrafts, (candidate) =>
 			buildCandidateFingerprint(candidate),
 		).slice(0, getMaxDrafts());
 		const drafts = deduped.map((candidate) => {

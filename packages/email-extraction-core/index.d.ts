@@ -74,6 +74,10 @@ export type PersistedExtractionCandidate = ParsedExtractionCandidate & {
 	sourceFingerprint: string;
 };
 
+export type MergeDependentPrepCandidatesOptions = {
+	includeTaskPrep?: boolean;
+};
+
 export function stripHtmlToText(value: string): string;
 export function normalizeActionability(value: unknown): Actionability;
 export function isItemType(value: unknown): value is ItemType;
@@ -144,6 +148,7 @@ export function resolveParsedExtractionCandidates(
 ): ResolvedExtractionCandidate[];
 export function mergeDependentPrepCandidates(
 	candidates: ParsedExtractionCandidate[],
+	options?: MergeDependentPrepCandidatesOptions,
 ): ParsedExtractionCandidate[];
 export function buildCandidateFingerprint(
 	candidate: ParsedExtractionCandidate,

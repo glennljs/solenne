@@ -1,4 +1,5 @@
 export const EXTRACTION_PROMPT_VERSION: string;
+export const INSTRUCTION_PROMPT_VERSION: string;
 export const MAX_EXTRACTION_INPUT_LENGTH: number;
 export const DATE_FORMAT_PREFERENCE_VALUES: readonly ["month_day", "day_month"];
 export const ACTIONABILITY_VALUES: readonly ["action", "fyi"];
@@ -20,7 +21,9 @@ export const NO_CANDIDATE_REASON_VALUES: readonly [
 	"other",
 ];
 export const EXTRACTION_PROMPT_INPUT_PLACEHOLDER: string;
+export const INSTRUCTION_PROMPT_INPUT_PLACEHOLDER: string;
 export const DEFAULT_EXTRACTION_PROMPT_INSTRUCTIONS: string;
+export const DEFAULT_INSTRUCTION_PROMPT_INSTRUCTIONS: string;
 
 export type Actionability = (typeof ACTIONABILITY_VALUES)[number];
 export type ItemType = (typeof ITEM_TYPES)[number];
@@ -82,7 +85,22 @@ export function buildExtractionPrompt(
 	extractionText: string,
 	options?: { promptTemplateOverride?: string | null },
 ): string;
+export function getDefaultInstructionPromptTemplate(): string;
+export function buildInstructionExtractionPrompt(
+	instructionText: string,
+	options?: {
+		promptTemplateOverride?: string | null;
+		nowIso?: string | null;
+		timezone?: string | null;
+		dateFormatPreference?: DateFormatPreference | null;
+	},
+): string;
 export function getExtractionResponseSchema(): {
+	name: string;
+	strict: boolean;
+	schema: Record<string, unknown>;
+};
+export function getInstructionResponseSchema(): {
 	name: string;
 	strict: boolean;
 	schema: Record<string, unknown>;
@@ -90,6 +108,10 @@ export function getExtractionResponseSchema(): {
 export function parseExtractionResponse(
 	payload: unknown,
 ): ParsedExtractionCandidate[];
+export function parseInstructionResponse(payload: unknown): {
+	drafts: ParsedExtractionCandidate[];
+	needsClarification: string | null;
+};
 export function parseNoCandidateReason(
 	payload: unknown,
 ): NoCandidateReason | undefined;

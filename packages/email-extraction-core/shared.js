@@ -2,6 +2,7 @@ import { casual } from "chrono-node";
 import { DateTime, FixedOffsetZone, IANAZone } from "luxon";
 
 export const EXTRACTION_PROMPT_VERSION = "email-extraction-v11";
+export const INSTRUCTION_PROMPT_VERSION = "instruction-extraction-v1";
 export const MAX_EXTRACTION_INPUT_LENGTH = 12_000;
 export const DATE_FORMAT_PREFERENCE_VALUES = Object.freeze([
 	"month_day",
@@ -26,6 +27,7 @@ export const NO_CANDIDATE_REASON_VALUES = Object.freeze([
 	"other",
 ]);
 export const EXTRACTION_PROMPT_INPUT_PLACEHOLDER = "{{EMAIL_INPUT}}";
+export const INSTRUCTION_PROMPT_INPUT_PLACEHOLDER = "{{INSTRUCTION_INPUT}}";
 
 const MONTH_PATTERN =
 	/\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/i;
@@ -809,6 +811,82 @@ export function buildExtractionPrompt(extractionText, { promptTemplateOverride }
 	return `${promptTemplate.trim()}\n\nEmail:\n${extractionText}`;
 }
 
+export const DEFAULT_INSTRUCTION_PROMPT_INSTRUCTIONS = [
+	"You convert a user's natural-language household instruction into Solenne draft items.",
+	"Return JSON only.",
+	'Always return an object with a top-level "drafts" array and top-level "needsClarification".',
+	"The user is explicitly asking Solenne to create one or more household items. Do not apply email-only filtering rules for newsletters, reply chains, FYI-only messages, or marketing content.",
+	"Faithfully convert each independently trackable instruction into one draft.",
+	'Default actionability to "action" unless the user clearly says the item is informational only.',
+	"Use only grounded fields from the instruction. Do not invent people, locations, times, or details.",
+	"Use these exact field names in every draft object: actionability, itemType, title, summary, location, dueText, startText, endText, allDay, confidenceScore, requiresReview, evidenceText.",
+	"Use these itemType values only: task, event, deadline, payment, form, pickup, bring, other.",
+	"Type selection rules:",
+	"- task: reply, book, call, send, choose, prepare, remember, or another direct action that is not primarily a form or payment.",
+	"- form: complete, sign, register, RSVP through a form, waiver, permission slip, or similar document/form flow.",
+	"- payment: pay a fee, bill, invoice, deposit, contribution, or other monetary obligation.",
+	"- pickup: collect, pick up, drop off, or transport someone/something at a specific time or place.",
+	"- bring: pack, bring, wear, or carry items when that packing/prep is the item to track.",
+	"- event: attendable event, appointment, meeting, activity, or schedule block.",
+	"- deadline: use only when the user gives a date/cutoff but no more concrete underlying action or object.",
+	"Use concise canonical titles that preserve the real obligation and useful identifying detail.",
+	"Summary may be null if the title already captures the item. Use it for grounded details that help the household act.",
+	"Location should be null unless the instruction gives an explicit operational place.",
+	"Do not return final timestamps. dueText, startText, and endText must be short grounded timing spans quoted or copied from the instruction.",
+	"Use startText for events and pickups. Use dueText for deadlines, forms, tasks, payments, and other due-style obligations.",
+	"If a date is written with numbers only, preserve the exact numeric date span. Solenne will interpret slash dates using the household date format preference.",
+	"If the user gives relative timing, keep the phrase in the text span. Good spans include today at 4 PM, tomorrow, Friday, next week, or by 12 April.",
+	"If timing is vague, approximate, unstable, or conflicting, keep the timing text if grounded and set requiresReview to true.",
+	"Set requiresReview to true when timing, ownership, meaning, or wording needs user review before saving.",
+	"Prefer evidenceText that directly quotes the specific phrase that justified the draft.",
+	"evidenceText should be a short contiguous quote from the instruction. Do not combine distant phrases or paraphrase.",
+	'If the instruction is empty, contradictory, or too unclear to create a draft, return {"drafts":[],"needsClarification":"<one short question>"}.',
+	'Use needsClarification=null when drafts contains one or more items.',
+	"Examples:",
+	'Instruction: "pay school fees Friday and book dentist next week" -> {"drafts":[{"actionability":"action","itemType":"payment","title":"Pay school fees","summary":null,"location":null,"dueText":"Friday","startText":null,"endText":null,"allDay":null,"confidenceScore":0.9,"requiresReview":false,"evidenceText":"pay school fees Friday"},{"actionability":"action","itemType":"task","title":"Book dentist appointment","summary":null,"location":null,"dueText":"next week","startText":null,"endText":null,"allDay":null,"confidenceScore":0.86,"requiresReview":true,"evidenceText":"book dentist next week"}],"needsClarification":null}',
+	'Instruction: "soccer at east field tomorrow 8:15, bring blue jersey" -> {"drafts":[{"actionability":"action","itemType":"event","title":"Soccer at east field","summary":"Bring blue jersey.","location":"east field","dueText":null,"startText":"tomorrow 8:15","endText":null,"allDay":false,"confidenceScore":0.89,"requiresReview":true,"evidenceText":"soccer at east field tomorrow 8:15"}],"needsClarification":null}',
+].join("\n");
+
+export function getDefaultInstructionPromptTemplate() {
+	return `${DEFAULT_INSTRUCTION_PROMPT_INSTRUCTIONS}\n\nContext:\nCurrent timestamp: {{NOW_ISO}}\nHousehold timezone: {{TIMEZONE}}\nDate format preference: {{DATE_FORMAT_PREFERENCE}}\n\nInstruction:\n${INSTRUCTION_PROMPT_INPUT_PLACEHOLDER}`;
+}
+
+export function buildInstructionExtractionPrompt(
+	instructionText,
+	{
+		promptTemplateOverride,
+		nowIso,
+		timezone,
+		dateFormatPreference,
+	} = {},
+) {
+	const promptTemplate =
+		typeof promptTemplateOverride === "string" &&
+		promptTemplateOverride.trim().length > 0
+			? promptTemplateOverride
+			: getDefaultInstructionPromptTemplate();
+	const substitutions = new Map([
+		["{{NOW_ISO}}", cleanInline(nowIso) ?? new Date().toISOString()],
+		["{{TIMEZONE}}", cleanInline(timezone) ?? "UTC"],
+		[
+			"{{DATE_FORMAT_PREFERENCE}}",
+			normalizeDateFormatPreference(dateFormatPreference) ?? "day_month",
+		],
+		[INSTRUCTION_PROMPT_INPUT_PLACEHOLDER, instructionText],
+	]);
+	let rendered = promptTemplate;
+	for (const [placeholder, value] of substitutions) {
+		rendered = rendered.replaceAll(placeholder, value);
+	}
+	if (rendered.includes(INSTRUCTION_PROMPT_INPUT_PLACEHOLDER)) {
+		return rendered.replaceAll(
+			INSTRUCTION_PROMPT_INPUT_PLACEHOLDER,
+			instructionText,
+		);
+	}
+	return `${rendered.trim()}\n\nInstruction:\n${instructionText}`;
+}
+
 export function getExtractionResponseSchema() {
 	return {
 		name: "email_extraction_response",
@@ -863,6 +941,62 @@ export function getExtractionResponseSchema() {
 					type: ["string", "null"],
 					enum: [...NO_CANDIDATE_REASON_VALUES, null],
 				},
+			},
+		},
+	};
+}
+
+export function getInstructionResponseSchema() {
+	return {
+		name: "instruction_extraction_response",
+		strict: true,
+		schema: {
+			type: "object",
+			additionalProperties: false,
+			required: ["drafts", "needsClarification"],
+			properties: {
+				drafts: {
+					type: "array",
+					items: {
+						type: "object",
+						additionalProperties: false,
+						required: [
+							"actionability",
+							"itemType",
+							"title",
+							"summary",
+							"location",
+							"dueText",
+							"startText",
+							"endText",
+							"allDay",
+							"confidenceScore",
+							"requiresReview",
+							"evidenceText",
+						],
+						properties: {
+							actionability: {
+								type: "string",
+								enum: ACTIONABILITY_VALUES,
+							},
+							itemType: {
+								type: "string",
+								enum: ITEM_TYPES,
+							},
+							title: { type: "string" },
+							summary: { type: ["string", "null"] },
+							location: { type: ["string", "null"] },
+							dueText: { type: ["string", "null"] },
+							startText: { type: ["string", "null"] },
+							endText: { type: ["string", "null"] },
+							allDay: { type: ["boolean", "null"] },
+							confidenceScore: { type: ["number", "null"] },
+							requiresReview: { type: "boolean" },
+							evidenceText: { type: ["string", "null"] },
+						},
+					},
+				},
+				needsClarification: { type: ["string", "null"] },
 			},
 		},
 	};
@@ -944,6 +1078,20 @@ export function parseExtractionResponse(payload) {
 			},
 		];
 	});
+}
+
+export function parseInstructionResponse(payload) {
+	if (!isRecord(payload)) {
+		throw new Error("Instruction response must be an object");
+	}
+	if (!Array.isArray(payload.drafts)) {
+		throw new Error("Instruction response is missing drafts");
+	}
+	return {
+		drafts: parseExtractionResponse({ candidates: payload.drafts }),
+		needsClarification:
+			cleanInline(asString(payload.needsClarification)) ?? null,
+	};
 }
 
 export function buildCandidateFingerprint(candidate) {

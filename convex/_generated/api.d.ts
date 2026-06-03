@@ -8,6 +8,8 @@
  * @module
  */
 
+import type * as ai_usage from "../ai_usage.js";
+import type * as assistant from "../assistant.js";
 import type * as attachment_actions from "../attachment_actions.js";
 import type * as attachment_extractions from "../attachment_extractions.js";
 import type * as auth from "../auth.js";
@@ -28,6 +30,7 @@ import type * as invites from "../invites.js";
 import type * as items from "../items.js";
 import type * as lib_account_deletion from "../lib/account_deletion.js";
 import type * as lib_actionability from "../lib/actionability.js";
+import type * as lib_ai_provider from "../lib/ai_provider.js";
 import type * as lib_appleAuth from "../lib/appleAuth.js";
 import type * as lib_appleNativeAuth from "../lib/appleNativeAuth.js";
 import type * as lib_editable_planning_record from "../lib/editable_planning_record.js";
@@ -51,6 +54,7 @@ import type * as migrations from "../migrations.js";
 import type * as notifications from "../notifications.js";
 import type * as onboarding from "../onboarding.js";
 import type * as owner_alerts from "../owner_alerts.js";
+import type * as quickcreate from "../quickcreate.js";
 import type * as resend_actions from "../resend_actions.js";
 import type * as resend_http from "../resend_http.js";
 import type * as seed from "../seed.js";
@@ -64,6 +68,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  ai_usage: typeof ai_usage;
+  assistant: typeof assistant;
   attachment_actions: typeof attachment_actions;
   attachment_extractions: typeof attachment_extractions;
   auth: typeof auth;
@@ -84,6 +90,7 @@ declare const fullApi: ApiFromModules<{
   items: typeof items;
   "lib/account_deletion": typeof lib_account_deletion;
   "lib/actionability": typeof lib_actionability;
+  "lib/ai_provider": typeof lib_ai_provider;
   "lib/appleAuth": typeof lib_appleAuth;
   "lib/appleNativeAuth": typeof lib_appleNativeAuth;
   "lib/editable_planning_record": typeof lib_editable_planning_record;
@@ -107,6 +114,7 @@ declare const fullApi: ApiFromModules<{
   notifications: typeof notifications;
   onboarding: typeof onboarding;
   owner_alerts: typeof owner_alerts;
+  quickcreate: typeof quickcreate;
   resend_actions: typeof resend_actions;
   resend_http: typeof resend_http;
   seed: typeof seed;
@@ -141,6 +149,7 @@ export declare const internal: FilterApi<
 >;
 
 export declare const components: {
+  agent: import("@convex-dev/agent/_generated/component.js").ComponentApi<"agent">;
   waitlistAggregate: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"waitlistAggregate">;
   migrations: import("@convex-dev/migrations/_generated/component.js").ComponentApi<"migrations">;
   resend: import("@convex-dev/resend/_generated/component.js").ComponentApi<"resend">;

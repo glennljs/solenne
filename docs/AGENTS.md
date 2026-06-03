@@ -12,6 +12,7 @@
 - `potential-monetisation.md`: working pricing and tier plan (Free / Household / Family Plus / Concierge), founders' deal, and open decisions before paid launch.
 - `pricing-implementation-plan.md`: current implementation contract for RevenueCat billing, Solenne household entitlement mirroring, rollout, and operational launch checks.
 - `mobile-release.md`: mobile release process and checklist.
+- `natural-language-prd.md`: backend PRD for natural-language usage — NL quick-create (parse-then-confirm), the in-app conversational assistant (Convex Agent component), and the unified idempotent AI usage meter. Split into three sequenced sub-PRDs (A: quick-create + meter infra, B: email-meter migration, C: assistant).
 
 ## Boundaries
 

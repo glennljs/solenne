@@ -8,6 +8,13 @@ import { waitlistAggregate } from "./lib/waitlistAggregate";
 
 export const migrations = new Migrations<DataModel>(components.migrations);
 
+function getUsagePeriod(timestamp: number): string {
+	const date = new Date(timestamp);
+	const year = date.getUTCFullYear();
+	const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+	return `${year}-${month}`;
+}
+
 export const backfillItemPrimaryDateAt = migrations.define({
 	table: "items",
 	migrateOne: async (_ctx, item) => {
@@ -65,6 +72,112 @@ export const backfillHouseholdDateFormatPreference = migrations.define({
 	},
 });
 
+export const backfillHouseholdAiUsageCap = migrations.define({
+	table: "households",
+	migrateOne: async (_ctx, household) => {
+		if (household.aiUsageCap !== undefined) {
+			return;
+		}
+		return {
+			aiUsageCap: household.emailProcessingCap ?? ("unlimited" as const),
+		};
+	},
+});
+
+export const backfillItemCreatedVia = migrations.define({
+	table: "items",
+	migrateOne: async (_ctx, item) => {
+		if (item.createdVia !== undefined) {
+			return;
+		}
+		if (item.origin === "manual") {
+			return { createdVia: "manual" as const };
+		}
+		if (item.messageId !== undefined) {
+			return { createdVia: "emailExtraction" as const };
+		}
+	},
+});
+
+export const backfillHouseholdAiUsageFromEmailUsage = migrations.define({
+	table: "householdEmailUsage",
+	migrateOne: async (ctx, usage) => {
+		const existing = await ctx.db
+			.query("householdAiUsage")
+			.withIndex("by_householdId_and_period", (q) =>
+				q.eq("householdId", usage.householdId).eq("period", usage.period),
+			)
+			.unique();
+		if (!existing) {
+			await ctx.db.insert("householdAiUsage", {
+				householdId: usage.householdId,
+				period: usage.period,
+				completedUnits: usage.completedCount,
+				reservedUnits: usage.reservedCount,
+				createdAt: usage.createdAt,
+				updatedAt: usage.updatedAt,
+			});
+			return;
+		}
+		const completedUnits = Math.max(
+			existing.completedUnits,
+			usage.completedCount,
+		);
+		const reservedUnits = Math.max(existing.reservedUnits, usage.reservedCount);
+		if (
+			completedUnits === existing.completedUnits &&
+			reservedUnits === existing.reservedUnits
+		) {
+			return;
+		}
+		await ctx.db.patch(existing._id, {
+			completedUnits,
+			reservedUnits,
+			updatedAt: Math.max(existing.updatedAt, usage.updatedAt),
+		});
+	},
+});
+
+export const backfillEmailAiUsageReservations = migrations.define({
+	table: "messages",
+	migrateOne: async (ctx, message) => {
+		if (
+			message.usageCountedAt === undefined &&
+			message.usageReservedAt === undefined
+		) {
+			return;
+		}
+
+		const opKey = `email:${message._id}`;
+		const existing = await ctx.db
+			.query("aiUsageReservations")
+			.withIndex("by_opKey", (q) => q.eq("opKey", opKey))
+			.unique();
+		if (existing) {
+			return;
+		}
+
+		const status =
+			message.usageCountedAt !== undefined
+				? ("counted" as const)
+				: ("reserved" as const);
+		const statusTimestamp =
+			message.usageCountedAt ?? message.usageReservedAt ?? Date.now();
+		const period = message.usagePeriod ?? getUsagePeriod(statusTimestamp);
+		await ctx.db.insert("aiUsageReservations", {
+			opKey,
+			householdId: message.householdId,
+			period,
+			kind: "emailExtraction",
+			units: 1,
+			status,
+			reservedAt: message.usageReservedAt ?? statusTimestamp,
+			countedAt: message.usageCountedAt,
+			releasedAt: undefined,
+		});
+	},
+});
+
 export const run = migrations.runner();
 
 export const runBackfillItemPrimaryDateAt = migrations.runner(
@@ -81,4 +194,20 @@ export const runBackfillWaitlistAggregate = migrations.runner(
 
 export const runBackfillHouseholdDateFormatPreference = migrations.runner(
 	internal.migrations.backfillHouseholdDateFormatPreference,
+);
+
+export const runBackfillHouseholdAiUsageCap = migrations.runner(
+	internal.migrations.backfillHouseholdAiUsageCap,
+);
+
+export const runBackfillItemCreatedVia = migrations.runner(
+	internal.migrations.backfillItemCreatedVia,
+);
+
+export const runBackfillHouseholdAiUsageFromEmailUsage = migrations.runner(
+	internal.migrations.backfillHouseholdAiUsageFromEmailUsage,
+);
+
+export const runBackfillEmailAiUsageReservations = migrations.runner(
+	internal.migrations.backfillEmailAiUsageReservations,
 );

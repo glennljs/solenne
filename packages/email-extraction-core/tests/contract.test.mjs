@@ -3,12 +3,16 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
 	EXTRACTION_PROMPT_VERSION,
+	INSTRUCTION_PROMPT_VERSION,
 	NO_CANDIDATE_REASON_VALUES,
 	buildExtractionPrompt,
 	buildExtractionText,
+	buildInstructionExtractionPrompt,
 	dedupeCandidates,
 	getExtractionResponseSchema,
+	getInstructionResponseSchema,
 	mergeDependentPrepCandidates,
+	parseInstructionResponse,
 	parseNoCandidateReason,
 	parseExtractionResponse,
 	resolveCandidateTiming,
@@ -164,6 +168,42 @@ test("schema requires a nullable top-level noCandidateReason", () => {
 		...NO_CANDIDATE_REASON_VALUES,
 		null,
 	]);
+});
+
+test("instruction prompt and schema use draft-oriented contracts", () => {
+	const prompt = buildInstructionExtractionPrompt("pay school fees Friday", {
+		nowIso: "2026-06-03T00:00:00.000Z",
+		timezone: "Asia/Singapore",
+		dateFormatPreference: "day_month",
+	});
+	const schema = getInstructionResponseSchema();
+
+	assert.equal(INSTRUCTION_PROMPT_VERSION, "instruction-extraction-v1");
+	assert.match(prompt, /Instruction:\npay school fees Friday/);
+	assert.match(prompt, /Household timezone: Asia\/Singapore/);
+	assert.ok(schema.schema.required.includes("drafts"));
+	assert.ok(schema.schema.required.includes("needsClarification"));
+	assert.equal(schema.name, "instruction_extraction_response");
+});
+
+test("parseInstructionResponse normalizes drafts and clarification", () => {
+	const parsed = parseInstructionResponse({
+		drafts: [
+			{
+				actionability: "action",
+				type: "fee",
+				title: "Pay school fees",
+				dueText: "Friday",
+				requiresReview: false,
+			},
+		],
+		needsClarification: "  Which school fee?  ",
+	});
+
+	assert.equal(parsed.drafts.length, 1);
+	assert.equal(parsed.drafts[0]?.itemType, "payment");
+	assert.equal(parsed.drafts[0]?.dueText, "Friday");
+	assert.equal(parsed.needsClarification, "Which school fee?");
 });
 
 test("resolveCandidateTiming anchors grounded text spans deterministically", () => {

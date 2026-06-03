@@ -1,3 +1,4 @@
+import { components } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 
@@ -11,6 +12,9 @@ export const deleteAccountSteps = [
 	"userNotificationDeliveries",
 	"userNotificationEvents",
 	"userNotificationPrefs",
+	"userAssistantTurns",
+	"userAssistantProposals",
+	"userAssistantThreads",
 	"deleteUser",
 ] as const;
 export type DeleteAccountStep = (typeof deleteAccountSteps)[number];
@@ -19,6 +23,14 @@ export const deleteHouseholdSteps = [
 	"householdNotificationEvents",
 	"householdInboundEmailSkips",
 	"householdNotificationPrefs",
+	"householdAssistantTurns",
+	"householdAssistantProposals",
+	"householdAssistantThreads",
+	"householdQuickCreateRuns",
+	"householdAiUsageEvents",
+	"householdAiUsageReservations",
+	"householdAiUsage",
+	"householdEmailUsage",
 	"householdInvites",
 	"householdItemEvents",
 	"householdItems",
@@ -320,6 +332,202 @@ export async function deleteHouseholdNotificationPrefsBatch(
 	);
 }
 
+export async function deleteUserAssistantProposalsBatch(
+	ctx: MutationCtx,
+	userId: Id<"users">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("assistantProposals")
+				.withIndex("by_actorUserId", (q) => q.eq("actorUserId", userId))
+				.take(DELETE_BATCH_SIZE),
+		async (proposal) => {
+			await ctx.db.delete(proposal._id);
+		},
+	);
+}
+
+export async function deleteUserAssistantTurnsBatch(
+	ctx: MutationCtx,
+	userId: Id<"users">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("assistantTurns")
+				.withIndex("by_userId", (q) => q.eq("userId", userId))
+				.take(DELETE_BATCH_SIZE),
+		async (turn) => {
+			await ctx.db.delete(turn._id);
+		},
+	);
+}
+
+export async function deleteFirstUserAssistantThreadBatch(
+	ctx: MutationCtx,
+	userId: Id<"users">,
+) {
+	const [thread] = await ctx.db
+		.query("assistantThreads")
+		.withIndex("by_userId", (q) => q.eq("userId", userId))
+		.take(1);
+	if (!thread) {
+		return false;
+	}
+
+	// The Agent component deletes the thread's messages, streams, and the thread
+	// record itself, self-scheduling continuation batches until done. Fire it
+	// once and remove our local row so the next pass advances to the next thread
+	// instead of restarting this thread's deletion from the first page.
+	await ctx.runMutation(components.agent.threads.deleteAllForThreadIdAsync, {
+		threadId: thread.componentThreadId,
+	});
+	await ctx.db.delete(thread._id);
+	return true;
+}
+
+export async function deleteHouseholdAssistantProposalsBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("assistantProposals")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", householdId),
+				)
+				.take(DELETE_BATCH_SIZE),
+		async (proposal) => {
+			await ctx.db.delete(proposal._id);
+		},
+	);
+}
+
+export async function deleteHouseholdAssistantTurnsBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("assistantTurns")
+				.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
+				.take(DELETE_BATCH_SIZE),
+		async (turn) => {
+			await ctx.db.delete(turn._id);
+		},
+	);
+}
+
+export async function deleteFirstHouseholdAssistantThreadBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	const [thread] = await ctx.db
+		.query("assistantThreads")
+		.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
+		.take(1);
+	if (!thread) {
+		return false;
+	}
+
+	// See deleteFirstUserAssistantThreadBatch: fire the component deletion once
+	// (it self-schedules to completion) and drop our local row to advance.
+	await ctx.runMutation(components.agent.threads.deleteAllForThreadIdAsync, {
+		threadId: thread.componentThreadId,
+	});
+	await ctx.db.delete(thread._id);
+	return true;
+}
+
+export async function deleteHouseholdQuickCreateRunsBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("quickCreateRuns")
+				.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
+				.take(DELETE_BATCH_SIZE),
+		async (run) => {
+			await ctx.db.delete(run._id);
+		},
+	);
+}
+
+export async function deleteHouseholdAiUsageEventsBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("aiUsageEvents")
+				.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
+				.take(DELETE_BATCH_SIZE),
+		async (event) => {
+			await ctx.db.delete(event._id);
+		},
+	);
+}
+
+export async function deleteHouseholdAiUsageReservationsBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("aiUsageReservations")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", householdId),
+				)
+				.take(DELETE_BATCH_SIZE),
+		async (reservation) => {
+			await ctx.db.delete(reservation._id);
+		},
+	);
+}
+
+export async function deleteHouseholdAiUsageBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("householdAiUsage")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", householdId),
+				)
+				.take(DELETE_BATCH_SIZE),
+		async (usage) => {
+			await ctx.db.delete(usage._id);
+		},
+	);
+}
+
+export async function deleteHouseholdEmailUsageBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("householdEmailUsage")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", householdId),
+				)
+				.take(DELETE_BATCH_SIZE),
+		async (usage) => {
+			await ctx.db.delete(usage._id);
+		},
+	);
+}
+
 async function deleteNotificationDeliveriesForEventBatch(
 	ctx: MutationCtx,
 	eventId: Id<"notificationEvents">,
@@ -591,9 +799,31 @@ const accountCleanupPlan = [
 	},
 	{
 		step: "userNotificationPrefs",
-		nextStep: "deleteUser",
+		nextStep: "userAssistantTurns",
 		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
 			(await deleteUserNotificationPrefsBatch(ctx, userId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "userAssistantTurns",
+		nextStep: "userAssistantProposals",
+		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
+			(await deleteUserAssistantTurnsBatch(ctx, userId)) ? "repeat" : "advance",
+	},
+	{
+		step: "userAssistantProposals",
+		nextStep: "userAssistantThreads",
+		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
+			(await deleteUserAssistantProposalsBatch(ctx, userId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "userAssistantThreads",
+		nextStep: "deleteUser",
+		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
+			(await deleteFirstUserAssistantThreadBatch(ctx, userId))
 				? "repeat"
 				: "advance",
 	},
@@ -628,9 +858,73 @@ const householdCleanupPlan = [
 	},
 	{
 		step: "householdNotificationPrefs",
-		nextStep: "householdInvites",
+		nextStep: "householdAssistantTurns",
 		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
 			(await deleteHouseholdNotificationPrefsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdAssistantTurns",
+		nextStep: "householdAssistantProposals",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdAssistantTurnsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdAssistantProposals",
+		nextStep: "householdAssistantThreads",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdAssistantProposalsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdAssistantThreads",
+		nextStep: "householdQuickCreateRuns",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteFirstHouseholdAssistantThreadBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdQuickCreateRuns",
+		nextStep: "householdAiUsageEvents",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdQuickCreateRunsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdAiUsageEvents",
+		nextStep: "householdAiUsageReservations",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdAiUsageEventsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdAiUsageReservations",
+		nextStep: "householdAiUsage",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdAiUsageReservationsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdAiUsage",
+		nextStep: "householdEmailUsage",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdAiUsageBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdEmailUsage",
+		nextStep: "householdInvites",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdEmailUsageBatch(ctx, householdId))
 				? "repeat"
 				: "advance",
 	},

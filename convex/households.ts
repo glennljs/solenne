@@ -63,6 +63,7 @@ export const createHousehold = mutation({
 			),
 			emailProcessingCap: "unlimited",
 			imageProcessingCap: "unlimited",
+			aiUsageCap: "unlimited",
 			createdAt: now,
 			updatedAt: now,
 		});

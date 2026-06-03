@@ -364,6 +364,207 @@ describe("items date semantics", () => {
 		});
 	});
 
+	test("backfills household AI cap and item createdVia labels", async () => {
+		const t = convexTest(schema, modules);
+		registerMigrationsComponent(t);
+		const now = 1_712_225_000_000;
+		const { householdId } = await seedHousehold(t, now);
+
+		const seeded = await t.run(async (ctx) => {
+			await ctx.db.patch(householdId, { emailProcessingCap: 7 });
+			const sourceId = await ctx.db.insert("sources", {
+				householdId,
+				kind: "manual",
+				status: "active",
+				createdAt: now,
+				updatedAt: now,
+			});
+			const messageId = await ctx.db.insert("messages", {
+				householdId,
+				sourceId,
+				status: "processed",
+				contentTruncated: false,
+				hasAttachments: false,
+				attachmentCount: 0,
+				receivedAt: now,
+			});
+			const manualItemId = await ctx.db.insert("items", {
+				householdId,
+				status: "new",
+				actionability: "action",
+				type: "task",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Manual item",
+				createdAt: now,
+				updatedAt: now,
+			});
+			const emailItemId = await ctx.db.insert("items", {
+				householdId,
+				sourceId,
+				messageId,
+				status: "new",
+				actionability: "action",
+				type: "form",
+				origin: "ai",
+				changeState: "none",
+				needsReview: false,
+				title: "Email item",
+				createdAt: now,
+				updatedAt: now,
+			});
+			const unlabelledAiItemId = await ctx.db.insert("items", {
+				householdId,
+				status: "new",
+				actionability: "action",
+				type: "other",
+				origin: "ai",
+				changeState: "none",
+				needsReview: false,
+				title: "Unlabelled AI item",
+				createdAt: now,
+				updatedAt: now,
+			});
+			return { manualItemId, emailItemId, unlabelledAiItemId };
+		});
+
+		await t.mutation(internal.migrations.runBackfillHouseholdAiUsageCap, {
+			batchSize: 10,
+		});
+		await t.mutation(internal.migrations.runBackfillItemCreatedVia, {
+			batchSize: 10,
+		});
+
+		await t.run(async (ctx) => {
+			const household = await ctx.db.get(householdId);
+			expect(household?.aiUsageCap).toBe(7);
+			expect((await ctx.db.get(seeded.manualItemId))?.createdVia).toBe(
+				"manual",
+			);
+			expect((await ctx.db.get(seeded.emailItemId))?.createdVia).toBe(
+				"emailExtraction",
+			);
+			expect(
+				(await ctx.db.get(seeded.unlabelledAiItemId))?.createdVia,
+			).toBeUndefined();
+		});
+	});
+
+	test("backfills unified AI usage from legacy email usage state", async () => {
+		const t = convexTest(schema, modules);
+		registerMigrationsComponent(t);
+		const now = Date.parse("2026-05-13T00:00:00Z");
+		const { householdId } = await seedHousehold(t, now);
+
+		const seeded = await t.run(async (ctx) => {
+			const sourceId = await ctx.db.insert("sources", {
+				householdId,
+				kind: "manual",
+				status: "active",
+				createdAt: now,
+				updatedAt: now,
+			});
+			const countedMessageId = await ctx.db.insert("messages", {
+				householdId,
+				sourceId,
+				status: "processed",
+				contentTruncated: false,
+				hasAttachments: false,
+				attachmentCount: 0,
+				receivedAt: now,
+				usagePeriod: "2026-05",
+				usageReservedAt: now,
+				usageCountedAt: now + 1_000,
+			});
+			const reservedMessageId = await ctx.db.insert("messages", {
+				householdId,
+				sourceId,
+				status: "received",
+				contentTruncated: false,
+				hasAttachments: false,
+				attachmentCount: 0,
+				receivedAt: now + 2_000,
+				usagePeriod: "2026-05",
+				usageReservedAt: now + 2_000,
+			});
+			await ctx.db.insert("householdEmailUsage", {
+				householdId,
+				period: "2026-05",
+				completedCount: 2,
+				reservedCount: 1,
+				createdAt: now,
+				updatedAt: now + 2_000,
+			});
+			return { countedMessageId, reservedMessageId };
+		});
+
+		await t.mutation(
+			internal.migrations.runBackfillHouseholdAiUsageFromEmailUsage,
+			{
+				batchSize: 10,
+			},
+		);
+		await t.mutation(internal.migrations.runBackfillEmailAiUsageReservations, {
+			batchSize: 10,
+		});
+		await t.mutation(internal.migrations.runBackfillEmailAiUsageReservations, {
+			batchSize: 10,
+		});
+
+		await t.run(async (ctx) => {
+			const usage = await ctx.db
+				.query("householdAiUsage")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", householdId).eq("period", "2026-05"),
+				)
+				.unique();
+			expect(usage).toMatchObject({
+				completedUnits: 2,
+				reservedUnits: 1,
+			});
+
+			const countedReservation = await ctx.db
+				.query("aiUsageReservations")
+				.withIndex("by_opKey", (q) =>
+					q.eq("opKey", `email:${seeded.countedMessageId}`),
+				)
+				.unique();
+			expect(countedReservation).toMatchObject({
+				householdId,
+				period: "2026-05",
+				kind: "emailExtraction",
+				units: 1,
+				status: "counted",
+				reservedAt: now,
+				countedAt: now + 1_000,
+			});
+
+			const reservedReservation = await ctx.db
+				.query("aiUsageReservations")
+				.withIndex("by_opKey", (q) =>
+					q.eq("opKey", `email:${seeded.reservedMessageId}`),
+				)
+				.unique();
+			expect(reservedReservation).toMatchObject({
+				householdId,
+				period: "2026-05",
+				kind: "emailExtraction",
+				units: 1,
+				status: "reserved",
+				reservedAt: now + 2_000,
+			});
+
+			const reservations = await ctx.db
+				.query("aiUsageReservations")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", householdId).eq("period", "2026-05"),
+				)
+				.take(10);
+			expect(reservations).toHaveLength(2);
+		});
+	});
+
 	test("creates a manual item and records a created event", async () => {
 		const t = convexTest(schema, modules);
 		const now = 1_712_250_000_000;
@@ -454,6 +655,71 @@ describe("items date semantics", () => {
 			expect(item?.primaryDateAt).toBeUndefined();
 			expect(item?.startAt).toBeUndefined();
 			expect(item?.dueAt).toBeUndefined();
+		});
+	});
+
+	test("creates a natural-language item with AI origin and channel metadata", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_285_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+		const dueAt = Date.parse("2026-06-05T00:00:00+08:00");
+
+		const { itemId } = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.items.createFromAssistant, {
+				householdId,
+				title: "Pay school fees",
+				summary: null,
+				location: null,
+				type: "payment",
+				actionability: "action",
+				ownerUserId: userId,
+				allDay: true,
+				startAt: null,
+				endAt: null,
+				dueAt,
+				confidenceScore: 0.92,
+				requiresReview: true,
+				ambiguousTimingText: "Friday",
+				evidenceText: "pay school fees Friday",
+			});
+
+		await t.run(async (ctx) => {
+			const item = await ctx.db.get(itemId);
+			expect(item).toMatchObject({
+				householdId,
+				ownerUserId: userId,
+				status: "new",
+				actionability: "action",
+				type: "payment",
+				origin: "ai",
+				createdVia: "nlQuickCreate",
+				changeState: "none",
+				needsReview: false,
+				title: "Pay school fees",
+				dueAt,
+				primaryDateAt: dueAt,
+				visiblePrimaryDateAt: dueAt,
+				confidenceScore: 0.92,
+				evidenceText: "pay school fees Friday",
+			});
+
+			const [event] = await ctx.db
+				.query("itemEvents")
+				.withIndex("by_itemId", (q) => q.eq("itemId", itemId))
+				.take(1);
+			expect(event).toMatchObject({
+				householdId,
+				itemId,
+				actorUserId: userId,
+				eventType: "created",
+				summary: "Created from natural language",
+				data: {
+					createdVia: "nlQuickCreate",
+					requiresReview: "true",
+					ambiguousTimingText: "Friday",
+				},
+			});
 		});
 	});
 

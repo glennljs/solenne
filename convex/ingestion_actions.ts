@@ -9,6 +9,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalAction } from "./_generated/server";
+import { getJsonChatProvider } from "./lib/ai_provider";
 import {
 	buildCandidateFingerprint,
 	dedupeCandidates,
@@ -20,18 +21,6 @@ import {
 import { canonicalizeMessageForExtractionNode } from "./lib/email_extraction_node";
 import { resolveExtractedCandidateTiming } from "./lib/email_timing";
 
-const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
-const DEFAULT_PROVIDER = "openrouter";
-const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
-
-type ExtractionProvider = {
-	provider: string;
-	model: string;
-	extractCandidates: (input: {
-		extractionText: string;
-	}) => Promise<{ rawText: string; payload: unknown }>;
-};
-
 type NoExtractionReason =
 	| "no_relevance_found"
 	| "no_actionable_items_found"
@@ -40,126 +29,12 @@ type NoExtractionReason =
 	| "no_candidates_found"
 	| "other";
 
-type ChatCompletionResponse = {
-	choices?: Array<{
-		message?: {
-			content?:
-				| string
-				| Array<{
-						type?: string;
-						text?: string;
-				  }>;
-		};
-	}>;
-};
-
-function requireEnv(name: string): string {
-	const value = process.env[name];
-	if (!value) {
-		throw new Error(`Missing required environment variable: ${name}`);
-	}
-	return value;
-}
-
 function hashString(value: string): string {
 	return createHash("sha256").update(value).digest("hex");
 }
 
-function getMessageContent(response: ChatCompletionResponse): string {
-	const content = response.choices?.[0]?.message?.content;
-	if (typeof content === "string") return content;
-	if (Array.isArray(content)) {
-		return content
-			.map((part) => (part.type === "text" ? (part.text ?? "") : ""))
-			.join("")
-			.trim();
-	}
-	throw new Error("Provider response is missing message content");
-}
-
-function getRequestTimeoutMs(): number {
-	const raw = process.env.EMAIL_EXTRACTION_TIMEOUT_MS;
-	if (!raw) return DEFAULT_REQUEST_TIMEOUT_MS;
-	const parsed = Number(raw);
-	return Number.isFinite(parsed) && parsed > 0
-		? parsed
-		: DEFAULT_REQUEST_TIMEOUT_MS;
-}
-
 function shouldLogRawResponse(): boolean {
 	return process.env.EMAIL_EXTRACTION_LOG_RAW_RESPONSE === "true";
-}
-
-function getOpenRouterProvider(): ExtractionProvider {
-	const apiKey = requireEnv("OPENROUTER_API_KEY");
-	const model = requireEnv("OPENROUTER_MODEL");
-	const baseUrl = process.env.OPENROUTER_BASE_URL ?? OPENROUTER_BASE_URL;
-
-	return {
-		provider: "openrouter",
-		model,
-		extractCandidates: async ({ extractionText }) => {
-			const controller = new AbortController();
-			const timeout = setTimeout(
-				() => controller.abort(),
-				getRequestTimeoutMs(),
-			);
-			let response: Response;
-			try {
-				response = await fetch(`${baseUrl}/chat/completions`, {
-					method: "POST",
-					headers: {
-						Authorization: `Bearer ${apiKey}`,
-						"Content-Type": "application/json",
-					},
-					signal: controller.signal,
-					body: JSON.stringify({
-						model,
-						temperature: 0.1,
-						messages: [
-							{
-								role: "system",
-								content:
-									"You are a precise extraction system. Return a JSON object that matches the provided schema.",
-							},
-							{
-								role: "user",
-								content: buildExtractionPrompt(extractionText),
-							},
-						],
-						response_format: {
-							type: "json_schema",
-							json_schema: getExtractionResponseSchema(),
-						},
-					}),
-				});
-			} finally {
-				clearTimeout(timeout);
-			}
-
-			if (!response.ok) {
-				const details = await response.text();
-				throw new Error(
-					`OpenRouter extraction failed: ${response.status} ${details}`,
-				);
-			}
-
-			const payload = (await response.json()) as ChatCompletionResponse;
-			const content = getMessageContent(payload);
-			return {
-				rawText: content,
-				payload: JSON.parse(content) as unknown,
-			};
-		},
-	};
-}
-
-function getProvider(): ExtractionProvider {
-	const provider = process.env.EMAIL_EXTRACTION_PROVIDER ?? DEFAULT_PROVIDER;
-	if (provider === "openrouter") {
-		return getOpenRouterProvider();
-	}
-	throw new Error(`Unsupported extraction provider: ${provider}`);
 }
 
 export const processMessageExtraction = internalAction({
@@ -186,7 +61,7 @@ export const processMessageExtraction = internalAction({
 			return null;
 		}
 
-		const provider = getProvider();
+		const provider = getJsonChatProvider();
 		const canonicalized = canonicalizeMessageForExtractionNode({
 			subject: message.subject,
 			fromName: message.fromName,
@@ -261,7 +136,13 @@ export const processMessageExtraction = internalAction({
 								noCandidateReason: "insufficient_content",
 							},
 						}
-					: await provider.extractCandidates(canonicalized);
+					: await provider.completeJson({
+							systemPrompt:
+								"You are a precise extraction system. Return a JSON object that matches the provided schema.",
+							userPrompt: buildExtractionPrompt(canonicalized.extractionText),
+							responseSchema: getExtractionResponseSchema(),
+							temperature: 0.1,
+						});
 			if (shouldLogRawResponse()) {
 				console.log("[email-extraction] raw llm response", {
 					messageId: message._id,

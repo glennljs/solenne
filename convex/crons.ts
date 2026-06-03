@@ -24,4 +24,11 @@ crons.interval(
 	{},
 );
 
+crons.interval(
+	"expire assistant proposals",
+	{ hours: 1 },
+	internal.assistant.expirePendingProposals,
+	{},
+);
+
 export default crons;

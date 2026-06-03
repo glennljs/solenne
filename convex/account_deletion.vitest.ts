@@ -1,3 +1,4 @@
+import { register as registerAgentComponent } from "@convex-dev/agent/test";
 import { convexTest } from "convex-test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
@@ -13,13 +14,19 @@ function asUserIdentity(userId: Id<"users">) {
 	};
 }
 
+function createTest() {
+	const t = convexTest(schema, modules);
+	registerAgentComponent(t);
+	return t;
+}
+
 afterEach(() => {
 	vi.useRealTimers();
 });
 
 describe("users.deleteAccount", () => {
 	test("removes solely owned household source and ingestion state", async () => {
-		const t = convexTest(schema, modules);
+		const t = createTest();
 		const now = 1_711_111_111_111;
 
 		const seeded = await t.run(async (ctx) => {
@@ -152,6 +159,55 @@ describe("users.deleteAccount", () => {
 				eventType: "created",
 				createdAt: now,
 			});
+			const quickCreateRunId = await ctx.db.insert("quickCreateRuns", {
+				householdId,
+				actorUserId: ownerId,
+				requestId: "req-delete",
+				provider: "openrouter",
+				model: "test-model",
+				promptVersion: "instruction-extraction-v1",
+				inputHash: "quick-hash",
+				status: "completed",
+				draftCount: 1,
+				startedAt: now,
+				finishedAt: now,
+			});
+			const householdAiUsageId = await ctx.db.insert("householdAiUsage", {
+				householdId,
+				period: "2026-06",
+				completedUnits: 1,
+				reservedUnits: 0,
+				createdAt: now,
+				updatedAt: now,
+			});
+			const householdEmailUsageId = await ctx.db.insert("householdEmailUsage", {
+				householdId,
+				period: "2026-06",
+				completedCount: 1,
+				reservedCount: 0,
+				createdAt: now,
+				updatedAt: now,
+			});
+			const aiUsageReservationId = await ctx.db.insert("aiUsageReservations", {
+				opKey: `nlCreate:${quickCreateRunId}`,
+				householdId,
+				period: "2026-06",
+				kind: "nlCreate",
+				units: 1,
+				status: "counted",
+				reservedAt: now,
+				countedAt: now,
+			});
+			const aiUsageEventId = await ctx.db.insert("aiUsageEvents", {
+				householdId,
+				opKey: `nlCreate:${quickCreateRunId}`,
+				kind: "nlCreate",
+				provider: "openrouter",
+				model: "test-model",
+				totalTokens: 42,
+				units: 1,
+				createdAt: now,
+			});
 			const inviteId = await ctx.db.insert("invites", {
 				householdId,
 				email: "teammate@example.com",
@@ -180,9 +236,55 @@ describe("users.deleteAccount", () => {
 				flagId,
 				itemId,
 				itemEventId,
+				quickCreateRunId,
+				householdAiUsageId,
+				householdEmailUsageId,
+				aiUsageReservationId,
+				aiUsageEventId,
 				inviteId,
 				inviteHandoffId,
 			};
+		});
+
+		const assistantThreadId = await t
+			.withIdentity(asUserIdentity(seeded.ownerId))
+			.mutation(api.assistant.createThread, {});
+		const assistantSeeded = await t.run(async (ctx) => {
+			const assistantThread = await ctx.db.get(
+				assistantThreadId as Id<"assistantThreads">,
+			);
+			if (!assistantThread) throw new Error("Expected assistant thread");
+			const assistantProposalId = await ctx.db.insert("assistantProposals", {
+				threadId: assistantThreadId,
+				componentThreadId: assistantThread.componentThreadId,
+				componentMessageId: "msg-delete-household",
+				toolCallId: "tool-delete-household",
+				householdId: seeded.householdId,
+				actorUserId: seeded.ownerId,
+				kind: "updateItem",
+				payload: {
+					itemId: seeded.itemId,
+					fields: { title: "Assistant proposed title" },
+				},
+				diff: {
+					before: { title: "Field trip form" },
+					after: { title: "Assistant proposed title" },
+				},
+				targetItemId: seeded.itemId,
+				status: "pending",
+				expiresAt: now + 86_400_000,
+				createdAt: now,
+			});
+			const assistantTurnId = await ctx.db.insert("assistantTurns", {
+				threadId: assistantThreadId,
+				userId: seeded.ownerId,
+				householdId: seeded.householdId,
+				requestId: "turn-delete-household",
+				text: "Here is what I found.",
+				messageId: "assistant-msg-household",
+				createdAt: now,
+			});
+			return { assistantThreadId, assistantProposalId, assistantTurnId };
 		});
 
 		vi.useFakeTimers();
@@ -204,6 +306,14 @@ describe("users.deleteAccount", () => {
 			expect(await ctx.db.get(seeded.flagId)).toBeNull();
 			expect(await ctx.db.get(seeded.itemId)).toBeNull();
 			expect(await ctx.db.get(seeded.itemEventId)).toBeNull();
+			expect(await ctx.db.get(seeded.quickCreateRunId)).toBeNull();
+			expect(await ctx.db.get(seeded.householdAiUsageId)).toBeNull();
+			expect(await ctx.db.get(seeded.householdEmailUsageId)).toBeNull();
+			expect(await ctx.db.get(seeded.aiUsageReservationId)).toBeNull();
+			expect(await ctx.db.get(seeded.aiUsageEventId)).toBeNull();
+			expect(await ctx.db.get(assistantSeeded.assistantThreadId)).toBeNull();
+			expect(await ctx.db.get(assistantSeeded.assistantProposalId)).toBeNull();
+			expect(await ctx.db.get(assistantSeeded.assistantTurnId)).toBeNull();
 			expect(await ctx.db.get(seeded.inviteId)).toBeNull();
 			expect(await ctx.db.get(seeded.inviteHandoffId)).toBeNull();
 
@@ -226,7 +336,7 @@ describe("users.deleteAccount", () => {
 	});
 
 	test("removes user-scoped state but keeps shared household data when another owner remains", async () => {
-		const t = convexTest(schema, modules);
+		const t = createTest();
 		const now = 1_722_222_222_222;
 
 		const seeded = await t.run(async (ctx) => {
@@ -308,6 +418,45 @@ describe("users.deleteAccount", () => {
 			};
 		});
 
+		const assistantThreadId = await t
+			.withIdentity(asUserIdentity(seeded.memberId))
+			.mutation(api.assistant.createThread, {});
+		const assistantSeeded = await t.run(async (ctx) => {
+			const assistantThread = await ctx.db.get(
+				assistantThreadId as Id<"assistantThreads">,
+			);
+			if (!assistantThread) throw new Error("Expected assistant thread");
+			const assistantProposalId = await ctx.db.insert("assistantProposals", {
+				threadId: assistantThreadId,
+				componentThreadId: assistantThread.componentThreadId,
+				componentMessageId: "msg-delete-user",
+				toolCallId: "tool-delete-user",
+				householdId: seeded.householdId,
+				actorUserId: seeded.memberId,
+				kind: "createItems",
+				payload: {
+					text: "Buy poster board",
+					drafts: [],
+				},
+				diff: {
+					after: [],
+				},
+				status: "pending",
+				expiresAt: now + 86_400_000,
+				createdAt: now,
+			});
+			const assistantTurnId = await ctx.db.insert("assistantTurns", {
+				threadId: assistantThreadId,
+				userId: seeded.memberId,
+				householdId: seeded.householdId,
+				requestId: "turn-delete-user",
+				text: "Here is what I found.",
+				messageId: "assistant-msg-user",
+				createdAt: now,
+			});
+			return { assistantThreadId, assistantProposalId, assistantTurnId };
+		});
+
 		vi.useFakeTimers();
 		await t
 			.withIdentity(asUserIdentity(seeded.memberId))
@@ -324,6 +473,9 @@ describe("users.deleteAccount", () => {
 			expect(await ctx.db.get(seeded.memberMembershipId)).toBeNull();
 			expect(await ctx.db.get(seeded.preferenceId)).toBeNull();
 			expect(await ctx.db.get(seeded.pushDeviceId)).toBeNull();
+			expect(await ctx.db.get(assistantSeeded.assistantThreadId)).toBeNull();
+			expect(await ctx.db.get(assistantSeeded.assistantProposalId)).toBeNull();
+			expect(await ctx.db.get(assistantSeeded.assistantTurnId)).toBeNull();
 			expect(await ctx.db.get(seeded.sourceId)).not.toBeNull();
 
 			const remainingPreferences = await ctx.db
@@ -335,7 +487,7 @@ describe("users.deleteAccount", () => {
 	});
 
 	test("removes Convex Auth records when deleting an account", async () => {
-		const t = convexTest(schema, modules);
+		const t = createTest();
 		const now = 1_733_333_333_333;
 
 		const seeded = await t.run(async (ctx) => {
@@ -394,7 +546,7 @@ describe("users.deleteAccount", () => {
 	});
 
 	test("removes password auth accounts before async cleanup continues", async () => {
-		const t = convexTest(schema, modules);
+		const t = createTest();
 		const now = 1_733_444_444_444;
 
 		const seeded = await t.run(async (ctx) => {
@@ -437,7 +589,7 @@ describe("users.deleteAccount", () => {
 	});
 
 	test("continues large household deletions across scheduled batches", async () => {
-		const t = convexTest(schema, modules);
+		const t = createTest();
 		const now = 1_744_444_444_444;
 
 		const seeded = await t.run(async (ctx) => {

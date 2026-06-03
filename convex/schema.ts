@@ -48,6 +48,30 @@ const extractionRunStatus = v.union(
 	v.literal("completed"),
 	v.literal("failed"),
 );
+const aiUsageKind = v.union(
+	v.literal("emailExtraction"),
+	v.literal("nlCreate"),
+	v.literal("chatTurn"),
+);
+const aiUsageReservationStatus = v.union(
+	v.literal("reserved"),
+	v.literal("counted"),
+	v.literal("released"),
+);
+const assistantProposalKind = v.union(
+	v.literal("createItems"),
+	v.literal("updateItem"),
+	v.literal("setStatus"),
+	v.literal("assign"),
+	v.literal("dismiss"),
+);
+const assistantProposalStatus = v.union(
+	v.literal("pending"),
+	v.literal("applied"),
+	v.literal("rejected"),
+	v.literal("expired"),
+	v.literal("superseded"),
+);
 const attachmentExtractionStatus = v.union(
 	v.literal("pending"),
 	v.literal("processing"),
@@ -99,6 +123,12 @@ const itemType = v.union(
 	v.literal("other"),
 );
 const itemOrigin = v.union(v.literal("ai"), v.literal("manual"));
+const itemCreatedVia = v.union(
+	v.literal("emailExtraction"),
+	v.literal("nlQuickCreate"),
+	v.literal("assistant"),
+	v.literal("manual"),
+);
 const itemChangeState = v.union(
 	v.literal("none"),
 	v.literal("updated"),
@@ -253,6 +283,7 @@ export default defineSchema({
 		dateFormatPreference: v.optional(dateFormatPreference),
 		emailProcessingCap: v.optional(usageCap),
 		imageProcessingCap: v.optional(usageCap),
+		aiUsageCap: v.optional(usageCap),
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	}).index("by_createdBy", ["createdBy"]),
@@ -314,6 +345,27 @@ export default defineSchema({
 		.index("by_messageId", ["messageId"])
 		.index("by_householdId", ["householdId"]),
 
+	quickCreateRuns: defineTable({
+		householdId: v.id("households"),
+		actorUserId: v.id("users"),
+		requestId: v.string(),
+		provider: v.string(),
+		model: v.string(),
+		promptVersion: v.string(),
+		inputHash: v.string(),
+		status: extractionRunStatus,
+		draftCount: v.number(),
+		errorMessage: v.optional(v.string()),
+		startedAt: v.number(),
+		finishedAt: v.optional(v.number()),
+	})
+		.index("by_householdId", ["householdId"])
+		.index("by_householdId_and_actorUserId_and_requestId", [
+			"householdId",
+			"actorUserId",
+			"requestId",
+		]),
+
 	messages: defineTable({
 		householdId: v.id("households"),
 		sourceId: v.id("sources"),
@@ -374,6 +426,93 @@ export default defineSchema({
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	}).index("by_householdId_and_period", ["householdId", "period"]),
+
+	householdAiUsage: defineTable({
+		householdId: v.id("households"),
+		period: v.string(),
+		completedUnits: v.number(),
+		reservedUnits: v.number(),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	}).index("by_householdId_and_period", ["householdId", "period"]),
+
+	aiUsageReservations: defineTable({
+		opKey: v.string(),
+		householdId: v.id("households"),
+		period: v.string(),
+		kind: aiUsageKind,
+		units: v.number(),
+		status: aiUsageReservationStatus,
+		reservedAt: v.number(),
+		countedAt: v.optional(v.number()),
+		releasedAt: v.optional(v.number()),
+	})
+		.index("by_opKey", ["opKey"])
+		.index("by_householdId_and_period", ["householdId", "period"])
+		.index("by_householdId_and_status", ["householdId", "status"]),
+
+	aiUsageEvents: defineTable({
+		householdId: v.id("households"),
+		opKey: v.optional(v.string()),
+		kind: aiUsageKind,
+		provider: v.optional(v.string()),
+		model: v.optional(v.string()),
+		inputTokens: v.optional(v.number()),
+		outputTokens: v.optional(v.number()),
+		totalTokens: v.optional(v.number()),
+		units: v.optional(v.number()),
+		createdAt: v.number(),
+	}).index("by_householdId", ["householdId"]),
+
+	assistantThreads: defineTable({
+		componentThreadId: v.string(),
+		userId: v.id("users"),
+		householdId: v.id("households"),
+		title: v.optional(v.string()),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	})
+		.index("by_componentThreadId", ["componentThreadId"])
+		.index("by_userId", ["userId"])
+		.index("by_householdId", ["householdId"])
+		.index("by_userId_and_householdId", ["userId", "householdId"]),
+
+	assistantProposals: defineTable({
+		threadId: v.id("assistantThreads"),
+		componentThreadId: v.string(),
+		componentMessageId: v.string(),
+		toolCallId: v.string(),
+		householdId: v.id("households"),
+		actorUserId: v.id("users"),
+		kind: assistantProposalKind,
+		payload: v.any(),
+		diff: v.optional(v.any()),
+		targetItemId: v.optional(v.id("items")),
+		status: assistantProposalStatus,
+		expiresAt: v.number(),
+		createdAt: v.number(),
+		appliedAt: v.optional(v.number()),
+		rejectedAt: v.optional(v.number()),
+		expiredAt: v.optional(v.number()),
+		resultItemIds: v.optional(v.array(v.id("items"))),
+	})
+		.index("by_threadId", ["threadId"])
+		.index("by_householdId_and_status", ["householdId", "status"])
+		.index("by_actorUserId", ["actorUserId"])
+		.index("by_status_and_expiresAt", ["status", "expiresAt"]),
+
+	assistantTurns: defineTable({
+		threadId: v.id("assistantThreads"),
+		userId: v.id("users"),
+		householdId: v.id("households"),
+		requestId: v.string(),
+		text: v.string(),
+		messageId: v.union(v.string(), v.null()),
+		createdAt: v.number(),
+	})
+		.index("by_threadId_and_requestId", ["threadId", "requestId"])
+		.index("by_userId", ["userId"])
+		.index("by_householdId", ["householdId"]),
 
 	householdImageUsage: defineTable({
 		householdId: v.id("households"),
@@ -492,6 +631,7 @@ export default defineSchema({
 		actionability: v.optional(actionabilityValidator),
 		type: itemType,
 		origin: itemOrigin,
+		createdVia: v.optional(itemCreatedVia),
 		changeState: itemChangeState,
 		needsReview: v.boolean(),
 		title: v.string(),

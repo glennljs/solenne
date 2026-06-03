@@ -1,0 +1,544 @@
+import {
+	buildCandidateFingerprint,
+	buildInstructionExtractionPrompt,
+	dedupeCandidates,
+	getInstructionResponseSchema,
+	INSTRUCTION_PROMPT_VERSION,
+	parseInstructionResponse,
+	resolveCandidateTiming,
+} from "@solenne/email-extraction-core/shared";
+import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import type { ActionCtx } from "./_generated/server";
+import {
+	action,
+	internalAction,
+	internalMutation,
+	internalQuery,
+} from "./_generated/server";
+import {
+	getJsonChatProvider,
+	isAbortError,
+	JsonResponseParseError,
+} from "./lib/ai_provider";
+import { requireHouseholdMember } from "./lib/helpers";
+
+const DEFAULT_NL_MAX_INPUT_LENGTH = 2_000;
+const DEFAULT_NL_MAX_DRAFTS = 10;
+const HARD_MAX_INPUT_LENGTH = 12_000;
+
+const editableOptionalString = v.union(v.string(), v.null());
+const editableOptionalNumber = v.union(v.number(), v.null());
+const editableOptionalBoolean = v.union(v.boolean(), v.null());
+const itemType = v.union(
+	v.literal("task"),
+	v.literal("event"),
+	v.literal("deadline"),
+	v.literal("payment"),
+	v.literal("form"),
+	v.literal("pickup"),
+	v.literal("bring"),
+	v.literal("other"),
+);
+const draftItemValidator = v.object({
+	actionability: v.union(v.literal("action"), v.literal("fyi")),
+	type: itemType,
+	title: v.string(),
+	summary: editableOptionalString,
+	location: editableOptionalString,
+	dueAt: editableOptionalNumber,
+	startAt: editableOptionalNumber,
+	endAt: editableOptionalNumber,
+	allDay: editableOptionalBoolean,
+	confidenceScore: editableOptionalNumber,
+	requiresReview: v.boolean(),
+	ambiguousTimingText: editableOptionalString,
+	evidenceText: editableOptionalString,
+});
+const meterValidator = v.object({
+	period: v.string(),
+	cap: v.union(v.literal("unlimited"), v.number()),
+	completedUnits: v.number(),
+	reservedUnits: v.number(),
+	remainingUnits: v.union(v.literal("unlimited"), v.number()),
+});
+
+type QuickCreateErrorCode = "provider_failed" | "parse_failed" | "timeout";
+type DateFormatPreference = "month_day" | "day_month";
+type ParseContext = {
+	actorUserId: Id<"users">;
+	householdId: Id<"households">;
+	timezone: string;
+	dateFormatPreference: DateFormatPreference;
+};
+type StartQuickCreateRunResult = {
+	runId: Id<"quickCreateRuns">;
+	opKey: string;
+};
+type Meter = {
+	period: string;
+	cap: "unlimited" | number;
+	completedUnits: number;
+	reservedUnits: number;
+	remainingUnits: "unlimited" | number;
+};
+type ReserveResult = {
+	reserved: boolean;
+	meter: Meter;
+};
+type DraftItem = {
+	actionability: "action" | "fyi";
+	type:
+		| "task"
+		| "event"
+		| "deadline"
+		| "payment"
+		| "form"
+		| "pickup"
+		| "bring"
+		| "other";
+	title: string;
+	summary: string | null;
+	location: string | null;
+	dueAt: number | null;
+	startAt: number | null;
+	endAt: number | null;
+	allDay: boolean | null;
+	confidenceScore: number | null;
+	requiresReview: boolean;
+	ambiguousTimingText: string | null;
+	evidenceText: string | null;
+};
+type ParseResult =
+	| {
+			status: "ok";
+			drafts: DraftItem[];
+			needsClarification: string | null;
+	  }
+	| {
+			status: "capped";
+			meter: Meter;
+	  }
+	| {
+			status: "error";
+			code: QuickCreateErrorCode;
+	  };
+
+function getPositiveIntEnv(name: string, fallback: number): number {
+	const raw = process.env[name];
+	if (!raw) return fallback;
+	const parsed = Number(raw);
+	return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function getMaxInputLength(): number {
+	return Math.min(
+		getPositiveIntEnv("NL_MAX_INPUT_LENGTH", DEFAULT_NL_MAX_INPUT_LENGTH),
+		HARD_MAX_INPUT_LENGTH,
+	);
+}
+
+function getMaxDrafts(): number {
+	return getPositiveIntEnv("NL_MAX_DRAFTS", DEFAULT_NL_MAX_DRAFTS);
+}
+
+function shouldLogRawResponse(): boolean {
+	return process.env.NL_QUICKCREATE_LOG_RAW_RESPONSE === "true";
+}
+
+async function hashString(value: string): Promise<string> {
+	const bytes = new TextEncoder().encode(value);
+	const digest = await crypto.subtle.digest("SHA-256", bytes);
+	return Array.from(new Uint8Array(digest))
+		.map((byte) => byte.toString(16).padStart(2, "0"))
+		.join("");
+}
+
+function nullableString(value: string | undefined): string | null {
+	return value ?? null;
+}
+
+function nullableNumber(value: number | undefined): number | null {
+	return value ?? null;
+}
+
+function nullableBoolean(value: boolean | undefined): boolean | null {
+	return value ?? null;
+}
+
+function getAmbiguousTimingText(candidate: {
+	dueText?: string;
+	startText?: string;
+	endText?: string;
+}) {
+	return (
+		[candidate.dueText, candidate.startText, candidate.endText]
+			.filter((value): value is string => Boolean(value?.trim()))
+			.join("; ") || null
+	);
+}
+
+export const getParseContext = internalQuery({
+	args: {
+		householdId: v.id("households"),
+	},
+	returns: v.object({
+		actorUserId: v.id("users"),
+		householdId: v.id("households"),
+		timezone: v.string(),
+		dateFormatPreference: v.union(
+			v.literal("month_day"),
+			v.literal("day_month"),
+		),
+	}),
+	handler: async (ctx, args) => {
+		const membership = await requireHouseholdMember(ctx, args.householdId);
+		const household = await ctx.db.get(args.householdId);
+		if (!household) throw new ConvexError("Household not found");
+		return {
+			actorUserId: membership.userId,
+			householdId: args.householdId,
+			timezone: household.timezone,
+			dateFormatPreference: household.dateFormatPreference ?? "day_month",
+		};
+	},
+});
+
+export const startQuickCreateRun = internalMutation({
+	args: {
+		householdId: v.id("households"),
+		actorUserId: v.id("users"),
+		requestId: v.string(),
+		provider: v.string(),
+		model: v.string(),
+		promptVersion: v.string(),
+		inputHash: v.string(),
+		startedAt: v.number(),
+	},
+	returns: v.object({
+		runId: v.id("quickCreateRuns"),
+		opKey: v.string(),
+	}),
+	handler: async (ctx, args) => {
+		const existing = await ctx.db
+			.query("quickCreateRuns")
+			.withIndex("by_householdId_and_actorUserId_and_requestId", (q) =>
+				q
+					.eq("householdId", args.householdId)
+					.eq("actorUserId", args.actorUserId)
+					.eq("requestId", args.requestId),
+			)
+			.unique();
+		if (existing) {
+			if (existing.inputHash !== args.inputHash) {
+				throw new ConvexError("Quick-create requestId reused with new input");
+			}
+			return {
+				runId: existing._id,
+				opKey: `nlCreate:${existing._id}`,
+			};
+		}
+
+		const runId = await ctx.db.insert("quickCreateRuns", {
+			householdId: args.householdId,
+			actorUserId: args.actorUserId,
+			requestId: args.requestId,
+			provider: args.provider,
+			model: args.model,
+			promptVersion: args.promptVersion,
+			inputHash: args.inputHash,
+			status: "running",
+			draftCount: 0,
+			startedAt: args.startedAt,
+		});
+		return { runId, opKey: `nlCreate:${runId}` };
+	},
+});
+
+export const completeQuickCreateRun = internalMutation({
+	args: {
+		runId: v.id("quickCreateRuns"),
+		draftCount: v.number(),
+		finishedAt: v.number(),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const run = await ctx.db.get(args.runId);
+		if (!run) throw new ConvexError("Quick-create run not found");
+		if (run.status === "completed") return null;
+		await ctx.db.patch(run._id, {
+			status: "completed",
+			draftCount: args.draftCount,
+			finishedAt: args.finishedAt,
+			errorMessage: undefined,
+		});
+		return null;
+	},
+});
+
+export const failQuickCreateRun = internalMutation({
+	args: {
+		runId: v.id("quickCreateRuns"),
+		errorMessage: v.string(),
+		finishedAt: v.number(),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const run = await ctx.db.get(args.runId);
+		if (!run || run.status === "completed") return null;
+		await ctx.db.patch(run._id, {
+			status: "failed",
+			errorMessage: args.errorMessage,
+			finishedAt: args.finishedAt,
+		});
+		return null;
+	},
+});
+
+const parseReturnsValidator = v.union(
+	v.object({
+		status: v.literal("ok"),
+		drafts: v.array(draftItemValidator),
+		needsClarification: editableOptionalString,
+	}),
+	v.object({
+		status: v.literal("capped"),
+		meter: meterValidator,
+	}),
+	v.object({
+		status: v.literal("error"),
+		code: v.union(
+			v.literal("provider_failed"),
+			v.literal("parse_failed"),
+			v.literal("timeout"),
+		),
+	}),
+);
+
+// Core parse logic shared by the public, metered `parse` action and the
+// unmetered `parseInternal` used by the assistant. When `meter` is false the
+// caller is responsible for metering the work (e.g. the assistant's `chatTurn`
+// unit already covers a create-from-text turn), so we skip the `nlCreate`
+// reserve/complete/release to avoid double-counting against the cap.
+async function executeParse(
+	ctx: ActionCtx,
+	args: {
+		householdId: Id<"households">;
+		text: string;
+		requestId: string;
+		meter: boolean;
+	},
+): Promise<ParseResult> {
+	const text = args.text.trim();
+	if (text.length === 0) {
+		return {
+			status: "ok",
+			drafts: [],
+			needsClarification: "What would you like to add?",
+		};
+	}
+	if (text.length > getMaxInputLength()) {
+		return { status: "error", code: "parse_failed" };
+	}
+
+	const parseContext: ParseContext = await ctx.runQuery(
+		internal.quickcreate.getParseContext,
+		{ householdId: args.householdId },
+	);
+	const provider = getJsonChatProvider();
+	const startedAt = Date.now();
+	const inputHash = await hashString(text);
+	const run: StartQuickCreateRunResult = await ctx.runMutation(
+		internal.quickcreate.startQuickCreateRun,
+		{
+			householdId: parseContext.householdId,
+			actorUserId: parseContext.actorUserId,
+			requestId: args.requestId,
+			provider: provider.provider,
+			model: provider.model,
+			promptVersion: INSTRUCTION_PROMPT_VERSION,
+			inputHash,
+			startedAt,
+		},
+	);
+	const { runId, opKey } = run;
+
+	if (args.meter) {
+		const reservation: ReserveResult = await ctx.runMutation(
+			internal.ai_usage.reserve,
+			{
+				householdId: parseContext.householdId,
+				kind: "nlCreate",
+				units: 1,
+				opKey,
+				nowTs: startedAt,
+			},
+		);
+		if (!reservation.reserved) {
+			await ctx.runMutation(internal.quickcreate.failQuickCreateRun, {
+				runId,
+				errorMessage: "capped",
+				finishedAt: Date.now(),
+			});
+			return {
+				status: "capped",
+				meter: reservation.meter,
+			};
+		}
+	}
+
+	const fail = async (code: QuickCreateErrorCode): Promise<ParseResult> => {
+		const finishedAt = Date.now();
+		if (args.meter) {
+			await ctx.runMutation(internal.ai_usage.release, {
+				opKey,
+				nowTs: finishedAt,
+			});
+		}
+		await ctx.runMutation(internal.quickcreate.failQuickCreateRun, {
+			runId,
+			errorMessage: code,
+			finishedAt,
+		});
+		return { status: "error" as const, code };
+	};
+
+	try {
+		const providerResult = await provider.completeJson({
+			systemPrompt:
+				"You are a precise household instruction extraction system. Return a JSON object that matches the provided schema.",
+			userPrompt: buildInstructionExtractionPrompt(text, {
+				nowIso: new Date(startedAt).toISOString(),
+				timezone: parseContext.timezone,
+				dateFormatPreference: parseContext.dateFormatPreference,
+			}),
+			responseSchema: getInstructionResponseSchema(),
+			temperature: 0.1,
+		});
+		if (shouldLogRawResponse()) {
+			console.log("[nl-create] raw llm response", {
+				runId,
+				provider: provider.provider,
+				model: provider.model,
+				rawText: providerResult.rawText,
+			});
+		}
+
+		let parsed: ReturnType<typeof parseInstructionResponse>;
+		try {
+			parsed = parseInstructionResponse(providerResult.payload);
+		} catch (error) {
+			console.error("[nl-create] parse failed", {
+				runId,
+				errorMessage: error instanceof Error ? error.message : "parse_failed",
+			});
+			return await fail("parse_failed");
+		}
+		const deduped = dedupeCandidates(parsed.drafts, (candidate) =>
+			buildCandidateFingerprint(candidate),
+		).slice(0, getMaxDrafts());
+		const drafts = deduped.map((candidate) => {
+			const resolvedTiming = resolveCandidateTiming({
+				itemType: candidate.itemType,
+				dueText: candidate.dueText,
+				startText: candidate.startText,
+				endText: candidate.endText,
+				allDayHint: candidate.allDayHint,
+				sentAt: startedAt,
+				receivedAt: startedAt,
+				timezone: parseContext.timezone,
+				dateFormatPreference: parseContext.dateFormatPreference,
+			});
+			const timingRequiresReview =
+				resolvedTiming.requiresReviewOverride === true;
+			return {
+				actionability: candidate.actionability,
+				type: candidate.itemType,
+				title: candidate.title,
+				summary: nullableString(candidate.summary),
+				location: nullableString(candidate.location),
+				dueAt: nullableNumber(resolvedTiming.dueAt),
+				startAt: nullableNumber(resolvedTiming.startAt),
+				endAt: nullableNumber(resolvedTiming.endAt),
+				allDay: nullableBoolean(resolvedTiming.allDay),
+				confidenceScore: nullableNumber(candidate.confidenceScore),
+				requiresReview: candidate.requiresReview || timingRequiresReview,
+				ambiguousTimingText: timingRequiresReview
+					? getAmbiguousTimingText(candidate)
+					: null,
+				evidenceText: nullableString(candidate.evidenceText),
+			};
+		});
+
+		const finishedAt = Date.now();
+		await ctx.runMutation(internal.quickcreate.completeQuickCreateRun, {
+			runId,
+			draftCount: drafts.length,
+			finishedAt,
+		});
+		if (args.meter) {
+			await ctx.runMutation(internal.ai_usage.complete, {
+				opKey,
+				nowTs: finishedAt,
+			});
+		}
+		console.log("[nl-create] run completed", {
+			runId,
+			draftCount: drafts.length,
+		});
+		return {
+			status: "ok",
+			drafts,
+			needsClarification: parsed.needsClarification,
+		};
+	} catch (error) {
+		const code: QuickCreateErrorCode = isAbortError(error)
+			? "timeout"
+			: error instanceof JsonResponseParseError
+				? "parse_failed"
+				: "provider_failed";
+		console.error("[nl-create] run failed", {
+			runId,
+			code,
+			errorMessage: error instanceof Error ? error.message : code,
+		});
+		return await fail(code);
+	}
+}
+
+export const parse = action({
+	args: {
+		householdId: v.id("households"),
+		text: v.string(),
+		requestId: v.string(),
+	},
+	returns: parseReturnsValidator,
+	handler: async (ctx, args): Promise<ParseResult> =>
+		executeParse(ctx, {
+			householdId: args.householdId,
+			text: args.text,
+			requestId: args.requestId,
+			meter: true,
+		}),
+});
+
+// Unmetered parse for the in-app assistant. The enclosing chat turn is already
+// metered as a `chatTurn` unit, so metering here too would double-charge the
+// household cap for a single user action. The `quickCreateRuns` audit row is
+// still written for traceability.
+export const parseInternal = internalAction({
+	args: {
+		householdId: v.id("households"),
+		text: v.string(),
+		requestId: v.string(),
+	},
+	returns: parseReturnsValidator,
+	handler: async (ctx, args): Promise<ParseResult> =>
+		executeParse(ctx, {
+			householdId: args.householdId,
+			text: args.text,
+			requestId: args.requestId,
+			meter: false,
+		}),
+});

@@ -1,5 +1,5 @@
 import { convexTest } from "convex-test";
-import { describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
@@ -523,6 +523,15 @@ describe("ingestion candidate editing", () => {
 });
 
 describe("email usage caps", () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date(Date.UTC(2026, 4, 13, 12)));
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
 	test("reserves unlimited email processing capacity before extraction", async () => {
 		const t = convexTest(schema, modules);
 		const now = Date.UTC(2026, 4, 13);
@@ -541,7 +550,7 @@ describe("email usage caps", () => {
 			expect(message?.usageCountedAt).toBeUndefined();
 
 			const usage = await ctx.db
-				.query("householdEmailUsage")
+				.query("householdAiUsage")
 				.withIndex("by_householdId_and_period", (q) =>
 					q.eq("householdId", householdId).eq("period", "2026-05"),
 				)
@@ -549,9 +558,52 @@ describe("email usage caps", () => {
 			expect(usage).toMatchObject({
 				householdId,
 				period: "2026-05",
-				completedCount: 0,
-				reservedCount: 1,
+				completedUnits: 0,
+				reservedUnits: 1,
 			});
+			const reservation = await ctx.db
+				.query("aiUsageReservations")
+				.withIndex("by_opKey", (q) => q.eq("opKey", `email:${messageId}`))
+				.unique();
+			expect(reservation).toMatchObject({
+				householdId,
+				period: "2026-05",
+				kind: "emailExtraction",
+				units: 1,
+				status: "reserved",
+			});
+		});
+	});
+
+	test("serves legacy email usage query shape from the unified meter", async () => {
+		const t = convexTest(schema, modules);
+		const now = Date.UTC(2026, 4, 13);
+		const { userId, householdId, messageId } = await seedMessageOnly(
+			t,
+			now,
+			"received",
+		);
+
+		await t.mutation(internal.email_usage.reserveEmailProcessingCapacity, {
+			householdId,
+			messageId,
+			nowTs: now,
+		});
+
+		const usage = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.email_usage.getHouseholdEmailUsage, {
+				householdId,
+				nowTs: now,
+			});
+
+		expect(usage).toMatchObject({
+			householdId,
+			period: "2026-05",
+			cap: "unlimited",
+			completedCount: 0,
+			reservedCount: 1,
+			remainingCount: "unlimited",
 		});
 	});
 
@@ -594,13 +646,76 @@ describe("email usage caps", () => {
 			expect(message?.usageCountedAt).toBe(now + 1_000);
 
 			const usage = await ctx.db
-				.query("householdEmailUsage")
+				.query("householdAiUsage")
 				.withIndex("by_householdId_and_period", (q) =>
 					q.eq("householdId", householdId).eq("period", "2026-05"),
 				)
 				.unique();
-			expect(usage?.completedCount).toBe(1);
-			expect(usage?.reservedCount).toBe(0);
+			expect(usage?.completedUnits).toBe(1);
+			expect(usage?.reservedUnits).toBe(0);
+			const reservation = await ctx.db
+				.query("aiUsageReservations")
+				.withIndex("by_opKey", (q) => q.eq("opKey", `email:${messageId}`))
+				.unique();
+			expect(reservation?.status).toBe("counted");
+			expect(reservation?.countedAt).toBe(now + 1_000);
+		});
+	});
+
+	test("counts a legacy reserved message without double-reserving", async () => {
+		const t = convexTest(schema, modules);
+		const now = Date.UTC(2026, 4, 13);
+		const { householdId, messageId } = await seedMessageOnly(
+			t,
+			now,
+			"received",
+		);
+		await t.run(async (ctx) => {
+			await ctx.db.patch(messageId, {
+				usagePeriod: "2026-05",
+				usageReservedAt: now,
+			});
+			await ctx.db.insert("householdAiUsage", {
+				householdId,
+				period: "2026-05",
+				completedUnits: 0,
+				reservedUnits: 1,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		await t.mutation(internal.email_usage.completeEmailProcessingUsage, {
+			messageId,
+			nowTs: now + 1_000,
+		});
+
+		await t.run(async (ctx) => {
+			const message = await ctx.db.get(messageId);
+			expect(message?.usageReservedAt).toBeUndefined();
+			expect(message?.usageCountedAt).toBe(now + 1_000);
+
+			const usage = await ctx.db
+				.query("householdAiUsage")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", householdId).eq("period", "2026-05"),
+				)
+				.unique();
+			expect(usage?.completedUnits).toBe(1);
+			expect(usage?.reservedUnits).toBe(0);
+			const reservation = await ctx.db
+				.query("aiUsageReservations")
+				.withIndex("by_opKey", (q) => q.eq("opKey", `email:${messageId}`))
+				.unique();
+			expect(reservation).toMatchObject({
+				householdId,
+				period: "2026-05",
+				kind: "emailExtraction",
+				units: 1,
+				status: "counted",
+				reservedAt: now,
+				countedAt: now + 1_000,
+			});
 		});
 	});
 
@@ -642,13 +757,18 @@ describe("email usage caps", () => {
 			expect(message?.usageCountedAt).toBeUndefined();
 
 			const usage = await ctx.db
-				.query("householdEmailUsage")
+				.query("householdAiUsage")
 				.withIndex("by_householdId_and_period", (q) =>
 					q.eq("householdId", householdId).eq("period", "2026-05"),
 				)
 				.unique();
-			expect(usage?.completedCount).toBe(0);
-			expect(usage?.reservedCount).toBe(0);
+			expect(usage?.completedUnits).toBe(0);
+			expect(usage?.reservedUnits).toBe(0);
+			const reservation = await ctx.db
+				.query("aiUsageReservations")
+				.withIndex("by_opKey", (q) => q.eq("opKey", `email:${messageId}`))
+				.unique();
+			expect(reservation?.status).toBe("released");
 		});
 	});
 
@@ -662,11 +782,11 @@ describe("email usage caps", () => {
 		);
 		await t.run(async (ctx) => {
 			await ctx.db.patch(householdId, { emailProcessingCap: 1 });
-			await ctx.db.insert("householdEmailUsage", {
+			await ctx.db.insert("householdAiUsage", {
 				householdId,
 				period: "2026-05",
-				completedCount: 1,
-				reservedCount: 0,
+				completedUnits: 1,
+				reservedUnits: 0,
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -687,6 +807,13 @@ describe("email usage caps", () => {
 			cap: 1,
 			completedCount: 1,
 			reservedCount: 0,
+		});
+		await t.run(async (ctx) => {
+			const reservation = await ctx.db
+				.query("aiUsageReservations")
+				.withIndex("by_opKey", (q) => q.eq("opKey", `email:${messageId}`))
+				.unique();
+			expect(reservation).toBeNull();
 		});
 	});
 });

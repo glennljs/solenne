@@ -735,6 +735,7 @@ export const approveCandidate = mutation({
 			actionability: normalizeActionability(candidate.actionability),
 			type: candidate.itemType,
 			origin: "ai",
+			createdVia: "emailExtraction",
 			changeState: "none",
 			needsReview: false,
 			title: candidate.title,
@@ -768,6 +769,7 @@ export const approveCandidate = mutation({
 			messageId: candidate.messageId,
 			eventType: "extracted",
 			summary: "Approved from email extraction candidate",
+			data: { createdVia: "emailExtraction" },
 			createdAt: now,
 		});
 

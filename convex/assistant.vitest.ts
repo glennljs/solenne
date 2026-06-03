@@ -92,6 +92,63 @@ async function seedItem(
 	);
 }
 
+async function seedCandidate(
+	t: ReturnType<typeof convexTest>,
+	args: {
+		householdId: Id<"households">;
+		title: string;
+		now: number;
+		status?: "pendingReview" | "promoted" | "dismissed";
+	},
+) {
+	return await t.run(async (ctx) => {
+		const sourceId = await ctx.db.insert("sources", {
+			householdId: args.householdId,
+			kind: "manual",
+			status: "active",
+			createdAt: args.now,
+			updatedAt: args.now,
+		});
+		const messageId = await ctx.db.insert("messages", {
+			householdId: args.householdId,
+			sourceId,
+			status: "needsReview",
+			contentTruncated: false,
+			hasAttachments: false,
+			attachmentCount: 0,
+			receivedAt: args.now,
+		});
+		const runId = await ctx.db.insert("messageExtractionRuns", {
+			messageId,
+			householdId: args.householdId,
+			sourceId,
+			provider: "test",
+			model: "test-model",
+			promptVersion: "v1",
+			inputHash: "hash",
+			status: "completed",
+			startedAt: args.now,
+			finishedAt: args.now,
+			candidateCount: 1,
+		});
+		const status = args.status ?? "pendingReview";
+		return ctx.db.insert("extractionCandidates", {
+			householdId: args.householdId,
+			sourceId,
+			messageId,
+			runId,
+			status,
+			actionability: "action",
+			itemType: "form",
+			title: args.title,
+			requiresReview: status === "pendingReview",
+			sourceFingerprint: `${args.title}-${args.now}`,
+			createdAt: args.now,
+			updatedAt: args.now,
+		});
+	});
+}
+
 afterEach(() => {
 	vi.useRealTimers();
 	vi.unstubAllGlobals();
@@ -334,6 +391,77 @@ describe("assistant proposals", () => {
 			expect(item?.status).toBe("new");
 			expect(storedProposal?.status).toBe("pending");
 		});
+	});
+});
+
+describe("assistant review queue tool", () => {
+	test("returns only pending-review candidates, never confirmed items", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+
+		await seedCandidate(t, {
+			householdId,
+			title: "Permission slip",
+			now,
+			status: "pendingReview",
+		});
+		await seedCandidate(t, {
+			householdId,
+			title: "Field trip form",
+			now: now + 1,
+			status: "pendingReview",
+		});
+		await seedCandidate(t, {
+			householdId,
+			title: "Already dismissed",
+			now: now + 2,
+			status: "dismissed",
+		});
+		// A confirmed item must never leak into the review queue.
+		await seedItem(t, { householdId, title: "Confirmed task", now });
+
+		const reviewQueue = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listReviewQueueForTool, {
+				componentThreadId,
+			});
+
+		const titles = reviewQueue.map((candidate) => candidate.title).sort();
+		expect(titles).toEqual(["Field trip form", "Permission slip"]);
+		expect(reviewQueue.every((candidate) => candidate.requiresReview)).toBe(
+			true,
+		);
+	});
+
+	test("scopes the review queue to the thread household", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const owner = await seedHousehold(t, now, { name: "Owner Home" });
+		const other = await seedHousehold(t, now + 1, { name: "Other Home" });
+		const { componentThreadId } = await createAssistantThread(t, owner.userId);
+
+		await seedCandidate(t, {
+			householdId: owner.householdId,
+			title: "Mine to review",
+			now,
+		});
+		await seedCandidate(t, {
+			householdId: other.householdId,
+			title: "Not mine",
+			now,
+		});
+
+		const reviewQueue = await t
+			.withIdentity(asUserIdentity(owner.userId))
+			.query(internal.assistant.listReviewQueueForTool, {
+				componentThreadId,
+			});
+
+		expect(reviewQueue.map((candidate) => candidate.title)).toEqual([
+			"Mine to review",
+		]);
 	});
 });
 

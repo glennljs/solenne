@@ -223,6 +223,11 @@ function getAssistantAgent(): Agent<object, ToolSet> {
 		instructions: [
 			"You are Solenne, a careful assistant for family logistics.",
 			"Use tools to inspect household planning state before answering questions about items.",
+			// Vocabulary: two distinct datasets the user can ask about.
+			"VOCABULARY: The 'review queue' (also 'items to review', 'suggestions to review', or what is 'waiting in my inbox to approve') means unapproved AI-extracted candidates — read these with listReviewQueue. Confirmed 'items', 'tasks', 'events', and the statuses 'new'/'active'/'done' live in a separate dataset — read these with listItems. These are different things: never present items as the review queue or the review queue as items.",
+			// Anti-substitution: do not answer about a different dataset than asked.
+			"If the user asks about something no tool can retrieve, say you cannot access it and state what you can show instead. Never silently answer using a different dataset than the one requested.",
+			"Counts and lists must reflect only confirmed, stored state from tool results — do not include not-yet-confirmed proposals in counts unless the user asks about pending proposals.",
 			"Never claim that a write has happened unless a user has confirmed a proposal.",
 			"For create, update, assign, status, and dismiss requests, create proposals and explain that the user must confirm them.",
 			"Keep responses concise and specific. Do not reveal internal ids unless they are needed for the UI payload.",
@@ -1129,6 +1134,44 @@ export const listItemsForTool = internalQuery({
 	},
 });
 
+export const listReviewQueueForTool = internalQuery({
+	args: {
+		componentThreadId: v.string(),
+		limit: v.optional(v.number()),
+	},
+	handler: async (ctx, args) => {
+		const thread = await requireAssistantThreadByComponentThreadId(
+			ctx,
+			args.componentThreadId,
+		);
+		const limit = Math.min(Math.max(args.limit ?? 50, 1), 100);
+		// The inbox "Review queue" is unapproved AI extraction candidates
+		// (status === "pendingReview"), NOT items. See convex/inbox.ts and
+		// convex/ingestion.ts:listCandidatesByHousehold.
+		const candidates = await ctx.db
+			.query("extractionCandidates")
+			.withIndex("by_householdId_and_status", (q) =>
+				q.eq("householdId", thread.householdId).eq("status", "pendingReview"),
+			)
+			.order("desc")
+			.take(limit);
+		return candidates.map((candidate) => ({
+			_id: candidate._id,
+			title: candidate.title,
+			summary: candidate.summary,
+			location: candidate.location,
+			type: candidate.itemType,
+			actionability: normalizeActionability(candidate.actionability),
+			requiresReview: candidate.requiresReview,
+			confidenceScore: candidate.confidenceScore,
+			dueAt: candidate.dueAt,
+			startAt: candidate.startAt,
+			endAt: candidate.endAt,
+			allDay: candidate.allDay,
+		}));
+	},
+});
+
 export const getItemForTool = internalQuery({
 	args: {
 		componentThreadId: v.string(),
@@ -1451,6 +1494,20 @@ const itemTools: ToolSet = {
 				componentThreadId: ctx.threadId,
 				status: input.status,
 				window: input.window,
+				limit: input.limit,
+			});
+		},
+	}),
+	listReviewQueue: createTool({
+		description:
+			"List the inbox Review queue: AI-extracted candidates awaiting the user's approval (NOT confirmed items). Use this whenever the user mentions the 'review queue', 'items to review', 'suggestions to review', or asks what is waiting in their inbox to approve. These are distinct from items returned by listItems.",
+		inputSchema: z.object({
+			limit: z.number().int().positive().max(100).optional(),
+		}),
+		execute: async (ctx, input): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runQuery(internal.assistant.listReviewQueueForTool, {
+				componentThreadId: ctx.threadId,
 				limit: input.limit,
 			});
 		},

@@ -5,6 +5,8 @@ import {
 	listMessages as listAgentMessages,
 	saveMessage as saveAgentMessage,
 	stepCountIs,
+	syncStreams,
+	vStreamArgs,
 } from "@convex-dev/agent";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import type { ToolSet } from "ai";
@@ -38,7 +40,6 @@ const DEFAULT_ASSISTANT_MAX_OUTPUT_TOKENS = 1_200;
 const DEFAULT_ASSISTANT_PROPOSAL_TTL_MS = 24 * 60 * 60 * 1_000;
 const DEFAULT_ASSISTANT_BASE_URL = "https://openrouter.ai/api/v1";
 const ASSISTANT_NAME = "SolenneAssistant";
-const ASSISTANT_GREETING = "Hi! What can I help you with?";
 
 const editableOptionalString = v.union(v.string(), v.null());
 const editableOptionalNumber = v.union(v.number(), v.null());
@@ -139,21 +140,6 @@ type SendMessageResult =
 			status: "error";
 			code: "provider_failed" | "empty_input";
 	  };
-type AssistantGenerateTextResult = {
-	text: string;
-	savedMessages?: Array<{
-		_id: string;
-		message?: {
-			role?: string;
-		};
-	}>;
-	usage?: {
-		inputTokens?: number;
-		outputTokens?: number;
-		totalTokens?: number;
-	};
-};
-
 const zItemType = z.enum([
 	"task",
 	"event",
@@ -236,6 +222,8 @@ function getAssistantAgent(): Agent<object, ToolSet> {
 			"Counts and lists must reflect only confirmed, stored state from tool results — do not include not-yet-confirmed proposals in counts unless the user asks about pending proposals.",
 			"Never claim that a write has happened unless a user has confirmed a proposal.",
 			"For create, update, assign, status, and dismiss requests, create proposals and explain that the user must confirm them.",
+			"When a create request also names who an item is for (e.g. 'add X and assign it to me' or 'for Dad'), resolve the person with listHouseholdMembers and pass their userId as createItemsFromText's ownerUserId in the SAME step — do not create the item unassigned and rely on a separate assign. 'Me'/'I'/'my' means the current user (the thread owner). Split into multiple createItemsFromText calls when different items go to different owners.",
+			"When the user asks to change something they just proposed but have NOT confirmed yet (e.g. they created an item, then say 'now assign that to me' or 'change the date on it'), that item exists only as a pending proposal and will NOT be in listItems. Call listPendingProposals to find it, then revisePendingProposal to assign or edit it. Do NOT call assignItem/updateItem in this case — they require a confirmed item and will fail with 'Item not found'.",
 			"Keep responses concise and specific. Do not reveal internal ids unless they are needed for the UI payload.",
 		].join(" "),
 		tools: itemTools,
@@ -435,6 +423,115 @@ function proposalSummary(kind: AssistantProposal["kind"], count = 1) {
 	return "Created a pending proposal to dismiss the item.";
 }
 
+async function proposalAppliedAcknowledgement(
+	ctx: MutationCtx,
+	proposal: AssistantProposal,
+	resultItemIds: Id<"items">[],
+	editedPayload: unknown,
+) {
+	if (proposal.kind === "createItems") {
+		const payload = readCreateItemsPayload(editedPayload ?? proposal.payload);
+		const count = resultItemIds.length || payload.drafts.length;
+		const titleSummary = formatTitleSummary(
+			payload.drafts.map((draft) => draft.title),
+		);
+		return titleSummary
+			? `Done — I added ${count} item${count === 1 ? "" : "s"}: ${titleSummary}.`
+			: `Done — I added ${count} item${count === 1 ? "" : "s"}.`;
+	}
+	return proposalAppliedAcknowledgementForItem(
+		ctx,
+		proposal,
+		resultItemIds[0],
+		editedPayload,
+	);
+}
+
+async function proposalAppliedAcknowledgementForItem(
+	ctx: MutationCtx,
+	proposal: AssistantProposal,
+	itemId: Id<"items"> | undefined,
+	editedPayload: unknown,
+) {
+	const itemTitle = await getItemTitleForAcknowledgement(ctx, itemId);
+	const itemLabel = itemTitle ? `the item "${itemTitle}"` : "the item";
+
+	if (proposal.kind === "updateItem") {
+		const payload = readUpdateItemPayload(proposal.payload, editedPayload);
+		const fieldSummary = formatFieldSummary(Object.keys(payload.fields));
+		return fieldSummary
+			? `Done — I updated ${itemLabel}: ${fieldSummary}.`
+			: `Done — I updated ${itemLabel}.`;
+	}
+	if (proposal.kind === "setStatus") {
+		const payload = readSetStatusPayload(editedPayload ?? proposal.payload);
+		return `Done — I marked ${itemLabel} as ${payload.status}.`;
+	}
+	if (proposal.kind === "assign") {
+		const payload = readAssignPayload(editedPayload ?? proposal.payload);
+		return payload.ownerUserId
+			? `Done — I assigned ${itemLabel}.`
+			: `Done — I unassigned ${itemLabel}.`;
+	}
+	return `Done — I deleted ${itemLabel}.`;
+}
+
+async function getItemTitleForAcknowledgement(
+	ctx: MutationCtx,
+	itemId: Id<"items"> | undefined,
+) {
+	if (!itemId) return null;
+	const item = await ctx.db.get(itemId);
+	return item ? cleanSummaryText(item.title) : null;
+}
+
+function formatTitleSummary(titles: string[]) {
+	return formatNaturalList(
+		titles
+			.map(cleanSummaryText)
+			.filter((title): title is string => Boolean(title))
+			.map((title) => `"${title}"`),
+	);
+}
+
+function formatFieldSummary(fields: string[]) {
+	return formatNaturalList(
+		fields
+			.map((field) => EDITABLE_FIELD_LABELS[field] ?? field)
+			.map(cleanSummaryText)
+			.filter((field): field is string => Boolean(field)),
+	);
+}
+
+function formatNaturalList(values: string[], limit = 3) {
+	if (values.length === 0) return null;
+	const visible = values.slice(0, limit);
+	const remaining = values.length - visible.length;
+	const parts = remaining > 0 ? [...visible, `${remaining} more`] : visible;
+	if (parts.length === 1) return parts[0];
+	if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;
+	return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`;
+}
+
+function cleanSummaryText(value: unknown) {
+	if (typeof value !== "string") return null;
+	const cleaned = value.trim().replace(/\s+/g, " ");
+	return cleaned.length > 0 ? cleaned : null;
+}
+
+const EDITABLE_FIELD_LABELS: Record<string, string> = {
+	actionability: "actionability",
+	type: "type",
+	title: "title",
+	summary: "summary",
+	location: "location",
+	ownerUserId: "owner",
+	dueAt: "due date",
+	startAt: "start time",
+	endAt: "end time",
+	allDay: "all-day setting",
+};
+
 function getDateKey(timestamp: number, timezone: string) {
 	try {
 		return new Intl.DateTimeFormat("en-CA", {
@@ -506,12 +603,9 @@ export const createThread = mutation({
 			userId,
 			title: getAssistantThreadTitle(household),
 		});
-		// Seed an opening assistant message so a fresh thread isn't empty.
-		await saveAgentMessage(ctx, components.agent, {
-			threadId: componentThreadId,
-			agentName: ASSISTANT_NAME,
-			message: { role: "assistant", content: ASSISTANT_GREETING },
-		});
+		// A fresh thread is intentionally left empty so the Ask surface renders its
+		// first-run hero (greeting + composer + data-aware suggestions) rather than a
+		// pre-seeded bot bubble. The first real turn writes the first message.
 		const now = Date.now();
 		return await ctx.db.insert("assistantThreads", {
 			componentThreadId,
@@ -552,15 +646,21 @@ export const listMessages = query({
 	args: {
 		threadId: v.id("assistantThreads"),
 		paginationOpts: paginationOptsValidator,
+		streamArgs: vStreamArgs,
 	},
 	handler: async (ctx, args) => {
 		const thread = await requireAssistantThread(ctx, args.threadId);
-		return await listAgentMessages(ctx, components.agent, {
+		const page = await listAgentMessages(ctx, components.agent, {
 			threadId: thread.componentThreadId,
 			paginationOpts: args.paginationOpts,
 			excludeToolMessages: true,
 			statuses: ["success"],
 		});
+		const streams = await syncStreams(ctx, components.agent, {
+			threadId: thread.componentThreadId,
+			streamArgs: args.streamArgs,
+		});
+		return { ...page, streams };
 	},
 });
 
@@ -571,6 +671,232 @@ export const listPendingProposals = query({
 	handler: async (ctx, args) => {
 		await requireAssistantThread(ctx, args.threadId);
 		return await listPendingProposalDocs(ctx, args.threadId, Date.now());
+	},
+});
+
+const chipToneValidator = v.union(v.literal("read"), v.literal("write"));
+const chipIntentValidator = v.union(
+	v.literal("overdue"),
+	v.literal("dueSoon"),
+	v.literal("unassigned"),
+	v.literal("assignedToMe"),
+	v.literal("thisWeek"),
+	v.literal("addItem"),
+	v.literal("reschedule"),
+	v.literal("ask"),
+);
+
+const SUGGEST_CHIP_LIMIT = 5;
+const SUGGEST_DAY_MS = 24 * 60 * 60 * 1_000;
+// Single-item chips inline the item title; long titles read poorly in a pill, so
+// fall back to a count-based label past this length.
+const SUGGEST_TITLE_MAX = 28;
+
+type SuggestedChip = {
+	id: string;
+	label: string;
+	prompt: string;
+	tone: "read" | "write";
+	intent:
+		| "overdue"
+		| "dueSoon"
+		| "unassigned"
+		| "assignedToMe"
+		| "thisWeek"
+		| "addItem"
+		| "reschedule"
+		| "ask";
+};
+
+// Canned chips that teach both modes ("asking" and "doing") and guarantee the
+// suggestion row never renders empty (fresh households have no signals yet). The
+// client mirrors this list in DEFAULT_ASK_CHIPS for the loading frame.
+const SUGGEST_CHIP_FALLBACKS: readonly SuggestedChip[] = [
+	{
+		id: "fb-week",
+		label: "What's due this week?",
+		prompt: "What's due this week?",
+		tone: "read",
+		intent: "thisWeek",
+	},
+	{
+		id: "fb-mine",
+		label: "What's assigned to me?",
+		prompt: "What's assigned to me?",
+		tone: "read",
+		intent: "assignedToMe",
+	},
+	{
+		id: "fb-add",
+		label: "Add: pay school fees Friday",
+		prompt: "Add: pay school fees Friday",
+		tone: "write",
+		intent: "addItem",
+	},
+	{
+		id: "fb-move",
+		label: "Move dentist to Friday",
+		prompt: "Move dentist to Friday",
+		tone: "write",
+		intent: "reschedule",
+	},
+];
+
+const suggestPrimaryDate = (item: Doc<"items">): number | undefined =>
+	item.dueAt ?? item.startAt;
+
+// Data-aware starter/follow-up chips for the Ask surface (PRD §9.4). Reads the
+// household's open items and derives the most relevant prompts (overdue, due
+// soon, unassigned, assigned to me, this week), prioritized and capped, then
+// padded with canned fallbacks so both modes are always represented.
+export const suggestChips = query({
+	args: { householdId: v.id("households") },
+	returns: v.object({
+		chips: v.array(
+			v.object({
+				id: v.string(),
+				label: v.string(),
+				prompt: v.string(),
+				tone: chipToneValidator,
+				intent: chipIntentValidator,
+			}),
+		),
+	}),
+	handler: async (ctx, args) => {
+		const { userId } = await requireUser(ctx);
+		await requireHouseholdMember(ctx, args.householdId);
+
+		const now = Date.now();
+		const dueSoonHorizon = now + 2 * SUGGEST_DAY_MS;
+		const weekHorizon = now + 7 * SUGGEST_DAY_MS;
+
+		const [newItems, activeItems] = await Promise.all([
+			ctx.db
+				.query("items")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", args.householdId).eq("status", "new"),
+				)
+				.take(200),
+			ctx.db
+				.query("items")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", args.householdId).eq("status", "active"),
+				)
+				.take(200),
+		]);
+		const openItems = [...newItems, ...activeItems];
+		const actionItems = openItems.filter(
+			(item) => normalizeActionability(item.actionability) === "action",
+		);
+
+		const overdue = actionItems.filter(
+			(item) => typeof item.dueAt === "number" && item.dueAt < now,
+		);
+		const dueSoon = actionItems
+			.filter(
+				(item) =>
+					typeof item.dueAt === "number" &&
+					item.dueAt >= now &&
+					item.dueAt <= dueSoonHorizon,
+			)
+			.sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0));
+		const unassigned = actionItems.filter((item) => !item.ownerUserId);
+		const assignedToMe = openItems.filter(
+			(item) => item.ownerUserId === userId,
+		);
+		const thisWeek = openItems.filter((item) => {
+			const at = suggestPrimaryDate(item);
+			return typeof at === "number" && at >= now && at <= weekHorizon;
+		});
+
+		const chips: SuggestedChip[] = [];
+		const seenPrompts = new Set<string>();
+		const push = (chip: SuggestedChip) => {
+			if (chips.length >= SUGGEST_CHIP_LIMIT) return;
+			const key = chip.prompt.trim().toLowerCase();
+			if (seenPrompts.has(key)) return;
+			seenPrompts.add(key);
+			chips.push(chip);
+		};
+		const shortTitle = (item: Doc<"items">): string | null => {
+			const title = item.title.trim();
+			return title.length > 0 && title.length <= SUGGEST_TITLE_MAX
+				? title
+				: null;
+		};
+
+		if (overdue.length > 0) {
+			push({
+				id: "overdue",
+				label:
+					overdue.length === 1
+						? "1 thing is overdue"
+						: `${overdue.length} things are overdue`,
+				prompt: "What's overdue?",
+				tone: "read",
+				intent: "overdue",
+			});
+		}
+		if (dueSoon.length > 0) {
+			const title = shortTitle(dueSoon[0]);
+			push({
+				id: "dueSoon",
+				label: title ? `Is "${title}" coming up?` : "What's due soon?",
+				prompt: "What's due in the next few days?",
+				tone: "read",
+				intent: "dueSoon",
+			});
+		}
+		if (unassigned.length === 1) {
+			const title = shortTitle(unassigned[0]);
+			push(
+				title
+					? {
+							id: "assign-one",
+							label: `Assign "${title}"`,
+							prompt: `Assign "${title}" to me`,
+							tone: "write",
+							intent: "unassigned",
+						}
+					: {
+							id: "unassigned",
+							label: "1 thing is unassigned",
+							prompt: "What's unassigned?",
+							tone: "read",
+							intent: "unassigned",
+						},
+			);
+		} else if (unassigned.length > 1) {
+			push({
+				id: "unassigned",
+				label: `${unassigned.length} things are unassigned`,
+				prompt: "What's unassigned?",
+				tone: "read",
+				intent: "unassigned",
+			});
+		}
+		if (assignedToMe.length > 0) {
+			push({
+				id: "mine",
+				label: "What's on my plate?",
+				prompt: "What's assigned to me?",
+				tone: "read",
+				intent: "assignedToMe",
+			});
+		}
+		if (thisWeek.length > 0) {
+			push({
+				id: "week",
+				label: "This week at a glance",
+				prompt: "What's happening this week?",
+				tone: "read",
+				intent: "thisWeek",
+			});
+		}
+
+		for (const fallback of SUGGEST_CHIP_FALLBACKS) push(fallback);
+
+		return { chips: chips.slice(0, SUGGEST_CHIP_LIMIT) };
 	},
 });
 
@@ -654,7 +980,7 @@ export const sendMessage = action({
 		const generationStartedAt = Date.now();
 		try {
 			const agent: Agent<object, ToolSet> = getAssistantAgent();
-			const result: AssistantGenerateTextResult = await agent.generateText(
+			const result = await agent.streamText(
 				ctx,
 				{
 					threadId: thread.componentThreadId,
@@ -665,7 +991,12 @@ export const sendMessage = action({
 					maxOutputTokens: getAssistantMaxOutputTokens(),
 					stopWhen: stepCountIs(getAssistantMaxSteps()),
 				},
+				{ saveStreamDeltas: true },
 			);
+			const [finalText, totalUsage] = await Promise.all([
+				result.text,
+				result.totalUsage,
+			]);
 			await ctx.runMutation(internal.ai_usage.complete, {
 				opKey,
 				nowTs: Date.now(),
@@ -677,8 +1008,8 @@ export const sendMessage = action({
 				householdId: thread.householdId,
 				provider: "openrouter",
 				model: getAssistantModelName(),
-				inputTokens: result.usage?.inputTokens,
-				outputTokens: result.usage?.outputTokens,
+				inputTokens: totalUsage.inputTokens,
+				outputTokens: totalUsage.outputTokens,
 				latencyMs: Date.now() - generationStartedAt,
 			});
 			const assistantMessage = result.savedMessages?.find(
@@ -690,7 +1021,7 @@ export const sendMessage = action({
 				userId: thread.userId,
 				householdId: thread.householdId,
 				requestId: args.requestId,
-				text: result.text,
+				text: finalText,
 				messageId,
 			});
 			const pendingProposals: unknown[] = await ctx.runQuery(
@@ -700,7 +1031,7 @@ export const sendMessage = action({
 			return {
 				status: "ok",
 				message: {
-					text: result.text,
+					text: finalText,
 					messageId,
 				},
 				pendingProposals,
@@ -781,6 +1112,20 @@ export const confirmProposal = mutation({
 			status: "applied",
 			appliedAt: Date.now(),
 			resultItemIds,
+		});
+		await saveAgentMessage(ctx, components.agent, {
+			threadId: proposal.componentThreadId,
+			userId: proposal.actorUserId,
+			agentName: ASSISTANT_NAME,
+			message: {
+				role: "assistant",
+				content: await proposalAppliedAcknowledgement(
+					ctx,
+					proposal,
+					resultItemIds,
+					args.editedPayload,
+				),
+			},
 		});
 		return { status: "applied" as const, resultItemIds };
 	},
@@ -1054,6 +1399,76 @@ export const listPendingProposalsForAction = internalQuery({
 	},
 });
 
+// Compact, model-facing view of a pending proposal. Surfaces the editable bits
+// the assistant needs to resolve "it"/"that" and revise the proposal — for
+// create proposals the item doesn't exist yet, so this is the ONLY handle on it.
+function describePendingProposalForTool(proposal: AssistantProposal) {
+	const base = {
+		proposalId: proposal._id,
+		kind: proposal.kind,
+		createdAt: proposal.createdAt,
+		expiresAt: proposal.expiresAt,
+	};
+	if (proposal.kind === "createItems") {
+		const { drafts } = readCreateItemsPayload(proposal.payload);
+		return {
+			...base,
+			drafts: drafts.map((draft) => ({
+				title: draft.title,
+				type: draft.type,
+				ownerUserId: draft.ownerUserId ?? null,
+			})),
+		};
+	}
+	if (proposal.kind === "updateItem") {
+		const payload = proposal.payload as {
+			itemId?: Id<"items">;
+			fields?: EditableItemPatch;
+		};
+		return {
+			...base,
+			targetItemId: payload.itemId ?? null,
+			fields: payload.fields ?? {},
+		};
+	}
+	if (proposal.kind === "assign") {
+		const payload = readAssignPayload(proposal.payload);
+		return {
+			...base,
+			targetItemId: payload.itemId,
+			ownerUserId: payload.ownerUserId,
+		};
+	}
+	if (proposal.kind === "setStatus") {
+		const payload = readSetStatusPayload(proposal.payload);
+		return { ...base, targetItemId: payload.itemId, status: payload.status };
+	}
+	const payload = readDismissPayload(proposal.payload);
+	return { ...base, targetItemId: payload.itemId };
+}
+
+export const listPendingProposalsForTool = internalQuery({
+	args: {
+		componentThreadId: v.string(),
+	},
+	handler: async (ctx, args) => {
+		const thread = await requireAssistantThreadByComponentThreadId(
+			ctx,
+			args.componentThreadId,
+		);
+		const now = Date.now();
+		const proposals = await ctx.db
+			.query("assistantProposals")
+			.withIndex("by_threadId", (q) => q.eq("threadId", thread._id))
+			.take(100);
+		return proposals
+			.filter(
+				(proposal) => proposal.status === "pending" && proposal.expiresAt > now,
+			)
+			.map(describePendingProposalForTool);
+	},
+});
+
 export const getCompletedTurn = internalQuery({
 	args: {
 		threadId: v.id("assistantThreads"),
@@ -1242,12 +1657,17 @@ export const listHouseholdMembersForTool = internalQuery({
 			ctx,
 			args.componentThreadId,
 		);
-		return await ctx.db
+		const members = await ctx.db
 			.query("householdMembers")
 			.withIndex("by_householdId_and_status", (q) =>
 				q.eq("householdId", thread.householdId).eq("status", "active"),
 			)
 			.take(50);
+		// Flag the caller so the model can resolve "me"/"I"/"my" without guessing.
+		return members.map((member) => ({
+			...member,
+			isCurrentUser: member.userId === thread.userId,
+		}));
 	},
 });
 
@@ -1264,6 +1684,15 @@ export const createCreateItemsProposalFromTool = internalMutation({
 			ctx,
 			args.componentThreadId,
 		);
+		// Reject owners that aren't active members now, rather than letting the
+		// proposal preview promise an assignment that fails at confirm time.
+		for (const draft of args.drafts) {
+			await requireAssignableOwner(
+				ctx,
+				thread.householdId,
+				draft.ownerUserId ?? undefined,
+			);
+		}
 		const now = Date.now();
 		const proposalId = await ctx.db.insert("assistantProposals", {
 			threadId: thread._id,
@@ -1454,6 +1883,141 @@ export const createDismissProposalFromTool = internalMutation({
 	},
 });
 
+// Revise a still-pending proposal in place: supersede the old one and emit a
+// fresh pending proposal with the change applied. This is how the assistant
+// edits a proposal the user hasn't confirmed yet — its item doesn't exist, so
+// assignItem/updateItem can't reach it.
+export const revisePendingProposalFromTool = internalMutation({
+	args: {
+		componentThreadId: v.string(),
+		componentMessageId: v.string(),
+		toolCallId: v.string(),
+		proposalId: v.id("assistantProposals"),
+		ownerUserId: v.optional(v.union(v.id("users"), v.null())),
+		fields: v.optional(v.any()),
+	},
+	handler: async (ctx, args) => {
+		const thread = await requireAssistantThreadByComponentThreadId(
+			ctx,
+			args.componentThreadId,
+		);
+		const proposal = await ctx.db.get(args.proposalId);
+		if (!proposal || proposal.threadId !== thread._id) {
+			throw new ConvexError("Proposal not found");
+		}
+		const now = Date.now();
+		if (proposal.status !== "pending" || proposal.expiresAt <= now) {
+			throw new ConvexError(
+				"Proposal is no longer pending; nothing to revise.",
+			);
+		}
+		const ownerProvided = args.ownerUserId !== undefined;
+		const fieldsProvided = args.fields !== undefined;
+		if (!ownerProvided && !fieldsProvided) {
+			throw new ConvexError("Specify ownerUserId and/or fields to revise.");
+		}
+		const patch = (args.fields ?? {}) as EditableItemPatch;
+		// Explicit ownerUserId wins; otherwise honor an ownerUserId inside fields.
+		const ownerInPatch = Object.hasOwn(patch, "ownerUserId");
+		const applyOwner = ownerProvided || ownerInPatch;
+		const nextOwner: Id<"users"> | null = ownerProvided
+			? (args.ownerUserId ?? null)
+			: ((patch.ownerUserId ?? null) as Id<"users"> | null);
+		if (applyOwner) {
+			await requireAssignableOwner(
+				ctx,
+				thread.householdId,
+				nextOwner ?? undefined,
+			);
+		}
+
+		let newPayload: unknown;
+		let newDiff: unknown;
+		let targetItemId: Id<"items"> | undefined;
+		let summaryCount = 1;
+
+		if (proposal.kind === "createItems") {
+			const { drafts } = readCreateItemsPayload(proposal.payload);
+			const text = (proposal.payload as { text?: string }).text ?? "";
+			// Revisions apply to every draft in the proposal.
+			const nextDrafts = drafts.map((draft) =>
+				normalizeDraftItem({
+					...draft,
+					...patch,
+					ownerUserId: applyOwner ? nextOwner : (draft.ownerUserId ?? null),
+				}),
+			);
+			newPayload = { text, drafts: nextDrafts };
+			newDiff = {
+				after: nextDrafts.map((draft) => ({
+					title: draft.title,
+					type: draft.type,
+					dueAt: draft.dueAt,
+					startAt: draft.startAt,
+				})),
+			};
+			summaryCount = nextDrafts.length;
+		} else if (proposal.kind === "updateItem") {
+			const payload = proposal.payload as {
+				itemId: Id<"items">;
+				fields?: EditableItemPatch;
+			};
+			const item = await ctx.db.get(payload.itemId);
+			if (!item || item.householdId !== thread.householdId) {
+				throw new ConvexError("Item not found");
+			}
+			const mergedFields: EditableItemPatch = {
+				...(payload.fields ?? {}),
+				...patch,
+			};
+			if (ownerProvided) mergedFields.ownerUserId = nextOwner;
+			const before = itemToEditableFields(item);
+			const after = mergeEditableFields(before, mergedFields);
+			newPayload = { itemId: payload.itemId, fields: mergedFields };
+			newDiff = { before, after };
+			targetItemId = payload.itemId;
+		} else if (proposal.kind === "assign") {
+			const payload = readAssignPayload(proposal.payload);
+			const item = await ctx.db.get(payload.itemId);
+			if (!item || item.householdId !== thread.householdId) {
+				throw new ConvexError("Item not found");
+			}
+			const owner = applyOwner ? nextOwner : payload.ownerUserId;
+			newPayload = { itemId: payload.itemId, ownerUserId: owner };
+			newDiff = {
+				before: { ownerUserId: item.ownerUserId ?? null },
+				after: { ownerUserId: owner },
+			};
+			targetItemId = payload.itemId;
+		} else {
+			throw new ConvexError(
+				`Cannot revise a ${proposal.kind} proposal. Reject it and create a new one instead.`,
+			);
+		}
+
+		await ctx.db.patch(proposal._id, { status: "superseded" });
+		const newProposalId = await ctx.db.insert("assistantProposals", {
+			threadId: thread._id,
+			componentThreadId: thread.componentThreadId,
+			componentMessageId: args.componentMessageId,
+			toolCallId: args.toolCallId,
+			householdId: thread.householdId,
+			actorUserId: thread.userId,
+			kind: proposal.kind,
+			payload: newPayload,
+			diff: newDiff,
+			targetItemId,
+			status: "pending",
+			expiresAt: getProposalExpiry(now),
+			createdAt: now,
+		});
+		return {
+			proposalId: newProposalId,
+			summary: proposalSummary(proposal.kind, summaryCount),
+		};
+	},
+});
+
 export const recordAssistantUsageEvent = internalMutation({
 	args: {
 		componentThreadId: v.string(),
@@ -1556,7 +2120,7 @@ const itemTools: ToolSet = {
 	}),
 	listHouseholdMembers: createTool({
 		description:
-			"List active household members so assignment requests can resolve names to user ids.",
+			"List active household members so assignment requests can resolve names to user ids. Each member has `userId`, `userName`, and `isCurrentUser` (true for the person you are talking to — use this to resolve 'me'/'I'/'my').",
 		inputSchema: z.object({}),
 		execute: async (ctx): Promise<unknown> => {
 			if (!ctx.threadId) throw new Error("Missing assistant thread context");
@@ -1570,9 +2134,10 @@ const itemTools: ToolSet = {
 	}),
 	createItemsFromText: createTool({
 		description:
-			"Parse a natural-language instruction into item drafts, then create a pending create-items proposal. This never writes items directly.",
+			"Parse a natural-language instruction into item drafts, then create a pending create-items proposal. This never writes items directly. To assign the created item(s) to a household member, first call listHouseholdMembers to resolve the name, then pass that member's userId as `ownerUserId` — it is applied to EVERY item created by this call. The text parser does NOT understand 'assign to …' phrasing, so the only way to assign at creation is this parameter. If different items should go to different owners (or some should stay unassigned), make separate createItemsFromText calls.",
 		inputSchema: z.object({
 			text: z.string(),
+			ownerUserId: z.string().nullable().optional(),
 		}),
 		execute: async (ctx, input, options): Promise<unknown> => {
 			if (!ctx.threadId) throw new Error("Missing assistant thread context");
@@ -1591,6 +2156,15 @@ const itemTools: ToolSet = {
 				requestId: `assistant:${ctx.messageId ?? "unknown"}:${options.toolCallId}`,
 			});
 			if (parsed.status !== "ok") return parsed;
+			// The parser never emits an owner; fold the (already name-resolved)
+			// ownerUserId onto every draft so assignment-at-creation works.
+			const ownerUserId = input.ownerUserId
+				? (input.ownerUserId as Id<"users">)
+				: null;
+			const drafts = (parsed.drafts ?? []).map((draft) => ({
+				...draft,
+				ownerUserId,
+			}));
 			const proposal = await ctx.runMutation(
 				internal.assistant.createCreateItemsProposalFromTool,
 				{
@@ -1598,7 +2172,7 @@ const itemTools: ToolSet = {
 					componentMessageId: getComponentMessageId(ctx.messageId),
 					toolCallId: options.toolCallId,
 					text: input.text,
-					drafts: parsed.drafts ?? [],
+					drafts,
 				},
 			);
 			return {
@@ -1686,6 +2260,44 @@ const itemTools: ToolSet = {
 					componentMessageId: getComponentMessageId(ctx.messageId),
 					toolCallId: options.toolCallId,
 					itemId: input.itemId as Id<"items">,
+				},
+			);
+		},
+	}),
+	listPendingProposals: createTool({
+		description:
+			"List the user's still-PENDING (unconfirmed) proposals in this thread — the cards awaiting Confirm/Edit/Reject. Use this to resolve what the user means by 'it'/'that' when they ask to change something they just proposed but have NOT confirmed (e.g. 'now assign that to me'). A just-created item lives only as a pending create proposal until confirmed, so it will NOT appear in listItems — find it here. Returns each proposal's `proposalId`, `kind`, and current owner/fields. Pair with revisePendingProposal to change one.",
+		inputSchema: z.object({}),
+		execute: async (ctx): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runQuery(
+				internal.assistant.listPendingProposalsForTool,
+				{ componentThreadId: ctx.threadId },
+			);
+		},
+	}),
+	revisePendingProposal: createTool({
+		description:
+			"Revise a still-PENDING (unconfirmed) proposal before the user confirms it — e.g. 'assign that to me', 'change the due date on it'. Use this INSTEAD of assignItem/updateItem when the target is a proposal that hasn't been confirmed yet (its item does not exist in listItems and those tools would fail with 'Item not found'). Call listPendingProposals first to get the proposalId, and listHouseholdMembers to resolve names. Pass `ownerUserId` to (re)assign (null to clear) and/or `fields` to change editable fields; for a create proposal the change applies to every draft in it. This supersedes the old proposal with a fresh pending one and never writes directly.",
+		inputSchema: z.object({
+			proposalId: z.string(),
+			ownerUserId: z.string().nullable().optional(),
+			fields: zEditableItemPatch.optional(),
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.revisePendingProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: getComponentMessageId(ctx.messageId),
+					toolCallId: options.toolCallId,
+					proposalId: input.proposalId as Id<"assistantProposals">,
+					ownerUserId:
+						input.ownerUserId === undefined
+							? undefined
+							: (input.ownerUserId as Id<"users"> | null),
+					fields: input.fields,
 				},
 			);
 		},

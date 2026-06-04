@@ -231,6 +231,43 @@ kbd,
 	backdrop-filter: blur(20px);
 }
 
+/* Soft text-shimmer in the spirit of ChatGPT / Claude: a muted base with a
+   single low-contrast highlight band sweeping left-to-right. No glow, no pill,
+   no brightness pulse — just a quiet, legible "working" cue. */
+.ai-shimmer-text {
+	display: inline-block;
+	background: linear-gradient(
+		90deg,
+		var(--solenne-text-faint) 0%,
+		var(--solenne-text-faint) 38%,
+		var(--solenne-text-secondary) 50%,
+		var(--solenne-text-faint) 62%,
+		var(--solenne-text-faint) 100%
+	);
+	background-size: 220% 100%;
+	background-clip: text;
+	-webkit-background-clip: text;
+	color: transparent;
+	-webkit-text-fill-color: transparent;
+	animation: ai-shimmer 2.1s ease-in-out infinite;
+}
+
+.ai-shimmer-text[data-tone="inverse"] {
+	background-image: linear-gradient(
+		90deg,
+		rgba(255, 255, 255, 0.55) 0%,
+		rgba(255, 255, 255, 0.55) 38%,
+		rgba(255, 255, 255, 1) 50%,
+		rgba(255, 255, 255, 0.55) 62%,
+		rgba(255, 255, 255, 0.55) 100%
+	);
+}
+
+/* Soft cross-fade as the working line swaps between statements. */
+.ask-working-line {
+	animation: fade-in 0.45s ease;
+}
+
 @keyframes fade-in {
 	from {
 		opacity: 0;
@@ -251,6 +288,15 @@ kbd,
 	}
 }
 
+@keyframes ai-shimmer {
+	from {
+		background-position: 160% 50%;
+	}
+	to {
+		background-position: -60% 50%;
+	}
+}
+
 @keyframes slide-in-right {
 	from {
 		opacity: 0;
@@ -259,5 +305,19 @@ kbd,
 	to {
 		opacity: 1;
 		transform: translateX(0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ai-shimmer-text {
+		animation: none;
+		background: none;
+		color: var(--solenne-text-muted);
+		-webkit-text-fill-color: var(--solenne-text-muted);
+	}
+
+	.ai-shimmer-text[data-tone="inverse"] {
+		color: #ffffff;
+		-webkit-text-fill-color: #ffffff;
 	}
 }

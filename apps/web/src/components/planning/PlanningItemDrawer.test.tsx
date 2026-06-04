@@ -21,12 +21,16 @@ const mockedApi = vi.hoisted(() => ({
 	items: {
 		getById: { name: "getById" },
 		create: { name: "createItem" },
+		createFromAssistant: { name: "createFromAssistant" },
 		update: { name: "updateItem" },
 		dismiss: { name: "dismissItem" },
 		setStatus: { name: "setItemStatus" },
 	},
 	household_members: {
 		getMembersWithUsers: { name: "getMembersWithUsers" },
+	},
+	quickcreate: {
+		parse: { name: "quickcreateParse" },
 	},
 }));
 
@@ -73,9 +77,18 @@ const mutationSpies = vi.hoisted(() => ({
 	dismissCandidate: vi.fn(async () => undefined),
 	flagCandidate: vi.fn(async () => undefined),
 	createItem: vi.fn(async () => ({ itemId: "item-created" })),
+	createFromAssistant: vi.fn(async () => ({ itemId: "item-created" })),
 	updateItem: vi.fn(async () => undefined),
 	dismissItem: vi.fn(async () => undefined),
 	setItemStatus: vi.fn(async () => undefined),
+}));
+
+const actionSpies = vi.hoisted(() => ({
+	quickcreateParse: vi.fn(async () => ({
+		status: "ok",
+		drafts: [],
+		needsClarification: null,
+	})),
 }));
 
 vi.mock("@convex/_generated/api", () => ({
@@ -128,6 +141,8 @@ vi.mock("convex/react", () => ({
 				return mutationSpies.updateItem;
 			case "createItem":
 				return mutationSpies.createItem;
+			case "createFromAssistant":
+				return mutationSpies.createFromAssistant;
 			case "dismissItem":
 				return mutationSpies.dismissItem;
 			case "setItemStatus":
@@ -135,6 +150,10 @@ vi.mock("convex/react", () => ({
 			default:
 				return async () => undefined;
 		}
+	},
+	useAction: (fn: { name: string }) => {
+		if (fn.name === "quickcreateParse") return actionSpies.quickcreateParse;
+		return async () => undefined;
 	},
 }));
 

@@ -129,6 +129,13 @@ export function resolveCandidateTiming(input: {
 	receivedAt: number;
 	timezone?: string | null;
 	dateFormatPreference?: DateFormatPreference | null;
+	/**
+	 * Trust explicit relative weekdays ("next monday", "this friday") and resolve
+	 * them to concrete dates instead of flagging for review. Enable for direct
+	 * user instructions (Quick Create / Ask); leave off for passive email
+	 * extraction, where a sender's relative day can drift before it's read.
+	 */
+	trustRelativeDates?: boolean;
 }): {
 	dueAt?: number;
 	startAt?: number;

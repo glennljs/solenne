@@ -1,7 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { useState } from "react";
 import { useConvexQuery as useQuery } from "../../../lib/convexQuery";
-import { EmailUsageSection } from "./EmailUsageSection";
+import { UsageSection } from "./UsageSection";
 import { HouseholdDateFormatSection } from "./HouseholdDateFormatSection";
 import { HouseholdMembersSection } from "./HouseholdMembersSection";
 import { HouseholdNameSection } from "./HouseholdNameSection";
@@ -69,7 +69,7 @@ export const HouseholdSettingsSection = () => {
 					/>
 				</SettingsList>
 			</SettingsSection>
-			<EmailUsageSection householdId={household._id} />
+			<UsageSection householdId={household._id} />
 		</div>
 	);
 };

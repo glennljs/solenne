@@ -375,11 +375,17 @@ function hasAmbiguousClockTime(text) {
 	return AMBIGUOUS_TIME_PATTERN.test(text);
 }
 
-function hasAmbiguousTimingText(text, allowTimeOnly) {
+function hasAmbiguousTimingText(text, allowTimeOnly, trustRelativeDates) {
 	if (!text) return false;
 	const normalized = text.toLowerCase();
 	if (VAGUE_TIMING_PATTERN.test(normalized)) return true;
-	if (UNSTABLE_RELATIVE_PATTERN.test(normalized)) return true;
+	// "next monday"/"this friday" name a specific day. When the text is a direct
+	// user instruction (trustRelativeDates) we resolve it; for passive email
+	// extraction we still flag it, since a sender's relative day can drift by the
+	// time the mail is read.
+	if (!trustRelativeDates && UNSTABLE_RELATIVE_PATTERN.test(normalized)) {
+		return true;
+	}
 	if (normalized.includes("tonight") && !hasExplicitTime(normalized)) return true;
 	if (!allowTimeOnly && hasExplicitTime(normalized) && !hasExplicitDayReference(normalized)) {
 		return true;
@@ -444,12 +450,13 @@ function parseTimingPhrase({
 	timezone,
 	dateFormatPreference,
 	allowTimeOnly = false,
+	trustRelativeDates = false,
 }) {
 	const cleaned = cleanInline(text);
 	if (!cleaned) {
 		return { kind: "empty" };
 	}
-	if (hasAmbiguousTimingText(cleaned, allowTimeOnly)) {
+	if (hasAmbiguousTimingText(cleaned, allowTimeOnly, trustRelativeDates)) {
 		return { kind: "ambiguous" };
 	}
 	const numericDateNormalization = normalizeNumericDates(
@@ -465,7 +472,17 @@ function parseTimingPhrase({
 	if (numericDateNormalization.invalid) {
 		return { kind: "unparsed" };
 	}
-	const parseText = numericDateNormalization.text;
+	// chrono treats the deadline word "by" as a separator, so "next monday by
+	// 7pm" splits into two results and the time is dropped from results[0]. In
+	// instruction mode (where the day already cleared the ambiguity gate above)
+	// drop a standalone "by" so the day and time merge into one parse. The gate
+	// already ran on the un-stripped text, so a time-only "by 7pm" stays flagged.
+	const parseText = trustRelativeDates
+		? numericDateNormalization.text
+				.replace(/\bby\b/gi, " ")
+				.replace(/\s+/g, " ")
+				.trim()
+		: numericDateNormalization.text;
 
 	const zoneConfig = getZoneConfig(timezone, anchorMs);
 	const isoResult = parseIsoLike(parseText, zoneConfig.zone);
@@ -540,6 +557,7 @@ export function resolveCandidateTiming({
 	receivedAt,
 	timezone,
 	dateFormatPreference,
+	trustRelativeDates = false,
 }) {
 	const anchorMs = sentAt ?? receivedAt;
 	if (!Number.isFinite(anchorMs)) {
@@ -557,6 +575,7 @@ export function resolveCandidateTiming({
 				anchorMs,
 				timezone,
 				dateFormatPreference,
+				trustRelativeDates,
 			})
 		: { kind: "empty" };
 	if (
@@ -572,6 +591,7 @@ export function resolveCandidateTiming({
 				anchorMs,
 				timezone,
 				dateFormatPreference,
+				trustRelativeDates,
 			})
 		: { kind: "empty" };
 	if (dueResolution.kind === "ambiguous" || dueResolution.kind === "unparsed") {
@@ -589,6 +609,7 @@ export function resolveCandidateTiming({
 				timezone,
 				dateFormatPreference,
 				allowTimeOnly: startResolution.kind === "parsed",
+				trustRelativeDates,
 			})
 		: { kind: "empty" };
 	if (endResolution.kind === "ambiguous" || endResolution.kind === "unparsed") {

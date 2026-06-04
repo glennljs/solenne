@@ -71,6 +71,11 @@ const ShellNav = ({
 									{inboxBadgeLabel}
 								</span>
 							) : null}
+							{item.id === "ask" ? (
+								<span className="ml-auto inline-flex shrink-0 items-center rounded-full bg-sage-light px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide text-sage-dark">
+									New
+								</span>
+							) : null}
 						</Link>
 					</li>
 				);

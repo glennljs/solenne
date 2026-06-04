@@ -1,11 +1,11 @@
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import type { LucideIcon } from "lucide-react";
-import { ImageIcon, Mail } from "lucide-react";
+import { ImageIcon, Mail, Sparkles } from "lucide-react";
 import { useConvexQuery as useQuery } from "../../../lib/convexQuery";
 import { SettingsSection } from "./SettingsSection";
 
-type EmailUsageSectionProps = {
+type UsageSectionProps = {
 	householdId: Id<"households">;
 };
 
@@ -130,23 +130,26 @@ const UsageMeter = ({
 	);
 };
 
-export const EmailUsageSection = ({ householdId }: EmailUsageSectionProps) => {
+export const UsageSection = ({ householdId }: UsageSectionProps) => {
 	const usage = useQuery(api.email_usage.getHouseholdEmailUsage, {
 		householdId,
 	});
 	const imageUsage = useQuery(api.image_usage.getHouseholdImageUsage, {
 		householdId,
 	});
+	const aiUsage = useQuery(api.ai_usage.getHouseholdAiUsage, {
+		householdId,
+	});
 
-	if (!usage || !imageUsage) return null;
+	if (!usage || !imageUsage || !aiUsage) return null;
 
 	const periodLabel = formatPeriodLabel(usage.period);
 	const resetLabel = formatResetLabel(usage.period);
 
 	return (
 		<SettingsSection
-			title="Email usage"
-			description="Emails and relevant image attachments Solenne has processed from your forwarding inbox this month."
+			title="Usage"
+			description="Emails, image attachments, and AI assistance Solenne has handled for your household this month."
 			action={
 				<div className="flex items-center gap-2 text-xs text-espresso-50">
 					<span className="font-medium text-espresso">{periodLabel}</span>
@@ -162,7 +165,7 @@ export const EmailUsageSection = ({ householdId }: EmailUsageSectionProps) => {
 			}
 		>
 			<div className="overflow-hidden rounded-xl border border-oat bg-surface">
-				<div className="grid divide-y divide-oat md:grid-cols-2 md:divide-x md:divide-y-0">
+				<div className="grid divide-y divide-oat md:grid-cols-3 md:divide-x md:divide-y-0">
 					<div className="p-5">
 						<UsageMeter
 							label="Emails"
@@ -181,6 +184,16 @@ export const EmailUsageSection = ({ householdId }: EmailUsageSectionProps) => {
 							completedCount={imageUsage.completedCount}
 							reservedCount={imageUsage.reservedCount}
 							cap={imageUsage.cap}
+						/>
+					</div>
+					<div className="p-5">
+						<UsageMeter
+							label="AI assistant"
+							unitLabel="requests"
+							icon={Sparkles}
+							completedCount={aiUsage.completedUnits}
+							reservedCount={aiUsage.reservedUnits}
+							cap={aiUsage.cap}
 						/>
 					</div>
 				</div>

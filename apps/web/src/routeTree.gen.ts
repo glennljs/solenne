@@ -22,6 +22,7 @@ import { Route as AuthLayoutSettingsRouteImport } from './routes/_auth/_layout/s
 import { Route as AuthLayoutInboxRouteImport } from './routes/_auth/_layout/inbox'
 import { Route as AuthLayoutDevAssistantRouteImport } from './routes/_auth/_layout/dev-assistant'
 import { Route as AuthLayoutCalendarRouteImport } from './routes/_auth/_layout/calendar'
+import { Route as AuthLayoutAskRouteImport } from './routes/_auth/_layout/ask'
 import { Route as AuthLayoutEmailsIndexRouteImport } from './routes/_auth/_layout/emails.index'
 import { Route as AuthLayoutEmailsMessageIdRouteImport } from './routes/_auth/_layout/emails.$messageId'
 
@@ -88,6 +89,11 @@ const AuthLayoutCalendarRoute = AuthLayoutCalendarRouteImport.update({
   path: '/calendar',
   getParentRoute: () => AuthLayoutRoute,
 } as any)
+const AuthLayoutAskRoute = AuthLayoutAskRouteImport.update({
+  id: '/ask',
+  path: '/ask',
+  getParentRoute: () => AuthLayoutRoute,
+} as any)
 const AuthLayoutEmailsIndexRoute = AuthLayoutEmailsIndexRouteImport.update({
   id: '/emails/',
   path: '/emails/',
@@ -108,6 +114,7 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof SignUpRoute
   '/verify-email': typeof VerifyEmailRoute
   '/onboarding': typeof AuthOnboardingRoute
+  '/ask': typeof AuthLayoutAskRoute
   '/calendar': typeof AuthLayoutCalendarRoute
   '/dev-assistant': typeof AuthLayoutDevAssistantRoute
   '/inbox': typeof AuthLayoutInboxRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpRoute
   '/verify-email': typeof VerifyEmailRoute
   '/onboarding': typeof AuthOnboardingRoute
+  '/ask': typeof AuthLayoutAskRoute
   '/calendar': typeof AuthLayoutCalendarRoute
   '/dev-assistant': typeof AuthLayoutDevAssistantRoute
   '/inbox': typeof AuthLayoutInboxRoute
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/verify-email': typeof VerifyEmailRoute
   '/_auth/_layout': typeof AuthLayoutRouteWithChildren
   '/_auth/onboarding': typeof AuthOnboardingRoute
+  '/_auth/_layout/ask': typeof AuthLayoutAskRoute
   '/_auth/_layout/calendar': typeof AuthLayoutCalendarRoute
   '/_auth/_layout/dev-assistant': typeof AuthLayoutDevAssistantRoute
   '/_auth/_layout/inbox': typeof AuthLayoutInboxRoute
@@ -158,6 +167,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/verify-email'
     | '/onboarding'
+    | '/ask'
     | '/calendar'
     | '/dev-assistant'
     | '/inbox'
@@ -173,6 +183,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/verify-email'
     | '/onboarding'
+    | '/ask'
     | '/calendar'
     | '/dev-assistant'
     | '/inbox'
@@ -190,6 +201,7 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/_auth/_layout'
     | '/_auth/onboarding'
+    | '/_auth/_layout/ask'
     | '/_auth/_layout/calendar'
     | '/_auth/_layout/dev-assistant'
     | '/_auth/_layout/inbox'
@@ -301,6 +313,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLayoutCalendarRouteImport
       parentRoute: typeof AuthLayoutRoute
     }
+    '/_auth/_layout/ask': {
+      id: '/_auth/_layout/ask'
+      path: '/ask'
+      fullPath: '/ask'
+      preLoaderRoute: typeof AuthLayoutAskRouteImport
+      parentRoute: typeof AuthLayoutRoute
+    }
     '/_auth/_layout/emails/': {
       id: '/_auth/_layout/emails/'
       path: '/emails'
@@ -319,6 +338,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthLayoutRouteChildren {
+  AuthLayoutAskRoute: typeof AuthLayoutAskRoute
   AuthLayoutCalendarRoute: typeof AuthLayoutCalendarRoute
   AuthLayoutDevAssistantRoute: typeof AuthLayoutDevAssistantRoute
   AuthLayoutInboxRoute: typeof AuthLayoutInboxRoute
@@ -328,6 +348,7 @@ interface AuthLayoutRouteChildren {
 }
 
 const AuthLayoutRouteChildren: AuthLayoutRouteChildren = {
+  AuthLayoutAskRoute: AuthLayoutAskRoute,
   AuthLayoutCalendarRoute: AuthLayoutCalendarRoute,
   AuthLayoutDevAssistantRoute: AuthLayoutDevAssistantRoute,
   AuthLayoutInboxRoute: AuthLayoutInboxRoute,

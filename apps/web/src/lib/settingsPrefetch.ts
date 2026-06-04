@@ -42,6 +42,11 @@ export const prefetchSettingsQueries = async (queryClient: QueryClient) => {
 					householdId: household._id,
 				}),
 			),
+			queryClient.prefetchQuery(
+				convexQuery(api.ai_usage.getHouseholdAiUsage, {
+					householdId: household._id,
+				}),
+			),
 		]);
 	} catch {
 		// Prefetching is best-effort. The settings route will surface query errors.

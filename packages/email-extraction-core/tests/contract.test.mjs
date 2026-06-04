@@ -248,6 +248,35 @@ test("resolveCandidateTiming preserves explicit due times", () => {
 	assert.equal(resolved.requiresReviewOverride, undefined);
 });
 
+test("resolveCandidateTiming flags relative weekdays for review by default (email extraction)", () => {
+	const resolved = resolveCandidateTiming({
+		itemType: "payment",
+		dueText: "next monday by 7pm",
+		sentAt: Date.parse("2026-06-04T08:00:00+08:00"), // Thursday
+		receivedAt: Date.parse("2026-06-04T08:05:00+08:00"),
+		timezone: "UTC+08:00",
+	});
+
+	assert.equal(resolved.requiresReviewOverride, true);
+	assert.equal(resolved.dueAt, undefined);
+});
+
+test("resolveCandidateTiming resolves relative weekdays when trustRelativeDates is set", () => {
+	const resolved = resolveCandidateTiming({
+		itemType: "payment",
+		dueText: "next monday by 7pm",
+		sentAt: Date.parse("2026-06-04T08:00:00+08:00"), // Thursday
+		receivedAt: Date.parse("2026-06-04T08:05:00+08:00"),
+		timezone: "UTC+08:00",
+		trustRelativeDates: true,
+	});
+
+	// "by" is dropped so the day and time merge into a single timestamp.
+	assert.equal(resolved.dueAt, Date.parse("2026-06-08T19:00:00+08:00"));
+	assert.equal(resolved.allDay, false);
+	assert.equal(resolved.requiresReviewOverride, undefined);
+});
+
 test("resolveCandidateTiming uses household date format for ambiguous numeric dates", () => {
 	const context = {
 		itemType: "event",

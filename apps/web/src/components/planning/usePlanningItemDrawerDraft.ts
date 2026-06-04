@@ -55,6 +55,14 @@ export const usePlanningItemDrawerDraft = ({
 		setBaselineForm(form);
 	};
 
+	// Replace the entire form (and reset the dirty baseline). Used to seed the
+	// create form from a parsed Quick-Create draft so the draft reads as a fresh,
+	// non-dirty starting point the user can edit before committing.
+	const reset = (nextForm: PlanningFormState) => {
+		setForm(nextForm);
+		setBaselineForm(nextForm);
+	};
+
 	return {
 		form,
 		isDirty,
@@ -62,5 +70,6 @@ export const usePlanningItemDrawerDraft = ({
 		updateTimingMode,
 		handleAllDayChange,
 		markSaved,
+		reset,
 	};
 };

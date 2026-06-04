@@ -467,6 +467,9 @@ async function executeParse(
 				receivedAt: startedAt,
 				timezone: parseContext.timezone,
 				dateFormatPreference: parseContext.dateFormatPreference,
+				// Direct user instruction: resolve "next monday"/"this friday" rather
+				// than flagging them for review the way email extraction does.
+				trustRelativeDates: true,
 			});
 			const timingRequiresReview =
 				resolvedTiming.requiresReviewOverride === true;

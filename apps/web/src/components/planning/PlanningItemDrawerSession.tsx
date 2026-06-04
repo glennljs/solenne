@@ -5,25 +5,20 @@ import { useState } from "react";
 import { trackEvent } from "@/lib/analytics";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { log } from "@/lib/logger";
-import { PlanningItemDetailHeader } from "./PlanningItemDetailHeader";
 import {
 	mapHouseholdMembersToDetailOptions,
 	PlanningItemDetailPanel,
 } from "./PlanningItemDetailPanel";
-import { PlanningItemDetailTitleField } from "./PlanningItemDetailTitleField";
-import { PlanningItemFormFields } from "./PlanningItemFormFields";
 import {
 	buildEditablePlanningPayload,
 	createFormState,
 	type DrawerRecord,
 	EMPTY_FORM,
-	focusPlanningValidationField,
-	getPlanningFormValidationError,
 	type ItemDrawerData,
 	type PlanningFormState,
 	type PlanningItemDrawerProps,
 } from "./planningItemDrawerShared";
-import { usePlanningItemDrawerDraft } from "./usePlanningItemDrawerDraft";
+import { QuickCreateCreateBody } from "./QuickCreateCreateBody";
 
 interface PlanningItemDrawerSessionProps {
 	mode: PlanningItemDrawerProps["mode"];
@@ -56,17 +51,12 @@ export const PlanningItemDrawerSession = ({
 	const approveCandidate = useMutation(api.ingestion.approveCandidate);
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
 	const flagCandidate = useMutation(api.ingestion.flagCandidate);
-	const createItem = useMutation(api.items.create);
 	const updateItem = useMutation(api.items.update);
 	const dismissItem = useMutation(api.items.dismiss);
 	const setItemStatus = useMutation(api.items.setStatus);
 	const householdMembers = useQuery(
 		api.household_members.getMembersWithUsers,
-		mode === "item" && item
-			? { householdId: item.householdId }
-			: mode === "create" && householdId
-				? { householdId }
-				: "skip",
+		mode === "item" && item ? { householdId: item.householdId } : "skip",
 	);
 
 	const [actionError, setActionError] = useState<string | null>(null);
@@ -75,12 +65,6 @@ export const PlanningItemDrawerSession = ({
 	const [showFlagForm, setShowFlagForm] = useState(false);
 	const [inflightAction, setInflightAction] = useState<string | null>(null);
 	const [saveMessage, setSaveMessage] = useState<string | null>(null);
-	const [showCreateErrors, setShowCreateErrors] = useState(false);
-
-	const { form, updateField, updateTimingMode, handleAllDayChange } =
-		usePlanningItemDrawerDraft({
-			initialForm: record ? createFormState(record) : EMPTY_FORM,
-		});
 
 	const resetMessages = () => {
 		setActionError(null);
@@ -126,25 +110,6 @@ export const PlanningItemDrawerSession = ({
 		return true;
 	};
 
-	const createManualItem = async () => {
-		if (!householdId) return false;
-		const payload = buildEditablePlanningPayload(form);
-		await createItem({
-			householdId,
-			title: payload.title,
-			summary: payload.summary,
-			location: payload.location,
-			type: payload.type,
-			actionability: payload.actionability,
-			ownerUserId: payload.ownerUserId,
-			allDay: payload.allDay,
-			startAt: payload.startAt,
-			endAt: payload.endAt,
-			dueAt: payload.dueAt,
-		});
-		return true;
-	};
-
 	const runAction = async (name: string, action: () => Promise<void>) => {
 		setInflightAction(name);
 		setActionError(null);
@@ -171,21 +136,6 @@ export const PlanningItemDrawerSession = ({
 			? Math.round(record.confidenceScore * 100)
 			: null;
 	const detailMembers = mapHouseholdMembersToDetailOptions(householdMembers);
-	const createValidationError =
-		mode === "create" ? getPlanningFormValidationError(form) : null;
-	const displayCreateError = showCreateErrors ? createValidationError : null;
-	const handleCreate = () => {
-		if (createValidationError) {
-			setShowCreateErrors(true);
-			focusPlanningValidationField(createValidationError.field);
-			return;
-		}
-		void runAction("create", async () => {
-			await createManualItem();
-			trackEvent("item_created", { source });
-			onOpenChange(false);
-		});
-	};
 	const detailTitle =
 		record?.title?.trim() ||
 		(mode === "candidate" ? "Candidate item details" : "Item details");
@@ -319,84 +269,17 @@ export const PlanningItemDrawerSession = ({
 				<>
 					<SheetTitle className="sr-only">New item</SheetTitle>
 					<SheetDescription className="sr-only">
-						Create a planning item for your household.
+						Create a planning item for your household, by describing it in plain
+						language or filling in the form.
 					</SheetDescription>
-					<PlanningItemDetailHeader
-						itemType={form.itemType}
-						onClose={() => onOpenChange(false)}
-					/>
-					<div className="flex-1 overflow-y-auto">
-						<div className="flex flex-col gap-6 px-5 pb-6 pt-5">
-							<section className="space-y-3">
-								<label htmlFor="planning-item-title" className="sr-only">
-									Title
-								</label>
-								<PlanningItemDetailTitleField
-									value={form.title}
-									onChange={(value) => {
-										updateField("title", value);
-										resetMessages();
-									}}
-									error={
-										displayCreateError?.field === "title"
-											? displayCreateError.message
-											: null
-									}
-								/>
-							</section>
-
-							<div className="h-px w-full bg-oat-light" />
-
-							<PlanningItemFormFields
-								form={form}
-								showAssignee
-								householdMembers={detailMembers}
-								onFieldChange={updateField}
-								onAllDayChange={handleAllDayChange}
-								onTimingModeChange={updateTimingMode}
-								onInteraction={resetMessages}
-								fieldErrors={{
-									startAt:
-										displayCreateError?.field === "startAt"
-											? displayCreateError.message
-											: null,
-									endAt:
-										displayCreateError?.field === "endAt"
-											? displayCreateError.message
-											: null,
-									dueAt:
-										displayCreateError?.field === "dueAt"
-											? displayCreateError.message
-											: null,
-								}}
-							/>
-						</div>
-					</div>
-					<div className="shrink-0 border-t border-oat-light bg-surface px-5 py-4">
-						<div className="flex flex-col gap-3">
-							{displayCreateError ? (
-								<p role="alert" className="m-0 text-sm text-type-deadline">
-									{displayCreateError.message}
-								</p>
-							) : null}
-							{actionError ? (
-								<p role="alert" className="m-0 text-sm text-type-deadline">
-									{actionError}
-								</p>
-							) : null}
-							{saveMessage ? (
-								<p className="m-0 text-sm text-sage">{saveMessage}</p>
-							) : null}
-							<button
-								type="button"
-								onClick={handleCreate}
-								disabled={!record || inflightAction !== null}
-								className="w-full rounded-lg border-none bg-sage px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-sage-dark disabled:cursor-not-allowed disabled:opacity-50"
-							>
-								{inflightAction === "create" ? "Creating..." : "Create item"}
-							</button>
-						</div>
-					</div>
+					{householdId ? (
+						<QuickCreateCreateBody
+							householdId={householdId}
+							source={source}
+							initialForm={record ? createFormState(record) : EMPTY_FORM}
+							onClose={() => onOpenChange(false)}
+						/>
+					) : null}
 				</>
 			)}
 		</SheetContent>

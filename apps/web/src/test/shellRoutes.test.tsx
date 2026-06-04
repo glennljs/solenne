@@ -18,6 +18,7 @@ const queryRefs = {
 	betaFeedbackPrompt: { name: "betaFeedbackPrompt" },
 	emailUsage: { name: "emailUsage" },
 	imageUsage: { name: "imageUsage" },
+	aiUsage: { name: "aiUsage" },
 };
 const prefetchQueryCalls: string[] = [];
 
@@ -70,6 +71,9 @@ vi.mock("@convex/_generated/api", () => ({
 		},
 		image_usage: {
 			getHouseholdImageUsage: queryRefs.imageUsage,
+		},
+		ai_usage: {
+			getHouseholdAiUsage: queryRefs.aiUsage,
 		},
 	},
 }));
@@ -165,6 +169,17 @@ vi.mock("@/lib/convexQuery", () => ({
 					period: "2026-05",
 					completedCount: 0,
 					reservedCount: 0,
+					cap: 100,
+				};
+			}
+
+			if (reference === queryRefs.aiUsage) {
+				return {
+					householdId: "household_1",
+					period: "2026-05",
+					completedUnits: 0,
+					reservedUnits: 0,
+					remainingUnits: 100,
 					cap: 100,
 				};
 			}
@@ -353,6 +368,7 @@ describe("signed-in shell routes", () => {
 					"pendingInvites",
 					"emailUsage",
 					"imageUsage",
+					"aiUsage",
 				]),
 			);
 		});

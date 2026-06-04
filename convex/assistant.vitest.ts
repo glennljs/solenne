@@ -1,6 +1,6 @@
 import { register as registerAgentComponent } from "@convex-dev/agent/test";
 import { convexTest } from "convex-test";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
@@ -11,6 +11,67 @@ const asUserIdentity = (userId: Id<"users">) => ({
 	subject: `${userId}|test-session`,
 	tokenIdentifier: `test|${userId}`,
 });
+
+const openRouterStreamChunk = (chunk: Record<string, unknown>) =>
+	`data: ${JSON.stringify(chunk)}\n\n`;
+
+const openRouterStreamResponse = ({
+	text,
+	usage = {
+		prompt_tokens: 7,
+		completion_tokens: 4,
+		total_tokens: 11,
+	},
+}: {
+	text: string;
+	usage?: {
+		prompt_tokens: number;
+		completion_tokens: number;
+		total_tokens: number;
+	};
+}) => {
+	const encoder = new TextEncoder();
+	const chunks = [
+		openRouterStreamChunk({
+			id: "chatcmpl-test",
+			model: "openai/gpt-4.1-mini",
+			choices: [
+				{
+					index: 0,
+					delta: { role: "assistant", content: text },
+					finish_reason: null,
+				},
+			],
+		}),
+		openRouterStreamChunk({
+			id: "chatcmpl-test",
+			model: "openai/gpt-4.1-mini",
+			choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+			usage,
+		}),
+		"data: [DONE]\n\n",
+	];
+	return new Response(
+		new ReadableStream({
+			start(controller) {
+				for (const chunk of chunks) {
+					controller.enqueue(encoder.encode(chunk));
+				}
+				controller.close();
+			},
+		}),
+		{
+			status: 200,
+			headers: { "content-type": "text/event-stream" },
+		},
+	);
+};
+
+const openRouterErrorResponse = () =>
+	new Response(JSON.stringify({ error: { message: "unauthorized" } }), {
+		status: 401,
+		headers: { "content-type": "application/json" },
+	});
 
 function createTest() {
 	const t = convexTest(schema, modules);
@@ -149,9 +210,14 @@ async function seedCandidate(
 	});
 }
 
+beforeEach(() => {
+	vi.stubEnv("OPENROUTER_API_KEY", "test-openrouter-key");
+});
+
 afterEach(() => {
 	vi.useRealTimers();
 	vi.unstubAllGlobals();
+	vi.unstubAllEnvs();
 });
 
 describe("assistant threads", () => {
@@ -266,6 +332,298 @@ describe("assistant proposals", () => {
 				resultItemIds: [itemId],
 			});
 		});
+	});
+
+	test("persists applied create confirmations as assistant messages", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId } = await seedHousehold(t, now);
+		const { threadId, componentThreadId } = await createAssistantThread(
+			t,
+			userId,
+		);
+		const proposal = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createCreateItemsProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-create",
+				toolCallId: "tool-create",
+				text: "Add pay school fees Friday",
+				drafts: [
+					{
+						actionability: "action",
+						type: "task",
+						title: "Pay school fees",
+						summary: null,
+						location: null,
+						dueAt: null,
+						startAt: null,
+						endAt: null,
+						allDay: null,
+						confidenceScore: null,
+						requiresReview: false,
+						ambiguousTimingText: null,
+						evidenceText: null,
+					},
+				],
+			});
+
+		const applied = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.assistant.confirmProposal, {
+				proposalId: proposal.proposalId,
+			});
+
+		expect(applied).toMatchObject({
+			status: "applied",
+			resultItemIds: [expect.any(String)],
+		});
+		const messages = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.assistant.listMessages, {
+				threadId,
+				paginationOpts: { cursor: null, numItems: 10 },
+			});
+		const acknowledgement = messages.page.find(
+			(message) => message.text === 'Done — I added 1 item: "Pay school fees".',
+		);
+		expect(acknowledgement).toMatchObject({
+			message: { role: "assistant" },
+		});
+	});
+
+	test("assigns the owner carried on a create draft to the created item", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const proposal = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createCreateItemsProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-create-owner",
+				toolCallId: "tool-create-owner",
+				text: "Add pay school fees Friday and assign it to me",
+				drafts: [
+					{
+						actionability: "action",
+						type: "task",
+						title: "Pay school fees",
+						summary: null,
+						location: null,
+						ownerUserId: userId,
+						dueAt: null,
+						startAt: null,
+						endAt: null,
+						allDay: null,
+						confidenceScore: null,
+						requiresReview: false,
+						ambiguousTimingText: null,
+						evidenceText: null,
+					},
+				],
+			});
+
+		const applied = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.assistant.confirmProposal, {
+				proposalId: proposal.proposalId,
+			});
+
+		expect(applied.status).toBe("applied");
+		const [createdItemId] = applied.resultItemIds ?? [];
+		const item = await t.run(async (ctx) =>
+			ctx.db.get(createdItemId as Id<"items">),
+		);
+		expect(item?.ownerUserId).toBe(userId);
+	});
+
+	test("rejects a create draft whose owner is not an active member", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		// A user with no membership in this household must not be assignable.
+		const strangerId = await t.run(async (ctx) =>
+			ctx.db.insert("users", {
+				name: "Stranger",
+				tokenIdentifier: `test|stranger-${now}`,
+				createdAt: now,
+				updatedAt: now,
+			}),
+		);
+
+		await expect(
+			t
+				.withIdentity(asUserIdentity(userId))
+				.mutation(internal.assistant.createCreateItemsProposalFromTool, {
+					componentThreadId,
+					componentMessageId: "msg-create-bad-owner",
+					toolCallId: "tool-create-bad-owner",
+					text: "Add pay school fees and assign to stranger",
+					drafts: [
+						{
+							actionability: "action",
+							type: "task",
+							title: "Pay school fees",
+							summary: null,
+							location: null,
+							ownerUserId: strangerId,
+							dueAt: null,
+							startAt: null,
+							endAt: null,
+							allDay: null,
+							confidenceScore: null,
+							requiresReview: false,
+							ambiguousTimingText: null,
+							evidenceText: null,
+						},
+					],
+				}),
+		).rejects.toThrow(/active household member/);
+	});
+
+	test("revises a pending create proposal to assign the owner and supersedes the original", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		// Reproduce the reported flow: create an unassigned item, then assign it
+		// "after the fact" while it is still a pending proposal (no item exists).
+		const original = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createCreateItemsProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-create",
+				toolCallId: "tool-create",
+				text: "Add pay school fees Friday",
+				drafts: [
+					{
+						actionability: "action",
+						type: "task",
+						title: "Pay school fees",
+						summary: null,
+						location: null,
+						dueAt: null,
+						startAt: null,
+						endAt: null,
+						allDay: null,
+						confidenceScore: null,
+						requiresReview: false,
+						ambiguousTimingText: null,
+						evidenceText: null,
+					},
+				],
+			});
+
+		const beforeRevise = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listPendingProposalsForTool, {
+				componentThreadId,
+			});
+		expect(beforeRevise).toMatchObject([
+			{ proposalId: original.proposalId, kind: "createItems" },
+		]);
+
+		const revised = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.revisePendingProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-assign",
+				toolCallId: "tool-assign",
+				proposalId: original.proposalId,
+				ownerUserId: userId,
+			});
+		expect(revised.proposalId).not.toBe(original.proposalId);
+
+		// The original is superseded (drops out of pending) and the fresh proposal
+		// carries the owner on its draft.
+		const originalDoc = await t.run(async (ctx) =>
+			ctx.db.get(original.proposalId),
+		);
+		expect(originalDoc?.status).toBe("superseded");
+		const pending = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listPendingProposalsForTool, {
+				componentThreadId,
+			});
+		expect(pending).toMatchObject([
+			{
+				proposalId: revised.proposalId,
+				kind: "createItems",
+				drafts: [{ title: "Pay school fees", ownerUserId: userId }],
+			},
+		]);
+
+		// Confirming the revised proposal creates the item already assigned.
+		const applied = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.assistant.confirmProposal, {
+				proposalId: revised.proposalId,
+			});
+		expect(applied.status).toBe("applied");
+		const [createdItemId] = applied.resultItemIds ?? [];
+		const item = await t.run(async (ctx) =>
+			ctx.db.get(createdItemId as Id<"items">),
+		);
+		expect(item?.ownerUserId).toBe(userId);
+	});
+
+	test("refuses to revise a pending proposal with a non-member owner", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const strangerId = await t.run(async (ctx) =>
+			ctx.db.insert("users", {
+				name: "Stranger",
+				tokenIdentifier: `test|stranger-${now}`,
+				createdAt: now,
+				updatedAt: now,
+			}),
+		);
+		const original = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createCreateItemsProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-create",
+				toolCallId: "tool-create",
+				text: "Add pay school fees Friday",
+				drafts: [
+					{
+						actionability: "action",
+						type: "task",
+						title: "Pay school fees",
+						summary: null,
+						location: null,
+						dueAt: null,
+						startAt: null,
+						endAt: null,
+						allDay: null,
+						confidenceScore: null,
+						requiresReview: false,
+						ambiguousTimingText: null,
+						evidenceText: null,
+					},
+				],
+			});
+
+		await expect(
+			t
+				.withIdentity(asUserIdentity(userId))
+				.mutation(internal.assistant.revisePendingProposalFromTool, {
+					componentThreadId,
+					componentMessageId: "msg-assign",
+					toolCallId: "tool-assign",
+					proposalId: original.proposalId,
+					ownerUserId: strangerId,
+				}),
+		).rejects.toThrow(/active household member/);
+		// The original proposal stays pending and untouched.
+		const originalDoc = await t.run(async (ctx) =>
+			ctx.db.get(original.proposalId),
+		);
+		expect(originalDoc?.status).toBe("pending");
 	});
 
 	test("rejects dismiss proposals without mutating the item", async () => {
@@ -466,6 +824,105 @@ describe("assistant review queue tool", () => {
 });
 
 describe("assistant chat metering", () => {
+	test("streams assistant turns and counts the reserved chat unit", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { threadId } = await createAssistantThread(t, userId);
+		const fetchMock = vi.fn(async () =>
+			openRouterStreamResponse({ text: "Here is the answer." }),
+		);
+		vi.stubGlobal("fetch", fetchMock);
+
+		const result = await t
+			.withIdentity(asUserIdentity(userId))
+			.action(api.assistant.sendMessage, {
+				threadId,
+				text: "What is due this week?",
+				requestId: "chat-req-streamed",
+			});
+
+		expect(result).toMatchObject({
+			status: "ok",
+			message: { text: "Here is the answer." },
+			pendingProposals: [],
+		});
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		await t.run(async (ctx) => {
+			const countedReservations = await ctx.db
+				.query("aiUsageReservations")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", householdId).eq("status", "counted"),
+				)
+				.take(10);
+			expect(countedReservations).toHaveLength(1);
+			expect(countedReservations[0]?.opKey).toBe(
+				`chatTurn:${threadId}:chat-req-streamed`,
+			);
+
+			const turns = await ctx.db
+				.query("assistantTurns")
+				.withIndex("by_threadId_and_requestId", (q) =>
+					q.eq("threadId", threadId).eq("requestId", "chat-req-streamed"),
+				)
+				.take(10);
+			expect(turns).toHaveLength(1);
+			expect(turns[0]).toMatchObject({
+				text: "Here is the answer.",
+				householdId,
+				userId,
+			});
+
+			const events = await ctx.db
+				.query("aiUsageEvents")
+				.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
+				.take(10);
+			expect(events.some((event) => event.kind === "chatTurn")).toBe(true);
+		});
+	});
+
+	test("releases the reserved chat unit when the streaming provider fails", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { threadId } = await createAssistantThread(t, userId);
+		const fetchMock = vi.fn(async () => openRouterErrorResponse());
+		vi.stubGlobal("fetch", fetchMock);
+
+		const result = await t
+			.withIdentity(asUserIdentity(userId))
+			.action(api.assistant.sendMessage, {
+				threadId,
+				text: "What is due this week?",
+				requestId: "chat-req-provider-failed",
+			});
+
+		expect(result).toEqual({ status: "error", code: "provider_failed" });
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		await t.run(async (ctx) => {
+			const releasedReservations = await ctx.db
+				.query("aiUsageReservations")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", householdId).eq("status", "released"),
+				)
+				.take(10);
+			expect(releasedReservations).toHaveLength(1);
+			expect(releasedReservations[0]?.opKey).toBe(
+				`chatTurn:${threadId}:chat-req-provider-failed`,
+			);
+
+			const turns = await ctx.db
+				.query("assistantTurns")
+				.withIndex("by_threadId_and_requestId", (q) =>
+					q
+						.eq("threadId", threadId)
+						.eq("requestId", "chat-req-provider-failed"),
+				)
+				.take(10);
+			expect(turns).toHaveLength(0);
+		});
+	});
+
 	test("returns capped before invoking the provider", async () => {
 		const t = createTest();
 		const now = Date.parse("2026-06-03T00:00:00Z");
@@ -504,5 +961,123 @@ describe("assistant chat metering", () => {
 				.take(10);
 			expect(reservations).toHaveLength(0);
 		});
+	});
+});
+
+const seedDatedItem = async (
+	t: ReturnType<typeof createTest>,
+	args: {
+		householdId: Id<"households">;
+		now: number;
+		title: string;
+		dueAt?: number;
+		ownerUserId?: Id<"users">;
+		status?: "new" | "active" | "done" | "dismissed";
+		actionability?: "action" | "fyi";
+	},
+) =>
+	t.run(async (ctx) =>
+		ctx.db.insert("items", {
+			householdId: args.householdId,
+			ownerUserId: args.ownerUserId,
+			status: args.status ?? "new",
+			actionability: args.actionability ?? "action",
+			type: "task",
+			origin: "ai",
+			changeState: "none",
+			needsReview: false,
+			title: args.title,
+			dueAt: args.dueAt,
+			primaryDateAt: args.dueAt,
+			visiblePrimaryDateAt: args.dueAt,
+			createdAt: args.now,
+			updatedAt: args.now,
+		}),
+	);
+
+describe("assistant suggestChips", () => {
+	const DAY = 24 * 60 * 60 * 1_000;
+
+	test("returns fallback chips for an empty household", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const { chips } = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.assistant.suggestChips, { householdId });
+
+		expect(chips.length).toBeGreaterThan(0);
+		const prompts = chips.map((chip) => chip.prompt);
+		expect(prompts).toContain("What's due this week?");
+		// Both modes are represented so the empty state teaches asking and doing.
+		expect(chips.some((chip) => chip.tone === "write")).toBe(true);
+	});
+
+	test("derives data-aware chips from open items", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		// Overdue + assigned to me.
+		await seedDatedItem(t, {
+			householdId,
+			now,
+			title: "Pay school fees",
+			dueAt: now - DAY,
+			ownerUserId: userId,
+		});
+		// Unassigned action item (single → assign-one chip with title).
+		await seedDatedItem(t, {
+			householdId,
+			now,
+			title: "Buy uniform",
+		});
+		// Done items are ignored.
+		await seedDatedItem(t, {
+			householdId,
+			now,
+			title: "Old task",
+			dueAt: now - 2 * DAY,
+			status: "done",
+		});
+
+		const { chips } = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.assistant.suggestChips, { householdId });
+
+		const overdue = chips.find((chip) => chip.intent === "overdue");
+		expect(overdue).toMatchObject({ prompt: "What's overdue?", tone: "read" });
+
+		const assignOne = chips.find(
+			(chip) => chip.intent === "unassigned" && chip.tone === "write",
+		);
+		expect(assignOne?.prompt).toBe('Assign "Buy uniform" to me');
+
+		expect(chips.some((chip) => chip.intent === "assignedToMe")).toBe(true);
+		// The completed item must not surface as overdue noise.
+		expect(overdue?.label).toBe("1 thing is overdue");
+	});
+
+	test("rejects callers who are not household members", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { householdId } = await seedHousehold(t, now);
+		const outsiderId = await t.run(async (ctx) =>
+			ctx.db.insert("users", {
+				name: "Outsider",
+				tokenIdentifier: `test|outsider-${now}`,
+				createdAt: now,
+				updatedAt: now,
+			}),
+		);
+
+		await expect(
+			t
+				.withIdentity(asUserIdentity(outsiderId))
+				.query(api.assistant.suggestChips, { householdId }),
+		).rejects.toThrow();
 	});
 });

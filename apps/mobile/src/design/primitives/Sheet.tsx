@@ -54,8 +54,7 @@ export const Sheet = forwardRef<SheetRef, SheetProps>(function Sheet(
 	// When a sheet opts into dynamic sizing it hugs its content (and lifts cleanly
 	// above the keyboard), so we don't force the tall default snap point on it.
 	const snapPoints =
-		providedSnapPoints ??
-		(enableDynamicSizing ? undefined : defaultSnapPoints);
+		providedSnapPoints ?? (enableDynamicSizing ? undefined : defaultSnapPoints);
 
 	const renderBackdrop = useCallback(
 		(props: BottomSheetBackdropProps) => (

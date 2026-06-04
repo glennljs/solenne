@@ -6,9 +6,12 @@ export const getConfig = getItemTypeConfig;
 
 export const getDotClass = getItemTypeDotClass;
 
-type ForwardingInboxReceiptState = {
-	lastReceivedAt?: number;
-} | null | undefined;
+type ForwardingInboxReceiptState =
+	| {
+			lastReceivedAt?: number;
+	  }
+	| null
+	| undefined;
 
 export const hasReceivedForwardedEmail = (
 	forwardingInbox: ForwardingInboxReceiptState,

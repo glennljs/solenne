@@ -85,8 +85,8 @@ export const EmailListPage = () => {
 							Forward your first email
 						</h2>
 						<p className="mb-5 mt-2 text-sm text-espresso-50">
-							Send any email to your Solenne address and we'll pull out
-							anything worth tracking.
+							Send any email to your Solenne address and we'll pull out anything
+							worth tracking.
 						</p>
 						<div className="w-full">
 							<InboxForwardingHint householdId={household._id} />

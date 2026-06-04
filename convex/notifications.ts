@@ -294,7 +294,9 @@ export function buildPushContent(
 	}
 
 	const singleDueItemId =
-		event.metadata.itemIds?.length === 1 ? event.metadata.itemIds[0] : undefined;
+		event.metadata.itemIds?.length === 1
+			? event.metadata.itemIds[0]
+			: undefined;
 	if (event.type === "dueReminder") {
 		return {
 			title: "Due reminder",
@@ -873,15 +875,19 @@ async function sendEvent(ctx: MutationCtx, eventId: Id<"notificationEvents">) {
 					recipientPushToken: device.token,
 				});
 				sentCount += 1;
-				await ctx.scheduler.runAfter(0, internal.notifications.sendPushDelivery, {
-					deliveryId,
-					pushDeviceId: device._id,
-					token: device.token,
-					title: content.title,
-					body: content.body,
-					path: content.path,
-					notificationEventId: event._id,
-				});
+				await ctx.scheduler.runAfter(
+					0,
+					internal.notifications.sendPushDelivery,
+					{
+						deliveryId,
+						pushDeviceId: device._id,
+						token: device.token,
+						title: content.title,
+						body: content.body,
+						path: content.path,
+						notificationEventId: event._id,
+					},
+				);
 			}
 		}
 	}
@@ -1050,16 +1056,14 @@ export const sendPushDelivery = internalAction({
 					},
 				}),
 			});
-			const payload = (await response.json().catch(() => null)) as
-				| {
-						data?: {
-							status?: string;
-							id?: string;
-							message?: string;
-							details?: { error?: string };
-						};
-				  }
-				| null;
+			const payload = (await response.json().catch(() => null)) as {
+				data?: {
+					status?: string;
+					id?: string;
+					message?: string;
+					details?: { error?: string };
+				};
+			} | null;
 			const data = payload?.data;
 			if (response.ok && data?.status === "ok") {
 				await ctx.runMutation(internal.notifications.recordPushDeliveryResult, {
@@ -1211,8 +1215,7 @@ export const sendTestPushNotification = mutation({
 		const { userId } = await requireUser(ctx);
 		const householdId = await getCurrentHouseholdForUser(ctx, userId);
 		if (!householdId) throw new ConvexError("No household found");
-		const prefs =
-			(await getPrefs(ctx, householdId, userId)) ?? defaultPrefs();
+		const prefs = (await getPrefs(ctx, householdId, userId)) ?? defaultPrefs();
 		if (!prefs.pushEnabled) {
 			throw new ConvexError("Push notifications are not enabled");
 		}
@@ -1242,8 +1245,7 @@ export const sendTestDueReminderNotification = mutation({
 		const { userId } = await requireUser(ctx);
 		const householdId = await getCurrentHouseholdForUser(ctx, userId);
 		if (!householdId) throw new ConvexError("No household found");
-		const prefs =
-			(await getPrefs(ctx, householdId, userId)) ?? defaultPrefs();
+		const prefs = (await getPrefs(ctx, householdId, userId)) ?? defaultPrefs();
 		if (!prefs.pushEnabled) {
 			throw new ConvexError("Push notifications are not enabled");
 		}

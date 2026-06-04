@@ -19,8 +19,8 @@ export function buildAppleAuthProfile(profile: AppleProfile) {
 			? normalizeEmailAddress(profile.email)
 			: undefined;
 
-	const emailUsername = 
-		typeof profile.email === "string" 
+	const emailUsername =
+		typeof profile.email === "string"
 			? getEmailUsername(profile.email)
 			: undefined;
 

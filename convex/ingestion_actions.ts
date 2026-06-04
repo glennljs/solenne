@@ -13,7 +13,6 @@ import {
 	getJsonChatProvider,
 	type JsonChatCompletionResult,
 } from "./lib/ai_provider";
-import { captureAiGeneration } from "./lib/llm_analytics";
 import {
 	buildCandidateFingerprint,
 	dedupeCandidates,
@@ -24,6 +23,7 @@ import {
 } from "./lib/email_extraction";
 import { canonicalizeMessageForExtractionNode } from "./lib/email_extraction_node";
 import { resolveExtractedCandidateTiming } from "./lib/email_timing";
+import { captureAiGeneration } from "./lib/llm_analytics";
 
 type NoExtractionReason =
 	| "no_relevance_found"

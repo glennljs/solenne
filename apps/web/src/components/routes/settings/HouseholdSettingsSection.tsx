@@ -1,7 +1,6 @@
 import { api } from "@convex/_generated/api";
 import { useState } from "react";
 import { useConvexQuery as useQuery } from "../../../lib/convexQuery";
-import { UsageSection } from "./UsageSection";
 import { HouseholdDateFormatSection } from "./HouseholdDateFormatSection";
 import { HouseholdMembersSection } from "./HouseholdMembersSection";
 import { HouseholdNameSection } from "./HouseholdNameSection";
@@ -9,6 +8,7 @@ import { HouseholdTimezoneSection } from "./HouseholdTimezoneSection";
 import { PendingInvitationsSection } from "./PendingInvitationsSection";
 import { SettingsList } from "./SettingsList";
 import { SettingsSection } from "./SettingsSection";
+import { UsageSection } from "./UsageSection";
 
 export const HouseholdSettingsSection = () => {
 	const [inviteComposerOpen, setInviteComposerOpen] = useState(false);

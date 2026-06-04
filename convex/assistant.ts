@@ -40,6 +40,8 @@ const DEFAULT_ASSISTANT_MAX_OUTPUT_TOKENS = 1_200;
 const DEFAULT_ASSISTANT_PROPOSAL_TTL_MS = 24 * 60 * 60 * 1_000;
 const DEFAULT_ASSISTANT_BASE_URL = "https://openrouter.ai/api/v1";
 const ASSISTANT_NAME = "SolenneAssistant";
+const DAY_MS = 24 * 60 * 60 * 1_000;
+const ASSISTANT_DUE_SOON_DAYS = 2;
 
 const editableOptionalString = v.union(v.string(), v.null());
 const editableOptionalNumber = v.union(v.number(), v.null());
@@ -215,6 +217,7 @@ function getAssistantAgent(): Agent<object, ToolSet> {
 		instructions: [
 			"You are Solenne, a careful assistant for family logistics.",
 			"Use tools to inspect household planning state before answering questions about items.",
+			"Relative due-date questions are supported by listItems: for 'What's overdue?' call listItems with due='overdue'; for 'due soon' or 'next few days' call listItems with due='next_few_days'. The server resolves these filters with the current time, so never refuse overdue or due-soon requests for lack of date comparison.",
 			// Vocabulary: two distinct datasets the user can ask about.
 			"VOCABULARY: The 'review queue' (also 'items to review', 'suggestions to review', or what is 'waiting in my inbox to approve') means unapproved AI-extracted candidates — read these with listReviewQueue. Confirmed 'items', 'tasks', 'events', and the statuses 'new'/'active'/'done' live in a separate dataset — read these with listItems. These are different things: never present items as the review queue or the review queue as items.",
 			// Anti-substitution: do not answer about a different dataset than asked.
@@ -559,13 +562,51 @@ function getWindowKeys(
 	if (window === "today") return new Set([getDateKey(now, timezone)]);
 	const keys = new Set<string>();
 	for (let offset = 0; offset < 7; offset += 1) {
-		keys.add(getDateKey(now + offset * 86_400_000, timezone));
+		keys.add(getDateKey(now + offset * DAY_MS, timezone));
 	}
 	return keys;
 }
 
 function getItemWindowTimestamp(item: Doc<"items">) {
 	return item.startAt ?? item.dueAt ?? item.primaryDateAt;
+}
+
+function isOpenActionItem(item: Doc<"items">) {
+	return (
+		(item.status === "new" || item.status === "active") &&
+		normalizeActionability(item.actionability) === "action"
+	);
+}
+
+function isOverdueItem(item: Doc<"items">, now: number) {
+	return typeof item.dueAt === "number" && item.dueAt < now;
+}
+
+function isDueSoonItem(item: Doc<"items">, now: number) {
+	return (
+		typeof item.dueAt === "number" &&
+		item.dueAt >= now &&
+		item.dueAt <= now + ASSISTANT_DUE_SOON_DAYS * DAY_MS
+	);
+}
+
+function serializeToolItem(item: Doc<"items">, now: number) {
+	return {
+		_id: item._id,
+		title: item.title,
+		summary: item.summary,
+		location: item.location,
+		type: item.type,
+		actionability: normalizeActionability(item.actionability),
+		status: item.status,
+		ownerUserId: item.ownerUserId,
+		dueAt: item.dueAt,
+		startAt: item.startAt,
+		endAt: item.endAt,
+		allDay: item.allDay,
+		isOverdue: isOverdueItem(item, now),
+		isDueSoon: isDueSoonItem(item, now),
+	};
 }
 
 async function listPendingProposalDocs(
@@ -687,7 +728,7 @@ const chipIntentValidator = v.union(
 );
 
 const SUGGEST_CHIP_LIMIT = 5;
-const SUGGEST_DAY_MS = 24 * 60 * 60 * 1_000;
+const SUGGEST_DAY_MS = DAY_MS;
 // Single-item chips inline the item title; long titles read poorly in a pill, so
 // fall back to a count-based label past this length.
 const SUGGEST_TITLE_MAX = 28;
@@ -1528,6 +1569,7 @@ export const listItemsForTool = internalQuery({
 	args: {
 		componentThreadId: v.string(),
 		status: v.optional(settableStatusValidator),
+		due: v.optional(v.union(v.literal("overdue"), v.literal("next_few_days"))),
 		window: v.optional(v.union(v.literal("today"), v.literal("this_week"))),
 		limit: v.optional(v.number()),
 	},
@@ -1538,20 +1580,54 @@ export const listItemsForTool = internalQuery({
 		);
 		const household = await ctx.db.get(thread.householdId);
 		const limit = Math.min(Math.max(args.limit ?? 50, 1), 100);
-		const items = await ctx.db
-			.query("items")
-			.withIndex("by_householdId_and_visiblePrimaryDateAt", (q) =>
-				q.eq("householdId", thread.householdId).gte("visiblePrimaryDateAt", 0),
-			)
-			.take(200);
-		const windowKeys = getWindowKeys(
-			args.window,
-			Date.now(),
-			household?.timezone ?? "UTC",
-		);
+		const now = Date.now();
+		let items: Doc<"items">[];
+		if (args.due) {
+			const statuses = args.status
+				? [args.status]
+				: (["new", "active"] satisfies Array<"new" | "active" | "done">);
+			const rowsByStatus = await Promise.all(
+				statuses.map((status) => {
+					const queryByDue = ctx.db
+						.query("items")
+						.withIndex("by_householdId_and_status_and_dueAt", (q) => {
+							const scoped = q
+								.eq("householdId", thread.householdId)
+								.eq("status", status);
+							return args.due === "overdue"
+								? scoped.lt("dueAt", now)
+								: scoped
+										.gte("dueAt", now)
+										.lte("dueAt", now + ASSISTANT_DUE_SOON_DAYS * DAY_MS);
+						});
+					return queryByDue
+						.order(args.due === "overdue" ? "desc" : "asc")
+						.take(limit);
+				}),
+			);
+			items = rowsByStatus.flat();
+		} else {
+			items = await ctx.db
+				.query("items")
+				.withIndex("by_householdId_and_visiblePrimaryDateAt", (q) =>
+					q
+						.eq("householdId", thread.householdId)
+						.gte("visiblePrimaryDateAt", 0),
+				)
+				.take(200);
+		}
+		const windowKeys = args.due
+			? null
+			: getWindowKeys(args.window, now, household?.timezone ?? "UTC");
 		return items
 			.filter((item) => item.status !== "dismissed")
 			.filter((item) => (args.status ? item.status === args.status : true))
+			.filter((item) => (args.due ? isOpenActionItem(item) : true))
+			.filter((item) => {
+				if (args.due === "overdue") return isOverdueItem(item, now);
+				if (args.due === "next_few_days") return isDueSoonItem(item, now);
+				return true;
+			})
 			.filter((item) => {
 				if (!windowKeys) return true;
 				const timestamp = getItemWindowTimestamp(item);
@@ -1561,20 +1637,7 @@ export const listItemsForTool = internalQuery({
 				);
 			})
 			.slice(0, limit)
-			.map((item) => ({
-				_id: item._id,
-				title: item.title,
-				summary: item.summary,
-				location: item.location,
-				type: item.type,
-				actionability: normalizeActionability(item.actionability),
-				status: item.status,
-				ownerUserId: item.ownerUserId,
-				dueAt: item.dueAt,
-				startAt: item.startAt,
-				endAt: item.endAt,
-				allDay: item.allDay,
-			}));
+			.map((item) => serializeToolItem(item, now));
 	},
 });
 
@@ -2075,10 +2138,21 @@ export const expirePendingProposals = internalMutation({
 const itemTools: ToolSet = {
 	listItems: createTool({
 		description:
-			"List visible household items. Use this before answering questions about due dates, upcoming work, or current tasks.",
+			"List visible household items. Use this before answering questions about due dates, upcoming work, or current tasks. For the exact prompt 'What's overdue?' or any overdue suggestion chip, set due='overdue'; for due soon / next few days prompts, set due='next_few_days'. These filters are resolved server-side, so do not compare timestamps yourself or claim date comparison is unavailable.",
 		inputSchema: z.object({
 			status: z.enum(["new", "active", "done"]).optional(),
-			window: z.enum(["today", "this_week"]).optional(),
+			due: z
+				.enum(["overdue", "next_few_days"])
+				.optional()
+				.describe(
+					"Server-side relative due filter. Use 'overdue' for 'What's overdue?' and 'next_few_days' for due soon prompts.",
+				),
+			window: z
+				.enum(["today", "this_week"])
+				.optional()
+				.describe(
+					"Server-side calendar window for today or this week in the household timezone.",
+				),
 			limit: z.number().int().positive().max(100).optional(),
 		}),
 		execute: async (ctx, input): Promise<unknown> => {
@@ -2086,6 +2160,7 @@ const itemTools: ToolSet = {
 			return await ctx.runQuery(internal.assistant.listItemsForTool, {
 				componentThreadId: ctx.threadId,
 				status: input.status,
+				due: input.due,
 				window: input.window,
 				limit: input.limit,
 			});

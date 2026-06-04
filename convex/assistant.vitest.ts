@@ -995,6 +995,105 @@ const seedDatedItem = async (
 		}),
 	);
 
+describe("assistant listItems tool", () => {
+	const DAY = 24 * 60 * 60 * 1_000;
+
+	test("filters overdue open action items server-side for the overdue chip prompt", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+
+		await seedDatedItem(t, {
+			householdId,
+			now,
+			title: "Pay school fees",
+			dueAt: now - DAY,
+		});
+		await seedDatedItem(t, {
+			householdId,
+			now,
+			title: "Submit permission slip",
+			dueAt: now - 2 * DAY,
+			status: "active",
+		});
+		await seedDatedItem(t, {
+			householdId,
+			now,
+			title: "Due tomorrow",
+			dueAt: now + DAY,
+		});
+		await seedDatedItem(t, {
+			householdId,
+			now,
+			title: "Completed old task",
+			dueAt: now - DAY,
+			status: "done",
+		});
+		await seedDatedItem(t, {
+			householdId,
+			now,
+			title: "FYI old note",
+			dueAt: now - DAY,
+			actionability: "fyi",
+		});
+
+		const items = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listItemsForTool, {
+				componentThreadId,
+				due: "overdue",
+			});
+
+		expect(items.map((item) => item.title).sort()).toEqual([
+			"Pay school fees",
+			"Submit permission slip",
+		]);
+		expect(items.every((item) => item.isOverdue)).toBe(true);
+	});
+
+	test("filters next-few-days due items server-side for due-soon prompts", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+
+		await seedDatedItem(t, {
+			householdId,
+			now,
+			title: "Due tomorrow",
+			dueAt: now + DAY,
+		});
+		await seedDatedItem(t, {
+			householdId,
+			now,
+			title: "Due in three days",
+			dueAt: now + 3 * DAY,
+		});
+		await seedDatedItem(t, {
+			householdId,
+			now,
+			title: "Already overdue",
+			dueAt: now - DAY,
+		});
+
+		const items = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listItemsForTool, {
+				componentThreadId,
+				due: "next_few_days",
+			});
+
+		expect(items.map((item) => item.title)).toEqual(["Due tomorrow"]);
+		expect(items[0]?.isDueSoon).toBe(true);
+		expect(items[0]?.isOverdue).toBe(false);
+	});
+});
+
 describe("assistant suggestChips", () => {
 	const DAY = 24 * 60 * 60 * 1_000;
 

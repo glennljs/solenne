@@ -49,18 +49,19 @@ export type AiGenerationEvent = {
 /**
  * Fire-and-(awaited)-forget capture of one `$ai_generation` event. Fail-soft: never
  * throws, so analytics can never break an AI turn. No-ops silently when
- * POSTHOG_API_KEY / POSTHOG_HOST are unset (e.g. local/dev deployments), mirroring the
+ * POSTHOG_KEY / POSTHOG_HOST are unset (e.g. local/dev deployments), mirroring the
  * frontend's `import.meta.env.PROD` gating.
  */
 export async function captureAiGeneration(
 	event: AiGenerationEvent,
 ): Promise<void> {
 	try {
-		const apiKey = process.env.POSTHOG_API_KEY;
-		const host = process.env.POSTHOG_HOST;
+		const apiKey = process.env.POSTHOG_KEY?.trim();
+		const host = process.env.POSTHOG_HOST?.trim();
 		if (!apiKey || !host) return;
 
 		const properties: Record<string, unknown> = {
+			distinct_id: event.distinctId,
 			$ai_trace_id: event.traceId,
 			$ai_span_name: event.spanName,
 			$ai_provider: event.provider,
@@ -86,7 +87,7 @@ export async function captureAiGeneration(
 			properties.$ai_error = event.errorMessage;
 
 		const url = `${host.replace(/\/$/, "")}${POSTHOG_CAPTURE_PATH}`;
-		await fetch(url, {
+		const response = await fetch(url, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({
@@ -97,6 +98,13 @@ export async function captureAiGeneration(
 				timestamp: new Date().toISOString(),
 			}),
 		});
+		if (!response.ok) {
+			console.warn("[llm-analytics] capture rejected", {
+				spanName: event.spanName,
+				status: response.status,
+				body: (await response.text()).slice(0, 500),
+			});
+		}
 	} catch (error) {
 		console.warn("[llm-analytics] capture failed", {
 			spanName: event.spanName,

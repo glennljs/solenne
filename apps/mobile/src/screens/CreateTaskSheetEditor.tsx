@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
 
-import { Input } from "@/design/primitives";
+import { Button, Input } from "@/design/primitives";
 import type { SheetRef } from "@/design/primitives/Sheet";
 import { CreateTaskSheetCandidateEvidence } from "./CreateTaskSheetCandidateEvidence";
 import type {
@@ -68,6 +68,11 @@ export const CreateTaskSheetEditor = ({
 	const isEditing = request.mode === "item" || request.mode === "candidate";
 	const isCandidate = request.mode === "candidate";
 	const isItem = request.mode === "item";
+	const isDraftEdit = request.mode === "draftEdit";
+	const draftNeedsReview =
+		request.mode === "draftEdit" && request.draft.requiresReview;
+	const draftAmbiguousTiming =
+		request.mode === "draftEdit" ? request.draft.ambiguousTimingText : null;
 	const showAssignee = members !== undefined && members.length >= 2;
 	const hasTiming = form.timingMode !== "none";
 	const sourceRecord =
@@ -79,9 +84,21 @@ export const CreateTaskSheetEditor = ({
 
 	return (
 		<>
+			{draftNeedsReview ? (
+				<View className="rounded-lg border border-[#e6c45e] bg-[#fdf6e3] px-3 py-2.5">
+					<Text className="text-[#8a6d1f] font-body-medium text-[13px] leading-[18px]">
+						Double-check the highlighted details before adding
+						{draftAmbiguousTiming
+							? ` — “${draftAmbiguousTiming}” was unclear`
+							: ""}
+						.
+					</Text>
+				</View>
+			) : null}
+
 			<Input
 				bottomSheet
-				autoFocus={!isEditing}
+				autoFocus={request.mode === "create"}
 				placeholder="What needs to happen?"
 				returnKeyType="done"
 				value={form.title}
@@ -121,28 +138,34 @@ export const CreateTaskSheetEditor = ({
 				</Text>
 			) : null}
 
-			<CreateTaskSheetFooter
-				request={request}
-				household={household}
-				status={itemDetail?.status}
-				hasChanges={hasChanges}
-				showFlagForm={showFlagForm}
-				flagCategory={flagCategory}
-				flagComment={flagComment}
-				isEditing={isEditing}
-				isCandidate={isCandidate}
-				isSaving={isSaving}
-				onSave={handleSave}
-				onApproveCandidate={handleApproveCandidate}
-				onDismissCandidate={handleDismissCandidate}
-				onFlagCategoryChange={handleFlagCategoryChange}
-				onFlagCommentChange={handleFlagCommentChange}
-				onShowFlagFormChange={setShowFlagForm}
-				onFlagCandidate={handleFlagCandidate}
-				onDismissItem={handleDismissItem}
-				onMarkDone={() => handleStatusChange("done")}
-				onReopen={() => handleStatusChange("active")}
-			/>
+			{isDraftEdit ? (
+				<Button isLoading={isSaving} size="lg" onPress={handleSave}>
+					{draftNeedsReview ? "Looks good — add it" : "Save changes"}
+				</Button>
+			) : (
+				<CreateTaskSheetFooter
+					request={request}
+					household={household}
+					status={itemDetail?.status}
+					hasChanges={hasChanges}
+					showFlagForm={showFlagForm}
+					flagCategory={flagCategory}
+					flagComment={flagComment}
+					isEditing={isEditing}
+					isCandidate={isCandidate}
+					isSaving={isSaving}
+					onSave={handleSave}
+					onApproveCandidate={handleApproveCandidate}
+					onDismissCandidate={handleDismissCandidate}
+					onFlagCategoryChange={handleFlagCategoryChange}
+					onFlagCommentChange={handleFlagCommentChange}
+					onShowFlagFormChange={setShowFlagForm}
+					onFlagCandidate={handleFlagCandidate}
+					onDismissItem={handleDismissItem}
+					onMarkDone={() => handleStatusChange("done")}
+					onReopen={() => handleStatusChange("active")}
+				/>
+			)}
 		</>
 	);
 };

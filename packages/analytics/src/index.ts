@@ -118,6 +118,18 @@ export type AnalyticsEvents = {
 	activation_checklist_dismissed: { completedCount: number };
 	mobile_tip_shown: { tip: "approve" | "calendar" };
 	mobile_tip_dismissed: { tip: "approve" | "calendar" };
+	// "Ask" conversational assistant (mobile).
+	ask_opened: { source: "inbox" | "calendar" };
+	ask_message_sent: { via: "composer" | "suggestion" };
+	ask_chat_capped: Record<string, never>;
+	ask_chat_cleared: Record<string, never>;
+	ask_manual_create_opened: { source: "header" | "fab_longpress" };
+	ask_proposal_confirmed: {
+		kind: "createItems" | "updateItem" | "setStatus" | "assign" | "dismiss";
+	};
+	ask_proposal_rejected: {
+		kind: "createItems" | "updateItem" | "setStatus" | "assign" | "dismiss";
+	};
 };
 
 export type AnalyticsEventName = keyof AnalyticsEvents;

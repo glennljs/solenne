@@ -1,4 +1,5 @@
-import { Feather } from "@expo/vector-icons";
+import { MaterialIcons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable } from "react-native";
 
@@ -13,13 +14,19 @@ type CreateTaskFabProps = {
 	source?: CreateTaskSheetSource;
 };
 
+// Primary AI entry: tap opens the full-screen "Ask Solenne" conversational surface
+// (answers + natural-language capture); long-press is the power-user shortcut
+// straight to the manual create sheet, so structured capture stays one gesture
+// away from every screen that shows the FAB.
 export const CreateTaskFab = ({ source = "inbox" }: CreateTaskFabProps) => {
 	const [isPressed, setIsPressed] = useState(false);
+	const router = useRouter();
 	const { openCreateTaskSheet } = useCreateTaskSheet();
 
 	return (
 		<Pressable
-			accessibilityLabel="Create a task"
+			accessibilityLabel="Ask Solenne"
+			accessibilityHint="Long press to create a task manually"
 			accessibilityRole="button"
 			className="absolute items-center justify-center rounded-full bg-sage h-14 w-14 z-10"
 			style={[
@@ -28,15 +35,21 @@ export const CreateTaskFab = ({ source = "inbox" }: CreateTaskFabProps) => {
 				isPressed ? { opacity: 0.75, transform: [{ scale: 0.98 }] } : null,
 			]}
 			onPress={() => {
-				if (source === "calendar") {
-					trackEvent("calendar_create_started", { source: "fab" });
-				}
+				trackEvent("ask_opened", { source });
+				router.push("/ask");
+			}}
+			onLongPress={() => {
+				trackEvent("ask_manual_create_opened", { source: "fab_longpress" });
 				openCreateTaskSheet({ source });
 			}}
 			onPressIn={() => setIsPressed(true)}
 			onPressOut={() => setIsPressed(false)}
 		>
-			<Feather name="plus" size={28} color={solenneColors.surface} />
+			<MaterialIcons
+				name="auto-awesome"
+				size={26}
+				color={solenneColors.surface}
+			/>
 		</Pressable>
 	);
 };

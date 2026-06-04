@@ -1,5 +1,10 @@
 import { PLANNING_ITEM_TYPE_OPTIONS } from "@solenne/items";
 
+// Cross-platform "Ask" assistant helpers (proposal labels/diffs, NL draft shape,
+// suggestion chips). Lives in a sibling module; re-exported here so both web and
+// mobile import everything from `@solenne/planning`.
+export * from "./assistant";
+
 export const ITEM_TYPE_OPTIONS = PLANNING_ITEM_TYPE_OPTIONS;
 
 export const ACTIONABILITY_OPTIONS = [

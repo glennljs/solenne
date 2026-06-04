@@ -2,11 +2,13 @@ import type { Id } from "@convex/_generated/dataModel";
 import {
 	type CreateItemDraft,
 	createFormState,
+	draftToCreateItemDraft,
 	EMPTY_FORM,
 	formatInputValue,
 	type ItemTypeValue,
 	type PlanningFormState,
 	parseInputValue,
+	type QuickCreateDraft,
 } from "@solenne/planning";
 import type { FunctionReturnType } from "convex/server";
 import { Dimensions } from "react-native";
@@ -96,10 +98,25 @@ type CreateTaskSheetCandidateRequest = {
 	requestId: number;
 };
 
+// "Review item" for an assistant createItems draft: instead of writing to Convex
+// on save, the editor hands the edited draft back via `onResolve` so the Ask
+// proposal stays the server-validated source of truth (it's confirmed through
+// confirmProposal with an editedPayload). Mirrors web's ProposalEditDrawer.
+export type QuickCreateDraftValue = QuickCreateDraft<Id<"users">>;
+
+type CreateTaskSheetDraftEditRequest = {
+	mode: "draftEdit";
+	source: CreateTaskSheetSource;
+	draft: QuickCreateDraftValue;
+	onResolve: (edited: QuickCreateDraftValue) => void;
+	requestId: number;
+};
+
 export type CreateTaskSheetRequest =
 	| CreateTaskSheetCreateRequest
 	| CreateTaskSheetItemRequest
-	| CreateTaskSheetCandidateRequest;
+	| CreateTaskSheetCandidateRequest
+	| CreateTaskSheetDraftEditRequest;
 
 type ItemDetail = FunctionReturnType<typeof api.items.getById>;
 export type CreateTaskSheetItemDetail = NonNullable<ItemDetail>;
@@ -143,6 +160,14 @@ export const createFormFromDraft = (
 		dueAt: draft.dueAt,
 	});
 };
+
+// Seed the editor form from an assistant NL draft, reusing the same
+// draft→record→form path the manual create flow uses so timing mode and all-day
+// resolve identically.
+export const createFormFromQuickCreateDraft = (
+	draft: QuickCreateDraftValue,
+): MobilePlanningFormState =>
+	createFormFromDraft(draftToCreateItemDraft(draft));
 
 export const createFormFromItem = (
 	item: NonNullable<ItemDetail>,

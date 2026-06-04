@@ -1,5 +1,5 @@
 import type { Id } from "@convex/_generated/dataModel";
-import type { CreateItemDraft } from "@solenne/planning";
+import type { CreateItemDraft, QuickCreateDraft } from "@solenne/planning";
 import {
 	createContext,
 	type PropsWithChildren,
@@ -31,6 +31,11 @@ type CreateTaskSheetContextValue = {
 	) => void;
 	openCandidateTaskSheet: (
 		candidate: CreateTaskSheetCandidate,
+		options?: { source?: CreateTaskSheetSource },
+	) => void;
+	openDraftEditSheet: (
+		draft: QuickCreateDraft<Id<"users">>,
+		onResolve: (edited: QuickCreateDraft<Id<"users">>) => void,
 		options?: { source?: CreateTaskSheetSource },
 	) => void;
 };
@@ -98,13 +103,40 @@ export const CreateTaskSheetProvider = ({ children }: PropsWithChildren) => {
 		[],
 	);
 
+	const openDraftEditSheet = useCallback(
+		(
+			draft: QuickCreateDraft<Id<"users">>,
+			onResolve: (edited: QuickCreateDraft<Id<"users">>) => void,
+			options?: { source?: CreateTaskSheetSource },
+		) => {
+			requestIdRef.current += 1;
+			setRequest({
+				mode: "draftEdit",
+				source: options?.source ?? "inbox",
+				draft,
+				onResolve,
+				requestId: requestIdRef.current,
+			});
+			requestAnimationFrame(() => {
+				sheetRef.current?.present();
+			});
+		},
+		[],
+	);
+
 	const value = useMemo(
 		() => ({
 			openCreateTaskSheet,
 			openItemTaskSheet,
 			openCandidateTaskSheet,
+			openDraftEditSheet,
 		}),
-		[openCreateTaskSheet, openItemTaskSheet, openCandidateTaskSheet],
+		[
+			openCreateTaskSheet,
+			openItemTaskSheet,
+			openCandidateTaskSheet,
+			openDraftEditSheet,
+		],
 	);
 
 	return (

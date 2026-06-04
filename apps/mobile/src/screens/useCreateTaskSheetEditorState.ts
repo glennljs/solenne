@@ -1,5 +1,6 @@
 import {
 	buildEditablePlanningPayload,
+	buildEditedQuickCreateDraft,
 	formatInputValue,
 	formStatesMatch,
 	type PlanningTimingMode,
@@ -106,7 +107,13 @@ export const useCreateTaskSheetEditorState = ({
 			const payload = buildEditablePlanningPayload(form);
 			setIsSaving(true);
 			resetMessages();
-			if (request.mode === "item") {
+			if (request.mode === "draftEdit") {
+				// Hand the edited draft back to the Ask proposal card; it confirms the
+				// proposal with this as editedPayload (no direct Convex write here).
+				request.onResolve(buildEditedQuickCreateDraft(payload, request.draft));
+				hapticSuccess();
+				sheetRef.current?.dismiss();
+			} else if (request.mode === "item") {
 				await updateItem({
 					itemId: request.itemId,
 					type: payload.type,

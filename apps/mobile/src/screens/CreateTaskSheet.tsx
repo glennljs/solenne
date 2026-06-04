@@ -13,6 +13,7 @@ import {
 	createFormFromCandidate,
 	createFormFromDraft,
 	createFormFromItem,
+	createFormFromQuickCreateDraft,
 } from "./CreateTaskSheetSession";
 
 export type {
@@ -43,6 +44,7 @@ export const CreateTaskSheet = ({
 
 	const isEditing = request.mode === "item" || request.mode === "candidate";
 	const isCandidate = request.mode === "candidate";
+	const isDraftEdit = request.mode === "draftEdit";
 	const isItemLoading = request.mode === "item" && item === undefined;
 	const itemMissingError =
 		request.mode === "item" && item === null
@@ -51,16 +53,24 @@ export const CreateTaskSheet = ({
 	const initialForm =
 		request.mode === "create"
 			? createFormFromDraft(request.initialValues)
-			: request.mode === "candidate"
-				? createFormFromCandidate(request.candidate)
-				: item
-					? createFormFromItem(item)
-					: createEmptyForm();
+			: request.mode === "draftEdit"
+				? createFormFromQuickCreateDraft(request.draft)
+				: request.mode === "candidate"
+					? createFormFromCandidate(request.candidate)
+					: item
+						? createFormFromItem(item)
+						: createEmptyForm();
 
 	return (
 		<Sheet
 			ref={sheetRef}
-			title={isCandidate ? "Review item" : isEditing ? "Edit item" : "New item"}
+			title={
+				isCandidate || isDraftEdit
+					? "Review item"
+					: isEditing
+						? "Edit item"
+						: "New item"
+			}
 		>
 			{isItemLoading ? (
 				<View style={{ minHeight: windowHeight * 0.7 }}>

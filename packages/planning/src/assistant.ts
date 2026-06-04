@@ -1,0 +1,569 @@
+// Cross-platform helpers for the "Ask" assistant surface (web + mobile):
+// proposal labels/summaries/diffs, the natural-language draft shape, and the
+// data-aware suggestion chips. Pure TypeScript — no React, no DOM — so both
+// apps render identical labels/diffs and capture identical drafts. Web and
+// mobile import these from `@solenne/planning`; web's askShared/quickCreateShared
+// re-export from here so existing web import sites stay unchanged.
+
+import { formatItemDateLabel } from "@solenne/items";
+import type {
+	CreateItemDraft,
+	EditablePlanningPayload,
+	ItemTypeValue,
+} from "./index";
+
+// --- Proposals --------------------------------------------------------------
+
+export type ProposalKind =
+	| "createItems"
+	| "updateItem"
+	| "setStatus"
+	| "assign"
+	| "dismiss";
+
+// Pending proposal as returned by assistant.listPendingProposals. payload/diff
+// are intentionally loose (their shape depends on `kind`); the helpers below
+// read them defensively. Id fields are parameterized so web can keep its branded
+// Id types while mobile (which talks to Convex through `anyApi`) uses plain
+// strings.
+export type AssistantProposal<
+	TProposalId extends string = string,
+	THouseholdId extends string = string,
+	TItemId extends string = string,
+> = {
+	_id: TProposalId;
+	householdId: THouseholdId;
+	kind: ProposalKind;
+	// biome-ignore lint/suspicious/noExplicitAny: payload shape is kind-dependent
+	payload: any;
+	diff?: {
+		// biome-ignore lint/suspicious/noExplicitAny: diff values are kind-dependent
+		before?: Record<string, any>;
+		// biome-ignore lint/suspicious/noExplicitAny: diff values are kind-dependent
+		after?: any;
+	};
+	targetItemId?: TItemId;
+	expiresAt: number;
+};
+
+export const proposalKindLabel = (kind: ProposalKind): string => {
+	switch (kind) {
+		case "createItems":
+			return "Add items";
+		case "updateItem":
+			return "Edit item";
+		case "setStatus":
+			return "Change status";
+		case "assign":
+			return "Assign";
+		case "dismiss":
+			return "Delete item";
+	}
+};
+
+// Short human-readable summary of what a proposal will do, for the card heading.
+export const proposalSummary = (proposal: AssistantProposal): string => {
+	const { kind, payload } = proposal;
+	if (kind === "createItems") {
+		const count = Array.isArray(payload?.drafts) ? payload.drafts.length : 0;
+		if (count === 1 && typeof payload.drafts[0]?.title === "string") {
+			return `Add "${payload.drafts[0].title}"`;
+		}
+		return `Add ${count} item${count === 1 ? "" : "s"}`;
+	}
+	if (kind === "updateItem") {
+		const title =
+			titleFromDiff(proposal.diff?.after) ??
+			titleFromDiff(proposal.diff?.before);
+		return title ? `Update "${title}"` : "Update this item";
+	}
+	if (kind === "setStatus") return `Mark as ${String(payload?.status ?? "")}`;
+	if (kind === "assign") {
+		return payload?.ownerUserId ? "Assign this item" : "Unassign this item";
+	}
+	return "Delete this item";
+};
+
+const titleFromDiff = (side: unknown): string | null => {
+	if (typeof side !== "object" || side === null) return null;
+	const title = (side as Record<string, unknown>).title;
+	return typeof title === "string" && title.trim().length > 0 ? title : null;
+};
+
+export type ProposalDiffRow = {
+	key: string;
+	label: string;
+	before: string;
+	after: string;
+};
+
+export type OwnerNameResolver = (
+	ownerUserId: string | null | undefined,
+) => string | null;
+
+// Sensible reading order for the changed-field list (most meaningful first).
+const DIFF_FIELD_ORDER = [
+	"title",
+	"type",
+	"actionability",
+	"dueAt",
+	"startAt",
+	"endAt",
+	"allDay",
+	"location",
+	"summary",
+	"ownerUserId",
+] as const;
+
+// Flatten a proposal diff into before→after rows for display — but only for
+// fields that actually changed. The backend ships the full editable field set
+// in `diff.before`/`diff.after` (so unchanged fields like `allDay: true → true`
+// are present); surfacing those was the main source of clutter, so we drop them
+// here and render friendly labels/values instead of raw keys and timestamps.
+export const proposalDiffRows = (
+	proposal: AssistantProposal,
+	resolveOwnerName?: OwnerNameResolver,
+): ProposalDiffRow[] => {
+	const diff = proposal.diff;
+	if (!diff) return [];
+	// createItems diff.after is an array of draft previews — rendered as item
+	// previews rather than a field diff.
+	if (proposal.kind === "createItems") return [];
+	const before = (diff.before ?? {}) as Record<string, unknown>;
+	const after = (diff.after ?? {}) as Record<string, unknown>;
+	const keys = DIFF_FIELD_ORDER.filter((key) => key in before || key in after);
+	const rows: ProposalDiffRow[] = [];
+	for (const key of keys) {
+		if (diffValuesEqual(before[key], after[key])) continue;
+		rows.push({
+			key,
+			label: DIFF_FIELD_LABELS[key] ?? key,
+			before: formatDiffValue(key, before[key], before, resolveOwnerName),
+			after: formatDiffValue(key, after[key], after, resolveOwnerName),
+		});
+	}
+	return rows;
+};
+
+// null / undefined / "" all read as "empty" — a change from one of those to
+// another isn't a real edit and shouldn't surface as a row.
+const isEmptyValue = (value: unknown): boolean =>
+	value === null || value === undefined || value === "";
+
+const diffValuesEqual = (before: unknown, after: unknown): boolean => {
+	if (isEmptyValue(before) && isEmptyValue(after)) return true;
+	return before === after;
+};
+
+// Title-case labels for the change list.
+const DIFF_FIELD_LABELS: Record<string, string> = {
+	title: "Title",
+	type: "Type",
+	actionability: "Category",
+	dueAt: "Due",
+	startAt: "Starts",
+	endAt: "Ends",
+	allDay: "Timing",
+	location: "Location",
+	summary: "Notes",
+	ownerUserId: "Assigned to",
+};
+
+const ACTIONABILITY_LABELS: Record<string, string> = {
+	action: "Needs action",
+	fyi: "Just so you know",
+};
+
+const formatTimestamp = (value: number, allDay: boolean): string => {
+	const date = new Date(value);
+	return allDay
+		? date.toLocaleDateString("en-US", {
+				weekday: "short",
+				month: "short",
+				day: "numeric",
+			})
+		: date.toLocaleString("en-US", {
+				weekday: "short",
+				month: "short",
+				day: "numeric",
+				hour: "numeric",
+				minute: "2-digit",
+			});
+};
+
+const capitalize = (value: string): string =>
+	value.length === 0 ? value : value[0].toUpperCase() + value.slice(1);
+
+const formatDiffValue = (
+	key: string,
+	value: unknown,
+	record: Record<string, unknown>,
+	resolveOwnerName?: OwnerNameResolver,
+): string => {
+	if (key === "ownerUserId") {
+		if (isEmptyValue(value)) return "Unassigned";
+		const name = resolveOwnerName?.(value as string);
+		return name ?? "Assigned";
+	}
+	if (isEmptyValue(value)) return "—";
+	if (key === "allDay") return value ? "All-day" : "Specific time";
+	if (key === "actionability" && typeof value === "string") {
+		return ACTIONABILITY_LABELS[value] ?? value;
+	}
+	if (key === "type" && typeof value === "string") return capitalize(value);
+	if (
+		(key === "dueAt" || key === "startAt" || key === "endAt") &&
+		typeof value === "number"
+	) {
+		return formatTimestamp(value, record.allDay === true);
+	}
+	return String(value);
+};
+
+export const proposalAppliedAcknowledgement = (
+	proposal: AssistantProposal,
+	resultItemCount: number,
+	editedPayload?: { drafts?: QuickCreateDraft[] },
+): string => {
+	if (proposal.kind === "createItems") {
+		const drafts = Array.isArray(editedPayload?.drafts)
+			? editedPayload.drafts
+			: Array.isArray(proposal.payload?.drafts)
+				? proposal.payload.drafts
+				: [];
+		const payloadCount = drafts.length;
+		const titleSummary = formatTitleSummary(
+			drafts.map((draft: QuickCreateDraft) => draft.title),
+		);
+		const count = resultItemCount || payloadCount;
+		return titleSummary
+			? `Done — I added ${count} item${count === 1 ? "" : "s"}: ${titleSummary}.`
+			: `Done — I added ${count} item${count === 1 ? "" : "s"}.`;
+	}
+	if (proposal.kind === "updateItem") {
+		const fields = proposal.payload?.fields;
+		const fieldSummary =
+			typeof fields === "object" && fields !== null
+				? formatFieldSummary(Object.keys(fields))
+				: null;
+		return fieldSummary
+			? `Done — I updated the item: ${fieldSummary}.`
+			: "Done — I updated the item.";
+	}
+	if (proposal.kind === "setStatus") {
+		const status =
+			typeof proposal.payload?.status === "string"
+				? proposal.payload.status
+				: null;
+		return status
+			? `Done — I marked the item as ${status}.`
+			: "Done — I updated the status.";
+	}
+	if (proposal.kind === "assign") {
+		return proposal.payload?.ownerUserId
+			? "Done — I assigned the item."
+			: "Done — I unassigned the item.";
+	}
+	return "Done — I deleted the item.";
+};
+
+const formatTitleSummary = (titles: string[]): string | null =>
+	formatNaturalList(
+		titles
+			.map(cleanSummaryText)
+			.filter((title): title is string => Boolean(title))
+			.map((title) => `"${title}"`),
+	);
+
+const formatFieldSummary = (fields: string[]): string | null =>
+	formatNaturalList(
+		fields
+			.map((field) => EDITABLE_FIELD_LABELS[field] ?? field)
+			.map(cleanSummaryText)
+			.filter((field): field is string => Boolean(field)),
+	);
+
+const formatNaturalList = (values: string[], limit = 3): string | null => {
+	if (values.length === 0) return null;
+	const visible = values.slice(0, limit);
+	const remaining = values.length - visible.length;
+	const parts = remaining > 0 ? [...visible, `${remaining} more`] : visible;
+	if (parts.length === 1) return parts[0] ?? null;
+	if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;
+	return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`;
+};
+
+const cleanSummaryText = (value: unknown): string | null => {
+	if (typeof value !== "string") return null;
+	const cleaned = value.trim().replace(/\s+/g, " ");
+	return cleaned.length > 0 ? cleaned : null;
+};
+
+const EDITABLE_FIELD_LABELS: Record<string, string> = {
+	actionability: "actionability",
+	type: "type",
+	title: "title",
+	summary: "summary",
+	location: "location",
+	ownerUserId: "owner",
+	dueAt: "due date",
+	startAt: "start time",
+	endAt: "end time",
+	allDay: "all-day setting",
+};
+
+// --- Natural-language drafts ------------------------------------------------
+
+// Shape of a single draft returned by `quickcreate.parse` (the `draftItemValidator`
+// in convex/quickcreate.ts). Declared explicitly rather than derived from the
+// generated API type so this module stays import-light and usable from tests.
+export type QuickCreateDraft<TUserId extends string = string> = {
+	actionability: "action" | "fyi";
+	type: ItemTypeValue;
+	title: string;
+	summary: string | null;
+	location: string | null;
+	ownerUserId?: TUserId | null;
+	dueAt: number | null;
+	startAt: number | null;
+	endAt: number | null;
+	allDay: boolean | null;
+	confidenceScore: number | null;
+	requiresReview: boolean;
+	ambiguousTimingText: string | null;
+	evidenceText: string | null;
+};
+
+// Arguments accepted by `items.createFromAssistant` (editable item fields plus
+// the Quick-Create provenance/flag fields). `householdId` is supplied by the
+// caller at mutation time.
+export type CreateFromAssistantArgs<TUserId extends string = string> = {
+	actionability: "action" | "fyi";
+	type: ItemTypeValue;
+	title: string;
+	summary: string | null;
+	location: string | null;
+	ownerUserId?: TUserId | null;
+	dueAt: number | null;
+	startAt: number | null;
+	endAt: number | null;
+	allDay: boolean | null;
+	confidenceScore?: number | null;
+	requiresReview?: boolean;
+	ambiguousTimingText?: string | null;
+	evidenceText?: string | null;
+};
+
+export const draftToCreateItemDraft = <TUserId extends string = string>(
+	draft: QuickCreateDraft<TUserId>,
+): CreateItemDraft<TUserId> => ({
+	title: draft.title,
+	summary: draft.summary ?? undefined,
+	location: draft.location ?? undefined,
+	ownerUserId: draft.ownerUserId ?? undefined,
+	itemType: draft.type,
+	actionability: draft.actionability,
+	allDay: draft.allDay ?? undefined,
+	startAt: draft.startAt ?? undefined,
+	endAt: draft.endAt ?? undefined,
+	dueAt: draft.dueAt ?? undefined,
+});
+
+export const draftToEditablePlanningPayload = <TUserId extends string = string>(
+	draft: QuickCreateDraft<TUserId>,
+): EditablePlanningPayload<TUserId> => ({
+	actionability: draft.actionability,
+	itemType: draft.type,
+	type: draft.type,
+	title: draft.title,
+	summary: draft.summary,
+	location: draft.location,
+	ownerUserId: draft.ownerUserId ?? null,
+	dueAt: draft.dueAt,
+	startAt: draft.startAt,
+	endAt: draft.endAt,
+	allDay: draft.allDay,
+});
+
+export const buildEditedQuickCreateDraft = <TUserId extends string = string>(
+	payload: EditablePlanningPayload<TUserId>,
+	originalDraft: QuickCreateDraft<TUserId>,
+): QuickCreateDraft<TUserId> => ({
+	actionability: payload.actionability,
+	type: payload.type,
+	title: payload.title,
+	summary: payload.summary,
+	location: payload.location,
+	ownerUserId: payload.ownerUserId,
+	dueAt: payload.dueAt,
+	startAt: payload.startAt,
+	endAt: payload.endAt,
+	allDay: payload.allDay,
+	confidenceScore: originalDraft.confidenceScore,
+	requiresReview: originalDraft.requiresReview,
+	ambiguousTimingText: originalDraft.ambiguousTimingText,
+	evidenceText: originalDraft.evidenceText,
+});
+
+// Build the `createFromAssistant` payload from the (possibly edited) form plus the
+// draft's provenance fields, so edits are honored while flags are still recorded.
+export const buildCreateFromAssistantArgs = <TUserId extends string = string>(
+	payload: {
+		actionability: "action" | "fyi";
+		type: ItemTypeValue;
+		title: string;
+		summary: string | null;
+		location: string | null;
+		ownerUserId: TUserId | null;
+		dueAt: number | null;
+		startAt: number | null;
+		endAt: number | null;
+		allDay: boolean | null;
+	},
+	draft: QuickCreateDraft<TUserId>,
+): CreateFromAssistantArgs<TUserId> => ({
+	actionability: payload.actionability,
+	type: payload.type,
+	title: payload.title,
+	summary: payload.summary,
+	location: payload.location,
+	ownerUserId: payload.ownerUserId,
+	dueAt: payload.dueAt,
+	startAt: payload.startAt,
+	endAt: payload.endAt,
+	allDay: payload.allDay,
+	confidenceScore: draft.confidenceScore,
+	requiresReview: draft.requiresReview,
+	ambiguousTimingText: draft.ambiguousTimingText,
+	evidenceText: draft.evidenceText,
+});
+
+export const buildCreateItemsEditedPayload = <TUserId extends string = string>(
+	drafts: QuickCreateDraft<TUserId>[],
+): { drafts: QuickCreateDraft<TUserId>[] } => ({ drafts });
+
+// Resolved, human-readable date label for a draft card (mirrors getCandidateDate).
+export const getDraftDateLabel = (draft: QuickCreateDraft): string | null => {
+	if (draft.startAt !== null) {
+		return formatItemDateLabel({
+			startAt: draft.startAt,
+			endAt: draft.endAt ?? undefined,
+			allDay: draft.allDay ?? undefined,
+		});
+	}
+	if (draft.dueAt !== null) {
+		return formatItemDateLabel({
+			dueAt: draft.dueAt,
+			allDay: draft.allDay ?? undefined,
+		});
+	}
+	if (draft.allDay) return "All day";
+	return null;
+};
+
+// --- Suggestion chips + capability/working copy -----------------------------
+
+// Data-aware suggestion chips (PRD §9.4). `tone` distinguishes "asking" (read)
+// from "doing" (write); `intent` selects the chip icon on the client. Mirrors the
+// shape returned by `assistant.suggestChips`.
+export type AskChipTone = "read" | "write";
+export type AskChipIntent =
+	| "overdue"
+	| "dueSoon"
+	| "unassigned"
+	| "assignedToMe"
+	| "thisWeek"
+	| "addItem"
+	| "reschedule"
+	| "ask";
+
+export type AskSuggestedChip = {
+	id: string;
+	label: string;
+	prompt: string;
+	tone: AskChipTone;
+	intent: AskChipIntent;
+};
+
+// Loading-frame chips shown before `assistant.suggestChips` resolves (and for
+// fresh households with no signals yet). Mirrors SUGGEST_CHIP_FALLBACKS on the
+// backend so the row looks identical whether served live or from this default.
+export const DEFAULT_ASK_CHIPS: readonly AskSuggestedChip[] = [
+	{
+		id: "fb-week",
+		label: "What's due this week?",
+		prompt: "What's due this week?",
+		tone: "read",
+		intent: "thisWeek",
+	},
+	{
+		id: "fb-mine",
+		label: "What's assigned to me?",
+		prompt: "What's assigned to me?",
+		tone: "read",
+		intent: "assignedToMe",
+	},
+	{
+		id: "fb-add",
+		label: "Add: pay school fees Friday",
+		prompt: "Add: pay school fees Friday",
+		tone: "write",
+		intent: "addItem",
+	},
+	{
+		id: "fb-move",
+		label: "Move dentist to Friday",
+		prompt: "Move dentist to Friday",
+		tone: "write",
+		intent: "reschedule",
+	},
+];
+
+// "What can Solenne do?" disclosure content (PRD §9.4) — household-flavored,
+// emoji-sectioned, mirroring the assistant's own capability framing.
+export const CAPABILITY_SECTIONS: ReadonlyArray<{
+	emoji: string;
+	title: string;
+	detail: string;
+}> = [
+	{
+		emoji: "📅",
+		title: "Plan & track",
+		detail: "“What's due this week?” — deadlines, events, and reminders.",
+	},
+	{
+		emoji: "✅",
+		title: "Capture tasks",
+		detail: "“Add: pay school fees Friday” — just say it in plain language.",
+	},
+	{
+		emoji: "👤",
+		title: "Assign & organize",
+		detail: "Hand any item to someone in your household.",
+	},
+	{
+		emoji: "✏️",
+		title: "Edit & reschedule",
+		detail: "“Move dentist to Friday” and tidy up the details.",
+	},
+	{
+		emoji: "🔒",
+		title: "Always confirms",
+		detail: "You'll see every change before it's saved.",
+	},
+];
+
+// Rotating "working" statements shown while a turn is in flight (PRD §9.3).
+// The first entry is always "Thinking…" so the cue reads sensibly the instant
+// it appears (and before any rotation kicks in). The rest are warm, household-
+// flavored phrases that hint at what Solenne is doing without over-promising a
+// specific step — the model's tool sequence isn't surfaced to the client, so
+// these stay intentionally generic. Easy to workshop: edit this list.
+export const ASK_WORKING_STATEMENTS: readonly string[] = [
+	"Thinking…",
+	"Reading your household…",
+	"Checking your items…",
+	"Working out the details…",
+	"Putting it together…",
+	"Almost there…",
+];

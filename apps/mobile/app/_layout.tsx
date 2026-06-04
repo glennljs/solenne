@@ -143,6 +143,13 @@ export default function RootLayout() {
 											/>
 											<Stack.Screen name="accept-invite" />
 											<Stack.Screen
+												name="ask"
+												options={{
+													presentation: "fullScreenModal",
+													animation: "slide_from_bottom",
+												}}
+											/>
+											<Stack.Screen
 												name="verify-email"
 												options={{ animation: "none" }}
 											/>

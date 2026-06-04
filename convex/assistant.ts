@@ -705,6 +705,29 @@ export const listMessages = query({
 	},
 });
 
+// Mobile reads the transcript without the @convex-dev/agent React streaming hook
+// (which would pull the agent SDK + ai/@ai-sdk peers into the Hermes bundle). This
+// returns just the message page — newest-first success user/assistant messages
+// with text — for the client to reverse and render. Reactive, so confirmProposal's
+// "Done…" acknowledgement and settled turns appear without a manual refresh. v1
+// shows a working shimmer instead of token-by-token streaming; swap to
+// useThreadMessages (and the existing listMessages) when streaming graduates.
+export const listMessagesSimple = query({
+	args: {
+		threadId: v.id("assistantThreads"),
+		paginationOpts: paginationOptsValidator,
+	},
+	handler: async (ctx, args) => {
+		const thread = await requireAssistantThread(ctx, args.threadId);
+		return await listAgentMessages(ctx, components.agent, {
+			threadId: thread.componentThreadId,
+			paginationOpts: args.paginationOpts,
+			excludeToolMessages: true,
+			statuses: ["success"],
+		});
+	},
+});
+
 export const listPendingProposals = query({
 	args: {
 		threadId: v.id("assistantThreads"),

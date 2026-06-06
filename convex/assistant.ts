@@ -37,6 +37,13 @@ import { captureAiGeneration } from "./lib/llm_analytics";
 const DEFAULT_ASSISTANT_MODEL = "openai/gpt-4.1-mini";
 const DEFAULT_ASSISTANT_MAX_STEPS = 5;
 const DEFAULT_ASSISTANT_MAX_OUTPUT_TOKENS = 1_200;
+// How many prior thread messages to replay into the model each turn. The agent
+// SDK default is 100, which (a) replays stale tool dumps and assertions back into
+// context — risking "context poisoning" where the model anchors on an old count
+// like "10 unassigned" instead of re-reading via tools — and (b) bloats every
+// turn. We keep a small window for pronoun/reference resolution ("assign that to
+// me") and rely on tools for current state. Tunable via ASSISTANT_RECENT_MESSAGES.
+const DEFAULT_ASSISTANT_RECENT_MESSAGES = 12;
 const DEFAULT_ASSISTANT_PROPOSAL_TTL_MS = 24 * 60 * 60 * 1_000;
 const DEFAULT_ASSISTANT_BASE_URL = "https://openrouter.ai/api/v1";
 const ASSISTANT_NAME = "SolenneAssistant";
@@ -200,6 +207,28 @@ function getAssistantProposalTtlMs() {
 	);
 }
 
+// Context window the agent replays to the model each turn. Centralized here so
+// every call (streamText, future generateText) inherits the same policy from the
+// Agent constructor.
+//
+// excludeToolMessages: drop past tool results from context. The model still sees
+// the conversation, but stale serialized item lists never replay — forcing a
+// fresh tool read for any current count (which the system prompt already demands).
+//
+// To add keyword recall of older messages later, this is the one-line change:
+// add `searchOptions: { textSearch: true, limit: 5 }`. Keep excludeToolMessages
+// true so search only resurfaces prose, never stale tool dumps. vectorSearch
+// additionally requires an embeddingModel on the Agent constructor — see notes.
+function getAssistantContextOptions() {
+	return {
+		recentMessages: getPositiveIntEnv(
+			"ASSISTANT_RECENT_MESSAGES",
+			DEFAULT_ASSISTANT_RECENT_MESSAGES,
+		),
+		excludeToolMessages: true,
+	};
+}
+
 function getOpenRouterLanguageModel() {
 	const openrouter = createOpenRouter({
 		apiKey: process.env.OPENROUTER_API_KEY,
@@ -231,6 +260,7 @@ function getAssistantAgent(): Agent<object, ToolSet> {
 			"Keep responses concise and specific. Do not reveal internal ids unless they are needed for the UI payload.",
 		].join(" "),
 		tools: itemTools,
+		contextOptions: getAssistantContextOptions(),
 		stopWhen: stepCountIs(getAssistantMaxSteps()),
 		callSettings: {
 			temperature: 0.2,

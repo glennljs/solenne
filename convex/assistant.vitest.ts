@@ -1092,6 +1092,67 @@ describe("assistant listItems tool", () => {
 		expect(items[0]?.isDueSoon).toBe(true);
 		expect(items[0]?.isOverdue).toBe(false);
 	});
+
+	test("filters unassigned open action items, including undated ones the chip counts", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+
+		// Undated, unowned action items. These are the items the old date-index
+		// path buried (visiblePrimaryDateAt undefined) and the agent missed.
+		await seedItem(t, { householdId, title: "Buy eggs", now });
+		await seedItem(t, { householdId, title: "Take out recycling", now });
+		// Owned item: excluded from unassigned, included in "me".
+		await seedItem(t, {
+			householdId,
+			title: "Pay school fees",
+			now,
+			ownerUserId: userId,
+		});
+		// Done item is not open → excluded even though unowned.
+		await seedDatedItem(t, {
+			householdId,
+			now,
+			title: "Old chore",
+			status: "done",
+		});
+		// FYI item is not actionable → excluded even though unowned.
+		await seedDatedItem(t, {
+			householdId,
+			now,
+			title: "School newsletter",
+			actionability: "fyi",
+		});
+
+		const unassigned = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listItemsForTool, {
+				componentThreadId,
+				assignee: "unassigned",
+			});
+		expect(unassigned.map((item) => item.title).sort()).toEqual([
+			"Buy eggs",
+			"Take out recycling",
+		]);
+
+		// The count the agent reads matches the count the chip surfaces.
+		const { chips } = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.assistant.suggestChips, { householdId });
+		const unassignedChip = chips.find((chip) => chip.intent === "unassigned");
+		expect(unassignedChip?.label).toBe("2 things are unassigned");
+
+		const mine = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listItemsForTool, {
+				componentThreadId,
+				assignee: "me",
+			});
+		expect(mine.map((item) => item.title)).toEqual(["Pay school fees"]);
+	});
 });
 
 describe("assistant suggestChips", () => {

@@ -218,6 +218,7 @@ function getAssistantAgent(): Agent<object, ToolSet> {
 			"You are Solenne, a careful assistant for family logistics.",
 			"Use tools to inspect household planning state before answering questions about items.",
 			"Relative due-date questions are supported by listItems: for 'What's overdue?' call listItems with due='overdue'; for 'due soon' or 'next few days' call listItems with due='next_few_days'. The server resolves these filters with the current time, so never refuse overdue or due-soon requests for lack of date comparison.",
+			"Ownership questions are supported by listItems: for 'What's unassigned?' (or 'who has nothing assigned') call listItems with assignee='unassigned'; for 'What's on my plate?' / 'What's assigned to me?' call listItems with assignee='me'. Report the count and titles directly from that result — never infer ownership by scanning an unfiltered list, and never claim there are no unassigned items without first calling assignee='unassigned'.",
 			// Vocabulary: two distinct datasets the user can ask about.
 			"VOCABULARY: The 'review queue' (also 'items to review', 'suggestions to review', or what is 'waiting in my inbox to approve') means unapproved AI-extracted candidates — read these with listReviewQueue. Confirmed 'items', 'tasks', 'events', and the statuses 'new'/'active'/'done' live in a separate dataset — read these with listItems. These are different things: never present items as the review queue or the review queue as items.",
 			// Anti-substitution: do not answer about a different dataset than asked.
@@ -578,6 +579,14 @@ function isOpenActionItem(item: Doc<"items">) {
 	);
 }
 
+// Single source of truth for "unassigned" — an open, actionable item with no
+// owner. Both suggestChips (the chip count) and listItemsForTool (what the
+// assistant reads to answer "What's unassigned?") use this so the chip and the
+// agent's reply can never disagree.
+function isUnassignedActionItem(item: Doc<"items">) {
+	return isOpenActionItem(item) && !item.ownerUserId;
+}
+
 function isOverdueItem(item: Doc<"items">, now: number) {
 	return typeof item.dueAt === "number" && item.dueAt < now;
 }
@@ -864,7 +873,7 @@ export const suggestChips = query({
 					item.dueAt <= dueSoonHorizon,
 			)
 			.sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0));
-		const unassigned = actionItems.filter((item) => !item.ownerUserId);
+		const unassigned = openItems.filter(isUnassignedActionItem);
 		const assignedToMe = openItems.filter(
 			(item) => item.ownerUserId === userId,
 		);
@@ -1594,6 +1603,7 @@ export const listItemsForTool = internalQuery({
 		status: v.optional(settableStatusValidator),
 		due: v.optional(v.union(v.literal("overdue"), v.literal("next_few_days"))),
 		window: v.optional(v.union(v.literal("today"), v.literal("this_week"))),
+		assignee: v.optional(v.union(v.literal("unassigned"), v.literal("me"))),
 		limit: v.optional(v.number()),
 	},
 	handler: async (ctx, args) => {
@@ -1605,7 +1615,29 @@ export const listItemsForTool = internalQuery({
 		const limit = Math.min(Math.max(args.limit ?? 50, 1), 100);
 		const now = Date.now();
 		let items: Doc<"items">[];
-		if (args.due) {
+		if (args.assignee && !args.due) {
+			// Owner-based questions ("What's unassigned?", "What's on my plate?")
+			// read the open (new + active) set by status — the SAME dataset the
+			// suggestChips chip counts. We deliberately avoid the date-ordered
+			// visiblePrimaryDateAt index here: undated items sort last and would be
+			// dropped by the slice below, hiding exactly the unassigned items the
+			// chip surfaces.
+			const [newItems, activeItems] = await Promise.all([
+				ctx.db
+					.query("items")
+					.withIndex("by_householdId_and_status", (q) =>
+						q.eq("householdId", thread.householdId).eq("status", "new"),
+					)
+					.take(200),
+				ctx.db
+					.query("items")
+					.withIndex("by_householdId_and_status", (q) =>
+						q.eq("householdId", thread.householdId).eq("status", "active"),
+					)
+					.take(200),
+			]);
+			items = [...newItems, ...activeItems];
+		} else if (args.due) {
 			const statuses = args.status
 				? [args.status]
 				: (["new", "active"] satisfies Array<"new" | "active" | "done">);
@@ -1658,6 +1690,11 @@ export const listItemsForTool = internalQuery({
 					timestamp !== undefined &&
 					windowKeys.has(getDateKey(timestamp, household?.timezone ?? "UTC"))
 				);
+			})
+			.filter((item) => {
+				if (args.assignee === "unassigned") return isUnassignedActionItem(item);
+				if (args.assignee === "me") return item.ownerUserId === thread.userId;
+				return true;
 			})
 			.slice(0, limit)
 			.map((item) => serializeToolItem(item, now));
@@ -2161,7 +2198,7 @@ export const expirePendingProposals = internalMutation({
 const itemTools: ToolSet = {
 	listItems: createTool({
 		description:
-			"List visible household items. Use this before answering questions about due dates, upcoming work, or current tasks. For the exact prompt 'What's overdue?' or any overdue suggestion chip, set due='overdue'; for due soon / next few days prompts, set due='next_few_days'. These filters are resolved server-side, so do not compare timestamps yourself or claim date comparison is unavailable.",
+			"List visible household items. Use this before answering questions about due dates, upcoming work, current tasks, or who owns what. For the exact prompt 'What's overdue?' or any overdue suggestion chip, set due='overdue'; for due soon / next few days prompts, set due='next_few_days'. For 'What's unassigned?' set assignee='unassigned'; for 'What's on my plate?'/'What's assigned to me?' set assignee='me'. These filters are resolved server-side, so do not compare timestamps or infer ownership yourself, and do not claim such comparisons are unavailable.",
 		inputSchema: z.object({
 			status: z.enum(["new", "active", "done"]).optional(),
 			due: z
@@ -2176,6 +2213,12 @@ const itemTools: ToolSet = {
 				.describe(
 					"Server-side calendar window for today or this week in the household timezone.",
 				),
+			assignee: z
+				.enum(["unassigned", "me"])
+				.optional()
+				.describe(
+					"Server-side owner filter over open (new/active) items. 'unassigned' returns items with no owner (use for 'What's unassigned?'); 'me' returns items owned by the current user. Counts/lists match the suggestion chips exactly.",
+				),
 			limit: z.number().int().positive().max(100).optional(),
 		}),
 		execute: async (ctx, input): Promise<unknown> => {
@@ -2185,6 +2228,7 @@ const itemTools: ToolSet = {
 				status: input.status,
 				due: input.due,
 				window: input.window,
+				assignee: input.assignee,
 				limit: input.limit,
 			});
 		},

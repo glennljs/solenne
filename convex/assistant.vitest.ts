@@ -113,6 +113,36 @@ const seedHousehold = async (
 		return { userId, householdId };
 	});
 
+const seedHouseholdMember = async (
+	t: ReturnType<typeof convexTest>,
+	args: {
+		householdId: Id<"households">;
+		now: number;
+		name: string;
+		email?: string;
+	},
+) =>
+	t.run(async (ctx) => {
+		const userId = await ctx.db.insert("users", {
+			name: args.name,
+			email: args.email,
+			tokenIdentifier: `test|member-${args.name}-${args.now}`,
+			createdAt: args.now,
+			updatedAt: args.now,
+		});
+		await ctx.db.insert("householdMembers", {
+			householdId: args.householdId,
+			userId,
+			userName: args.name,
+			userEmail: args.email,
+			role: "member",
+			status: "active",
+			createdAt: args.now,
+			joinedAt: args.now,
+		});
+		return userId;
+	});
+
 async function createAssistantThread(
 	t: ReturnType<typeof createTest>,
 	userId: Id<"users">,
@@ -134,19 +164,41 @@ async function seedItem(
 		title: string;
 		now: number;
 		ownerUserId?: Id<"users">;
+		status?: "new" | "active" | "done" | "dismissed";
+		actionability?: "action" | "fyi";
+		type?:
+			| "task"
+			| "event"
+			| "deadline"
+			| "payment"
+			| "form"
+			| "pickup"
+			| "bring"
+			| "other";
+		dueAt?: number;
+		summary?: string;
+		location?: string;
+		evidenceText?: string;
 	},
 ) {
 	return await t.run(async (ctx) =>
 		ctx.db.insert("items", {
 			householdId: args.householdId,
 			ownerUserId: args.ownerUserId,
-			status: "new",
-			actionability: "action",
-			type: "task",
+			status: args.status ?? "new",
+			actionability: args.actionability ?? "action",
+			type: args.type ?? "task",
 			origin: "ai",
 			changeState: "none",
 			needsReview: false,
 			title: args.title,
+			summary: args.summary,
+			location: args.location,
+			evidenceText: args.evidenceText,
+			dueAt: args.dueAt,
+			primaryDateAt: args.dueAt,
+			visiblePrimaryDateAt:
+				args.status === "dismissed" ? undefined : args.dueAt,
 			createdAt: args.now,
 			updatedAt: args.now,
 		}),
@@ -750,6 +802,376 @@ describe("assistant proposals", () => {
 			expect(storedProposal?.status).toBe("pending");
 		});
 	});
+
+	test("applies bulk assignment proposals through chat confirmation without saving a duplicate acknowledgement", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const assigneeId = await seedHouseholdMember(t, {
+			householdId,
+			now,
+			name: "Alex Parent",
+		});
+		const { threadId, componentThreadId } = await createAssistantThread(
+			t,
+			userId,
+		);
+		const firstItemId = await seedItem(t, {
+			householdId,
+			title: "Buy eggs",
+			now,
+		});
+		const secondItemId = await seedItem(t, {
+			householdId,
+			title: "Take out recycling",
+			now,
+		});
+
+		const proposal = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createBulkItemActionProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-bulk-assign",
+				toolCallId: "tool-bulk-assign",
+				itemIds: [firstItemId, secondItemId],
+				operation: "assign",
+				ownerUserId: assigneeId,
+			});
+		const pending = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listPendingProposalsForTool, {
+				componentThreadId,
+			});
+		expect(pending).toMatchObject([
+			{
+				proposalId: proposal.proposalId,
+				kind: "bulkItemAction",
+				operation: "assign",
+				itemCount: 2,
+				ownerUserId: assigneeId,
+			},
+		]);
+
+		const confirmed = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.confirmPendingProposalFromTool, {
+				componentThreadId,
+				proposalId: proposal.proposalId,
+			});
+		expect(confirmed).toEqual({
+			status: "applied",
+			resultItemIds: [firstItemId, secondItemId],
+			acknowledgement: "Done — I assigned 2 items.",
+		});
+
+		await t.run(async (ctx) => {
+			const first = await ctx.db.get(firstItemId);
+			const second = await ctx.db.get(secondItemId);
+			expect(first?.ownerUserId).toBe(assigneeId);
+			expect(second?.ownerUserId).toBe(assigneeId);
+		});
+		const firstEvents = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listItemEventsForTool, {
+				componentThreadId,
+				itemId: firstItemId,
+			});
+		expect(firstEvents[0]).toMatchObject({
+			itemId: firstItemId,
+			eventType: "assigned",
+			summary: "Assigned owner",
+		});
+
+		const messages = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.assistant.listMessages, {
+				threadId,
+				paginationOpts: { cursor: null, numItems: 10 },
+			});
+		expect(
+			messages.page.some(
+				(message) => message.text === "Done — I assigned 2 items.",
+			),
+		).toBe(false);
+	});
+
+	test("public confirm ignores editedPayload for bulk proposal targets", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const assigneeId = await seedHouseholdMember(t, {
+			householdId,
+			now,
+			name: "Alex Parent",
+		});
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const firstItemId = await seedItem(t, {
+			householdId,
+			title: "Buy eggs",
+			now,
+		});
+		const secondItemId = await seedItem(t, {
+			householdId,
+			title: "Take out recycling",
+			now,
+		});
+		const unrelatedItemId = await seedItem(t, {
+			householdId,
+			title: "Do not touch",
+			now,
+		});
+
+		const proposal = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createBulkItemActionProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-bulk-edited-payload",
+				toolCallId: "tool-bulk-edited-payload",
+				itemIds: [firstItemId, secondItemId],
+				operation: "assign",
+				ownerUserId: assigneeId,
+			});
+
+		const confirmed = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.assistant.confirmProposal, {
+				proposalId: proposal.proposalId,
+				editedPayload: {
+					operation: "dismiss",
+					itemIds: [unrelatedItemId],
+					preview: [{ itemId: unrelatedItemId, title: "Do not touch" }],
+				},
+			});
+
+		expect(confirmed).toEqual({
+			status: "applied",
+			resultItemIds: [firstItemId, secondItemId],
+		});
+		await t.run(async (ctx) => {
+			const first = await ctx.db.get(firstItemId);
+			const second = await ctx.db.get(secondItemId);
+			const unrelated = await ctx.db.get(unrelatedItemId);
+			expect(first?.ownerUserId).toBe(assigneeId);
+			expect(second?.ownerUserId).toBe(assigneeId);
+			expect(unrelated?.status).toBe("new");
+			expect(unrelated?.ownerUserId).toBeUndefined();
+		});
+	});
+
+	test("restores dismissed items with a confirmable restore proposal", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const dueAt = now + 2 * 24 * 60 * 60 * 1_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const itemId = await seedItem(t, {
+			householdId,
+			title: "Dismissed form",
+			now,
+			status: "dismissed",
+			type: "form",
+			dueAt,
+		});
+
+		const dismissed = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listItemsForTool, {
+				componentThreadId,
+				status: "dismissed",
+				query: "Dismissed",
+			});
+		expect(dismissed.items.map((item) => item._id)).toEqual([itemId]);
+
+		const proposal = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createRestoreItemsProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-restore",
+				toolCallId: "tool-restore",
+				itemIds: [itemId],
+				status: "active",
+			});
+		const confirmed = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.assistant.confirmProposal, {
+				proposalId: proposal.proposalId,
+			});
+
+		expect(confirmed).toEqual({ status: "applied", resultItemIds: [itemId] });
+		await t.run(async (ctx) => {
+			const item = await ctx.db.get(itemId);
+			expect(item).toMatchObject({
+				status: "active",
+				visiblePrimaryDateAt: dueAt,
+			});
+		});
+	});
+
+	test("public confirm ignores editedPayload for restore proposal targets", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const dueAt = now + 2 * 24 * 60 * 60 * 1_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const itemId = await seedItem(t, {
+			householdId,
+			title: "Restore this",
+			now,
+			status: "dismissed",
+			dueAt,
+		});
+		const unrelatedItemId = await seedItem(t, {
+			householdId,
+			title: "Leave dismissed",
+			now,
+			status: "dismissed",
+			dueAt,
+		});
+
+		const proposal = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createRestoreItemsProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-restore-edited-payload",
+				toolCallId: "tool-restore-edited-payload",
+				itemIds: [itemId],
+				status: "active",
+			});
+		const confirmed = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.assistant.confirmProposal, {
+				proposalId: proposal.proposalId,
+				editedPayload: {
+					itemIds: [unrelatedItemId],
+					status: "new",
+					preview: [{ itemId: unrelatedItemId, title: "Leave dismissed" }],
+				},
+			});
+
+		expect(confirmed).toEqual({ status: "applied", resultItemIds: [itemId] });
+		await t.run(async (ctx) => {
+			const restored = await ctx.db.get(itemId);
+			const unrelated = await ctx.db.get(unrelatedItemId);
+			expect(restored).toMatchObject({
+				status: "active",
+				visiblePrimaryDateAt: dueAt,
+			});
+			expect(unrelated?.status).toBe("dismissed");
+			expect(unrelated?.visiblePrimaryDateAt).toBeUndefined();
+		});
+	});
+
+	test("rejects pending proposals through the chat-side tool without mutating the item", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const itemId = await seedItem(t, {
+			householdId,
+			title: "Do not change",
+			now,
+		});
+		const proposal = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createSetStatusProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-chat-reject",
+				toolCallId: "tool-chat-reject",
+				itemId,
+				status: "done",
+			});
+
+		const rejected = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.rejectPendingProposalFromTool, {
+				componentThreadId,
+				proposalId: proposal.proposalId,
+			});
+
+		expect(rejected).toEqual({ status: "rejected" });
+		await t.run(async (ctx) => {
+			const item = await ctx.db.get(itemId);
+			const storedProposal = await ctx.db.get(
+				proposal.proposalId as Id<"assistantProposals">,
+			);
+			expect(item?.status).toBe("new");
+			expect(storedProposal?.status).toBe("rejected");
+		});
+	});
+
+	test("revises only selected drafts in a multi-item create proposal", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const original = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createCreateItemsProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-multi-create",
+				toolCallId: "tool-multi-create",
+				text: "Add two chores",
+				drafts: [
+					{
+						actionability: "action",
+						type: "task",
+						title: "Buy eggs",
+						summary: null,
+						location: null,
+						dueAt: null,
+						startAt: null,
+						endAt: null,
+						allDay: null,
+						confidenceScore: null,
+						requiresReview: false,
+						ambiguousTimingText: null,
+						evidenceText: null,
+					},
+					{
+						actionability: "action",
+						type: "task",
+						title: "Take out recycling",
+						summary: null,
+						location: null,
+						dueAt: null,
+						startAt: null,
+						endAt: null,
+						allDay: null,
+						confidenceScore: null,
+						requiresReview: false,
+						ambiguousTimingText: null,
+						evidenceText: null,
+					},
+				],
+			});
+
+		const revised = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.revisePendingProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-revise-second",
+				toolCallId: "tool-revise-second",
+				proposalId: original.proposalId,
+				ownerUserId: userId,
+				draftIndexes: [1],
+			});
+		const pending = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listPendingProposalsForTool, {
+				componentThreadId,
+			});
+
+		expect(revised.proposalId).not.toBe(original.proposalId);
+		expect(pending).toMatchObject([
+			{
+				proposalId: revised.proposalId,
+				drafts: [
+					{ draftIndex: 0, title: "Buy eggs", ownerUserId: null },
+					{ draftIndex: 1, title: "Take out recycling", ownerUserId: userId },
+				],
+			},
+		]);
+	});
 });
 
 describe("assistant review queue tool", () => {
@@ -1040,18 +1462,20 @@ describe("assistant listItems tool", () => {
 			actionability: "fyi",
 		});
 
-		const items = await t
+		const result = await t
 			.withIdentity(asUserIdentity(userId))
 			.query(internal.assistant.listItemsForTool, {
 				componentThreadId,
 				due: "overdue",
 			});
+		const items = result.items;
 
 		expect(items.map((item) => item.title).sort()).toEqual([
 			"Pay school fees",
 			"Submit permission slip",
 		]);
 		expect(items.every((item) => item.isOverdue)).toBe(true);
+		expect(result.truncated).toBe(false);
 	});
 
 	test("filters next-few-days due items server-side for due-soon prompts", async () => {
@@ -1081,16 +1505,47 @@ describe("assistant listItems tool", () => {
 			dueAt: now - DAY,
 		});
 
-		const items = await t
+		const result = await t
 			.withIdentity(asUserIdentity(userId))
 			.query(internal.assistant.listItemsForTool, {
 				componentThreadId,
 				due: "next_few_days",
 			});
+		const items = result.items;
 
 		expect(items.map((item) => item.title)).toEqual(["Due tomorrow"]);
 		expect(items[0]?.isDueSoon).toBe(true);
 		expect(items[0]?.isOverdue).toBe(false);
+		expect(result.truncated).toBe(false);
+	});
+
+	test("searches non-title item text fields in the bounded query source", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const itemId = await seedItem(t, {
+			householdId,
+			title: "Field trip",
+			summary: "Bring the permission slip by Friday",
+			now,
+		});
+		await seedItem(t, {
+			householdId,
+			title: "Lunch order",
+			summary: "Choose sandwich option",
+			now,
+		});
+
+		const result = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listItemsForTool, {
+				componentThreadId,
+				query: "permission slip",
+			});
+
+		expect(result.items.map((item) => item._id)).toEqual([itemId]);
+		expect(result.truncated).toBe(false);
 	});
 
 	test("filters unassigned open action items, including undated ones the chip counts", async () => {
@@ -1127,12 +1582,13 @@ describe("assistant listItems tool", () => {
 			actionability: "fyi",
 		});
 
-		const unassigned = await t
+		const unassignedResult = await t
 			.withIdentity(asUserIdentity(userId))
 			.query(internal.assistant.listItemsForTool, {
 				componentThreadId,
 				assignee: "unassigned",
 			});
+		const unassigned = unassignedResult.items;
 		expect(unassigned.map((item) => item.title).sort()).toEqual([
 			"Buy eggs",
 			"Take out recycling",
@@ -1145,13 +1601,88 @@ describe("assistant listItems tool", () => {
 		const unassignedChip = chips.find((chip) => chip.intent === "unassigned");
 		expect(unassignedChip?.label).toBe("2 things are unassigned");
 
-		const mine = await t
+		const mineResult = await t
 			.withIdentity(asUserIdentity(userId))
 			.query(internal.assistant.listItemsForTool, {
 				componentThreadId,
 				assignee: "me",
 			});
+		const mine = mineResult.items;
 		expect(mine.map((item) => item.title)).toEqual(["Pay school fees"]);
+	});
+
+	test("summarizes assignment counts and members with nothing assigned", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const emptyMemberId = await seedHouseholdMember(t, {
+			householdId,
+			now,
+			name: "Empty Member",
+		});
+		const { componentThreadId } = await createAssistantThread(t, userId);
+
+		await seedItem(t, {
+			householdId,
+			title: "Assigned to me",
+			now,
+			ownerUserId: userId,
+		});
+		await seedItem(t, { householdId, title: "Unassigned action", now });
+		await seedItem(t, {
+			householdId,
+			title: "FYI note",
+			now,
+			actionability: "fyi",
+		});
+
+		const summary = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listAssignmentSummaryForTool, {
+				componentThreadId,
+			});
+
+		expect(summary.unassignedOpenActionItemCount).toBe(1);
+		expect(summary.truncated).toBe(false);
+		expect(summary.members).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					userId,
+					isCurrentUser: true,
+					openActionItemCount: 1,
+				}),
+				expect.objectContaining({
+					userId: emptyMemberId,
+					isCurrentUser: false,
+					openActionItemCount: 0,
+				}),
+			]),
+		);
+		expect(
+			summary.membersWithNothingAssigned.map((member) => member.userId),
+		).toContain(emptyMemberId);
+	});
+
+	test("resolves direct-user relative timing for assistant date filters", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-04T00:00:00Z");
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		const { userId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+
+		const timing = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.resolveItemTimingForTool, {
+				componentThreadId,
+				text: "next Monday by 7pm",
+				mode: "due",
+				itemType: "task",
+			});
+
+		expect(timing.requiresReviewOverride).toBeUndefined();
+		expect(timing.dueAt).toBe(Date.parse("2026-06-08T19:00:00+08:00"));
+		expect(timing.allDay).toBe(false);
 	});
 });
 

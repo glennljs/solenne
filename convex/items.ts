@@ -251,6 +251,46 @@ export async function applyDismiss(
 	return { itemId: args.itemId };
 }
 
+export async function applyRestore(
+	ctx: MutationCtx,
+	args: {
+		item: Doc<"items">;
+		itemId: Id<"items">;
+		actorUserId: Id<"users">;
+		status?: "new" | "active";
+	},
+) {
+	if (args.item.status !== "dismissed") {
+		throw new ConvexError("Only dismissed items can be restored");
+	}
+
+	const status = args.status ?? "new";
+	const now = Date.now();
+	await ctx.db.patch(args.itemId, {
+		status,
+		completedAt: undefined,
+		visiblePrimaryDateAt: getVisiblePrimaryDateAt({
+			status,
+			primaryDateAt: args.item.primaryDateAt,
+			startAt: args.item.startAt,
+			dueAt: args.item.dueAt,
+		}),
+		updatedAt: now,
+	});
+
+	await ctx.db.insert("itemEvents", {
+		householdId: args.item.householdId,
+		itemId: args.itemId,
+		messageId: args.item.messageId,
+		actorUserId: args.actorUserId,
+		eventType: "reopened",
+		summary: "Restored item",
+		createdAt: now,
+	});
+
+	return { itemId: args.itemId };
+}
+
 export async function applySetStatus(
 	ctx: MutationCtx,
 	args: {

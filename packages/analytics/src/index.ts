@@ -125,10 +125,24 @@ export type AnalyticsEvents = {
 	ask_chat_cleared: Record<string, never>;
 	ask_manual_create_opened: { source: "header" | "fab_longpress" };
 	ask_proposal_confirmed: {
-		kind: "createItems" | "updateItem" | "setStatus" | "assign" | "dismiss";
+		kind:
+			| "createItems"
+			| "updateItem"
+			| "setStatus"
+			| "assign"
+			| "dismiss"
+			| "bulkItemAction"
+			| "restoreItems";
 	};
 	ask_proposal_rejected: {
-		kind: "createItems" | "updateItem" | "setStatus" | "assign" | "dismiss";
+		kind:
+			| "createItems"
+			| "updateItem"
+			| "setStatus"
+			| "assign"
+			| "dismiss"
+			| "bulkItemAction"
+			| "restoreItems";
 	};
 };
 

@@ -35,6 +35,8 @@ const KIND_ICONS: Record<ProposalKind, LucideIcon> = {
 	setStatus: RefreshCw,
 	assign: UserCog,
 	dismiss: Trash2,
+	bulkItemAction: RefreshCw,
+	restoreItems: RefreshCw,
 };
 
 const capitalize = (value: string): string =>
@@ -66,9 +68,11 @@ export const AssistantProposalCard = ({
 	const [editing, setEditing] = useState(false);
 
 	const canEdit = proposal.kind === "createItems";
-	// Only update/assign proposals reference an owner, so only those need names.
+	// Only proposals that may reference an owner need member names for diff labels.
 	const needsOwnerNames =
-		proposal.kind === "updateItem" || proposal.kind === "assign";
+		proposal.kind === "updateItem" ||
+		proposal.kind === "assign" ||
+		proposal.kind === "bulkItemAction";
 	const members = useQuery(
 		api.household_members.getMembersWithUsers,
 		needsOwnerNames ? { householdId: proposal.householdId } : "skip",

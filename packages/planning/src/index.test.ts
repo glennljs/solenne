@@ -10,6 +10,13 @@ import {
 	parseInputValue,
 	setPlanningTimingMode,
 } from "./index";
+import {
+	type AssistantProposal,
+	proposalAppliedAcknowledgement,
+	proposalDiffRows,
+	proposalKindLabel,
+	proposalSummary,
+} from "./assistant";
 
 describe("@solenne/planning", () => {
 	test("derives timing mode from existing item dates", () => {
@@ -285,5 +292,97 @@ describe("@solenne/planning", () => {
 			false,
 		);
 		expect(formStatesMatch(base, { ...base, ownerUserId: "" })).toBe(false);
+	});
+
+	test("formats bulk item action proposals", () => {
+		const proposal: AssistantProposal = {
+			_id: "proposal_bulk",
+			householdId: "household_1",
+			kind: "bulkItemAction",
+			payload: {
+				operation: "assign",
+				itemIds: ["item_1", "item_2"],
+				ownerUserId: "user_1",
+				preview: [
+					{ itemId: "item_1", title: "Buy eggs" },
+					{ itemId: "item_2", title: "Take out recycling" },
+				],
+			},
+			diff: {
+				before: {
+					items: [
+						{ itemId: "item_1", title: "Buy eggs" },
+						{ itemId: "item_2", title: "Take out recycling" },
+					],
+				},
+				after: { operation: "assign", ownerUserId: "user_1" },
+			},
+			expiresAt: 1,
+		};
+
+		expect(proposalKindLabel(proposal.kind)).toBe("Update items");
+		expect(proposalSummary(proposal)).toBe("Assign 2 items");
+		expect(
+			proposalDiffRows(proposal, (ownerUserId) =>
+				ownerUserId === "user_1" ? "Alex" : null,
+			),
+		).toEqual([
+			{
+				key: "items",
+				label: "Items",
+				before: "Selected",
+				after: '"Buy eggs" and "Take out recycling"',
+			},
+			{
+				key: "ownerUserId",
+				label: "Assigned to",
+				before: "Mixed",
+				after: "Alex",
+			},
+		]);
+		expect(proposalAppliedAcknowledgement(proposal, 2)).toBe(
+			"Done — I assigned 2 items.",
+		);
+	});
+
+	test("formats restore proposals", () => {
+		const proposal: AssistantProposal = {
+			_id: "proposal_restore",
+			householdId: "household_1",
+			kind: "restoreItems",
+			payload: {
+				itemIds: ["item_1"],
+				status: "active",
+				preview: [{ itemId: "item_1", title: "Permission slip" }],
+			},
+			diff: {
+				before: {
+					items: [{ itemId: "item_1", title: "Permission slip" }],
+					status: "dismissed",
+				},
+				after: { status: "active" },
+			},
+			expiresAt: 1,
+		};
+
+		expect(proposalKindLabel(proposal.kind)).toBe("Restore items");
+		expect(proposalSummary(proposal)).toBe("Restore 1 item");
+		expect(proposalDiffRows(proposal)).toEqual([
+			{
+				key: "items",
+				label: "Items",
+				before: "Dismissed",
+				after: '"Permission slip"',
+			},
+			{
+				key: "status",
+				label: "Status",
+				before: "Dismissed",
+				after: "active (1 item)",
+			},
+		]);
+		expect(proposalAppliedAcknowledgement(proposal, 1)).toBe(
+			"Done — I restored 1 item.",
+		);
 	});
 });

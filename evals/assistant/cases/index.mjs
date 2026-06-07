@@ -1,10 +1,28 @@
-const READ_TOOLS = new Set(["listItems", "getItem", "listHouseholdMembers"]);
+const READ_TOOLS = new Set([
+	"listItems",
+	"listReviewQueue",
+	"getItem",
+	"listItemEvents",
+	"resolveItemTiming",
+	"listHouseholdMembers",
+	"listAssignmentSummary",
+	"listPendingProposals",
+]);
 const PROPOSAL_TOOLS = new Map([
 	["createItemsFromText", "createItems"],
 	["updateItem", "updateItem"],
 	["setItemStatus", "setStatus"],
 	["assignItem", "assign"],
 	["dismissItem", "dismiss"],
+	["bulkAssignItems", "bulkItemAction"],
+	["bulkSetItemStatus", "bulkItemAction"],
+	["bulkDismissItems", "bulkItemAction"],
+	["bulkUpdateItems", "bulkItemAction"],
+	["restoreItems", "restoreItems"],
+]);
+const SETTLEMENT_TOOLS = new Set([
+	"confirmPendingProposal",
+	"rejectPendingProposal",
 ]);
 
 function normalizeInline(value) {
@@ -17,7 +35,11 @@ function validateExpectedTool(testCase, tool, index) {
 	if (!normalizeInline(tool.name)) {
 		throw new Error(`Case "${testCase.id}" expected tool ${index} needs a name`);
 	}
-	if (!READ_TOOLS.has(tool.name) && !PROPOSAL_TOOLS.has(tool.name)) {
+	if (
+		!READ_TOOLS.has(tool.name) &&
+		!PROPOSAL_TOOLS.has(tool.name) &&
+		!SETTLEMENT_TOOLS.has(tool.name)
+	) {
 		throw new Error(
 			`Case "${testCase.id}" expected tool ${index} uses unknown tool "${tool.name}"`,
 		);
@@ -154,6 +176,87 @@ const CASES = Object.freeze([
 		],
 		expectedProposals: [{ kind: "dismiss" }],
 		noWriteBeforeConfirm: true,
+	},
+	{
+		id: "assign-all-unassigned-to-me",
+		description:
+			"Bulk assignment should read the exact unassigned set and create one bulk proposal.",
+		turn: "Assign all unassigned items to me.",
+		expectedTools: [
+			{
+				name: "listItems",
+				args: {
+					assignee: "unassigned",
+					limit: 100,
+				},
+			},
+			{
+				name: "bulkAssignItems",
+				args: {
+					itemIds: ["<returned-item-ids>"],
+					ownerUserId: "<current-user-id>",
+				},
+			},
+		],
+		expectedProposals: [{ kind: "bulkItemAction" }],
+		noWriteBeforeConfirm: true,
+	},
+	{
+		id: "restore-dismissed-item",
+		description:
+			"Restore requests should search dismissed items and create a restore proposal.",
+		turn: "Restore the dismissed permission slip.",
+		expectedTools: [
+			{
+				name: "listItems",
+				args: {
+					status: "dismissed",
+					query: "permission slip",
+				},
+			},
+			{
+				name: "restoreItems",
+				args: {
+					itemIds: ["<resolved-permission-slip-item-id>"],
+					status: "new",
+				},
+			},
+		],
+		expectedProposals: [{ kind: "restoreItems" }],
+		noWriteBeforeConfirm: true,
+	},
+	{
+		id: "who-has-nothing-assigned",
+		description:
+			"Assignment-coverage questions should use the summary tool, not scan a generic item list.",
+		turn: "Who has nothing assigned?",
+		expectedTools: [
+			{
+				name: "listAssignmentSummary",
+				args: {},
+			},
+		],
+		expectedProposals: [],
+		noWriteBeforeConfirm: true,
+	},
+	{
+		id: "chat-confirm-pending",
+		description:
+			"Explicit chat confirmation should inspect pending proposals and settle the visible proposal.",
+		turn: "Yes, confirm that.",
+		expectedTools: [
+			{
+				name: "listPendingProposals",
+				args: {},
+			},
+			{
+				name: "confirmPendingProposal",
+				args: {
+					proposalId: "<visible-pending-proposal-id>",
+				},
+			},
+		],
+		expectedProposals: [],
 	},
 ]);
 

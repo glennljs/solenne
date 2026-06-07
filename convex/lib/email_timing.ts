@@ -28,6 +28,7 @@ export function resolveExtractedCandidateTiming(input: {
 	timezone?: string;
 	dateFormatPreference?: DateFormatPreference | null;
 	emailTimezoneOffsetMinutes?: number;
+	trustRelativeDates?: boolean;
 }) {
 	return resolveCandidateTiming({
 		itemType: input.itemType,
@@ -42,5 +43,6 @@ export function resolveExtractedCandidateTiming(input: {
 			offsetMinutesToTimezone(input.emailTimezoneOffsetMinutes) ??
 			"UTC",
 		dateFormatPreference: input.dateFormatPreference ?? "day_month",
+		trustRelativeDates: input.trustRelativeDates,
 	});
 }

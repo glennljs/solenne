@@ -71,6 +71,8 @@ const assistantProposalKind = v.union(
 	v.literal("setStatus"),
 	v.literal("assign"),
 	v.literal("dismiss"),
+	v.literal("bulkItemAction"),
+	v.literal("restoreItems"),
 );
 const assistantProposalStatus = v.union(
 	v.literal("pending"),
@@ -685,6 +687,8 @@ export default defineSchema({
 		.index("by_ownerUserId_and_dueAt", ["ownerUserId", "dueAt"])
 		.index("by_householdId_and_dueAt", ["householdId", "dueAt"])
 		.index("by_householdId_and_startAt", ["householdId", "startAt"])
+		.index("by_householdId_and_ownerUserId", ["householdId", "ownerUserId"])
+		.index("by_householdId_and_type", ["householdId", "type"])
 		.index("by_householdId_and_status_and_dueAt", [
 			"householdId",
 			"status",
@@ -694,7 +698,11 @@ export default defineSchema({
 			"householdId",
 			"status",
 			"startAt",
-		]),
+		])
+		.searchIndex("search_title", {
+			searchField: "title",
+			filterFields: ["householdId"],
+		}),
 
 	itemEvents: defineTable({
 		householdId: v.id("households"),

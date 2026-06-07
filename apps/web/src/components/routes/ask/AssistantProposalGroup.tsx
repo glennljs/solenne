@@ -36,6 +36,8 @@ const KIND_ICONS: Record<ProposalKind, LucideIcon> = {
 	setStatus: RefreshCw,
 	assign: UserCog,
 	dismiss: Trash2,
+	bulkItemAction: RefreshCw,
+	restoreItems: RefreshCw,
 };
 
 const capitalize = (value: string): string =>
@@ -58,10 +60,12 @@ export const AssistantProposalGroup = ({
 	const confirmProposal = useMutation(api.assistant.confirmProposal);
 	const rejectProposal = useMutation(api.assistant.rejectProposal);
 
-	// Only update/assign proposals reference an owner, so skip the member lookup
-	// unless one is present in the batch.
+	// Only proposals that may reference an owner need member names for diff labels.
 	const needsOwnerNames = proposals.some(
-		(proposal) => proposal.kind === "updateItem" || proposal.kind === "assign",
+		(proposal) =>
+			proposal.kind === "updateItem" ||
+			proposal.kind === "assign" ||
+			proposal.kind === "bulkItemAction",
 	);
 	const members = useQuery(
 		api.household_members.getMembersWithUsers,

@@ -1,6 +1,6 @@
 import {
 	Agent,
-	ContextOptions,
+	type ContextOptions,
 	createThread as createAgentThread,
 	createTool,
 	listMessages as listAgentMessages,
@@ -28,15 +28,17 @@ import {
 	applyAssign,
 	applyCreateItem,
 	applyDismiss,
+	applyRestore,
 	applySetStatus,
 	applyUpdateItem,
 } from "./items";
 import { normalizeActionability } from "./lib/actionability";
+import { resolveExtractedCandidateTiming } from "./lib/email_timing";
 import { requireHouseholdMember, requireUser } from "./lib/helpers";
 import { captureAiGeneration } from "./lib/llm_analytics";
 
 const DEFAULT_ASSISTANT_MODEL = "openai/gpt-4.1-mini";
-const DEFAULT_ASSISTANT_MAX_STEPS = 5;
+const DEFAULT_ASSISTANT_MAX_STEPS = 8;
 const DEFAULT_ASSISTANT_MAX_OUTPUT_TOKENS = 1_200;
 // How many prior thread messages to replay into the model each turn. The agent
 // SDK default is 100, which (a) replays stale tool dumps and assertions back into
@@ -50,6 +52,8 @@ const DEFAULT_ASSISTANT_BASE_URL = "https://openrouter.ai/api/v1";
 const ASSISTANT_NAME = "SolenneAssistant";
 const DAY_MS = 24 * 60 * 60 * 1_000;
 const ASSISTANT_DUE_SOON_DAYS = 2;
+const ASSISTANT_LIST_SOURCE_LIMIT = 200;
+const ASSISTANT_BULK_ITEM_LIMIT = 25;
 
 const editableOptionalString = v.union(v.string(), v.null());
 const editableOptionalNumber = v.union(v.number(), v.null());
@@ -97,6 +101,30 @@ const settableStatusValidator = v.union(
 	v.literal("active"),
 	v.literal("done"),
 );
+const readableStatusValidator = v.union(
+	v.literal("new"),
+	v.literal("active"),
+	v.literal("done"),
+	v.literal("dismissed"),
+);
+const bulkItemOperationValidator = v.union(
+	v.literal("assign"),
+	v.literal("setStatus"),
+	v.literal("dismiss"),
+	v.literal("updateFields"),
+);
+const listItemsSortValidator = v.union(
+	v.literal("date_asc"),
+	v.literal("date_desc"),
+	v.literal("created_desc"),
+	v.literal("created_asc"),
+	v.literal("title_asc"),
+);
+const listItemsDateFieldValidator = v.union(
+	v.literal("primary"),
+	v.literal("due"),
+	v.literal("start"),
+);
 const meterValidator = v.object({
 	period: v.string(),
 	cap: v.union(v.literal("unlimited"), v.number()),
@@ -125,6 +153,20 @@ type DraftItem = EditableItemFields & {
 };
 type EditableItemPatch = Partial<EditableItemFields>;
 type AssistantProposal = Doc<"assistantProposals">;
+type BulkItemOperation = "assign" | "setStatus" | "dismiss" | "updateFields";
+type BulkItemPayload = {
+	operation: BulkItemOperation;
+	itemIds: Id<"items">[];
+	ownerUserId?: Id<"users"> | null;
+	status?: "new" | "active" | "done";
+	fields?: EditableItemPatch;
+	preview: Array<{ itemId: Id<"items">; title: string }>;
+};
+type RestoreItemsPayload = {
+	itemIds: Id<"items">[];
+	status: "new" | "active";
+	preview: Array<{ itemId: Id<"items">; title: string }>;
+};
 type Meter = {
 	period: string;
 	cap: "unlimited" | number;
@@ -173,6 +215,7 @@ const zEditableItemPatch = z.object({
 	endAt: z.number().nullable().optional(),
 	allDay: z.boolean().nullable().optional(),
 });
+const zReadableStatus = z.enum(["new", "active", "done", "dismissed"]);
 
 function getPositiveIntEnv(name: string, fallback: number): number {
 	const raw = process.env[name];
@@ -247,17 +290,19 @@ function getAssistantAgent(): Agent<object, ToolSet> {
 		instructions: [
 			"You are Solenne, a careful assistant for family logistics.",
 			"Use tools to inspect household planning state before answering questions about items.",
-			"Relative due-date questions are supported by listItems: for 'What's overdue?' call listItems with due='overdue'; for 'due soon' or 'next few days' call listItems with due='next_few_days'. The server resolves these filters with the current time, so never refuse overdue or due-soon requests for lack of date comparison.",
-			"Ownership questions are supported by listItems: for 'What's unassigned?' (or 'who has nothing assigned') call listItems with assignee='unassigned'; for 'What's on my plate?' / 'What's assigned to me?' call listItems with assignee='me'. Report the count and titles directly from that result — never infer ownership by scanning an unfiltered list, and never claim there are no unassigned items without first calling assignee='unassigned'.",
+			"Relative due-date questions are supported by listItems: for 'What's overdue?' call listItems with due='overdue'; for 'due soon' or 'next few days' call listItems with due='next_few_days'. The server resolves these filters with the current time, so never refuse overdue or due-soon requests for lack of date comparison. For other relative ranges, call resolveItemTiming first, then use listItems dateFrom/dateTo filters.",
+			"Ownership questions are supported by listItems: for 'What's unassigned?' call listItems with assignee='unassigned'; for 'What's on my plate?' / 'What's assigned to me?' call listItems with assignee='me'. For 'who has nothing assigned?' call listAssignmentSummary. Report counts and titles directly from tool results — never infer ownership by scanning an unfiltered list, and never claim there are no unassigned items without first calling assignee='unassigned'.",
 			// Vocabulary: two distinct datasets the user can ask about.
 			"VOCABULARY: The 'review queue' (also 'items to review', 'suggestions to review', or what is 'waiting in my inbox to approve') means unapproved AI-extracted candidates — read these with listReviewQueue. Confirmed 'items', 'tasks', 'events', and the statuses 'new'/'active'/'done' live in a separate dataset — read these with listItems. These are different things: never present items as the review queue or the review queue as items.",
 			// Anti-substitution: do not answer about a different dataset than asked.
 			"If the user asks about something no tool can retrieve, say you cannot access it and state what you can show instead. Never silently answer using a different dataset than the one requested.",
 			"Counts and lists must reflect only confirmed, stored state from tool results — do not include not-yet-confirmed proposals in counts unless the user asks about pending proposals.",
 			"Never claim that a write has happened unless a user has confirmed a proposal.",
-			"For create, update, assign, status, and dismiss requests, create proposals and explain that the user must confirm them.",
+			"For create, update, assign, status, dismiss, restore, and bulk item requests, create proposals and explain that the user must confirm them. Treat user phrases like delete/remove as dismiss/remove from active views, not permanent deletion.",
 			"When a create request also names who an item is for (e.g. 'add X and assign it to me' or 'for Dad'), resolve the person with listHouseholdMembers and pass their userId as createItemsFromText's ownerUserId in the SAME step — do not create the item unassigned and rely on a separate assign. 'Me'/'I'/'my' means the current user (the thread owner). Split into multiple createItemsFromText calls when different items go to different owners.",
-			"When the user asks to change something they just proposed but have NOT confirmed yet (e.g. they created an item, then say 'now assign that to me' or 'change the date on it'), that item exists only as a pending proposal and will NOT be in listItems. Call listPendingProposals to find it, then revisePendingProposal to assign or edit it. Do NOT call assignItem/updateItem in this case — they require a confirmed item and will fail with 'Item not found'.",
+			"For bulk requests, first call listItems with the narrowest matching filters. Only pass explicit itemIds returned by the tool to a bulk proposal. If listItems says hasMore/truncated, ask the user to narrow the request instead of claiming the change covers all matching items.",
+			"When the user asks to change something they just proposed but have NOT confirmed yet (e.g. they created an item, then say 'now assign that to me' or 'change the date on it'), that item exists only as a pending proposal and will NOT be in listItems. Call listPendingProposals to find it, then revisePendingProposal to assign or edit it. For multi-item create proposals, use draftIndexes when the user refers to only one/some drafts. Do NOT call assignItem/updateItem in this case — they require a confirmed item and will fail with 'Item not found'.",
+			"If the user explicitly confirms or rejects a pending proposal in chat (yes, confirm that, cancel it, reject all), call listPendingProposals and then confirmPendingProposal or rejectPendingProposal. Only do this for clearly pending proposals in the current thread.",
 			"Keep responses concise and specific. Do not reveal internal ids unless they are needed for the UI payload.",
 		].join(" "),
 		tools: itemTools,
@@ -455,7 +500,16 @@ function proposalSummary(kind: AssistantProposal["kind"], count = 1) {
 		return "Created a pending proposal to change item status.";
 	if (kind === "assign")
 		return "Created a pending proposal to change item ownership.";
-	return "Created a pending proposal to dismiss the item.";
+	if (kind === "dismiss")
+		return "Created a pending proposal to dismiss the item.";
+	if (kind === "bulkItemAction") {
+		return count === 1
+			? "Created a pending proposal to update 1 item."
+			: `Created a pending proposal to update ${count} items.`;
+	}
+	return count === 1
+		? "Created a pending proposal to restore 1 item."
+		: `Created a pending proposal to restore ${count} items.`;
 }
 
 async function proposalAppliedAcknowledgement(
@@ -473,6 +527,16 @@ async function proposalAppliedAcknowledgement(
 		return titleSummary
 			? `Done — I added ${count} item${count === 1 ? "" : "s"}: ${titleSummary}.`
 			: `Done — I added ${count} item${count === 1 ? "" : "s"}.`;
+	}
+	if (proposal.kind === "bulkItemAction") {
+		const payload = readBulkItemPayload(proposal.payload);
+		const count = resultItemIds.length || payload.itemIds.length;
+		return `Done — I ${bulkOperationPastTense(payload)} ${count} item${count === 1 ? "" : "s"}.`;
+	}
+	if (proposal.kind === "restoreItems") {
+		const payload = readRestoreItemsPayload(proposal.payload);
+		const count = resultItemIds.length || payload.itemIds.length;
+		return `Done — I restored ${count} item${count === 1 ? "" : "s"}.`;
 	}
 	return proposalAppliedAcknowledgementForItem(
 		ctx,
@@ -508,7 +572,18 @@ async function proposalAppliedAcknowledgementForItem(
 			? `Done — I assigned ${itemLabel}.`
 			: `Done — I unassigned ${itemLabel}.`;
 	}
-	return `Done — I deleted ${itemLabel}.`;
+	return `Done — I dismissed ${itemLabel}.`;
+}
+
+function bulkOperationPastTense(payload: BulkItemPayload) {
+	if (payload.operation === "assign") {
+		return payload.ownerUserId ? "assigned" : "unassigned";
+	}
+	if (payload.operation === "setStatus") {
+		return payload.status ? `marked as ${payload.status}` : "updated";
+	}
+	if (payload.operation === "dismiss") return "dismissed";
+	return "updated";
 }
 
 async function getItemTitleForAcknowledgement(
@@ -633,6 +708,8 @@ function isDueSoonItem(item: Doc<"items">, now: number) {
 function serializeToolItem(item: Doc<"items">, now: number) {
 	return {
 		_id: item._id,
+		createdAt: item.createdAt,
+		updatedAt: item.updatedAt,
 		title: item.title,
 		summary: item.summary,
 		location: item.location,
@@ -640,12 +717,59 @@ function serializeToolItem(item: Doc<"items">, now: number) {
 		actionability: normalizeActionability(item.actionability),
 		status: item.status,
 		ownerUserId: item.ownerUserId,
+		primaryDateAt: item.primaryDateAt,
 		dueAt: item.dueAt,
 		startAt: item.startAt,
 		endAt: item.endAt,
 		allDay: item.allDay,
 		isOverdue: isOverdueItem(item, now),
 		isDueSoon: isDueSoonItem(item, now),
+	};
+}
+
+function getListItemDate(
+	item: Doc<"items">,
+	dateField: "primary" | "due" | "start" | undefined,
+) {
+	if (dateField === "due") return item.dueAt;
+	if (dateField === "start") return item.startAt;
+	return getItemWindowTimestamp(item);
+}
+
+function itemMatchesText(item: Doc<"items">, query: string | undefined) {
+	const text = cleanSummaryText(query);
+	if (!text) return true;
+	const needle = text.toLowerCase();
+	const haystack = [item.title, item.summary, item.location, item.evidenceText]
+		.filter((value): value is string => typeof value === "string")
+		.join(" ")
+		.toLowerCase();
+	return haystack.includes(needle);
+}
+
+function compareToolItems(
+	sort: "date_asc" | "date_desc" | "created_desc" | "created_asc" | "title_asc",
+	dateField: "primary" | "due" | "start" | undefined,
+) {
+	return (a: Doc<"items">, b: Doc<"items">) => {
+		if (sort === "title_asc") return a.title.localeCompare(b.title);
+		if (sort === "created_asc") return a.createdAt - b.createdAt;
+		if (sort === "created_desc") return b.createdAt - a.createdAt;
+		const aDate = getListItemDate(a, dateField) ?? Number.MAX_SAFE_INTEGER;
+		const bDate = getListItemDate(b, dateField) ?? Number.MAX_SAFE_INTEGER;
+		return sort === "date_desc" ? bDate - aDate : aDate - bDate;
+	};
+}
+
+function serializeToolItemEvent(event: Doc<"itemEvents">) {
+	return {
+		_id: event._id,
+		itemId: event.itemId,
+		actorUserId: event.actorUserId,
+		eventType: event.eventType,
+		summary: event.summary,
+		data: event.data,
+		createdAt: event.createdAt,
 	};
 }
 
@@ -1175,63 +1299,12 @@ export const confirmProposal = mutation({
 		resultItemIds: v.array(v.id("items")),
 	}),
 	handler: async (ctx, args) => {
-		const proposal = await ctx.db.get(args.proposalId);
-		if (!proposal) throw new ConvexError("Proposal not found");
-		const membership = await requireHouseholdMember(ctx, proposal.householdId);
-		if (
-			membership.status !== "active" ||
-			membership.userId !== proposal.actorUserId
-		) {
-			throw new ConvexError("Proposal belongs to another user");
-		}
-
-		if (proposal.status === "applied") {
-			return {
-				status: "applied" as const,
-				resultItemIds: proposal.resultItemIds ?? [],
-			};
-		}
-		if (proposal.status === "rejected") {
-			return { status: "rejected" as const, resultItemIds: [] };
-		}
-		if (proposal.status === "expired" || proposal.expiresAt <= Date.now()) {
-			if (proposal.status === "pending") {
-				await ctx.db.patch(args.proposalId, {
-					status: "expired",
-					expiredAt: Date.now(),
-				});
-			}
-			return { status: "expired" as const, resultItemIds: [] };
-		}
-		if (proposal.status !== "pending") {
-			return { status: proposal.status, resultItemIds: [] };
-		}
-
-		const resultItemIds = await applyProposal(
-			ctx,
-			proposal,
-			args.editedPayload,
-		);
-		await ctx.db.patch(args.proposalId, {
-			status: "applied",
-			appliedAt: Date.now(),
-			resultItemIds,
+		const proposal = await requireProposalForCurrentUser(ctx, args.proposalId);
+		const result = await confirmProposalForUser(ctx, proposal, {
+			editedPayload: args.editedPayload,
+			saveAcknowledgement: true,
 		});
-		await saveAgentMessage(ctx, components.agent, {
-			threadId: proposal.componentThreadId,
-			userId: proposal.actorUserId,
-			agentName: ASSISTANT_NAME,
-			message: {
-				role: "assistant",
-				content: await proposalAppliedAcknowledgement(
-					ctx,
-					proposal,
-					resultItemIds,
-					args.editedPayload,
-				),
-			},
-		});
-		return { status: "applied" as const, resultItemIds };
+		return { status: result.status, resultItemIds: result.resultItemIds };
 	},
 });
 
@@ -1246,23 +1319,8 @@ export const rejectProposal = mutation({
 		ctx,
 		args,
 	): Promise<{ status: AssistantProposal["status"] }> => {
-		const proposal = await ctx.db.get(args.proposalId);
-		if (!proposal) throw new ConvexError("Proposal not found");
-		const membership = await requireHouseholdMember(ctx, proposal.householdId);
-		if (
-			membership.status !== "active" ||
-			membership.userId !== proposal.actorUserId
-		) {
-			throw new ConvexError("Proposal belongs to another user");
-		}
-		if (proposal.status === "pending") {
-			await ctx.db.patch(args.proposalId, {
-				status: "rejected",
-				rejectedAt: Date.now(),
-			});
-			return { status: "rejected" as const };
-		}
-		return { status: proposal.status as AssistantProposal["status"] };
+		const proposal = await requireProposalForCurrentUser(ctx, args.proposalId);
+		return await rejectProposalForUser(ctx, proposal);
 	},
 });
 
@@ -1300,6 +1358,105 @@ export const deleteThread = mutation({
 		return null;
 	},
 });
+
+async function requireProposalForCurrentUser(
+	ctx: MutationCtx,
+	proposalId: Id<"assistantProposals">,
+) {
+	const proposal = await ctx.db.get(proposalId);
+	if (!proposal) throw new ConvexError("Proposal not found");
+	const membership = await requireHouseholdMember(ctx, proposal.householdId);
+	if (
+		membership.status !== "active" ||
+		membership.userId !== proposal.actorUserId
+	) {
+		throw new ConvexError("Proposal belongs to another user");
+	}
+	return proposal;
+}
+
+async function confirmProposalForUser(
+	ctx: MutationCtx,
+	proposal: AssistantProposal,
+	args: {
+		editedPayload?: unknown;
+		saveAcknowledgement: boolean;
+	},
+) {
+	if (proposal.status === "applied") {
+		return {
+			status: "applied" as const,
+			resultItemIds: proposal.resultItemIds ?? [],
+			acknowledgement: null,
+		};
+	}
+	if (proposal.status === "rejected") {
+		return {
+			status: "rejected" as const,
+			resultItemIds: [],
+			acknowledgement: null,
+		};
+	}
+	if (proposal.status === "expired" || proposal.expiresAt <= Date.now()) {
+		if (proposal.status === "pending") {
+			await ctx.db.patch(proposal._id, {
+				status: "expired",
+				expiredAt: Date.now(),
+			});
+		}
+		return {
+			status: "expired" as const,
+			resultItemIds: [],
+			acknowledgement: null,
+		};
+	}
+	if (proposal.status !== "pending") {
+		return {
+			status: proposal.status,
+			resultItemIds: [],
+			acknowledgement: null,
+		};
+	}
+
+	const resultItemIds = await applyProposal(ctx, proposal, args.editedPayload);
+	await ctx.db.patch(proposal._id, {
+		status: "applied",
+		appliedAt: Date.now(),
+		resultItemIds,
+	});
+	const acknowledgement = await proposalAppliedAcknowledgement(
+		ctx,
+		proposal,
+		resultItemIds,
+		args.editedPayload,
+	);
+	if (args.saveAcknowledgement) {
+		await saveAgentMessage(ctx, components.agent, {
+			threadId: proposal.componentThreadId,
+			userId: proposal.actorUserId,
+			agentName: ASSISTANT_NAME,
+			message: {
+				role: "assistant",
+				content: acknowledgement,
+			},
+		});
+	}
+	return { status: "applied" as const, resultItemIds, acknowledgement };
+}
+
+async function rejectProposalForUser(
+	ctx: MutationCtx,
+	proposal: AssistantProposal,
+): Promise<{ status: AssistantProposal["status"] }> {
+	if (proposal.status === "pending") {
+		await ctx.db.patch(proposal._id, {
+			status: "rejected",
+			rejectedAt: Date.now(),
+		});
+		return { status: "rejected" as const };
+	}
+	return { status: proposal.status };
+}
 
 async function applyProposal(
 	ctx: MutationCtx,
@@ -1387,6 +1544,84 @@ async function applyProposal(
 			ownerUserId: payload.ownerUserId,
 		});
 		return [itemId];
+	}
+
+	if (proposal.kind === "bulkItemAction") {
+		// Bulk cards are not editable; apply exactly the reviewed target set.
+		const payload = readBulkItemPayload(proposal.payload);
+		if (payload.operation === "assign") {
+			await requireAssignableOwner(
+				ctx,
+				proposal.householdId,
+				payload.ownerUserId ?? undefined,
+			);
+		}
+		const resultItemIds: Id<"items">[] = [];
+		for (const itemId of payload.itemIds) {
+			const item = await requireProposalItem(ctx, itemId, proposal);
+			if (payload.operation === "assign") {
+				const result = await applyAssign(ctx, {
+					item,
+					itemId,
+					actorUserId: proposal.actorUserId,
+					ownerUserId: payload.ownerUserId ?? null,
+				});
+				resultItemIds.push(result.itemId);
+			} else if (payload.operation === "setStatus") {
+				if (!payload.status) {
+					throw new ConvexError("Bulk status proposal is missing a status");
+				}
+				const result = await applySetStatus(ctx, {
+					item,
+					itemId,
+					actorUserId: proposal.actorUserId,
+					status: payload.status,
+				});
+				resultItemIds.push(result.itemId);
+			} else if (payload.operation === "dismiss") {
+				const result = await applyDismiss(ctx, {
+					item,
+					itemId,
+					actorUserId: proposal.actorUserId,
+				});
+				resultItemIds.push(result.itemId);
+			} else {
+				const fields = mergeEditableFields(
+					itemToEditableFields(item),
+					payload.fields ?? {},
+				);
+				await requireAssignableOwner(
+					ctx,
+					proposal.householdId,
+					fields.ownerUserId ?? undefined,
+				);
+				const result = await applyUpdateItem(ctx, {
+					item,
+					itemId,
+					actorUserId: proposal.actorUserId,
+					fields,
+				});
+				resultItemIds.push(result.itemId);
+			}
+		}
+		return resultItemIds;
+	}
+
+	if (proposal.kind === "restoreItems") {
+		// Restore cards are not editable; apply exactly the reviewed target set.
+		const payload = readRestoreItemsPayload(proposal.payload);
+		const resultItemIds: Id<"items">[] = [];
+		for (const itemId of payload.itemIds) {
+			const item = await requireProposalItem(ctx, itemId, proposal);
+			const result = await applyRestore(ctx, {
+				item,
+				itemId,
+				actorUserId: proposal.actorUserId,
+				status: payload.status,
+			});
+			resultItemIds.push(result.itemId);
+		}
+		return resultItemIds;
 	}
 
 	const payload = readDismissPayload(editedPayload ?? proposal.payload);
@@ -1478,6 +1713,86 @@ function readDismissPayload(value: unknown): { itemId: Id<"items"> } {
 	return { itemId: payload.itemId };
 }
 
+function readBulkItemPayload(value: unknown): BulkItemPayload {
+	const payload = value as Partial<BulkItemPayload> | null;
+	if (!payload) throw new ConvexError("Invalid bulk item proposal payload");
+	if (
+		!payload.operation ||
+		!Array.isArray(payload.itemIds) ||
+		payload.itemIds.length === 0 ||
+		payload.itemIds.length > ASSISTANT_BULK_ITEM_LIMIT
+	) {
+		throw new ConvexError("Invalid bulk item proposal payload");
+	}
+	if (payload.operation === "setStatus" && !payload.status) {
+		throw new ConvexError("Invalid bulk status proposal payload");
+	}
+	if (
+		payload.operation === "updateFields" &&
+		(!payload.fields || Object.keys(payload.fields).length === 0)
+	) {
+		throw new ConvexError("Invalid bulk update proposal payload");
+	}
+	return {
+		operation: payload.operation,
+		itemIds: payload.itemIds,
+		ownerUserId: payload.ownerUserId ?? null,
+		status: payload.status,
+		fields: payload.fields,
+		preview: Array.isArray(payload.preview) ? payload.preview : [],
+	};
+}
+
+function readRestoreItemsPayload(value: unknown): RestoreItemsPayload {
+	const payload = value as Partial<RestoreItemsPayload> | null;
+	if (
+		!payload ||
+		!Array.isArray(payload.itemIds) ||
+		payload.itemIds.length === 0 ||
+		payload.itemIds.length > ASSISTANT_BULK_ITEM_LIMIT
+	) {
+		throw new ConvexError("Invalid restore proposal payload");
+	}
+	return {
+		itemIds: payload.itemIds,
+		status: payload.status ?? "new",
+		preview: Array.isArray(payload.preview) ? payload.preview : [],
+	};
+}
+
+function assertBulkItemLimit(itemIds: Id<"items">[]) {
+	if (itemIds.length === 0) throw new ConvexError("Choose at least one item");
+	if (itemIds.length > ASSISTANT_BULK_ITEM_LIMIT) {
+		throw new ConvexError(
+			`Bulk proposals can include at most ${ASSISTANT_BULK_ITEM_LIMIT} items; narrow the request first.`,
+		);
+	}
+}
+
+async function loadProposalItemsForPreview(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+	itemIds: Id<"items">[],
+) {
+	assertBulkItemLimit(itemIds);
+	const items: Doc<"items">[] = [];
+	for (const itemId of itemIds) {
+		const item = await ctx.db.get(itemId);
+		if (!item || item.householdId !== householdId) {
+			throw new ConvexError("Item not found");
+		}
+		items.push(item);
+	}
+	return items;
+}
+
+function itemPreview(items: Doc<"items">[]) {
+	return items.map((item) => ({
+		itemId: item._id,
+		title: item.title,
+	}));
+}
+
 export const getThreadForAction = internalQuery({
 	args: {
 		threadId: v.id("assistantThreads"),
@@ -1517,10 +1832,18 @@ function describePendingProposalForTool(proposal: AssistantProposal) {
 		const { drafts } = readCreateItemsPayload(proposal.payload);
 		return {
 			...base,
-			drafts: drafts.map((draft) => ({
+			drafts: drafts.map((draft, draftIndex) => ({
+				draftIndex,
 				title: draft.title,
+				summary: draft.summary,
+				location: draft.location,
 				type: draft.type,
+				actionability: draft.actionability,
 				ownerUserId: draft.ownerUserId ?? null,
+				dueAt: draft.dueAt,
+				startAt: draft.startAt,
+				endAt: draft.endAt,
+				allDay: draft.allDay,
 			})),
 		};
 	}
@@ -1546,6 +1869,29 @@ function describePendingProposalForTool(proposal: AssistantProposal) {
 	if (proposal.kind === "setStatus") {
 		const payload = readSetStatusPayload(proposal.payload);
 		return { ...base, targetItemId: payload.itemId, status: payload.status };
+	}
+	if (proposal.kind === "bulkItemAction") {
+		const payload = readBulkItemPayload(proposal.payload);
+		return {
+			...base,
+			operation: payload.operation,
+			itemIds: payload.itemIds,
+			itemCount: payload.itemIds.length,
+			ownerUserId: payload.ownerUserId ?? null,
+			status: payload.status ?? null,
+			fields: payload.fields ?? {},
+			preview: payload.preview,
+		};
+	}
+	if (proposal.kind === "restoreItems") {
+		const payload = readRestoreItemsPayload(proposal.payload);
+		return {
+			...base,
+			itemIds: payload.itemIds,
+			itemCount: payload.itemIds.length,
+			status: payload.status,
+			preview: payload.preview,
+		};
 	}
 	const payload = readDismissPayload(proposal.payload);
 	return { ...base, targetItemId: payload.itemId };
@@ -1631,10 +1977,19 @@ export const recordCompletedTurn = internalMutation({
 export const listItemsForTool = internalQuery({
 	args: {
 		componentThreadId: v.string(),
-		status: v.optional(settableStatusValidator),
+		status: v.optional(readableStatusValidator),
 		due: v.optional(v.union(v.literal("overdue"), v.literal("next_few_days"))),
 		window: v.optional(v.union(v.literal("today"), v.literal("this_week"))),
 		assignee: v.optional(v.union(v.literal("unassigned"), v.literal("me"))),
+		ownerUserId: v.optional(v.id("users")),
+		type: v.optional(itemTypeValidator),
+		actionability: v.optional(actionabilityValidator),
+		query: v.optional(v.string()),
+		dateFrom: v.optional(v.number()),
+		dateTo: v.optional(v.number()),
+		dateField: v.optional(listItemsDateFieldValidator),
+		sort: v.optional(listItemsSortValidator),
+		includeDismissed: v.optional(v.boolean()),
 		limit: v.optional(v.number()),
 	},
 	handler: async (ctx, args) => {
@@ -1645,8 +2000,35 @@ export const listItemsForTool = internalQuery({
 		const household = await ctx.db.get(thread.householdId);
 		const limit = Math.min(Math.max(args.limit ?? 50, 1), 100);
 		const now = Date.now();
+		const sourceLimit = ASSISTANT_LIST_SOURCE_LIMIT;
+		const queryText = cleanSummaryText(args.query);
+		const dateField = args.dateField ?? "primary";
+		const includeDismissed = args.includeDismissed === true;
 		let items: Doc<"items">[];
-		if (args.assignee && !args.due) {
+		let sourceMayHaveMore = false;
+		if (queryText) {
+			const [titleMatches, textFieldSource] = await Promise.all([
+				ctx.db
+					.query("items")
+					.withSearchIndex("search_title", (q) =>
+						q.search("title", queryText).eq("householdId", thread.householdId),
+					)
+					.take(sourceLimit),
+				ctx.db
+					.query("items")
+					.withIndex("by_householdId", (q) =>
+						q.eq("householdId", thread.householdId),
+					)
+					.take(sourceLimit),
+			]);
+			const byId = new Map<Id<"items">, Doc<"items">>();
+			for (const item of titleMatches) byId.set(item._id, item);
+			for (const item of textFieldSource) byId.set(item._id, item);
+			items = [...byId.values()];
+			sourceMayHaveMore =
+				titleMatches.length >= sourceLimit ||
+				textFieldSource.length >= sourceLimit;
+		} else if (args.assignee && !args.due) {
 			// Owner-based questions ("What's unassigned?", "What's on my plate?")
 			// read the open (new + active) set by status — the SAME dataset the
 			// suggestChips chip counts. We deliberately avoid the date-ordered
@@ -1659,19 +2041,22 @@ export const listItemsForTool = internalQuery({
 					.withIndex("by_householdId_and_status", (q) =>
 						q.eq("householdId", thread.householdId).eq("status", "new"),
 					)
-					.take(200),
+					.take(sourceLimit),
 				ctx.db
 					.query("items")
 					.withIndex("by_householdId_and_status", (q) =>
 						q.eq("householdId", thread.householdId).eq("status", "active"),
 					)
-					.take(200),
+					.take(sourceLimit),
 			]);
 			items = [...newItems, ...activeItems];
+			sourceMayHaveMore =
+				newItems.length >= sourceLimit || activeItems.length >= sourceLimit;
 		} else if (args.due) {
-			const statuses = args.status
-				? [args.status]
-				: (["new", "active"] satisfies Array<"new" | "active" | "done">);
+			const statuses =
+				args.status && args.status !== "dismissed"
+					? [args.status]
+					: (["new", "active"] satisfies Array<"new" | "active" | "done">);
 			const rowsByStatus = await Promise.all(
 				statuses.map((status) => {
 					const queryByDue = ctx.db
@@ -1688,10 +2073,82 @@ export const listItemsForTool = internalQuery({
 						});
 					return queryByDue
 						.order(args.due === "overdue" ? "desc" : "asc")
-						.take(limit);
+						.take(Math.min(sourceLimit, limit + 1));
 				}),
 			);
 			items = rowsByStatus.flat();
+			sourceMayHaveMore = rowsByStatus.some((rows) => rows.length > limit);
+		} else if (args.ownerUserId) {
+			items = await ctx.db
+				.query("items")
+				.withIndex("by_householdId_and_ownerUserId", (q) =>
+					q
+						.eq("householdId", thread.householdId)
+						.eq("ownerUserId", args.ownerUserId),
+				)
+				.take(sourceLimit);
+			sourceMayHaveMore = items.length >= sourceLimit;
+		} else if (args.type) {
+			const itemType = args.type;
+			items = await ctx.db
+				.query("items")
+				.withIndex("by_householdId_and_type", (q) =>
+					q.eq("householdId", thread.householdId).eq("type", itemType),
+				)
+				.take(sourceLimit);
+			sourceMayHaveMore = items.length >= sourceLimit;
+		} else if (args.status) {
+			const status = args.status;
+			items = await ctx.db
+				.query("items")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", thread.householdId).eq("status", status),
+				)
+				.take(sourceLimit);
+			sourceMayHaveMore = items.length >= sourceLimit;
+		} else if (args.dateFrom !== undefined || args.dateTo !== undefined) {
+			const from = args.dateFrom ?? 0;
+			const to = args.dateTo ?? Number.MAX_SAFE_INTEGER;
+			if (dateField === "due") {
+				items = await ctx.db
+					.query("items")
+					.withIndex("by_householdId_and_dueAt", (q) =>
+						q
+							.eq("householdId", thread.householdId)
+							.gte("dueAt", from)
+							.lte("dueAt", to),
+					)
+					.take(sourceLimit);
+			} else if (dateField === "start") {
+				items = await ctx.db
+					.query("items")
+					.withIndex("by_householdId_and_startAt", (q) =>
+						q
+							.eq("householdId", thread.householdId)
+							.gte("startAt", from)
+							.lte("startAt", to),
+					)
+					.take(sourceLimit);
+			} else {
+				items = await ctx.db
+					.query("items")
+					.withIndex("by_householdId_and_visiblePrimaryDateAt", (q) =>
+						q
+							.eq("householdId", thread.householdId)
+							.gte("visiblePrimaryDateAt", from)
+							.lte("visiblePrimaryDateAt", to),
+					)
+					.take(sourceLimit);
+			}
+			sourceMayHaveMore = items.length >= sourceLimit;
+		} else if (includeDismissed) {
+			items = await ctx.db
+				.query("items")
+				.withIndex("by_householdId", (q) =>
+					q.eq("householdId", thread.householdId),
+				)
+				.take(sourceLimit);
+			sourceMayHaveMore = items.length >= sourceLimit;
 		} else {
 			items = await ctx.db
 				.query("items")
@@ -1700,14 +2157,25 @@ export const listItemsForTool = internalQuery({
 						.eq("householdId", thread.householdId)
 						.gte("visiblePrimaryDateAt", 0),
 				)
-				.take(200);
+				.take(sourceLimit);
+			sourceMayHaveMore = items.length >= sourceLimit;
 		}
 		const windowKeys = args.due
 			? null
 			: getWindowKeys(args.window, now, household?.timezone ?? "UTC");
-		return items
-			.filter((item) => item.status !== "dismissed")
+		const filtered = items
+			.filter((item) =>
+				includeDismissed || args.status === "dismissed"
+					? true
+					: item.status !== "dismissed",
+			)
 			.filter((item) => (args.status ? item.status === args.status : true))
+			.filter((item) => (args.type ? item.type === args.type : true))
+			.filter((item) =>
+				args.actionability
+					? normalizeActionability(item.actionability) === args.actionability
+					: true,
+			)
 			.filter((item) => (args.due ? isOpenActionItem(item) : true))
 			.filter((item) => {
 				if (args.due === "overdue") return isOverdueItem(item, now);
@@ -1727,8 +2195,36 @@ export const listItemsForTool = internalQuery({
 				if (args.assignee === "me") return item.ownerUserId === thread.userId;
 				return true;
 			})
-			.slice(0, limit)
-			.map((item) => serializeToolItem(item, now));
+			.filter((item) =>
+				args.ownerUserId ? item.ownerUserId === args.ownerUserId : true,
+			)
+			.filter((item) => {
+				if (args.dateFrom === undefined && args.dateTo === undefined)
+					return true;
+				const timestamp = getListItemDate(item, dateField);
+				if (timestamp === undefined) return false;
+				if (args.dateFrom !== undefined && timestamp < args.dateFrom)
+					return false;
+				if (args.dateTo !== undefined && timestamp > args.dateTo) return false;
+				return true;
+			})
+			.filter((item) => itemMatchesText(item, queryText ?? undefined))
+			.sort(compareToolItems(args.sort ?? "date_asc", dateField));
+		const page = filtered.slice(0, limit);
+		const hasMore = filtered.length > limit || sourceMayHaveMore;
+		return {
+			items: page.map((item) => serializeToolItem(item, now)),
+			returnedCount: page.length,
+			matchedCount: filtered.length,
+			limit,
+			hasMore,
+			truncated: hasMore,
+			truncationReason: sourceMayHaveMore
+				? "The assistant read a bounded slice; narrow the request before applying a bulk action to all matches."
+				: filtered.length > limit
+					? "More matching items exist than were returned; increase the limit or narrow the request."
+					: null,
+		};
 	},
 });
 
@@ -1798,6 +2294,125 @@ export const getItemForTool = internalQuery({
 			endAt: item.endAt,
 			allDay: item.allDay,
 			evidenceText: item.evidenceText,
+		};
+	},
+});
+
+export const listAssignmentSummaryForTool = internalQuery({
+	args: {
+		componentThreadId: v.string(),
+	},
+	handler: async (ctx, args) => {
+		const thread = await requireAssistantThreadByComponentThreadId(
+			ctx,
+			args.componentThreadId,
+		);
+		const members = await ctx.db
+			.query("householdMembers")
+			.withIndex("by_householdId_and_status", (q) =>
+				q.eq("householdId", thread.householdId).eq("status", "active"),
+			)
+			.take(50);
+		const [newItems, activeItems] = await Promise.all([
+			ctx.db
+				.query("items")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", thread.householdId).eq("status", "new"),
+				)
+				.take(ASSISTANT_LIST_SOURCE_LIMIT),
+			ctx.db
+				.query("items")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", thread.householdId).eq("status", "active"),
+				)
+				.take(ASSISTANT_LIST_SOURCE_LIMIT),
+		]);
+		const openActionItems = [...newItems, ...activeItems].filter(
+			isOpenActionItem,
+		);
+		const countByUser = new Map<Id<"users">, number>();
+		for (const item of openActionItems) {
+			if (!item.ownerUserId) continue;
+			countByUser.set(
+				item.ownerUserId,
+				(countByUser.get(item.ownerUserId) ?? 0) + 1,
+			);
+		}
+		const summaries = members.map((member) => ({
+			userId: member.userId,
+			userName: member.userName,
+			userEmail: member.userEmail,
+			isCurrentUser: member.userId === thread.userId,
+			openActionItemCount: countByUser.get(member.userId) ?? 0,
+		}));
+		return {
+			members: summaries,
+			membersWithNothingAssigned: summaries.filter(
+				(member) => member.openActionItemCount === 0,
+			),
+			unassignedOpenActionItemCount: openActionItems.filter(
+				(item) => !item.ownerUserId,
+			).length,
+			truncated:
+				newItems.length >= ASSISTANT_LIST_SOURCE_LIMIT ||
+				activeItems.length >= ASSISTANT_LIST_SOURCE_LIMIT,
+		};
+	},
+});
+
+export const listItemEventsForTool = internalQuery({
+	args: {
+		componentThreadId: v.string(),
+		itemId: v.id("items"),
+		limit: v.optional(v.number()),
+	},
+	handler: async (ctx, args) => {
+		const thread = await requireAssistantThreadByComponentThreadId(
+			ctx,
+			args.componentThreadId,
+		);
+		const item = await ctx.db.get(args.itemId);
+		if (!item || item.householdId !== thread.householdId) {
+			throw new ConvexError("Item not found");
+		}
+		const limit = Math.min(Math.max(args.limit ?? 20, 1), 50);
+		const events = await ctx.db
+			.query("itemEvents")
+			.withIndex("by_itemId", (q) => q.eq("itemId", args.itemId))
+			.order("desc")
+			.take(limit);
+		return events.map(serializeToolItemEvent);
+	},
+});
+
+export const resolveItemTimingForTool = internalQuery({
+	args: {
+		componentThreadId: v.string(),
+		text: v.string(),
+		itemType: v.optional(itemTypeValidator),
+		mode: v.optional(v.union(v.literal("due"), v.literal("start"))),
+	},
+	handler: async (ctx, args) => {
+		const thread = await requireAssistantThreadByComponentThreadId(
+			ctx,
+			args.componentThreadId,
+		);
+		const household = await ctx.db.get(thread.householdId);
+		const itemType =
+			args.itemType ?? (args.mode === "start" ? "event" : "task");
+		const timing = resolveExtractedCandidateTiming({
+			itemType,
+			dueText: args.mode === "start" ? undefined : args.text,
+			startText: args.mode === "start" ? args.text : undefined,
+			receivedAt: Date.now(),
+			timezone: household?.timezone ?? "UTC",
+			dateFormatPreference: household?.dateFormatPreference ?? null,
+			trustRelativeDates: true,
+		});
+		return {
+			itemType,
+			text: args.text,
+			...timing,
 		};
 	},
 });
@@ -2037,6 +2652,139 @@ export const createDismissProposalFromTool = internalMutation({
 	},
 });
 
+export const createBulkItemActionProposalFromTool = internalMutation({
+	args: {
+		componentThreadId: v.string(),
+		componentMessageId: v.string(),
+		toolCallId: v.string(),
+		itemIds: v.array(v.id("items")),
+		operation: bulkItemOperationValidator,
+		ownerUserId: v.optional(v.union(v.id("users"), v.null())),
+		status: v.optional(settableStatusValidator),
+		fields: v.optional(v.any()),
+	},
+	handler: async (ctx, args) => {
+		const thread = await requireAssistantThreadByComponentThreadId(
+			ctx,
+			args.componentThreadId,
+		);
+		const items = await loadProposalItemsForPreview(
+			ctx,
+			thread.householdId,
+			args.itemIds,
+		);
+		if (args.operation === "assign") {
+			await requireAssignableOwner(
+				ctx,
+				thread.householdId,
+				args.ownerUserId ?? undefined,
+			);
+		}
+		if (args.operation === "setStatus" && !args.status) {
+			throw new ConvexError("Bulk status proposals require a status");
+		}
+		const fields = (args.fields ?? {}) as EditableItemPatch;
+		if (args.operation === "updateFields" && Object.keys(fields).length === 0) {
+			throw new ConvexError("Bulk update proposals require fields");
+		}
+		if (args.operation === "updateFields" && fields.ownerUserId) {
+			await requireAssignableOwner(ctx, thread.householdId, fields.ownerUserId);
+		}
+		const preview = itemPreview(items);
+		const now = Date.now();
+		const payload: BulkItemPayload = {
+			operation: args.operation,
+			itemIds: args.itemIds,
+			ownerUserId: args.ownerUserId ?? null,
+			status: args.status,
+			fields,
+			preview,
+		};
+		const proposalId = await ctx.db.insert("assistantProposals", {
+			threadId: thread._id,
+			componentThreadId: thread.componentThreadId,
+			componentMessageId: args.componentMessageId,
+			toolCallId: args.toolCallId,
+			householdId: thread.householdId,
+			actorUserId: thread.userId,
+			kind: "bulkItemAction",
+			payload,
+			diff: {
+				before: {
+					items: preview,
+				},
+				after: {
+					operation: args.operation,
+					ownerUserId: args.ownerUserId ?? null,
+					status: args.status ?? null,
+					fields,
+				},
+			},
+			status: "pending",
+			expiresAt: getProposalExpiry(now),
+			createdAt: now,
+		});
+		return {
+			proposalId,
+			summary: proposalSummary("bulkItemAction", args.itemIds.length),
+		};
+	},
+});
+
+export const createRestoreItemsProposalFromTool = internalMutation({
+	args: {
+		componentThreadId: v.string(),
+		componentMessageId: v.string(),
+		toolCallId: v.string(),
+		itemIds: v.array(v.id("items")),
+		status: v.optional(v.union(v.literal("new"), v.literal("active"))),
+	},
+	handler: async (ctx, args) => {
+		const thread = await requireAssistantThreadByComponentThreadId(
+			ctx,
+			args.componentThreadId,
+		);
+		const items = await loadProposalItemsForPreview(
+			ctx,
+			thread.householdId,
+			args.itemIds,
+		);
+		const notDismissed = items.find((item) => item.status !== "dismissed");
+		if (notDismissed) {
+			throw new ConvexError("Only dismissed items can be restored");
+		}
+		const restoreStatus = args.status ?? "new";
+		const preview = itemPreview(items);
+		const now = Date.now();
+		const payload: RestoreItemsPayload = {
+			itemIds: args.itemIds,
+			status: restoreStatus,
+			preview,
+		};
+		const proposalId = await ctx.db.insert("assistantProposals", {
+			threadId: thread._id,
+			componentThreadId: thread.componentThreadId,
+			componentMessageId: args.componentMessageId,
+			toolCallId: args.toolCallId,
+			householdId: thread.householdId,
+			actorUserId: thread.userId,
+			kind: "restoreItems",
+			payload,
+			diff: {
+				before: { items: preview, status: "dismissed" },
+				after: { status: restoreStatus },
+			},
+			status: "pending",
+			expiresAt: getProposalExpiry(now),
+			createdAt: now,
+		});
+		return {
+			proposalId,
+			summary: proposalSummary("restoreItems", args.itemIds.length),
+		};
+	},
+});
+
 // Revise a still-pending proposal in place: supersede the old one and emit a
 // fresh pending proposal with the change applied. This is how the assistant
 // edits a proposal the user hasn't confirmed yet — its item doesn't exist, so
@@ -2049,6 +2797,7 @@ export const revisePendingProposalFromTool = internalMutation({
 		proposalId: v.id("assistantProposals"),
 		ownerUserId: v.optional(v.union(v.id("users"), v.null())),
 		fields: v.optional(v.any()),
+		draftIndexes: v.optional(v.array(v.number())),
 	},
 	handler: async (ctx, args) => {
 		const thread = await requireAssistantThreadByComponentThreadId(
@@ -2093,13 +2842,25 @@ export const revisePendingProposalFromTool = internalMutation({
 		if (proposal.kind === "createItems") {
 			const { drafts } = readCreateItemsPayload(proposal.payload);
 			const text = (proposal.payload as { text?: string }).text ?? "";
-			// Revisions apply to every draft in the proposal.
-			const nextDrafts = drafts.map((draft) =>
-				normalizeDraftItem({
-					...draft,
-					...patch,
-					ownerUserId: applyOwner ? nextOwner : (draft.ownerUserId ?? null),
-				}),
+			const targetIndexes =
+				args.draftIndexes && args.draftIndexes.length > 0
+					? new Set(args.draftIndexes)
+					: null;
+			if (targetIndexes) {
+				for (const index of targetIndexes) {
+					if (!Number.isInteger(index) || index < 0 || index >= drafts.length) {
+						throw new ConvexError("Draft index is out of range.");
+					}
+				}
+			}
+			const nextDrafts = drafts.map((draft, index) =>
+				targetIndexes === null || targetIndexes.has(index)
+					? normalizeDraftItem({
+							...draft,
+							...patch,
+							ownerUserId: applyOwner ? nextOwner : (draft.ownerUserId ?? null),
+						})
+					: draft,
 			);
 			newPayload = { text, drafts: nextDrafts };
 			newDiff = {
@@ -2172,6 +2933,49 @@ export const revisePendingProposalFromTool = internalMutation({
 	},
 });
 
+export const confirmPendingProposalFromTool = internalMutation({
+	args: {
+		componentThreadId: v.string(),
+		proposalId: v.id("assistantProposals"),
+	},
+	handler: async (ctx, args) => {
+		const thread = await requireAssistantThreadByComponentThreadId(
+			ctx,
+			args.componentThreadId,
+		);
+		const proposal = await ctx.db.get(args.proposalId);
+		if (!proposal || proposal.threadId !== thread._id) {
+			throw new ConvexError("Proposal not found");
+		}
+		const result = await confirmProposalForUser(ctx, proposal, {
+			saveAcknowledgement: false,
+		});
+		return {
+			status: result.status,
+			resultItemIds: result.resultItemIds,
+			acknowledgement: result.acknowledgement,
+		};
+	},
+});
+
+export const rejectPendingProposalFromTool = internalMutation({
+	args: {
+		componentThreadId: v.string(),
+		proposalId: v.id("assistantProposals"),
+	},
+	handler: async (ctx, args) => {
+		const thread = await requireAssistantThreadByComponentThreadId(
+			ctx,
+			args.componentThreadId,
+		);
+		const proposal = await ctx.db.get(args.proposalId);
+		if (!proposal || proposal.threadId !== thread._id) {
+			throw new ConvexError("Proposal not found");
+		}
+		return await rejectProposalForUser(ctx, proposal);
+	},
+});
+
 export const recordAssistantUsageEvent = internalMutation({
 	args: {
 		componentThreadId: v.string(),
@@ -2229,9 +3033,9 @@ export const expirePendingProposals = internalMutation({
 const itemTools: ToolSet = {
 	listItems: createTool({
 		description:
-			"List visible household items. Use this before answering questions about due dates, upcoming work, current tasks, or who owns what. For the exact prompt 'What's overdue?' or any overdue suggestion chip, set due='overdue'; for due soon / next few days prompts, set due='next_few_days'. For 'What's unassigned?' set assignee='unassigned'; for 'What's on my plate?'/'What's assigned to me?' set assignee='me'. These filters are resolved server-side, so do not compare timestamps or infer ownership yourself, and do not claim such comparisons are unavailable.",
+			"List household items with server-side filters. Use this before answering questions about due dates, upcoming work, current tasks, item search, dismissed/restorable items, or who owns what. For 'What's overdue?' set due='overdue'; for due soon / next few days prompts, set due='next_few_days'. For 'What's unassigned?' set assignee='unassigned'; for 'What's on my plate?'/'What's assigned to me?' set assignee='me'. For bulk writes, call this with the narrowest matching filters and only pass explicit returned item ids to a bulk proposal; if hasMore/truncated is true, ask the user to narrow the request.",
 		inputSchema: z.object({
-			status: z.enum(["new", "active", "done"]).optional(),
+			status: zReadableStatus.optional(),
 			due: z
 				.enum(["overdue", "next_few_days"])
 				.optional()
@@ -2250,6 +3054,47 @@ const itemTools: ToolSet = {
 				.describe(
 					"Server-side owner filter over open (new/active) items. 'unassigned' returns items with no owner (use for 'What's unassigned?'); 'me' returns items owned by the current user. Counts/lists match the suggestion chips exactly.",
 				),
+			ownerUserId: z
+				.string()
+				.optional()
+				.describe(
+					"Filter by a specific household member user id. Resolve names with listHouseholdMembers first.",
+				),
+			type: zItemType.optional(),
+			actionability: zActionability.optional(),
+			query: z
+				.string()
+				.optional()
+				.describe(
+					"Search item title plus a bounded household slice of summary, location, and evidence text for this phrase.",
+				),
+			dateFrom: z
+				.number()
+				.optional()
+				.describe("Epoch milliseconds lower bound for dateField."),
+			dateTo: z
+				.number()
+				.optional()
+				.describe("Epoch milliseconds upper bound for dateField."),
+			dateField: z
+				.enum(["primary", "due", "start"])
+				.optional()
+				.describe("Which item timestamp dateFrom/dateTo should filter."),
+			sort: z
+				.enum([
+					"date_asc",
+					"date_desc",
+					"created_desc",
+					"created_asc",
+					"title_asc",
+				])
+				.optional(),
+			includeDismissed: z
+				.boolean()
+				.optional()
+				.describe(
+					"Include dismissed items. status='dismissed' also returns dismissed items.",
+				),
 			limit: z.number().int().positive().max(100).optional(),
 		}),
 		execute: async (ctx, input): Promise<unknown> => {
@@ -2260,8 +3105,29 @@ const itemTools: ToolSet = {
 				due: input.due,
 				window: input.window,
 				assignee: input.assignee,
+				ownerUserId: input.ownerUserId as Id<"users"> | undefined,
+				type: input.type,
+				actionability: input.actionability,
+				query: input.query,
+				dateFrom: input.dateFrom,
+				dateTo: input.dateTo,
+				dateField: input.dateField,
+				sort: input.sort,
+				includeDismissed: input.includeDismissed,
 				limit: input.limit,
 			});
+		},
+	}),
+	listAssignmentSummary: createTool({
+		description:
+			"Summarize open actionable item assignments by active household member. Use this for questions like 'who has nothing assigned?', 'who has the most work?', or assignment coverage. It returns each active member's open action item count plus the unassigned count.",
+		inputSchema: z.object({}),
+		execute: async (ctx): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runQuery(
+				internal.assistant.listAssignmentSummaryForTool,
+				{ componentThreadId: ctx.threadId },
+			);
 		},
 	}),
 	listReviewQueue: createTool({
@@ -2288,6 +3154,40 @@ const itemTools: ToolSet = {
 			return await ctx.runQuery(internal.assistant.getItemForTool, {
 				componentThreadId: ctx.threadId,
 				itemId: input.itemId as Id<"items">,
+			});
+		},
+	}),
+	listItemEvents: createTool({
+		description:
+			"List recent history/events for one item, newest first. Use this when the user asks what changed, who assigned/completed/dismissed/restored an item, or why an item looks different.",
+		inputSchema: z.object({
+			itemId: z.string(),
+			limit: z.number().int().positive().max(50).optional(),
+		}),
+		execute: async (ctx, input): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runQuery(internal.assistant.listItemEventsForTool, {
+				componentThreadId: ctx.threadId,
+				itemId: input.itemId as Id<"items">,
+				limit: input.limit,
+			});
+		},
+	}),
+	resolveItemTiming: createTool({
+		description:
+			"Resolve natural-language timing text into item timestamps in the household timezone. Use this before listItems for relative date ranges other than built-in overdue/due-soon/today/this-week filters, and before update/bulkUpdate when the user asks to reschedule by words like 'next Friday' or 'tomorrow morning'.",
+		inputSchema: z.object({
+			text: z.string(),
+			itemType: zItemType.optional(),
+			mode: z.enum(["due", "start"]).optional(),
+		}),
+		execute: async (ctx, input): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runQuery(internal.assistant.resolveItemTimingForTool, {
+				componentThreadId: ctx.threadId,
+				text: input.text,
+				itemType: input.itemType,
+				mode: input.mode,
 			});
 		},
 	}),
@@ -2437,6 +3337,113 @@ const itemTools: ToolSet = {
 			);
 		},
 	}),
+	bulkAssignItems: createTool({
+		description:
+			"Create one pending proposal to assign or unassign multiple confirmed items. First call listItems with narrow filters, make sure hasMore/truncated is false, and pass only explicit returned item ids. Use listHouseholdMembers first for owner user ids.",
+		inputSchema: z.object({
+			itemIds: z.array(z.string()).min(1).max(ASSISTANT_BULK_ITEM_LIMIT),
+			ownerUserId: z.string().nullable(),
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.createBulkItemActionProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: getComponentMessageId(ctx.messageId),
+					toolCallId: options.toolCallId,
+					itemIds: input.itemIds as Id<"items">[],
+					operation: "assign",
+					ownerUserId: input.ownerUserId as Id<"users"> | null,
+				},
+			);
+		},
+	}),
+	bulkSetItemStatus: createTool({
+		description:
+			"Create one pending proposal to set multiple confirmed items to new, active, or done. First call listItems with narrow filters, make sure hasMore/truncated is false, and pass only explicit returned item ids.",
+		inputSchema: z.object({
+			itemIds: z.array(z.string()).min(1).max(ASSISTANT_BULK_ITEM_LIMIT),
+			status: z.enum(["new", "active", "done"]),
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.createBulkItemActionProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: getComponentMessageId(ctx.messageId),
+					toolCallId: options.toolCallId,
+					itemIds: input.itemIds as Id<"items">[],
+					operation: "setStatus",
+					status: input.status,
+				},
+			);
+		},
+	}),
+	bulkDismissItems: createTool({
+		description:
+			"Create one pending proposal to dismiss multiple confirmed items. Treat delete/remove as dismiss/remove from active views, not permanent deletion. First call listItems with narrow filters, make sure hasMore/truncated is false, and pass only explicit returned item ids.",
+		inputSchema: z.object({
+			itemIds: z.array(z.string()).min(1).max(ASSISTANT_BULK_ITEM_LIMIT),
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.createBulkItemActionProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: getComponentMessageId(ctx.messageId),
+					toolCallId: options.toolCallId,
+					itemIds: input.itemIds as Id<"items">[],
+					operation: "dismiss",
+				},
+			);
+		},
+	}),
+	bulkUpdateItems: createTool({
+		description:
+			"Create one pending proposal to apply the same editable field patch to multiple confirmed items. Use resolveItemTiming first for natural-language timing, listHouseholdMembers first for owner changes, and listItems first with narrow filters; do not use this if listItems returned hasMore/truncated.",
+		inputSchema: z.object({
+			itemIds: z.array(z.string()).min(1).max(ASSISTANT_BULK_ITEM_LIMIT),
+			fields: zEditableItemPatch,
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.createBulkItemActionProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: getComponentMessageId(ctx.messageId),
+					toolCallId: options.toolCallId,
+					itemIds: input.itemIds as Id<"items">[],
+					operation: "updateFields",
+					fields: input.fields,
+				},
+			);
+		},
+	}),
+	restoreItems: createTool({
+		description:
+			"Create one pending proposal to restore dismissed items back to new or active. First call listItems with status='dismissed' or includeDismissed=true to find the item ids. This never mutates directly.",
+		inputSchema: z.object({
+			itemIds: z.array(z.string()).min(1).max(ASSISTANT_BULK_ITEM_LIMIT),
+			status: z.enum(["new", "active"]).optional(),
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.createRestoreItemsProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: getComponentMessageId(ctx.messageId),
+					toolCallId: options.toolCallId,
+					itemIds: input.itemIds as Id<"items">[],
+					status: input.status,
+				},
+			);
+		},
+	}),
 	listPendingProposals: createTool({
 		description:
 			"List the user's still-PENDING (unconfirmed) proposals in this thread — the cards awaiting Confirm/Edit/Reject. Use this to resolve what the user means by 'it'/'that' when they ask to change something they just proposed but have NOT confirmed (e.g. 'now assign that to me'). A just-created item lives only as a pending create proposal until confirmed, so it will NOT appear in listItems — find it here. Returns each proposal's `proposalId`, `kind`, and current owner/fields. Pair with revisePendingProposal to change one.",
@@ -2451,11 +3458,12 @@ const itemTools: ToolSet = {
 	}),
 	revisePendingProposal: createTool({
 		description:
-			"Revise a still-PENDING (unconfirmed) proposal before the user confirms it — e.g. 'assign that to me', 'change the due date on it'. Use this INSTEAD of assignItem/updateItem when the target is a proposal that hasn't been confirmed yet (its item does not exist in listItems and those tools would fail with 'Item not found'). Call listPendingProposals first to get the proposalId, and listHouseholdMembers to resolve names. Pass `ownerUserId` to (re)assign (null to clear) and/or `fields` to change editable fields; for a create proposal the change applies to every draft in it. This supersedes the old proposal with a fresh pending one and never writes directly.",
+			"Revise a still-PENDING (unconfirmed) proposal before the user confirms it — e.g. 'assign that to me', 'change the due date on it', or 'only change the second draft'. Use this INSTEAD of assignItem/updateItem when the target is a proposal that hasn't been confirmed yet (its item does not exist in listItems and those tools would fail with 'Item not found'). Call listPendingProposals first to get proposalId and draftIndex values, and listHouseholdMembers to resolve names. Pass `ownerUserId` to (re)assign (null to clear) and/or `fields` to change editable fields; for a create proposal, omit draftIndexes to edit every draft or pass draftIndexes to edit only selected drafts. This supersedes the old proposal with a fresh pending one and never writes directly.",
 		inputSchema: z.object({
 			proposalId: z.string(),
 			ownerUserId: z.string().nullable().optional(),
 			fields: zEditableItemPatch.optional(),
+			draftIndexes: z.array(z.number().int().nonnegative()).optional(),
 		}),
 		execute: async (ctx, input, options): Promise<unknown> => {
 			if (!ctx.threadId) throw new Error("Missing assistant thread context");
@@ -2471,6 +3479,41 @@ const itemTools: ToolSet = {
 							? undefined
 							: (input.ownerUserId as Id<"users"> | null),
 					fields: input.fields,
+					draftIndexes: input.draftIndexes,
+				},
+			);
+		},
+	}),
+	confirmPendingProposal: createTool({
+		description:
+			"Confirm/apply a visible pending proposal in the current thread when the user explicitly says yes/confirm/apply in chat. Call listPendingProposals first, then call this once per proposal to confirm. Do not use for ambiguous consent.",
+		inputSchema: z.object({
+			proposalId: z.string(),
+		}),
+		execute: async (ctx, input): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.confirmPendingProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					proposalId: input.proposalId as Id<"assistantProposals">,
+				},
+			);
+		},
+	}),
+	rejectPendingProposal: createTool({
+		description:
+			"Reject/cancel a visible pending proposal in the current thread when the user explicitly says no/reject/cancel in chat. Call listPendingProposals first, then call this once per proposal to reject. Do not use for ambiguous feedback.",
+		inputSchema: z.object({
+			proposalId: z.string(),
+		}),
+		execute: async (ctx, input): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.rejectPendingProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					proposalId: input.proposalId as Id<"assistantProposals">,
 				},
 			);
 		},

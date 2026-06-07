@@ -19,7 +19,9 @@ export type ProposalKind =
 	| "updateItem"
 	| "setStatus"
 	| "assign"
-	| "dismiss";
+	| "dismiss"
+	| "bulkItemAction"
+	| "restoreItems";
 
 // Pending proposal as returned by assistant.listPendingProposals. payload/diff
 // are intentionally loose (their shape depends on `kind`); the helpers below
@@ -57,7 +59,11 @@ export const proposalKindLabel = (kind: ProposalKind): string => {
 		case "assign":
 			return "Assign";
 		case "dismiss":
-			return "Delete item";
+			return "Dismiss item";
+		case "bulkItemAction":
+			return "Update items";
+		case "restoreItems":
+			return "Restore items";
 	}
 };
 
@@ -81,7 +87,12 @@ export const proposalSummary = (proposal: AssistantProposal): string => {
 	if (kind === "assign") {
 		return payload?.ownerUserId ? "Assign this item" : "Unassign this item";
 	}
-	return "Delete this item";
+	if (kind === "bulkItemAction") return bulkProposalSummary(payload);
+	if (kind === "restoreItems") {
+		const count = proposalItemCount(payload);
+		return `Restore ${count} item${count === 1 ? "" : "s"}`;
+	}
+	return "Dismiss this item";
 };
 
 const titleFromDiff = (side: unknown): string | null => {
@@ -129,6 +140,12 @@ export const proposalDiffRows = (
 	// createItems diff.after is an array of draft previews — rendered as item
 	// previews rather than a field diff.
 	if (proposal.kind === "createItems") return [];
+	if (proposal.kind === "bulkItemAction") {
+		return bulkProposalDiffRows(proposal.payload, resolveOwnerName);
+	}
+	if (proposal.kind === "restoreItems") {
+		return restoreProposalDiffRows(proposal.payload);
+	}
 	const before = (diff.before ?? {}) as Record<string, unknown>;
 	const after = (diff.after ?? {}) as Record<string, unknown>;
 	const keys = DIFF_FIELD_ORDER.filter((key) => key in before || key in after);
@@ -143,6 +160,142 @@ export const proposalDiffRows = (
 		});
 	}
 	return rows;
+};
+
+const proposalItemCount = (payload: unknown): number => {
+	if (typeof payload !== "object" || payload === null) return 0;
+	const itemIds = (payload as { itemIds?: unknown }).itemIds;
+	if (Array.isArray(itemIds)) return itemIds.length;
+	const preview = (payload as { preview?: unknown }).preview;
+	if (Array.isArray(preview)) return preview.length;
+	return 0;
+};
+
+const previewSummary = (payload: unknown): string => {
+	if (typeof payload !== "object" || payload === null) return "Selected items";
+	const preview = (payload as { preview?: unknown }).preview;
+	if (!Array.isArray(preview)) return "Selected items";
+	const titles = preview
+		.map((entry) =>
+			typeof entry === "object" && entry !== null
+				? cleanSummaryText((entry as { title?: unknown }).title)
+				: null,
+		)
+		.filter((title): title is string => Boolean(title));
+	return formatNaturalList(
+		titles.map((title) => `"${title}"`),
+		3,
+	) ?? "Selected items";
+};
+
+const bulkProposalSummary = (payload: unknown): string => {
+	if (typeof payload !== "object" || payload === null) return "Update items";
+	const record = payload as {
+		operation?: unknown;
+		ownerUserId?: unknown;
+		status?: unknown;
+	};
+	const count = proposalItemCount(payload);
+	const itemLabel = `${count} item${count === 1 ? "" : "s"}`;
+	if (record.operation === "assign") {
+		return record.ownerUserId ? `Assign ${itemLabel}` : `Unassign ${itemLabel}`;
+	}
+	if (record.operation === "setStatus") {
+		return `Mark ${itemLabel} as ${String(record.status ?? "")}`;
+	}
+	if (record.operation === "dismiss") return `Dismiss ${itemLabel}`;
+	return `Update ${itemLabel}`;
+};
+
+const bulkProposalDiffRows = (
+	payload: unknown,
+	resolveOwnerName?: OwnerNameResolver,
+): ProposalDiffRow[] => {
+	if (typeof payload !== "object" || payload === null) return [];
+	const record = payload as {
+		operation?: unknown;
+		ownerUserId?: unknown;
+		status?: unknown;
+		fields?: unknown;
+	};
+	const rows: ProposalDiffRow[] = [
+		{
+			key: "items",
+			label: "Items",
+			before: "Selected",
+			after: previewSummary(payload),
+		},
+	];
+	if (record.operation === "assign") {
+		rows.push({
+			key: "ownerUserId",
+			label: "Assigned to",
+			before: "Mixed",
+			after: formatDiffValue(
+				"ownerUserId",
+				record.ownerUserId,
+				{},
+				resolveOwnerName,
+			),
+		});
+		return rows;
+	}
+	if (record.operation === "setStatus") {
+		rows.push({
+			key: "status",
+			label: "Status",
+			before: "Mixed",
+			after: String(record.status ?? "Updated"),
+		});
+		return rows;
+	}
+	if (record.operation === "dismiss") {
+		rows.push({
+			key: "status",
+			label: "Status",
+			before: "Mixed",
+			after: "Dismissed",
+		});
+		return rows;
+	}
+	const fields =
+		typeof record.fields === "object" && record.fields !== null
+			? (record.fields as Record<string, unknown>)
+			: {};
+	for (const key of DIFF_FIELD_ORDER) {
+		if (!(key in fields)) continue;
+		rows.push({
+			key,
+			label: DIFF_FIELD_LABELS[key] ?? key,
+			before: "Mixed",
+			after: formatDiffValue(key, fields[key], fields, resolveOwnerName),
+		});
+	}
+	return rows;
+};
+
+const restoreProposalDiffRows = (payload: unknown): ProposalDiffRow[] => {
+	const count = proposalItemCount(payload);
+	const status =
+		typeof payload === "object" &&
+		payload !== null &&
+		typeof (payload as { status?: unknown }).status === "string"
+			? (payload as { status: string }).status
+			: "new";
+	return [
+		{
+			key: "items",
+			label: "Items",
+			before: "Dismissed",
+			after: previewSummary(payload),
+		},
+		{
+			key: "status",
+			label: "Status",
+			before: "Dismissed",
+			after: `${status} (${count} item${count === 1 ? "" : "s"})`,
+		},
+	];
 };
 
 // null / undefined / "" all read as "empty" — a change from one of those to
@@ -264,7 +417,34 @@ export const proposalAppliedAcknowledgement = (
 			? "Done — I assigned the item."
 			: "Done — I unassigned the item.";
 	}
-	return "Done — I deleted the item.";
+	if (proposal.kind === "bulkItemAction") {
+		const count = resultItemCount || proposalItemCount(proposal.payload);
+		return `Done — I ${bulkOperationPastTense(proposal.payload)} ${count} item${count === 1 ? "" : "s"}.`;
+	}
+	if (proposal.kind === "restoreItems") {
+		const count = resultItemCount || proposalItemCount(proposal.payload);
+		return `Done — I restored ${count} item${count === 1 ? "" : "s"}.`;
+	}
+	return "Done — I dismissed the item.";
+};
+
+const bulkOperationPastTense = (payload: unknown): string => {
+	if (typeof payload !== "object" || payload === null) return "updated";
+	const record = payload as {
+		operation?: unknown;
+		ownerUserId?: unknown;
+		status?: unknown;
+	};
+	if (record.operation === "assign") {
+		return record.ownerUserId ? "assigned" : "unassigned";
+	}
+	if (record.operation === "setStatus") {
+		return typeof record.status === "string"
+			? `marked as ${record.status}`
+			: "updated";
+	}
+	if (record.operation === "dismiss") return "dismissed";
+	return "updated";
 };
 
 const formatTitleSummary = (titles: string[]): string | null =>

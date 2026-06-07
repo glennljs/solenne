@@ -41,6 +41,8 @@ const KIND_ICON: Record<ProposalKind, FeatherName> = {
 	setStatus: "refresh-cw",
 	assign: "user-check",
 	dismiss: "trash-2",
+	bulkItemAction: "refresh-cw",
+	restoreItems: "refresh-cw",
 };
 
 const capitalize = (value: string): string =>
@@ -75,7 +77,9 @@ export const AssistantProposalCard = ({
 	);
 
 	const needsOwnerNames =
-		proposal.kind === "updateItem" || proposal.kind === "assign";
+		proposal.kind === "updateItem" ||
+		proposal.kind === "assign" ||
+		proposal.kind === "bulkItemAction";
 	const members = useQuery(
 		api.household_members.getMembersWithUsers,
 		needsOwnerNames ? { householdId: proposal.householdId } : "skip",

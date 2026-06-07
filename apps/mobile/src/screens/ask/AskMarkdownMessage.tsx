@@ -1,6 +1,11 @@
-import type { ReactNode } from "react";
-import { Linking, Text, View } from "react-native";
+import { useMemo } from "react";
+import { Linking } from "react-native";
+import {
+	EnrichedMarkdownText,
+	type MarkdownStyle,
+} from "react-native-enriched-markdown";
 
+import { fontFamilies } from "@/design/fonts";
 import { solenneColors } from "@/design/tokens";
 
 type Tone = "user" | "assistant";
@@ -10,145 +15,141 @@ type AskMarkdownMessageProps = {
 	tone: Tone;
 };
 
-// Single swap-point for assistant/user message rendering. v1 ships a small,
-// dependency-free GFM-ish renderer (paragraphs, bullet/numbered lists, inline
-// **bold**, *italic*, `code`, and [links](url)) tuned for the short, conversational
-// replies the assistant produces. Anything fancier (tables, blockquotes, headings)
-// degrades to readable plain text. Swap the internals here if we ever adopt a full
-// markdown library.
-const INLINE_RE =
-	/(\*\*([^*]+)\*\*)|(__([^_]+)__)|(\*([^*]+)\*)|(_([^_]+)_)|(`([^`]+)`)|(\[([^\]]+)\]\(([^)]+)\))/g;
+// Assistant/user message rendering. Backed by Software Mansion's
+// react-native-enriched-markdown — a native (Fabric) GFM renderer — styled to
+// the Solenne tokens. `flavor="github"` enables tables, task lists, and
+// strikethrough. Messages arrive complete from the reactive query (not token
+// streamed), so streamingAnimation stays off. The styles are split by tone so
+// text reads correctly on both the oat (assistant) and sage (user) bubbles.
+const buildMarkdownStyle = (tone: Tone): MarkdownStyle => {
+	const isUser = tone === "user";
+	const text = isUser ? solenneColors.surface : solenneColors.espresso;
+	const muted = isUser ? solenneColors.surface : solenneColors.espresso75;
+	const rule = isUser ? "rgba(255,255,255,0.30)" : solenneColors.oat;
+	const codeBg = isUser ? "rgba(255,255,255,0.15)" : solenneColors.oat;
+	const link = isUser ? solenneColors.surface : solenneColors.sageDark;
 
-const renderInline = (
-	text: string,
-	color: string,
-	mutedColor: string,
-	keyPrefix: string,
-): ReactNode[] => {
-	const nodes: ReactNode[] = [];
-	let lastIndex = 0;
-	let match: RegExpExecArray | null;
-	INLINE_RE.lastIndex = 0;
-	let i = 0;
-	// biome-ignore lint/suspicious/noAssignInExpressions: standard regex exec loop
-	while ((match = INLINE_RE.exec(text)) !== null) {
-		if (match.index > lastIndex) {
-			nodes.push(text.slice(lastIndex, match.index));
-		}
-		const key = `${keyPrefix}-${i++}`;
-		if (match[2] !== undefined || match[4] !== undefined) {
-			nodes.push(
-				<Text key={key} className="font-body-bold">
-					{match[2] ?? match[4]}
-				</Text>,
-			);
-		} else if (match[6] !== undefined || match[8] !== undefined) {
-			nodes.push(
-				<Text key={key} style={{ fontStyle: "italic" }}>
-					{match[6] ?? match[8]}
-				</Text>,
-			);
-		} else if (match[10] !== undefined) {
-			nodes.push(
-				<Text key={key} className="font-mono" style={{ color: mutedColor }}>
-					{match[10]}
-				</Text>,
-			);
-		} else if (match[12] !== undefined && match[13] !== undefined) {
-			const url = match[13];
-			nodes.push(
-				<Text
-					key={key}
-					className="font-body-medium"
-					style={{ color, textDecorationLine: "underline" }}
-					onPress={() => {
-						void Linking.openURL(url).catch(() => {});
-					}}
-				>
-					{match[12]}
-				</Text>,
-			);
-		}
-		lastIndex = match.index + match[0].length;
-	}
-	if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
-	return nodes;
+	const heading = (fontSize: number, lineHeight: number) => ({
+		color: text,
+		fontFamily: fontFamilies.bodyBold,
+		fontWeight: "normal" as const,
+		fontSize,
+		lineHeight,
+		marginTop: 8,
+		marginBottom: 4,
+	});
+
+	return {
+		paragraph: {
+			color: text,
+			fontFamily: fontFamilies.bodyRegular,
+			fontSize: 15,
+			lineHeight: 22,
+			marginTop: 0,
+			marginBottom: 8,
+		},
+		h1: heading(20, 26),
+		h2: heading(18, 24),
+		h3: heading(16, 22),
+		h4: heading(15, 21),
+		h5: heading(15, 21),
+		h6: heading(15, 21),
+		strong: {
+			fontFamily: fontFamilies.bodyBold,
+			fontWeight: "normal",
+			color: text,
+		},
+		em: { color: text },
+		strikethrough: { color: text },
+		link: { color: link, underline: true },
+		code: {
+			fontFamily: fontFamilies.monoRegular,
+			fontSize: 13,
+			color: text,
+			backgroundColor: codeBg,
+		},
+		codeBlock: {
+			fontFamily: fontFamilies.monoRegular,
+			fontSize: 13,
+			color: text,
+			backgroundColor: codeBg,
+			borderRadius: 8,
+			padding: 10,
+			marginTop: 4,
+			marginBottom: 8,
+		},
+		blockquote: {
+			color: muted,
+			borderColor: rule,
+			borderWidth: 2,
+			gapWidth: 12,
+			marginTop: 4,
+			marginBottom: 8,
+		},
+		list: {
+			color: text,
+			fontFamily: fontFamilies.bodyRegular,
+			fontSize: 15,
+			lineHeight: 22,
+			markerColor: muted,
+			bulletColor: muted,
+			gapWidth: 8,
+			marginBottom: 8,
+		},
+		thematicBreak: {
+			color: rule,
+			height: 1,
+			marginTop: 8,
+			marginBottom: 8,
+		},
+		table: {
+			color: text,
+			fontFamily: fontFamilies.bodyRegular,
+			fontSize: 14,
+			headerFontFamily: fontFamilies.bodyBold,
+			headerBackgroundColor: isUser
+				? "rgba(255,255,255,0.15)"
+				: solenneColors.oat,
+			headerTextColor: text,
+			borderColor: rule,
+			borderWidth: 1,
+			borderRadius: 8,
+			cellPaddingHorizontal: 8,
+			cellPaddingVertical: 6,
+			marginTop: 4,
+			marginBottom: 8,
+		},
+		taskList: {
+			checkedColor: link,
+			checkmarkColor: isUser ? solenneColors.sage : solenneColors.surface,
+			borderColor: muted,
+			checkedTextColor: muted,
+			checkedStrikethrough: true,
+		},
+	};
 };
-
-const LIST_LINE_RE = /^\s*(?:[-*]|(\d+)\.)\s+(.*)$/;
-const isListBlock = (lines: string[]): boolean =>
-	lines.some((line) => LIST_LINE_RE.test(line)) &&
-	lines.every((line) => line.trim() === "" || LIST_LINE_RE.test(line));
 
 export const AskMarkdownMessage = ({
 	markdown,
 	tone,
 }: AskMarkdownMessageProps) => {
-	const color =
-		tone === "user" ? solenneColors.surface : solenneColors.espresso;
-	const mutedColor =
-		tone === "user" ? solenneColors.surface : solenneColors.espresso75;
-	const blocks = markdown.trim().split(/\n{2,}/);
+	const markdownStyle = useMemo(() => buildMarkdownStyle(tone), [tone]);
+	const selectionColor =
+		tone === "user" ? "rgba(255,255,255,0.30)" : solenneColors.sageLight;
 
 	return (
-		<View>
-			{blocks.map((block, blockIndex) => {
-				const lines = block.split("\n");
-				const marginTop = blockIndex === 0 ? 0 : 8;
-
-				if (isListBlock(lines)) {
-					const items = lines.filter((line) => line.trim() !== "");
-					return (
-						<View
-							// biome-ignore lint/suspicious/noArrayIndexKey: blocks are a stable snapshot
-							key={blockIndex}
-							style={{ marginTop, gap: 4 }}
-						>
-							{items.map((line, itemIndex) => {
-								const parsed = line.match(LIST_LINE_RE);
-								const bullet = parsed?.[1] ? `${parsed[1]}.` : "•";
-								const content = parsed?.[2] ?? line;
-								return (
-									<View
-										// biome-ignore lint/suspicious/noArrayIndexKey: list items are stable
-										key={itemIndex}
-										style={{ flexDirection: "row", gap: 8 }}
-									>
-										<Text
-											className="font-body text-[15px] leading-[21px]"
-											style={{ color: mutedColor }}
-										>
-											{bullet}
-										</Text>
-										<Text
-											className="font-body text-[15px] leading-[21px] flex-1"
-											style={{ color }}
-										>
-											{renderInline(
-												content,
-												color,
-												mutedColor,
-												`b${blockIndex}-i${itemIndex}`,
-											)}
-										</Text>
-									</View>
-								);
-							})}
-						</View>
-					);
-				}
-
-				return (
-					<Text
-						// biome-ignore lint/suspicious/noArrayIndexKey: blocks are a stable snapshot
-						key={blockIndex}
-						className="font-body text-[15px] leading-[21px]"
-						style={{ color, marginTop }}
-					>
-						{renderInline(block, color, mutedColor, `b${blockIndex}`)}
-					</Text>
-				);
-			})}
-		</View>
+		<EnrichedMarkdownText
+			markdown={markdown}
+			markdownStyle={markdownStyle}
+			flavor="github"
+			// Disable LaTeX math: we don't ship the optional math native deps, and
+			// leaving it on would parse dollar amounts ("$5 to $10") as math.
+			md4cFlags={{ latexMath: false }}
+			allowTrailingMargin={false}
+			selectionColor={selectionColor}
+			onLinkPress={({ url }) => {
+				void Linking.openURL(url).catch(() => {});
+			}}
+		/>
 	);
 };

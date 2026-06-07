@@ -10,6 +10,7 @@ import {
 	type QueryCtx,
 	query,
 } from "./_generated/server";
+import { applyCreateItem } from "./items";
 import {
 	actionabilityValidator,
 	normalizeActionability,
@@ -20,8 +21,11 @@ import {
 } from "./lib/editable_planning_record";
 import { extractGmailForwardingVerification } from "./lib/gmail_forwarding_verification";
 import { requireHouseholdMember } from "./lib/helpers";
-import { getPrimaryDateAt } from "./lib/itemDates";
-import { getVisiblePrimaryDateAt } from "./lib/itemVisibility";
+import {
+	getCandidateMessagesById,
+	listPendingReviewCandidatesByHousehold,
+	serializeReviewCandidateForApp,
+} from "./lib/review_queue";
 
 const GMAIL_FORWARDING_VERIFICATION_PARSE_VERSION = 2;
 const itemType = v.union(
@@ -476,41 +480,18 @@ export const listCandidatesByHousehold = query({
 	},
 	handler: async (ctx, args) => {
 		await requireHouseholdMember(ctx, args.householdId);
-		const candidates = await ctx.db
-			.query("extractionCandidates")
-			.withIndex("by_householdId_and_status", (q) =>
-				q.eq("householdId", args.householdId).eq("status", "pendingReview"),
-			)
-			.order("desc")
-			.take(args.limit ?? 50);
-
-		const messagesById = new Map<Id<"messages">, Doc<"messages"> | null>();
-		for (const candidate of candidates) {
-			if (!messagesById.has(candidate.messageId)) {
-				messagesById.set(
-					candidate.messageId,
-					await ctx.db.get(candidate.messageId),
-				);
-			}
-		}
-
-		return candidates.map((candidate) => {
-			const message = messagesById.get(candidate.messageId) ?? null;
-			return {
-				...candidate,
-				actionability: normalizeActionability(candidate.actionability),
-				message: message
-					? {
-							_id: message._id,
-							subject: message.subject,
-							fromName: message.fromName,
-							fromAddress: message.fromAddress,
-							receivedAt: message.receivedAt,
-							snippet: message.snippet,
-						}
-					: null,
-			};
-		});
+		const candidates = await listPendingReviewCandidatesByHousehold(
+			ctx,
+			args.householdId,
+			args.limit ?? 50,
+		);
+		const messagesById = await getCandidateMessagesById(ctx, candidates);
+		return candidates.map((candidate) =>
+			serializeReviewCandidateForApp(
+				candidate,
+				messagesById.get(candidate.messageId) ?? null,
+			),
+		);
 	},
 });
 
@@ -725,52 +706,34 @@ export const approveCandidate = mutation({
 		await requireHouseholdMember(ctx, candidate.householdId);
 
 		const now = Date.now();
-		validateEditablePlanningRecordTiming(candidate);
-		const primaryDateAt = getPrimaryDateAt(candidate);
-		const itemId = await ctx.db.insert("items", {
+		const { itemId } = await applyCreateItem(ctx, {
 			householdId: candidate.householdId,
 			sourceId: candidate.sourceId,
 			messageId: candidate.messageId,
-			status: "new",
-			actionability: normalizeActionability(candidate.actionability),
-			type: candidate.itemType,
 			origin: "ai",
 			createdVia: "emailExtraction",
-			changeState: "none",
-			needsReview: false,
-			title: candidate.title,
-			summary: candidate.summary,
-			location: candidate.location,
+			fields: {
+				actionability: normalizeActionability(candidate.actionability),
+				type: candidate.itemType,
+				title: candidate.title,
+				summary: candidate.summary ?? null,
+				location: candidate.location ?? null,
+				dueAt: candidate.dueAt ?? null,
+				startAt: candidate.startAt ?? null,
+				endAt: candidate.endAt ?? null,
+				allDay: candidate.allDay ?? null,
+			},
 			evidenceText: candidate.evidenceText,
-			primaryDateAt,
-			visiblePrimaryDateAt: getVisiblePrimaryDateAt({
-				status: "new",
-				primaryDateAt,
-				startAt: candidate.startAt,
-				dueAt: candidate.dueAt,
-			}),
-			dueAt: candidate.dueAt,
-			startAt: candidate.startAt,
-			endAt: candidate.endAt,
-			allDay: candidate.allDay,
 			confidenceScore: candidate.confidenceScore,
-			createdAt: now,
-			updatedAt: now,
+			eventType: "extracted",
+			eventSummary: "Approved from email extraction candidate",
+			eventData: { createdVia: "emailExtraction" },
+			now,
 		});
 
 		await ctx.db.patch(args.candidateId, {
 			status: "promoted",
 			updatedAt: now,
-		});
-
-		await ctx.db.insert("itemEvents", {
-			householdId: candidate.householdId,
-			itemId,
-			messageId: candidate.messageId,
-			eventType: "extracted",
-			summary: "Approved from email extraction candidate",
-			data: { createdVia: "emailExtraction" },
-			createdAt: now,
 		});
 
 		return { itemId, candidateId: args.candidateId };

@@ -1,0 +1,503 @@
+import { createTool } from "@convex-dev/agent";
+import type { ToolSet } from "ai";
+import { z } from "zod/v4";
+import { internal } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
+import {
+	ASSISTANT_BULK_ITEM_LIMIT,
+	type DraftItem,
+	getComponentMessageId,
+	type Meter,
+	zActionability,
+	zEditableItemPatch,
+	zItemType,
+	zReadableStatus,
+} from "./assistant_shared";
+
+export const itemTools: ToolSet = {
+	listItems: createTool({
+		description:
+			"List household items with server-side filters. Use this before answering questions about due dates, upcoming work, current tasks, item search, dismissed/restorable items, or who owns what. For 'What's overdue?' set due='overdue'; for due soon / next few days prompts, set due='next_few_days'. For 'What's unassigned?' set assignee='unassigned'; for 'What's on my plate?'/'What's assigned to me?' set assignee='me'. For bulk writes, call this with the narrowest matching filters and only pass explicit returned item ids to a bulk proposal; if hasMore/truncated is true, ask the user to narrow the request.",
+		inputSchema: z.object({
+			status: zReadableStatus.optional(),
+			due: z
+				.enum(["overdue", "next_few_days"])
+				.optional()
+				.describe(
+					"Server-side relative due filter. Use 'overdue' for 'What's overdue?' and 'next_few_days' for due soon prompts.",
+				),
+			window: z
+				.enum(["today", "this_week"])
+				.optional()
+				.describe(
+					"Server-side calendar window for today or this week in the household timezone.",
+				),
+			assignee: z
+				.enum(["unassigned", "me"])
+				.optional()
+				.describe(
+					"Server-side owner filter over open (new/active) items. 'unassigned' returns items with no owner (use for 'What's unassigned?'); 'me' returns items owned by the current user. Counts/lists match the suggestion chips exactly.",
+				),
+			ownerUserId: z
+				.string()
+				.optional()
+				.describe(
+					"Filter by a specific household member user id. Resolve names with listHouseholdMembers first.",
+				),
+			type: zItemType.optional(),
+			actionability: zActionability.optional(),
+			query: z
+				.string()
+				.optional()
+				.describe(
+					"Search item title plus a bounded household slice of summary, location, and evidence text for this phrase.",
+				),
+			dateFrom: z
+				.number()
+				.optional()
+				.describe("Epoch milliseconds lower bound for dateField."),
+			dateTo: z
+				.number()
+				.optional()
+				.describe("Epoch milliseconds upper bound for dateField."),
+			dateField: z
+				.enum(["primary", "due", "start"])
+				.optional()
+				.describe("Which item timestamp dateFrom/dateTo should filter."),
+			sort: z
+				.enum([
+					"date_asc",
+					"date_desc",
+					"created_desc",
+					"created_asc",
+					"title_asc",
+				])
+				.optional(),
+			includeDismissed: z
+				.boolean()
+				.optional()
+				.describe(
+					"Include dismissed items. status='dismissed' also returns dismissed items.",
+				),
+			limit: z.number().int().positive().max(100).optional(),
+		}),
+		execute: async (ctx, input): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runQuery(internal.assistant.listItemsForTool, {
+				componentThreadId: ctx.threadId,
+				status: input.status,
+				due: input.due,
+				window: input.window,
+				assignee: input.assignee,
+				ownerUserId: input.ownerUserId as Id<"users"> | undefined,
+				type: input.type,
+				actionability: input.actionability,
+				query: input.query,
+				dateFrom: input.dateFrom,
+				dateTo: input.dateTo,
+				dateField: input.dateField,
+				sort: input.sort,
+				includeDismissed: input.includeDismissed,
+				limit: input.limit,
+			});
+		},
+	}),
+	listAssignmentSummary: createTool({
+		description:
+			"Summarize open actionable item assignments by active household member. Use this for questions like 'who has nothing assigned?', 'who has the most work?', or assignment coverage. It returns each active member's open action item count plus the unassigned count.",
+		inputSchema: z.object({}),
+		execute: async (ctx): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runQuery(
+				internal.assistant.listAssignmentSummaryForTool,
+				{ componentThreadId: ctx.threadId },
+			);
+		},
+	}),
+	listReviewQueue: createTool({
+		description:
+			"List the inbox Review queue: AI-extracted candidates awaiting the user's approval (NOT confirmed items). Use this whenever the user mentions the 'review queue', 'items to review', 'suggestions to review', or asks what is waiting in their inbox to approve. These are distinct from items returned by listItems.",
+		inputSchema: z.object({
+			limit: z.number().int().positive().max(100).optional(),
+		}),
+		execute: async (ctx, input): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runQuery(internal.assistant.listReviewQueueForTool, {
+				componentThreadId: ctx.threadId,
+				limit: input.limit,
+			});
+		},
+	}),
+	getItem: createTool({
+		description: "Get one household item by id.",
+		inputSchema: z.object({
+			itemId: z.string(),
+		}),
+		execute: async (ctx, input): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runQuery(internal.assistant.getItemForTool, {
+				componentThreadId: ctx.threadId,
+				itemId: input.itemId as Id<"items">,
+			});
+		},
+	}),
+	listItemEvents: createTool({
+		description:
+			"List recent history/events for one item, newest first. Use this when the user asks what changed, who assigned/completed/dismissed/restored an item, or why an item looks different.",
+		inputSchema: z.object({
+			itemId: z.string(),
+			limit: z.number().int().positive().max(50).optional(),
+		}),
+		execute: async (ctx, input): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runQuery(internal.assistant.listItemEventsForTool, {
+				componentThreadId: ctx.threadId,
+				itemId: input.itemId as Id<"items">,
+				limit: input.limit,
+			});
+		},
+	}),
+	resolveItemTiming: createTool({
+		description:
+			"Resolve natural-language timing text into item timestamps in the household timezone. Use this before listItems for relative date ranges other than built-in overdue/due-soon/today/this-week filters, and before update/bulkUpdate when the user asks to reschedule by words like 'next Friday' or 'tomorrow morning'.",
+		inputSchema: z.object({
+			text: z.string(),
+			itemType: zItemType.optional(),
+			mode: z.enum(["due", "start"]).optional(),
+		}),
+		execute: async (ctx, input): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runQuery(internal.assistant.resolveItemTimingForTool, {
+				componentThreadId: ctx.threadId,
+				text: input.text,
+				itemType: input.itemType,
+				mode: input.mode,
+			});
+		},
+	}),
+	listHouseholdMembers: createTool({
+		description:
+			"List active household members so assignment requests can resolve names to user ids. Each member has `userId`, `userName`, and `isCurrentUser` (true for the person you are talking to — use this to resolve 'me'/'I'/'my').",
+		inputSchema: z.object({}),
+		execute: async (ctx): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runQuery(
+				internal.assistant.listHouseholdMembersForTool,
+				{
+					componentThreadId: ctx.threadId,
+				},
+			);
+		},
+	}),
+	createItemsFromText: createTool({
+		description:
+			"Parse a natural-language instruction into item drafts, then create a pending create-items proposal. This never writes items directly. To assign the created item(s) to a household member, first call listHouseholdMembers to resolve the name, then pass that member's userId as `ownerUserId` — it is applied to EVERY item created by this call. The text parser does NOT understand 'assign to …' phrasing, so the only way to assign at creation is this parameter. If different items should go to different owners (or some should stay unassigned), make separate createItemsFromText calls.",
+		inputSchema: z.object({
+			text: z.string(),
+			ownerUserId: z.string().nullable().optional(),
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			const thread = await ctx.runQuery(
+				internal.assistant.getThreadByComponentThreadIdForTool,
+				{ componentThreadId: ctx.threadId },
+			);
+			const parsed: {
+				status: "ok" | "capped" | "error";
+				drafts?: DraftItem[];
+				meter?: Meter;
+				code?: string;
+			} = await ctx.runAction(internal.quickcreate.parseInternal, {
+				householdId: thread.householdId,
+				text: input.text,
+				requestId: `assistant:${ctx.messageId ?? "unknown"}:${options.toolCallId}`,
+			});
+			if (parsed.status !== "ok") return parsed;
+			const ownerUserId = input.ownerUserId
+				? (input.ownerUserId as Id<"users">)
+				: null;
+			const drafts = (parsed.drafts ?? []).map((draft) => ({
+				...draft,
+				ownerUserId,
+			}));
+			const proposal = await ctx.runMutation(
+				internal.assistant.createCreateItemsProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: getComponentMessageId(ctx.messageId),
+					toolCallId: options.toolCallId,
+					text: input.text,
+					drafts,
+				},
+			);
+			return {
+				status: "proposal",
+				proposalId: proposal.proposalId,
+				summary: proposal.summary,
+			};
+		},
+	}),
+	updateItem: createTool({
+		description:
+			"Create a pending proposal to update editable item fields. This never mutates directly.",
+		inputSchema: z.object({
+			itemId: z.string(),
+			fields: zEditableItemPatch,
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.createUpdateItemProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: getComponentMessageId(ctx.messageId),
+					toolCallId: options.toolCallId,
+					itemId: input.itemId as Id<"items">,
+					fields: input.fields,
+				},
+			);
+		},
+	}),
+	setItemStatus: createTool({
+		description:
+			"Create a pending proposal to set an item status to new, active, or done. This never mutates directly.",
+		inputSchema: z.object({
+			itemId: z.string(),
+			status: z.enum(["new", "active", "done"]),
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.createSetStatusProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: getComponentMessageId(ctx.messageId),
+					toolCallId: options.toolCallId,
+					itemId: input.itemId as Id<"items">,
+					status: input.status,
+				},
+			);
+		},
+	}),
+	assignItem: createTool({
+		description:
+			"Create a pending proposal to assign or clear an item owner. Use listHouseholdMembers first for user ids. This never mutates directly.",
+		inputSchema: z.object({
+			itemId: z.string(),
+			ownerUserId: z.string().nullable(),
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.createAssignProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: getComponentMessageId(ctx.messageId),
+					toolCallId: options.toolCallId,
+					itemId: input.itemId as Id<"items">,
+					ownerUserId: input.ownerUserId as Id<"users"> | null,
+				},
+			);
+		},
+	}),
+	dismissItem: createTool({
+		description:
+			"Create a pending proposal to dismiss an item. Treat user phrases like delete/remove as dismiss. This never mutates directly.",
+		inputSchema: z.object({
+			itemId: z.string(),
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.createDismissProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: getComponentMessageId(ctx.messageId),
+					toolCallId: options.toolCallId,
+					itemId: input.itemId as Id<"items">,
+				},
+			);
+		},
+	}),
+	bulkAssignItems: createTool({
+		description:
+			"Create one pending proposal to assign or unassign multiple confirmed items. First call listItems with narrow filters, make sure hasMore/truncated is false, and pass only explicit returned item ids. Use listHouseholdMembers first for owner user ids.",
+		inputSchema: z.object({
+			itemIds: z.array(z.string()).min(1).max(ASSISTANT_BULK_ITEM_LIMIT),
+			ownerUserId: z.string().nullable(),
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.createBulkItemActionProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: getComponentMessageId(ctx.messageId),
+					toolCallId: options.toolCallId,
+					itemIds: input.itemIds as Id<"items">[],
+					operation: "assign",
+					ownerUserId: input.ownerUserId as Id<"users"> | null,
+				},
+			);
+		},
+	}),
+	bulkSetItemStatus: createTool({
+		description:
+			"Create one pending proposal to set multiple confirmed items to new, active, or done. First call listItems with narrow filters, make sure hasMore/truncated is false, and pass only explicit returned item ids.",
+		inputSchema: z.object({
+			itemIds: z.array(z.string()).min(1).max(ASSISTANT_BULK_ITEM_LIMIT),
+			status: z.enum(["new", "active", "done"]),
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.createBulkItemActionProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: getComponentMessageId(ctx.messageId),
+					toolCallId: options.toolCallId,
+					itemIds: input.itemIds as Id<"items">[],
+					operation: "setStatus",
+					status: input.status,
+				},
+			);
+		},
+	}),
+	bulkDismissItems: createTool({
+		description:
+			"Create one pending proposal to dismiss multiple confirmed items. Treat delete/remove as dismiss/remove from active views, not permanent deletion. First call listItems with narrow filters, make sure hasMore/truncated is false, and pass only explicit returned item ids.",
+		inputSchema: z.object({
+			itemIds: z.array(z.string()).min(1).max(ASSISTANT_BULK_ITEM_LIMIT),
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.createBulkItemActionProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: getComponentMessageId(ctx.messageId),
+					toolCallId: options.toolCallId,
+					itemIds: input.itemIds as Id<"items">[],
+					operation: "dismiss",
+				},
+			);
+		},
+	}),
+	bulkUpdateItems: createTool({
+		description:
+			"Create one pending proposal to apply the same editable field patch to multiple confirmed items. Use resolveItemTiming first for natural-language timing, listHouseholdMembers first for owner changes, and listItems first with narrow filters; do not use this if listItems returned hasMore/truncated.",
+		inputSchema: z.object({
+			itemIds: z.array(z.string()).min(1).max(ASSISTANT_BULK_ITEM_LIMIT),
+			fields: zEditableItemPatch,
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.createBulkItemActionProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: getComponentMessageId(ctx.messageId),
+					toolCallId: options.toolCallId,
+					itemIds: input.itemIds as Id<"items">[],
+					operation: "updateFields",
+					fields: input.fields,
+				},
+			);
+		},
+	}),
+	restoreItems: createTool({
+		description:
+			"Create one pending proposal to restore dismissed items back to new or active. First call listItems with status='dismissed' or includeDismissed=true to find the item ids. This never mutates directly.",
+		inputSchema: z.object({
+			itemIds: z.array(z.string()).min(1).max(ASSISTANT_BULK_ITEM_LIMIT),
+			status: z.enum(["new", "active"]).optional(),
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.createRestoreItemsProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: getComponentMessageId(ctx.messageId),
+					toolCallId: options.toolCallId,
+					itemIds: input.itemIds as Id<"items">[],
+					status: input.status,
+				},
+			);
+		},
+	}),
+	listPendingProposals: createTool({
+		description:
+			"List the user's still-PENDING (unconfirmed) proposals in this thread — the cards awaiting Confirm/Edit/Reject. Use this to resolve what the user means by 'it'/'that' when they ask to change something they just proposed but have NOT confirmed (e.g. 'now assign that to me'). A just-created item lives only as a pending create proposal until confirmed, so it will NOT appear in listItems — find it here. Returns each proposal's `proposalId`, `kind`, and current owner/fields. Pair with revisePendingProposal to change one.",
+		inputSchema: z.object({}),
+		execute: async (ctx): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runQuery(
+				internal.assistant.listPendingProposalsForTool,
+				{ componentThreadId: ctx.threadId },
+			);
+		},
+	}),
+	revisePendingProposal: createTool({
+		description:
+			"Revise a still-PENDING (unconfirmed) proposal before the user confirms it — e.g. 'assign that to me', 'change the due date on it', or 'only change the second draft'. Use this INSTEAD of assignItem/updateItem when the target is a proposal that hasn't been confirmed yet (its item does not exist in listItems and those tools would fail with 'Item not found'). Call listPendingProposals first to get proposalId and draftIndex values, and listHouseholdMembers to resolve names. Pass `ownerUserId` to (re)assign (null to clear) and/or `fields` to change editable fields; for a create proposal, omit draftIndexes to edit every draft or pass draftIndexes to edit only selected drafts. This supersedes the old proposal with a fresh pending one and never writes directly.",
+		inputSchema: z.object({
+			proposalId: z.string(),
+			ownerUserId: z.string().nullable().optional(),
+			fields: zEditableItemPatch.optional(),
+			draftIndexes: z.array(z.number().int().nonnegative()).optional(),
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.revisePendingProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: getComponentMessageId(ctx.messageId),
+					toolCallId: options.toolCallId,
+					proposalId: input.proposalId as Id<"assistantProposals">,
+					ownerUserId:
+						input.ownerUserId === undefined
+							? undefined
+							: (input.ownerUserId as Id<"users"> | null),
+					fields: input.fields,
+					draftIndexes: input.draftIndexes,
+				},
+			);
+		},
+	}),
+	confirmPendingProposal: createTool({
+		description:
+			"Confirm/apply a visible pending proposal in the current thread when the user explicitly says yes/confirm/apply in chat. Call listPendingProposals first, then call this once per proposal to confirm. Do not use for ambiguous consent.",
+		inputSchema: z.object({
+			proposalId: z.string(),
+		}),
+		execute: async (ctx, input): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.confirmPendingProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					proposalId: input.proposalId as Id<"assistantProposals">,
+				},
+			);
+		},
+	}),
+	rejectPendingProposal: createTool({
+		description:
+			"Reject/cancel a visible pending proposal in the current thread when the user explicitly says no/reject/cancel in chat. Call listPendingProposals first, then call this once per proposal to reject. Do not use for ambiguous feedback.",
+		inputSchema: z.object({
+			proposalId: z.string(),
+		}),
+		execute: async (ctx, input): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.rejectPendingProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					proposalId: input.proposalId as Id<"assistantProposals">,
+				},
+			);
+		},
+	}),
+};

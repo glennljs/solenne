@@ -35,3 +35,20 @@ export async function requireHouseholdOwner(
 		throw new ConvexError("Owner access required");
 	return membership;
 }
+
+export async function requireAssignableOwner(
+	ctx: QueryCtx | MutationCtx,
+	householdId: Id<"households">,
+	ownerUserId: Id<"users"> | undefined,
+) {
+	if (!ownerUserId) return;
+	const membership = await ctx.db
+		.query("householdMembers")
+		.withIndex("by_householdId_and_userId", (q) =>
+			q.eq("householdId", householdId).eq("userId", ownerUserId),
+		)
+		.unique();
+	if (!membership || membership.status !== "active") {
+		throw new ConvexError("Owner must be an active household member");
+	}
+}

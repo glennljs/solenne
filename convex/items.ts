@@ -1,19 +1,27 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { normalizeActionability } from "./lib/actionability";
 import {
 	normalizeEditablePlanningRecordFields,
 	validateEditablePlanningRecordTiming,
 } from "./lib/editable_planning_record";
-import { requireHouseholdMember, requireUser } from "./lib/helpers";
-import { getPrimaryDateAt } from "./lib/itemDates";
 import {
-	getVisiblePrimaryDateAt,
-	UNDATED_VISIBLE_PRIMARY_DATE_AT,
-} from "./lib/itemVisibility";
+	requireAssignableOwner,
+	requireHouseholdMember,
+	requireUser,
+} from "./lib/helpers";
+import {
+	compareByCalendarAt,
+	isCalendarItem,
+	listVisibleItems,
+	listVisibleItemsByDateRange,
+	serializeCalendarItem,
+	serializeItem,
+} from "./lib/item_read_model";
+import { getVisiblePrimaryDateAt } from "./lib/itemVisibility";
 
 const editableOptionalString = v.union(v.string(), v.null());
 const editableOptionalNumber = v.union(v.number(), v.null());
@@ -61,17 +69,6 @@ type ItemCreatedVia =
 	| "assistant"
 	| "manual";
 
-const serializeItem = (item: Doc<"items">) => ({
-	...item,
-	actionability: normalizeActionability(item.actionability),
-	primaryDateAt: getPrimaryDateAt(item),
-});
-
-const compareByCalendarAt = (
-	a: Doc<"items"> & { calendarAt: number },
-	b: Doc<"items"> & { calendarAt: number },
-) => a.calendarAt - b.calendarAt || a.createdAt - b.createdAt;
-
 function normalizeEditableItemPatch(args: {
 	actionability: "action" | "fyi";
 	type: Doc<"items">["type"];
@@ -97,28 +94,11 @@ function normalizeEditableItemPatch(args: {
 	};
 }
 
-async function requireAssignableOwner(
-	ctx: MutationCtx,
-	householdId: Id<"households">,
-	ownerUserId: Id<"users"> | undefined,
-) {
-	if (!ownerUserId) return;
-	const membership = await ctx.db
-		.query("householdMembers")
-		.withIndex("by_householdId_and_userId", (q) =>
-			q.eq("householdId", householdId).eq("userId", ownerUserId),
-		)
-		.unique();
-	if (!membership || membership.status !== "active") {
-		throw new ConvexError("Owner must be an active household member");
-	}
-}
-
 export async function applyCreateItem(
 	ctx: MutationCtx,
 	args: {
 		householdId: Id<"households">;
-		actorUserId: Id<"users">;
+		actorUserId?: Id<"users">;
 		fields: EditableItemArgs;
 		origin: Doc<"items">["origin"];
 		createdVia?: ItemCreatedVia;
@@ -130,13 +110,14 @@ export async function applyCreateItem(
 		eventType?: Doc<"itemEvents">["eventType"];
 		eventSummary: string;
 		eventData?: Record<string, string>;
+		now?: number;
 	},
 ) {
 	const patch = normalizeEditableItemPatch(args.fields);
 	if (!patch.title) throw new ConvexError("Title is required");
 	validateEditablePlanningRecordTiming(patch);
 
-	const now = Date.now();
+	const now = args.now ?? Date.now();
 	const itemId = await ctx.db.insert("items", {
 		householdId: args.householdId,
 		sourceId: args.sourceId,
@@ -163,11 +144,11 @@ export async function applyCreateItem(
 		householdId: args.householdId,
 		itemId,
 		messageId: args.messageId,
-		actorUserId: args.actorUserId,
 		eventType: args.eventType ?? "created",
 		summary: args.eventSummary,
 		data: args.eventData,
 		createdAt: now,
+		...(args.actorUserId ? { actorUserId: args.actorUserId } : {}),
 	});
 
 	return { itemId };
@@ -403,66 +384,6 @@ export async function applyAssign(
 	}
 
 	return { itemId: args.itemId };
-}
-
-const MAX_CALENDAR_ITEMS = 1_000;
-
-async function listVisibleItemsByDateRange(
-	ctx: QueryCtx,
-	householdId: Id<"households">,
-	rangeStart: number,
-	rangeEnd: number,
-) {
-	const boundedRangeEnd = Math.min(
-		rangeEnd,
-		UNDATED_VISIBLE_PRIMARY_DATE_AT - 1,
-	);
-	if (boundedRangeEnd < rangeStart) {
-		return [];
-	}
-
-	return await ctx.db
-		.query("items")
-		.withIndex("by_householdId_and_visiblePrimaryDateAt", (q) =>
-			q
-				.eq("householdId", householdId)
-				.gte("visiblePrimaryDateAt", rangeStart)
-				.lte("visiblePrimaryDateAt", boundedRangeEnd),
-		)
-		.take(MAX_CALENDAR_ITEMS);
-}
-
-async function listVisibleItems(
-	ctx: QueryCtx,
-	householdId: Id<"households">,
-	limit: number,
-) {
-	return await ctx.db
-		.query("items")
-		.withIndex("by_householdId_and_visiblePrimaryDateAt", (q) =>
-			q.eq("householdId", householdId).gte("visiblePrimaryDateAt", 0),
-		)
-		.take(limit);
-}
-
-function serializeCalendarItem(item: Doc<"items">) {
-	const calendarAt = getPrimaryDateAt(item);
-	if (calendarAt === undefined) {
-		return null;
-	}
-
-	return {
-		...serializeItem(item),
-		calendarAt,
-		calendarTimeKind:
-			item.startAt === calendarAt ? ("start" as const) : ("due" as const),
-	};
-}
-
-function isCalendarItem(
-	item: ReturnType<typeof serializeCalendarItem>,
-): item is NonNullable<ReturnType<typeof serializeCalendarItem>> {
-	return item !== null;
 }
 
 export const listByHouseholdAndDateRange = query({

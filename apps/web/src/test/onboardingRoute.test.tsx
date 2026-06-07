@@ -13,6 +13,14 @@ const queryRefs = {
 };
 
 const mutationMock = vi.fn();
+const reserveCompleteRegistrationMock = vi.fn(async () => ({
+	eligible: false,
+	reason: "start_gate_missing",
+}));
+const sendCompleteRegistrationMock = vi.fn(async () => ({
+	sent: false,
+	reason: "missing_env",
+}));
 const authState = {
 	isLoading: false,
 	isAuthenticated: true,
@@ -50,12 +58,20 @@ vi.mock("@convex/_generated/api", () => ({
 			getInviteInfoFromHandoff: queryRefs.inviteInfo,
 			acceptInvite: { name: "acceptInvite" },
 		},
+		meta_conversions: {
+			reserveCompleteRegistration: { name: "reserveCompleteRegistration" },
+			sendCompleteRegistration: { name: "sendCompleteRegistration" },
+		},
 	},
 }));
 
 vi.mock("convex/react", () => ({
 	useConvexAuth: () => authState,
-	useMutation: () => mutationMock,
+	useMutation: (reference: { name?: string }) =>
+		reference?.name === "reserveCompleteRegistration"
+			? reserveCompleteRegistrationMock
+			: mutationMock,
+	useAction: () => sendCompleteRegistrationMock,
 }));
 
 vi.mock("@/lib/convexQuery", () => ({
@@ -139,6 +155,8 @@ describe("onboarding route", () => {
 		authState.isLoading = false;
 		authState.isAuthenticated = true;
 		mutationMock.mockReset();
+		reserveCompleteRegistrationMock.mockClear();
+		sendCompleteRegistrationMock.mockClear();
 		vi.mocked(window.scrollTo).mockClear();
 		stepState = undefined;
 	});

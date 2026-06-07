@@ -17,6 +17,10 @@ vi.mock("@convex/_generated/api", () => ({
 		invites: {
 			prepareInviteRedirect: { name: "prepareInviteRedirect" },
 		},
+		meta_conversions: {
+			reserveCompleteRegistration: { name: "reserveCompleteRegistration" },
+			sendCompleteRegistration: { name: "sendCompleteRegistration" },
+		},
 	},
 }));
 
@@ -31,13 +35,30 @@ const authMocks = vi.hoisted(() => ({
 	convexAuthProviderMock: vi.fn(
 		(props: { children?: unknown }) => props.children,
 	),
+	reserveCompleteRegistrationMock: vi.fn(async () => ({
+		eligible: false,
+		reason: "start_gate_missing",
+	})),
+	sendCompleteRegistrationMock: vi.fn(async () => ({
+		sent: false,
+		reason: "missing_env",
+	})),
 }));
-const { signInMock, prepareInviteRedirectMock, convexAuthProviderMock } =
-	authMocks;
+const {
+	signInMock,
+	prepareInviteRedirectMock,
+	convexAuthProviderMock,
+	reserveCompleteRegistrationMock,
+	sendCompleteRegistrationMock,
+} = authMocks;
 
 vi.mock("convex/react", () => ({
 	useConvexAuth: () => authState,
-	useMutation: () => authMocks.prepareInviteRedirectMock,
+	useMutation: (reference: { name?: string }) =>
+		reference?.name === "reserveCompleteRegistration"
+			? authMocks.reserveCompleteRegistrationMock
+			: authMocks.prepareInviteRedirectMock,
+	useAction: () => authMocks.sendCompleteRegistrationMock,
 }));
 
 vi.mock("@/lib/convexQuery", () => ({
@@ -92,6 +113,8 @@ beforeEach(() => {
 	signInMock.mockReset();
 	prepareInviteRedirectMock.mockReset();
 	convexAuthProviderMock.mockClear();
+	reserveCompleteRegistrationMock.mockClear();
+	sendCompleteRegistrationMock.mockClear();
 	window.localStorage.clear();
 	window.sessionStorage.clear();
 });

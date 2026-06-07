@@ -30,6 +30,13 @@ const sourceIngestionMode = v.union(
 	v.literal("mailbox"),
 );
 const usageCap = v.union(v.literal("unlimited"), v.number());
+const metaConversionEventName = v.literal("CompleteRegistration");
+const metaConversionEventStatus = v.union(
+	v.literal("reserved"),
+	v.literal("sending"),
+	v.literal("sent"),
+	v.literal("failed"),
+);
 const messageStatus = v.union(
 	v.literal("received"),
 	v.literal("processed"),
@@ -260,6 +267,21 @@ export default defineSchema({
 		.index("email", ["email"])
 		.index("phone", ["phone"])
 		.index("by_tokenIdentifier", ["tokenIdentifier"]),
+
+	metaConversionEvents: defineTable({
+		userId: v.id("users"),
+		eventName: metaConversionEventName,
+		eventId: v.string(),
+		status: metaConversionEventStatus,
+		attempts: v.number(),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+		sentAt: v.optional(v.number()),
+		failedAt: v.optional(v.number()),
+		lastError: v.optional(v.string()),
+	})
+		.index("by_userId_and_eventName", ["userId", "eventName"])
+		.index("by_eventId", ["eventId"]),
 
 	betaFeedback: defineTable({
 		userId: v.id("users"),

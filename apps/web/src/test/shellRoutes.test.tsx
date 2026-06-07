@@ -29,6 +29,14 @@ const authState = {
 const shellQueryState = {
 	inboxBadgeCount: 0,
 };
+const reserveCompleteRegistrationMock = vi.fn(async () => ({
+	eligible: false,
+	reason: "start_gate_missing",
+}));
+const sendCompleteRegistrationMock = vi.fn(async () => ({
+	sent: false,
+	reason: "missing_env",
+}));
 
 vi.mock("@convex/_generated/api", () => ({
 	api: {
@@ -75,12 +83,20 @@ vi.mock("@convex/_generated/api", () => ({
 		ai_usage: {
 			getHouseholdAiUsage: queryRefs.aiUsage,
 		},
+		meta_conversions: {
+			reserveCompleteRegistration: { name: "reserveCompleteRegistration" },
+			sendCompleteRegistration: { name: "sendCompleteRegistration" },
+		},
 	},
 }));
 
 vi.mock("convex/react", () => ({
 	useConvexAuth: () => authState,
-	useMutation: () => vi.fn(),
+	useMutation: (reference: { name?: string }) =>
+		reference?.name === "reserveCompleteRegistration"
+			? reserveCompleteRegistrationMock
+			: vi.fn(),
+	useAction: () => sendCompleteRegistrationMock,
 }));
 
 vi.mock("@/lib/convexQuery", () => ({
@@ -299,6 +315,8 @@ describe("signed-in shell routes", () => {
 		authState.isAuthenticated = true;
 		shellQueryState.inboxBadgeCount = 0;
 		prefetchQueryCalls.length = 0;
+		reserveCompleteRegistrationMock.mockClear();
+		sendCompleteRegistrationMock.mockClear();
 	});
 
 	test("renders the operational inbox as the signed-in landing surface", async () => {

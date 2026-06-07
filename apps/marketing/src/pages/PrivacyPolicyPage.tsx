@@ -10,7 +10,7 @@ export function PrivacyPolicyPage() {
 			eyebrow="Privacy Policy"
 			title="How Solenne handles personal information"
 			subtitle="This policy explains what information Solenne collects, how we use it, when we share it, how long we keep it, and what choices you have."
-			effectiveDate="April 28, 2026"
+			effectiveDate="June 7, 2026"
 		>
 			<LegalSection title="1. Scope and who we are">
 				<p>
@@ -116,18 +116,22 @@ export function PrivacyPolicyPage() {
 
 			<LegalSection title="5. Analytics, cookies, and similar technologies">
 				<p>
-					Solenne uses analytics tooling, currently PostHog, to understand how
-					people use the public site and product. This may include page views,
-					clicks, navigation events, waitlist events, feature interactions,
-					device or browser information, approximate location derived from IP
-					address, and identifiers stored in cookies or local browser storage.
+					Solenne uses analytics and measurement tooling, currently PostHog,
+					Meta Pixel, and Meta Conversions API, to understand how people use
+					the public site and product and to measure the effectiveness of our
+					advertising. This may include page views, clicks, navigation events,
+					waitlist events, signup events, feature interactions, device or
+					browser information, approximate location derived from IP address,
+					limited hashed account identifiers, and identifiers stored in cookies
+					or local browser storage.
 				</p>
 				<p>
 					We use analytics to understand feature adoption, monitor reliability,
-					and improve the service. We do not sell personal information, and we
-					do not share personal information for third-party targeted advertising.
-					We do not currently respond to browser "Do Not Track" signals except
-					where required by law.
+					improve the service, and measure and optimize ads for Solenne. We do
+					not sell personal information for money, and we do not allow service
+					providers to use household content for their own independent
+					marketing. We do not currently respond to browser "Do Not Track"
+					signals except where required by law.
 				</p>
 			</LegalSection>
 
@@ -138,8 +142,8 @@ export function PrivacyPolicyPage() {
 					and application infrastructure, authentication, email delivery,
 					inbound email processing, analytics, AI extraction, monitoring,
 					security, and customer support. These providers may include Convex,
-					Resend, PostHog, Google, OpenRouter, and the model providers reached
-					through OpenRouter.
+					Resend, PostHog, Meta, Google, OpenRouter, and the model providers
+					reached through OpenRouter.
 				</p>
 				<p>
 					Household content may be visible to other members of the same

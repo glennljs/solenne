@@ -4,6 +4,8 @@ import { PostHogProvider } from "posthog-js/react";
 import { Suspense, useCallback, useMemo, useState } from "react";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { LoadingScreen } from "../components/LoadingScreen";
+import { MetaAttributionCapture } from "../components/MetaAttributionCapture";
+import { MetaSignupConversionBridge } from "../components/MetaSignupConversionBridge";
 import { NotFoundPage } from "../components/NotFoundPage";
 import { TelemetryBridge } from "../components/TelemetryBridge";
 import {
@@ -52,7 +54,9 @@ function RootLayout() {
 				}
 			>
 				<PostHogProvider client={posthog}>
+					<MetaAttributionCapture />
 					<TelemetryBridge />
+					<MetaSignupConversionBridge />
 					<ErrorBoundary>
 						<Suspense fallback={<LoadingScreen />}>
 							<Outlet />

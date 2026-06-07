@@ -51,6 +51,8 @@ import type * as lib_llm_analytics from "../lib/llm_analytics.js";
 import type * as lib_notification_email_templates from "../lib/notification_email_templates.js";
 import type * as lib_resend_inbound_payload from "../lib/resend_inbound_payload.js";
 import type * as lib_waitlistAggregate from "../lib/waitlistAggregate.js";
+import type * as meta_conversions from "../meta_conversions.js";
+import type * as meta_conversions_internal from "../meta_conversions_internal.js";
 import type * as migrations from "../migrations.js";
 import type * as notifications from "../notifications.js";
 import type * as onboarding from "../onboarding.js";
@@ -112,6 +114,8 @@ declare const fullApi: ApiFromModules<{
   "lib/notification_email_templates": typeof lib_notification_email_templates;
   "lib/resend_inbound_payload": typeof lib_resend_inbound_payload;
   "lib/waitlistAggregate": typeof lib_waitlistAggregate;
+  meta_conversions: typeof meta_conversions;
+  meta_conversions_internal: typeof meta_conversions_internal;
   migrations: typeof migrations;
   notifications: typeof notifications;
   onboarding: typeof onboarding;

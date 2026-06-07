@@ -1,5 +1,4 @@
 import type posthogModule from "posthog-js";
-
 const posthogKey = import.meta.env.VITE_POSTHOG_KEY?.trim();
 const posthogHost =
 	import.meta.env.VITE_POSTHOG_HOST?.trim() || "https://us.i.posthog.com";

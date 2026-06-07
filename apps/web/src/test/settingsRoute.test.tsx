@@ -18,6 +18,14 @@ const queryRefs = {
 };
 
 const mutationMock = vi.fn();
+const reserveCompleteRegistrationMock = vi.fn(async () => ({
+	eligible: false,
+	reason: "start_gate_missing",
+}));
+const sendCompleteRegistrationMock = vi.fn(async () => ({
+	sent: false,
+	reason: "missing_env",
+}));
 const authState = {
 	isLoading: false,
 	isAuthenticated: true,
@@ -67,12 +75,20 @@ vi.mock("@convex/_generated/api", () => ({
 		ai_usage: {
 			getHouseholdAiUsage: queryRefs.aiUsage,
 		},
+		meta_conversions: {
+			reserveCompleteRegistration: { name: "reserveCompleteRegistration" },
+			sendCompleteRegistration: { name: "sendCompleteRegistration" },
+		},
 	},
 }));
 
 vi.mock("convex/react", () => ({
 	useConvexAuth: () => authState,
-	useMutation: () => mutationMock,
+	useMutation: (reference: { name?: string }) =>
+		reference?.name === "reserveCompleteRegistration"
+			? reserveCompleteRegistrationMock
+			: mutationMock,
+	useAction: () => sendCompleteRegistrationMock,
 }));
 
 vi.mock("@/lib/convexQuery", () => ({
@@ -326,6 +342,8 @@ describe("settings route", () => {
 		authState.isLoading = false;
 		authState.isAuthenticated = true;
 		mutationMock.mockReset();
+		reserveCompleteRegistrationMock.mockClear();
+		sendCompleteRegistrationMock.mockClear();
 	});
 
 	test("opens the invite composer inline from household settings", async () => {

@@ -1,5 +1,6 @@
 import {
 	Agent,
+	ContextOptions,
 	createThread as createAgentThread,
 	createTool,
 	listMessages as listAgentMessages,
@@ -219,7 +220,7 @@ function getAssistantProposalTtlMs() {
 // add `searchOptions: { textSearch: true, limit: 5 }`. Keep excludeToolMessages
 // true so search only resurfaces prose, never stale tool dumps. vectorSearch
 // additionally requires an embeddingModel on the Agent constructor — see notes.
-function getAssistantContextOptions() {
+function getAssistantContextOptions(): ContextOptions {
 	return {
 		recentMessages: getPositiveIntEnv(
 			"ASSISTANT_RECENT_MESSAGES",

@@ -44,7 +44,6 @@ export const CreateTaskSheetQuickCapture = ({
 			</View>
 
 			<Input
-				bottomSheet
 				multiline
 				numberOfLines={3}
 				placeholder={'Describe it — "pay school fees Friday"'}

@@ -1,160 +1,91 @@
 import type { Id } from "@convex/_generated/dataModel";
 import type { CreateItemDraft, QuickCreateDraft } from "@solenne/planning";
-import {
-	createContext,
-	type PropsWithChildren,
-	useCallback,
-	useContext,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
+import { useRouter } from "expo-router";
+import { useMemo } from "react";
 
-import type { SheetRef } from "@/design/primitives/Sheet";
-import {
-	CreateTaskSheet,
-	type CreateTaskSheetCandidate,
-	type CreateTaskSheetRequest,
-	type CreateTaskSheetSource,
-} from "@/screens/CreateTaskSheet";
+import type {
+	CreateTaskSheetCandidate,
+	CreateTaskSheetSource,
+} from "@/screens/CreateTaskSheetSession";
+import { registerTaskResolver } from "@/screens/taskRouteResolvers";
 
 type OpenCreateTaskSheetOptions = {
 	source?: CreateTaskSheetSource;
 	initialValues?: CreateItemDraft<Id<"users">>;
 };
 
-type CreateTaskSheetContextValue = {
-	openCreateTaskSheet: (options?: OpenCreateTaskSheetOptions) => void;
-	openItemTaskSheet: (
-		itemId: Id<"items">,
-		options?: { source?: CreateTaskSheetSource },
-	) => void;
-	openCandidateTaskSheet: (
-		candidate: CreateTaskSheetCandidate,
-		options?: { source?: CreateTaskSheetSource },
-	) => void;
-	openDraftEditSheet: (
-		draft: QuickCreateDraft<Id<"users">>,
-		onResolve: (edited: QuickCreateDraft<Id<"users">>) => void,
-		options?: { source?: CreateTaskSheetSource },
-	) => void;
-};
+// The task editor used to be a bottom sheet opened imperatively through this
+// provider. It's now the full-screen `/task` route, so these helpers keep the
+// same call-site API but navigate instead of presenting a sheet. Object payloads
+// (candidate / draft / initialValues) ride through params as JSON; the draftEdit
+// callback rides through the taskRouteResolvers registry.
+export const useCreateTaskSheet = () => {
+	const router = useRouter();
 
-const CreateTaskSheetContext =
-	createContext<CreateTaskSheetContextValue | null>(null);
-
-export const CreateTaskSheetProvider = ({ children }: PropsWithChildren) => {
-	const sheetRef = useRef<SheetRef>(null);
-	const requestIdRef = useRef(0);
-	const [request, setRequest] = useState<CreateTaskSheetRequest>({
-		mode: "create",
-		source: "inbox",
-		requestId: 0,
-	});
-
-	const openCreateTaskSheet = useCallback(
-		(options?: OpenCreateTaskSheetOptions) => {
-			requestIdRef.current += 1;
-			setRequest({
-				mode: "create",
-				source: options?.source ?? "inbox",
-				initialValues: options?.initialValues,
-				requestId: requestIdRef.current,
+	return useMemo(() => {
+		const openCreateTaskSheet = (options?: OpenCreateTaskSheetOptions) => {
+			router.push({
+				pathname: "/task",
+				params: {
+					mode: "create",
+					source: options?.source ?? "inbox",
+					...(options?.initialValues
+						? { initialValues: JSON.stringify(options.initialValues) }
+						: {}),
+				},
 			});
-			requestAnimationFrame(() => {
-				sheetRef.current?.present();
-			});
-		},
-		[],
-	);
+		};
 
-	const openItemTaskSheet = useCallback(
-		(itemId: Id<"items">, options?: { source?: CreateTaskSheetSource }) => {
-			requestIdRef.current += 1;
-			setRequest({
-				mode: "item",
-				source: options?.source ?? "inbox",
-				itemId,
-				requestId: requestIdRef.current,
+		const openItemTaskSheet = (
+			itemId: Id<"items">,
+			options?: { source?: CreateTaskSheetSource },
+		) => {
+			router.push({
+				pathname: "/task",
+				params: {
+					mode: "item",
+					source: options?.source ?? "inbox",
+					itemId,
+				},
 			});
-			requestAnimationFrame(() => {
-				sheetRef.current?.present();
-			});
-		},
-		[],
-	);
+		};
 
-	const openCandidateTaskSheet = useCallback(
-		(
+		const openCandidateTaskSheet = (
 			candidate: CreateTaskSheetCandidate,
 			options?: { source?: CreateTaskSheetSource },
 		) => {
-			requestIdRef.current += 1;
-			setRequest({
-				mode: "candidate",
-				source: options?.source ?? "inbox",
-				candidate,
-				requestId: requestIdRef.current,
+			router.push({
+				pathname: "/task",
+				params: {
+					mode: "candidate",
+					source: options?.source ?? "inbox",
+					candidate: JSON.stringify(candidate),
+				},
 			});
-			requestAnimationFrame(() => {
-				sheetRef.current?.present();
-			});
-		},
-		[],
-	);
+		};
 
-	const openDraftEditSheet = useCallback(
-		(
+		const openDraftEditSheet = (
 			draft: QuickCreateDraft<Id<"users">>,
 			onResolve: (edited: QuickCreateDraft<Id<"users">>) => void,
 			options?: { source?: CreateTaskSheetSource },
 		) => {
-			requestIdRef.current += 1;
-			setRequest({
-				mode: "draftEdit",
-				source: options?.source ?? "inbox",
-				draft,
-				onResolve,
-				requestId: requestIdRef.current,
+			const resolverId = registerTaskResolver(onResolve);
+			router.push({
+				pathname: "/task",
+				params: {
+					mode: "draftEdit",
+					source: options?.source ?? "inbox",
+					draft: JSON.stringify(draft),
+					resolverId,
+				},
 			});
-			requestAnimationFrame(() => {
-				sheetRef.current?.present();
-			});
-		},
-		[],
-	);
+		};
 
-	const value = useMemo(
-		() => ({
+		return {
 			openCreateTaskSheet,
 			openItemTaskSheet,
 			openCandidateTaskSheet,
 			openDraftEditSheet,
-		}),
-		[
-			openCreateTaskSheet,
-			openItemTaskSheet,
-			openCandidateTaskSheet,
-			openDraftEditSheet,
-		],
-	);
-
-	return (
-		<CreateTaskSheetContext.Provider value={value}>
-			{children}
-			<CreateTaskSheet sheetRef={sheetRef} request={request} />
-		</CreateTaskSheetContext.Provider>
-	);
-};
-
-export const useCreateTaskSheet = () => {
-	const context = useContext(CreateTaskSheetContext);
-
-	if (!context) {
-		throw new Error(
-			"useCreateTaskSheet must be used within CreateTaskSheetProvider.",
-		);
-	}
-
-	return context;
+		};
+	}, [router]);
 };

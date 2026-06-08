@@ -1,8 +1,6 @@
-import type { RefObject } from "react";
 import { Text, View } from "react-native";
 
 import { Button, Input } from "@/design/primitives";
-import type { SheetRef } from "@/design/primitives/Sheet";
 import { CreateTaskSheetCandidateEvidence } from "./CreateTaskSheetCandidateEvidence";
 import { CreateTaskSheetDraftList } from "./CreateTaskSheetDraftList";
 import type {
@@ -20,7 +18,7 @@ import type {
 import { useCreateTaskSheetEditorState } from "./useCreateTaskSheetEditorState";
 
 type CreateTaskSheetEditorProps = {
-	sheetRef: RefObject<SheetRef | null>;
+	onClose: () => void;
 	request: CreateTaskSheetRequest;
 	initialForm: MobilePlanningFormState;
 	household: CreateTaskSheetHousehold;
@@ -29,7 +27,7 @@ type CreateTaskSheetEditorProps = {
 };
 
 export const CreateTaskSheetEditor = ({
-	sheetRef,
+	onClose,
 	request,
 	initialForm,
 	household,
@@ -74,7 +72,7 @@ export const CreateTaskSheetEditor = ({
 		handleStatusChange,
 		handleViewFullEmail,
 	} = useCreateTaskSheetEditorState({
-		sheetRef,
+		onClose,
 		request,
 		initialForm,
 		household,
@@ -161,7 +159,6 @@ export const CreateTaskSheetEditor = ({
 					) : null}
 
 					<Input
-						bottomSheet
 						autoFocus={false}
 						placeholder="What needs to happen?"
 						returnKeyType="done"

@@ -5,8 +5,8 @@ import { Pressable } from "react-native";
 
 import { solenneColors, solenneShadows } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
-import type { CreateTaskSheetSource } from "@/screens/CreateTaskSheet";
 import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
+import type { CreateTaskSheetSource } from "@/screens/CreateTaskSheetSession";
 
 const nativeTabBarClearance = 104;
 
@@ -16,7 +16,7 @@ type CreateTaskFabProps = {
 
 // Primary AI entry: tap opens the full-screen "Ask Sol" conversational surface
 // (answers + natural-language capture); long-press is the power-user shortcut
-// straight to the manual create sheet, so structured capture stays one gesture
+// straight to the manual create screen, so structured capture stays one gesture
 // away from every screen that shows the FAB.
 export const CreateTaskFab = ({ source = "inbox" }: CreateTaskFabProps) => {
 	const [isPressed, setIsPressed] = useState(false);

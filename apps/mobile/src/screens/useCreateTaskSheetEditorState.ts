@@ -11,10 +11,9 @@ import {
 } from "@solenne/planning";
 import { useAction, useMutation } from "convex/react";
 import { useRouter } from "expo-router";
-import { type RefObject, useState } from "react";
+import { useState } from "react";
 
 import { api } from "@/convex/api";
-import type { SheetRef } from "@/design/primitives/Sheet";
 import { trackEvent } from "@/lib/analytics";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
 import type { CreateTaskSheetHousehold } from "./CreateTaskSheetEditorTypes";
@@ -30,9 +29,10 @@ import {
 	createFormFromQuickCreateDraft,
 	ensurePickerDefaultValues,
 } from "./CreateTaskSheetSession";
+import { consumeTaskResolver } from "./taskRouteResolvers";
 
 type UseCreateTaskSheetEditorStateProps = {
-	sheetRef: RefObject<SheetRef | null>;
+	onClose: () => void;
 	request: CreateTaskSheetRequest;
 	initialForm: MobilePlanningFormState;
 	household: CreateTaskSheetHousehold;
@@ -42,7 +42,7 @@ type UseCreateTaskSheetEditorStateProps = {
 type ItemStatusChange = "active" | "done";
 
 export const useCreateTaskSheetEditorState = ({
-	sheetRef,
+	onClose,
 	request,
 	initialForm,
 	household,
@@ -225,7 +225,7 @@ export const useCreateTaskSheetEditorState = ({
 				setCreatedIndices(new Set(created));
 			}
 			hapticSuccess();
-			sheetRef.current?.dismiss();
+			onClose();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");
 		} finally {
@@ -243,9 +243,11 @@ export const useCreateTaskSheetEditorState = ({
 			if (request.mode === "draftEdit") {
 				// Hand the edited draft back to the Ask proposal card; it confirms the
 				// proposal with this as editedPayload (no direct Convex write here).
-				request.onResolve(buildEditedQuickCreateDraft(payload, request.draft));
+				consumeTaskResolver(request.resolverId)?.(
+					buildEditedQuickCreateDraft(payload, request.draft),
+				);
 				hapticSuccess();
-				sheetRef.current?.dismiss();
+				onClose();
 			} else if (request.mode === "item") {
 				await updateItem({
 					itemId: request.itemId,
@@ -306,7 +308,7 @@ export const useCreateTaskSheetEditorState = ({
 				}
 				trackEvent("item_created", { source: request.source });
 				hapticSuccess();
-				sheetRef.current?.dismiss();
+				onClose();
 			}
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -339,7 +341,7 @@ export const useCreateTaskSheetEditorState = ({
 				itemType: payload.type,
 			});
 			hapticSuccess();
-			sheetRef.current?.dismiss();
+			onClose();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");
 		} finally {
@@ -358,7 +360,7 @@ export const useCreateTaskSheetEditorState = ({
 				itemType: request.candidate.itemType,
 			});
 			hapticWarning();
-			sheetRef.current?.dismiss();
+			onClose();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");
 		} finally {
@@ -389,7 +391,7 @@ export const useCreateTaskSheetEditorState = ({
 			});
 			trackEvent("item_flagged", { source: "drawer" });
 			hapticWarning();
-			sheetRef.current?.dismiss();
+			onClose();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");
 		} finally {
@@ -406,7 +408,7 @@ export const useCreateTaskSheetEditorState = ({
 			await dismissItem({ itemId: request.itemId });
 			trackEvent("item_dismissed", { source: "drawer" });
 			hapticWarning();
-			sheetRef.current?.dismiss();
+			onClose();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");
 		} finally {
@@ -429,7 +431,7 @@ export const useCreateTaskSheetEditorState = ({
 			if (status === "active") {
 				setSaveMessage("Item reopened.");
 			} else {
-				sheetRef.current?.dismiss();
+				onClose();
 			}
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -465,13 +467,14 @@ export const useCreateTaskSheetEditorState = ({
 		if (!message) return;
 
 		trackEvent("candidate_view_full_email_clicked", { mode });
-		sheetRef.current?.dismiss();
 		const params: { messageId: string; from: "inbox"; highlight?: string } = {
 			messageId: message._id,
 			from: "inbox",
 		};
 		if (evidenceText) params.highlight = evidenceText;
-		router.push({
+		// Swap this modal for the email screen so backing out of the email returns to
+		// wherever the editor was opened from (not back into the editor).
+		router.replace({
 			pathname: "/emails/[messageId]",
 			params,
 		});

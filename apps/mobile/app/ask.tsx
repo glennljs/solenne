@@ -1,6 +1,5 @@
 import type { Id } from "@convex/_generated/dataModel";
 import { Feather } from "@expo/vector-icons";
-import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -23,10 +22,7 @@ import { api } from "@/convex/api";
 import { solenneColors } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
 import { AskTranscript } from "@/screens/ask/AskTranscript";
-import {
-	CreateTaskSheetProvider,
-	useCreateTaskSheet,
-} from "@/screens/CreateTaskSheetProvider";
+import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 
 type SendResult =
 	| { status: "ok" }
@@ -41,9 +37,8 @@ const makeRequestId = () =>
 	`${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 // "Ask Sol" — the unified conversational surface (answers + natural-language
-// task capture). Presented full-screen over the tab bar. Wraps its content in a
-// local BottomSheetModalProvider + CreateTaskSheetProvider so the proposal edit
-// sheet (and manual create) render ABOVE this native modal rather than behind it.
+// task capture). Presented full-screen over the tab bar. Manual create and the
+// proposal-edit flow push the /task route on top of this modal.
 export default function AskScreen() {
 	// A fullScreenModal is presented in its own native view controller, so the
 	// root SafeAreaProvider's insets don't reach it (header collides with the
@@ -52,11 +47,7 @@ export default function AskScreen() {
 	// there's no first-frame flash before the native measurement lands.
 	return (
 		<SafeAreaProvider initialMetrics={initialWindowMetrics}>
-			<BottomSheetModalProvider>
-				<CreateTaskSheetProvider>
-					<AskScreenInner />
-				</CreateTaskSheetProvider>
-			</BottomSheetModalProvider>
+			<AskScreenInner />
 		</SafeAreaProvider>
 	);
 }

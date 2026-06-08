@@ -150,6 +150,13 @@ export default function RootLayout() {
 												}}
 											/>
 											<Stack.Screen
+												name="task"
+												options={{
+													presentation: "fullScreenModal",
+													animation: "slide_from_bottom",
+												}}
+											/>
+											<Stack.Screen
 												name="verify-email"
 												options={{ animation: "none" }}
 											/>

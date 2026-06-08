@@ -120,7 +120,9 @@ type CreateTaskSheetDraftEditRequest = {
 	mode: "draftEdit";
 	source: CreateTaskSheetSource;
 	draft: QuickCreateDraftValue;
-	onResolve: (edited: QuickCreateDraftValue) => void;
+	// Id into taskRouteResolvers; the /task screen calls the registered resolver on
+	// save so the Ask proposal card receives the edited draft (no Convex write here).
+	resolverId: string;
 	requestId: number;
 };
 

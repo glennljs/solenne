@@ -1,12 +1,13 @@
 import { Feather } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { api } from "@/convex/api";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { typography } from "@/design/typography";
 import { trackEvent } from "@/lib/analytics";
+import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 
 import { AssigneeFilterToggle } from "./AssigneeFilterToggle";
 import { ActivationChecklist } from "./inbox/ActivationChecklist";
@@ -23,6 +24,7 @@ type InboxScreenProps = {
 };
 
 export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
+	const { openCreateTaskSheet } = useCreateTaskSheet();
 	const {
 		assigneeFilter,
 		buildOpenActions,
@@ -64,6 +66,10 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 		currentUser !== null &&
 		currentUser.mobileTipApproveSeenAt === undefined &&
 		hasItems;
+	const onManualCreate = () => {
+		trackEvent("inbox_manual_create_opened", { source: "header" });
+		openCreateTaskSheet({ source: "inbox" });
+	};
 
 	if (isLoading || candidates === undefined) {
 		return (
@@ -90,9 +96,23 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 
 	return (
 		<View className="gap-5">
-			<View className="gap-1">
-				<Text style={typography.eyebrow}>Today</Text>
-				<Text style={typography.title}>Inbox</Text>
+			<View className="flex-row items-center justify-between gap-3">
+				<View className="gap-1">
+					<Text style={typography.eyebrow}>Today</Text>
+					<Text style={typography.title}>Inbox</Text>
+				</View>
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel="New task"
+					hitSlop={8}
+					onPress={onManualCreate}
+					className="h-9 flex-row items-center gap-1.5 rounded-full bg-sage-light px-3"
+				>
+					<Feather name="clipboard" size={15} color={solenneColors.sageDark} />
+					<Text className="font-body-medium text-[13px] text-sage-dark">
+						New task
+					</Text>
+				</Pressable>
 			</View>
 
 			{forwardingInbox?.forwardingAddress ? (

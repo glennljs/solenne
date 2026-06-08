@@ -153,7 +153,53 @@ export function isDueSoonItem(
 	);
 }
 
-export function serializeAssistantToolItem(item: Doc<"items">, now: number) {
+function formatAssistantTimestamp(timestamp: number, timezone: string) {
+	try {
+		return new Intl.DateTimeFormat("en-US", {
+			timeZone: timezone,
+			weekday: "long",
+			month: "long",
+			day: "numeric",
+			year: "numeric",
+			hour: "numeric",
+			minute: "2-digit",
+		}).format(new Date(timestamp));
+	} catch {
+		return new Intl.DateTimeFormat("en-US", {
+			timeZone: "UTC",
+			weekday: "long",
+			month: "long",
+			day: "numeric",
+			year: "numeric",
+			hour: "numeric",
+			minute: "2-digit",
+		}).format(new Date(timestamp));
+	}
+}
+
+function getAssistantTimingText(item: Doc<"items">, timezone: string) {
+	if (typeof item.startAt === "number") {
+		const startText = formatAssistantTimestamp(item.startAt, timezone);
+		if (typeof item.endAt === "number") {
+			return `Starts ${startText}; ends ${formatAssistantTimestamp(item.endAt, timezone)}`;
+		}
+		return `Starts ${startText}`;
+	}
+	if (typeof item.dueAt === "number") {
+		return `Due ${formatAssistantTimestamp(item.dueAt, timezone)}`;
+	}
+	const primaryDateAt = getPrimaryDateAt(item);
+	if (typeof primaryDateAt === "number") {
+		return `Scheduled ${formatAssistantTimestamp(primaryDateAt, timezone)}`;
+	}
+	return null;
+}
+
+export function serializeAssistantToolItem(
+	item: Doc<"items">,
+	now: number,
+	timezone = "UTC",
+) {
 	const serialized = serializeItem(item);
 	return {
 		_id: item._id,
@@ -171,6 +217,7 @@ export function serializeAssistantToolItem(item: Doc<"items">, now: number) {
 		startAt: item.startAt,
 		endAt: item.endAt,
 		allDay: item.allDay,
+		timingText: getAssistantTimingText(item, timezone),
 		isOverdue: isOverdueItem(item, now),
 		isDueSoon: isDueSoonItem(item, now),
 	};

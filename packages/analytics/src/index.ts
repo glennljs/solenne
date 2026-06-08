@@ -76,6 +76,7 @@ export type AnalyticsEvents = {
 	inbox_candidate_opened: { itemType: string };
 	inbox_candidate_approved: { itemType: string };
 	inbox_candidate_dismissed: { itemType: string };
+	inbox_manual_create_opened: { source: "header" };
 	inbox_item_opened: { source: "calendar" | "inbox" };
 	inbox_item_status_changed: {
 		source: "drawer" | "quick_action";

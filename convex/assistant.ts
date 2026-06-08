@@ -1048,9 +1048,10 @@ export const listItemsForTool = internalQuery({
 				.take(sourceLimit);
 			sourceMayHaveMore = items.length >= sourceLimit;
 		}
+		const householdTimezone = household?.timezone ?? "UTC";
 		const windowKeys = args.due
 			? null
-			: getWindowKeys(args.window, now, household?.timezone ?? "UTC");
+			: getWindowKeys(args.window, now, householdTimezone);
 		const filtered = items
 			.filter((item) =>
 				includeDismissed || args.status === "dismissed"
@@ -1075,7 +1076,7 @@ export const listItemsForTool = internalQuery({
 				const timestamp = getItemWindowTimestamp(item);
 				return (
 					timestamp !== undefined &&
-					windowKeys.has(getDateKey(timestamp, household?.timezone ?? "UTC"))
+					windowKeys.has(getDateKey(timestamp, householdTimezone))
 				);
 			})
 			.filter((item) => {
@@ -1101,7 +1102,9 @@ export const listItemsForTool = internalQuery({
 		const page = filtered.slice(0, limit);
 		const hasMore = filtered.length > limit || sourceMayHaveMore;
 		return {
-			items: page.map((item) => serializeAssistantToolItem(item, now)),
+			items: page.map((item) =>
+				serializeAssistantToolItem(item, now, householdTimezone),
+			),
 			returnedCount: page.length,
 			matchedCount: filtered.length,
 			limit,
@@ -1156,19 +1159,13 @@ export const getItemForTool = internalQuery({
 		if (!item || item.householdId !== thread.householdId) {
 			throw new ConvexError("Item not found");
 		}
+		const household = await ctx.db.get(thread.householdId);
 		return {
-			_id: item._id,
-			title: item.title,
-			summary: item.summary,
-			location: item.location,
-			type: item.type,
-			actionability: normalizeActionability(item.actionability),
-			status: item.status,
-			ownerUserId: item.ownerUserId,
-			dueAt: item.dueAt,
-			startAt: item.startAt,
-			endAt: item.endAt,
-			allDay: item.allDay,
+			...serializeAssistantToolItem(
+				item,
+				Date.now(),
+				household?.timezone ?? "UTC",
+			),
 			evidenceText: item.evidenceText,
 		};
 	},

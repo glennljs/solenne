@@ -1516,7 +1516,46 @@ describe("assistant listItems tool", () => {
 		expect(items.map((item) => item.title)).toEqual(["Due tomorrow"]);
 		expect(items[0]?.isDueSoon).toBe(true);
 		expect(items[0]?.isOverdue).toBe(false);
+		expect(items[0]?.timingText).toBe("Due Thursday, June 4, 2026 at 8:00 AM");
 		expect(result.truncated).toBe(false);
+	});
+
+	test("includes concrete timing and item details for single-item upcoming answers", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+
+		await seedItem(t, {
+			householdId,
+			now,
+			title: "Pay school fees",
+			dueAt: now + DAY,
+			type: "payment",
+			summary: "Term 3 fees for school",
+			location: "Parent portal",
+		});
+
+		const result = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listItemsForTool, {
+				componentThreadId,
+				due: "next_few_days",
+				query: "Pay school fees",
+			});
+		const item = result.items[0];
+
+		expect(result.returnedCount).toBe(1);
+		expect(item).toMatchObject({
+			title: "Pay school fees",
+			type: "payment",
+			summary: "Term 3 fees for school",
+			location: "Parent portal",
+			timingText: "Due Thursday, June 4, 2026 at 8:00 AM",
+			isDueSoon: true,
+		});
 	});
 
 	test("searches non-title item text fields in the bounded query source", async () => {

@@ -203,7 +203,7 @@ function AskScreenInner() {
 						<Feather name="x" size={22} color={solenneColors.espresso} />
 					</Pressable>
 					<Text className="ml-1 font-display text-[17px] text-espresso">
-						Sol
+						Ask Sol
 					</Text>
 					<View className="flex-1" />
 					{household ? (
@@ -242,7 +242,7 @@ function AskScreenInner() {
 								<Feather
 									name="trash-2"
 									size={18}
-									color={solenneColors.espresso50}
+									color={solenneColors.typeDeadline}
 								/>
 							)}
 						</Pressable>

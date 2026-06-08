@@ -17,7 +17,7 @@ import {
 export const itemTools: ToolSet = {
 	listItems: createTool({
 		description:
-			"List household items with server-side filters. Use this before answering questions about due dates, upcoming work, current tasks, item search, dismissed/restorable items, or who owns what. For prompts mentioning overdue, set due='overdue'; for due soon / coming up / next few days prompts, set due='next_few_days'; for this week / at a glance, set window='this_week'. For prompts mentioning unassigned, set assignee='unassigned'; for 'What's on my plate?'/'What's assigned to me?' set assignee='me'. For bulk writes, call this with the narrowest matching filters and only pass explicit returned item ids to a bulk proposal; if hasMore/truncated is true, ask the user to narrow the request.",
+			"List household items with server-side filters. Use this before answering questions about due dates, upcoming work, current tasks, item search, dismissed/restorable items, or who owns what. For prompts mentioning overdue, set due='overdue'; for due soon / coming up / next few days prompts, set due='next_few_days'; for this week / at a glance, set window='this_week'. Returned items include timingText in the household timezone; for a single matching item, include that timingText plus useful status/summary/location/owner details in the answer. For prompts mentioning unassigned, set assignee='unassigned'; for 'What's on my plate?'/'What's assigned to me?' set assignee='me'. For bulk writes, call this with the narrowest matching filters and only pass explicit returned item ids to a bulk proposal; if hasMore/truncated is true, ask the user to narrow the request.",
 		inputSchema: z.object({
 			status: zReadableStatus.optional(),
 			due: z

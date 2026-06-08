@@ -19,7 +19,7 @@ if (
 	UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-// "What can Solenne do?" disclosure — household-flavored capability sections that
+// "What can Sol do?" disclosure — household-flavored capability sections that
 // teach the two-mode (ask / capture) model without crowding the empty state.
 export const AskCapabilities = () => {
 	const [open, setOpen] = useState(false);
@@ -36,7 +36,7 @@ export const AskCapabilities = () => {
 				className="flex-row items-center justify-center gap-1.5 py-1"
 			>
 				<Text className="font-body-medium text-[13px] text-espresso-50">
-					What can Solenne do?
+					What can Sol do?
 				</Text>
 				<Feather
 					name={open ? "chevron-up" : "chevron-down"}

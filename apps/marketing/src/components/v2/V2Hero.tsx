@@ -13,14 +13,14 @@ export function V2Hero() {
 						<span className="pill__dot">
 							<IconSparkle />
 						</span>
-						New — meet Ask, your family's AI agent
+						New — meet Sol, your family's AI assistant
 					</span>
 					<h1 className="reveal" style={revealDelay(80)}>
 						The family assistant you can <em>just talk to.</em>
 					</h1>
 					<p className="lead reveal" style={revealDelay(160)}>
-						Ask what's due. Tell it to add the school fees and put them on Dad.
-						Solenne drafts every change and waits for your okay — and your inbox
+						Ask Sol what's due. Tell it to add the school fees and put them on Dad.
+						Sol drafts every change and waits for your okay — and your inbox
 						feeds it on its own.
 					</p>
 					<div className="hero__cta reveal" style={revealDelay(240)}>

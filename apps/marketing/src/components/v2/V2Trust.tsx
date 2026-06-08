@@ -9,7 +9,7 @@ export function V2Trust() {
 							Nothing changes <em>without your okay.</em>
 						</h2>
 						<p className="trust__lead">
-							Solenne is an agent, not autopilot. Tell it to do something and it
+							Sol is an agent, not autopilot. Tell it to do something and it
 							shows you the exact change, then waits for you to confirm, edit, or
 							reject. Only then does the shared calendar change.
 						</p>

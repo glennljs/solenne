@@ -95,7 +95,7 @@ export function AskPage() {
 	const handleClearChat = async () => {
 		if (threadId === null || sending || clearing) return;
 		const confirmed = window.confirm(
-			"Clear this Ask conversation? This removes chat history and pending Ask proposals, but it won't change saved items.",
+			"Clear this conversation? This removes chat history and pending proposals, but it won't change saved items.",
 		);
 		if (!confirmed) return;
 
@@ -130,7 +130,7 @@ export function AskPage() {
 	if (household === null) {
 		return (
 			<EmptyState
-				description="Create or join a household to start using Ask."
+				description="Create or join a household to start using Sol."
 				title="No active household"
 			/>
 		);

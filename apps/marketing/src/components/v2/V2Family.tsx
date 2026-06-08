@@ -50,7 +50,7 @@ export function V2Family() {
 					<p className="lead">
 						Invite your partner, a coparent, grandparents, or a sitter. Everyone
 						gets their own login and sees the same calendar — so the handoff is
-						built in. Just tell Solenne “put the permission slip on Mom,” and it's
+						built in. Just tell Sol “put the permission slip on Mom,” and it's
 						on Mom's phone.
 					</p>
 					<ul className="feature__list">

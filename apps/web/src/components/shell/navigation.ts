@@ -12,7 +12,7 @@ export type ShellNavItem = {
 
 export const SHELL_NAV_ITEMS: readonly ShellNavItem[] = [
 	{ id: "inbox", label: "Inbox", to: "/inbox", icon: Inbox },
-	{ id: "ask", label: "Ask", to: "/ask", icon: Sparkles },
+	{ id: "ask", label: "Ask Sol", to: "/ask", icon: Sparkles },
 	{ id: "calendar", label: "Calendar", to: "/calendar", icon: Calendar },
 	{ id: "emails", label: "Emails", to: "/emails", icon: Mail },
 	{ id: "settings", label: "Settings", to: "/settings", icon: Settings },

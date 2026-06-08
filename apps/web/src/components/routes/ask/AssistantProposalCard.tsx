@@ -183,7 +183,7 @@ export const AssistantProposalCard = ({
 
 	return (
 		<div className="overflow-hidden rounded-2xl border border-sage/30 bg-surface shadow-sm">
-			{/* Header: what Solenne wants to do, in plain language. */}
+			{/* Header: what Sol wants to do, in plain language. */}
 			<div className="flex items-start gap-3 border-b border-oat-light bg-sage/[0.04] px-4 py-3">
 				<span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sage/12 text-sage-dark">
 					<Icon className="h-4 w-4" />

@@ -41,14 +41,14 @@ export const AskComposer = ({
 			) : null}
 			<View className="flex-row items-end gap-2 rounded-2xl border border-oat bg-surface px-2 py-1.5">
 				<TextInput
-					accessibilityLabel="Message Solenne"
+					accessibilityLabel="Message Sol"
 					multiline
 					value={text}
 					onChangeText={setText}
 					placeholder={
 						variant === "hero"
-							? "Ask or tell Solenne anything…"
-							: "Ask or tell Solenne…"
+							? "Ask or tell Sol anything…"
+							: "Ask or tell Sol…"
 					}
 					placeholderTextColor={solenneColors.stone}
 					className="flex-1 font-body text-[16px] leading-[20px] text-espresso px-1 py-2"

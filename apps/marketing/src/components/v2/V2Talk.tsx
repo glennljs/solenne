@@ -21,9 +21,9 @@ export function V2Talk() {
 			<div className="wrap">
 				<div className="band__head reveal">
 					<p className="eyebrow">Two ways to talk to it</p>
-					<h2>Ask it a question. Or tell it what to do.</h2>
+					<h2>Ask Sol a question. Or tell Sol what to do.</h2>
 					<p className="lead">
-						No menus, no forms. Solenne understands plain language — the way you'd
+						No menus, no forms. Sol understands plain language — the way you'd
 						text your partner. It answers what it can see, and acts on what you
 						ask.
 					</p>
@@ -61,7 +61,7 @@ export function V2Talk() {
 						</span>
 						<h3>Plain words become real changes</h3>
 						<p>
-							Add, move, assign, finish, or delete — say it once and Solenne
+							Add, move, assign, finish, or delete — say it once and Sol
 							drafts the exact change for you to confirm.
 						</p>
 						<div className="examples">

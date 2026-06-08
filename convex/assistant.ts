@@ -109,7 +109,7 @@ function serializeProposal(proposal: AssistantProposal) {
 }
 
 function getAssistantThreadTitle(household: Doc<"households"> | null) {
-	return household ? `Solenne - ${household.name}` : "Solenne";
+	return household ? `Sol - ${household.name}` : "Sol";
 }
 
 async function getActiveHouseholdForUser(

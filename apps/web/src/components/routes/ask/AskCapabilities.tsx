@@ -2,7 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { CAPABILITY_SECTIONS } from "./askShared";
 
-// "What can Solenne do?" disclosure for the empty state (PRD §9.4). Collapsed by
+// "What can Sol do?" disclosure for the empty state (PRD §9.4). Collapsed by
 // default; expands to an emoji-sectioned capability list inline (no chat turn).
 export const AskCapabilities = () => {
 	const [open, setOpen] = useState(false);
@@ -15,7 +15,7 @@ export const AskCapabilities = () => {
 				onClick={() => setOpen((current) => !current)}
 				className="mx-auto inline-flex items-center gap-1 text-xs font-medium text-espresso-50 transition-colors hover:text-espresso"
 			>
-				What can Solenne do?
+				What can Sol do?
 				<ChevronDown
 					className={`h-3.5 w-3.5 transition-transform ${
 						open ? "rotate-180" : ""

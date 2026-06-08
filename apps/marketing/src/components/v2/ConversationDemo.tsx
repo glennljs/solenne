@@ -280,7 +280,7 @@ export function ConversationDemo() {
 							<div className="convo__head">
 								<BrandMark className="convo__avatar" />
 								<div className="convo__id">
-									<b>Solenne</b>
+									<b>Sol</b>
 									<div className="convo__status">
 										<span className="live" /> Ask &amp; Tell
 									</div>
@@ -406,7 +406,7 @@ export function ConversationDemo() {
 							</div>
 
 							<div className="convo__composer">
-								<div className="convo__input">Ask or tell Solenne anything…</div>
+								<div className="convo__input">Ask or tell Sol anything…</div>
 								<button
 									className="convo__send"
 									type="button"

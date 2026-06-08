@@ -25,7 +25,7 @@ const useRotatingStatement = () => {
 	return ASK_WORKING_STATEMENTS[index] ?? ASK_WORKING_STATEMENTS[0];
 };
 
-// In-transcript "Solenne is working" cue. Deliberately bubble-less and inline
+// In-transcript "Sol is working" cue. Deliberately bubble-less and inline
 // (like ChatGPT/Claude): a single shimmering line, swapped on a short interval.
 export const AskWorkingRow = () => {
 	const statement = useRotatingStatement();

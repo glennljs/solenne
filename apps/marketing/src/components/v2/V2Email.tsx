@@ -70,7 +70,7 @@ export function V2Email() {
 							<span className="ck">
 								<IconCheck />
 							</span>
-							<span>Solenne pulled out</span>
+							<span>Sol pulled out</span>
 							<span className="ln" />
 						</div>
 

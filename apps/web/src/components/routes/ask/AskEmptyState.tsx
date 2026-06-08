@@ -49,7 +49,9 @@ export const AskEmptyState = ({
 					{timeOfDayGreeting()}
 					{firstName ? `, ${firstName}` : ""}
 				</h2>
-				<p className="m-0 text-sm text-espresso-50">What's on your plate?</p>
+				<p className="m-0 text-sm text-espresso-50">
+					I'm Sol — what's on your plate?
+				</p>
 			</div>
 
 			<div className="w-full">{composerSlot}</div>

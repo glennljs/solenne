@@ -145,13 +145,13 @@ export const seoByPath: Record<StaticMarketingRoutePath, SeoMetadata> = {
 		title: "The Date Was in Paragraph 6 | Solenne",
 		type: "website",
 	},
-	// Alternate "Ask agent" landing page for ad A/B testing. Pre-rendered so ads
+	// Alternate "Sol agent" landing page for ad A/B testing. Pre-rendered so ads
 	// can link straight to it, but noindex (and excluded from the sitemap) so it
 	// never competes with the homepage for organic search.
 	"/v2": {
 		canonicalPath: "/v2",
 		description:
-			"Solenne is an AI agent for family life. Ask what's due, tell it what to add, hand off who does what — it drafts every change and waits for your okay. Your inbox feeds it automatically. Free during early beta.",
+			"Meet Sol, the AI assistant inside Solenne for family life. Ask Sol what's due, tell it what to add, hand off who does what — it drafts every change and waits for your okay. Your inbox feeds it automatically. Free during early beta.",
 		imagePath: DEFAULT_OG_IMAGE_PATH,
 		noindex: true,
 		title: "Solenne — The family assistant you can just talk to",

@@ -14,7 +14,7 @@ type CreateTaskFabProps = {
 	source?: CreateTaskSheetSource;
 };
 
-// Primary AI entry: tap opens the full-screen "Ask Solenne" conversational surface
+// Primary AI entry: tap opens the full-screen "Ask Sol" conversational surface
 // (answers + natural-language capture); long-press is the power-user shortcut
 // straight to the manual create sheet, so structured capture stays one gesture
 // away from every screen that shows the FAB.
@@ -25,7 +25,7 @@ export const CreateTaskFab = ({ source = "inbox" }: CreateTaskFabProps) => {
 
 	return (
 		<Pressable
-			accessibilityLabel="Ask Solenne"
+			accessibilityLabel="Ask Sol"
 			accessibilityHint="Long press to create a task manually"
 			accessibilityRole="button"
 			className="absolute items-center justify-center rounded-full bg-sage h-14 w-14 z-10"

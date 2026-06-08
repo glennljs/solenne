@@ -40,7 +40,7 @@ type ThreadSummary = { _id: Id<"assistantThreads"> };
 const makeRequestId = () =>
 	`${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-// "Ask Solenne" — the unified conversational surface (answers + natural-language
+// "Ask Sol" — the unified conversational surface (answers + natural-language
 // task capture). Presented full-screen over the tab bar. Wraps its content in a
 // local BottomSheetModalProvider + CreateTaskSheetProvider so the proposal edit
 // sheet (and manual create) render ABOVE this native modal rather than behind it.
@@ -203,7 +203,7 @@ function AskScreenInner() {
 						<Feather name="x" size={22} color={solenneColors.espresso} />
 					</Pressable>
 					<Text className="ml-1 font-display text-[17px] text-espresso">
-						Solenne
+						Sol
 					</Text>
 					<View className="flex-1" />
 					{household ? (
@@ -227,7 +227,7 @@ function AskScreenInner() {
 					{threadId !== null ? (
 						<Pressable
 							accessibilityRole="button"
-							accessibilityLabel="Clear conversation"
+							accessibilityLabel="Clear conversation with Sol"
 							hitSlop={8}
 							disabled={clearing || sending}
 							onPress={handleClearChat}
@@ -256,7 +256,7 @@ function AskScreenInner() {
 				) : household === null ? (
 					<View className="flex-1 items-center justify-center px-8">
 						<Text className="font-body text-[15px] text-espresso-50 text-center">
-							Create or join a household to start using Ask.
+							Create or join a household to start using Sol.
 						</Text>
 					</View>
 				) : threadId === null ? (

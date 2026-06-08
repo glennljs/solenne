@@ -6,7 +6,7 @@ import { solenneColors } from "@/design/tokens";
 
 const ROTATE_INTERVAL_MS = 2600;
 
-// In-transcript "Solenne is working" cue. Deliberately bubble-less and inline
+// In-transcript "Sol is working" cue. Deliberately bubble-less and inline
 // (like ChatGPT/Claude): a pulsing dot + a single line swapped on a short
 // interval. v1's stand-in for token streaming.
 export const AskWorkingRow = () => {

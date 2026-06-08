@@ -33,7 +33,7 @@ function CmdSet({ cmds }: { cmds: Cmd[] }) {
 export function V2Ticker() {
 	return (
 		<section className="ticker" aria-hidden="true">
-			<p className="ticker__label">Things people say to Solenne</p>
+			<p className="ticker__label">Things people say to Sol</p>
 			<div className="marquee marquee--a">
 				<CmdSet cmds={rowA} />
 				<CmdSet cmds={rowA} />

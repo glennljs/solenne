@@ -104,7 +104,7 @@ describe("AskPage", () => {
 		render(<AskPage />);
 
 		await waitFor(() => {
-			expect(screen.getByText("What's on your plate?")).toBeInTheDocument();
+			expect(screen.getByText("I'm Sol — what's on your plate?")).toBeInTheDocument();
 		});
 		expect(
 			screen.getByRole("button", { name: "What's due this week?" }),
@@ -178,7 +178,7 @@ describe("AskPage", () => {
 			await screen.findByText("Checking your tasks..."),
 		).toBeInTheDocument();
 
-		fireEvent.change(screen.getByLabelText("Message Solenne"), {
+		fireEvent.change(screen.getByLabelText("Message Sol"), {
 			target: { value: "What else?" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Send" }));
@@ -200,7 +200,7 @@ describe("AskPage", () => {
 		await waitFor(() => {
 			expect(screen.getByText("Hi")).toBeInTheDocument();
 		});
-		expect(screen.queryByText("What's on your plate?")).not.toBeInTheDocument();
+		expect(screen.queryByText("I'm Sol — what's on your plate?")).not.toBeInTheDocument();
 	});
 
 	test("uses preloaded messages while the paginated query is loading", async () => {
@@ -214,7 +214,7 @@ describe("AskPage", () => {
 		await waitFor(() => {
 			expect(screen.getByText("Welcome back")).toBeInTheDocument();
 		});
-		expect(screen.queryByText("What's on your plate?")).not.toBeInTheDocument();
+		expect(screen.queryByText("I'm Sol — what's on your plate?")).not.toBeInTheDocument();
 	});
 
 	test("clears the current chat after confirmation", async () => {
@@ -228,7 +228,7 @@ describe("AskPage", () => {
 			render(<AskPage />);
 
 			const clearButton = await screen.findByRole("button", {
-				name: "Clear Ask conversation",
+				name: "Clear conversation with Sol",
 			});
 			await waitFor(() => {
 				expect(clearButton).not.toBeDisabled();
@@ -263,7 +263,7 @@ describe("AskPage", () => {
 			render(<AskPage />);
 
 			const transcript = await screen.findByRole("log", {
-				name: "Ask conversation",
+				name: "Conversation with Sol",
 			});
 			await waitFor(() => {
 				expect(transcript.scrollTop).toBe(720);

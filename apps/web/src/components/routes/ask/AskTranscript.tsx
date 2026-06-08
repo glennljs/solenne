@@ -178,7 +178,7 @@ export const AskTranscript = ({
 		<div className="flex min-h-0 flex-1 flex-col">
 			<div className="flex shrink-0 items-center justify-end border-b border-oat px-3 py-1.5">
 				<Button
-					aria-label="Clear Ask conversation"
+					aria-label="Clear conversation with Sol"
 					className="gap-1.5"
 					disabled={sending || clearing}
 					onClick={onClearChat}
@@ -190,7 +190,7 @@ export const AskTranscript = ({
 				</Button>
 			</div>
 			<div
-				aria-label="Ask conversation"
+				aria-label="Conversation with Sol"
 				className="flex-1 overflow-y-auto px-4 py-4"
 				onScroll={handleTranscriptScroll}
 				ref={scrollContainerRef}

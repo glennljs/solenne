@@ -45,7 +45,7 @@ export const AskComposer = ({
 				) : null}
 				<div className="flex items-end gap-2">
 					<textarea
-						aria-label="Message Solenne"
+						aria-label="Message Sol"
 						value={text}
 						onChange={(event) => setText(event.target.value)}
 						onKeyDown={(event) => {
@@ -55,7 +55,7 @@ export const AskComposer = ({
 							}
 						}}
 						placeholder={
-							isHero ? "Ask or tell Solenne anything…" : "Ask or tell Solenne…"
+							isHero ? "Ask or tell Sol anything…" : "Ask or tell Sol…"
 						}
 						rows={1}
 						className={`flex-1 resize-none bg-transparent text-espresso leading-relaxed placeholder:text-stone focus:outline-none ${

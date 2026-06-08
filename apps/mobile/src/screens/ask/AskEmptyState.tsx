@@ -63,7 +63,7 @@ export const AskEmptyState = ({
 					{firstName ? `, ${firstName}` : ""}
 				</Text>
 				<Text className="font-body text-[14px] text-espresso-50">
-					What's on your plate?
+					I'm Sol — what's on your plate?
 				</Text>
 			</View>
 

@@ -226,7 +226,9 @@ export function getAssistantContextOptions(): ContextOptions {
 			"ASSISTANT_RECENT_MESSAGES",
 			DEFAULT_ASSISTANT_RECENT_MESSAGES,
 		),
-		excludeToolMessages: true,
+		// We are changing this back to false because when we were using true,
+		// the assistant would not be able to see previous tool call details and assume it did not need to run the tool again.
+		excludeToolMessages: false,
 	};
 }
 
@@ -234,6 +236,28 @@ export function getProposalExpiry(now: number) {
 	return now + getAssistantProposalTtlMs();
 }
 
-export function getComponentMessageId(value: string | undefined) {
-	return value ?? "unknown";
+type AssistantToolMessageContext = {
+	messageId?: string;
+	promptMessageId?: string;
+};
+
+export function getAssistantToolMessageId(ctx: AssistantToolMessageContext) {
+	return ctx.messageId ?? ctx.promptMessageId;
+}
+
+export function requireAssistantToolMessageId(
+	ctx: AssistantToolMessageContext,
+) {
+	const messageId = getAssistantToolMessageId(ctx);
+	if (!messageId) throw new Error("Missing assistant tool message context");
+	return messageId;
+}
+
+export function getComponentMessageId(
+	value: string | AssistantToolMessageContext | undefined,
+) {
+	if (typeof value === "string" || value === undefined) {
+		return value ?? "unknown";
+	}
+	return getAssistantToolMessageId(value) ?? "unknown";
 }

@@ -68,6 +68,8 @@ export const proposalKindLabel = (kind: ProposalKind): string => {
 };
 
 // Short human-readable summary of what a proposal will do, for the card heading.
+// Single-item edit proposals (update/assign/status/dismiss) name the item so the
+// card always says *which* task is changing — never a bare "Assign this item".
 export const proposalSummary = (proposal: AssistantProposal): string => {
 	const { kind, payload } = proposal;
 	if (kind === "createItems") {
@@ -77,23 +79,36 @@ export const proposalSummary = (proposal: AssistantProposal): string => {
 		}
 		return `Add ${count} item${count === 1 ? "" : "s"}`;
 	}
+	const title = proposalTargetTitle(proposal);
 	if (kind === "updateItem") {
-		const title =
-			titleFromDiff(proposal.diff?.after) ??
-			titleFromDiff(proposal.diff?.before);
 		return title ? `Update "${title}"` : "Update this item";
 	}
-	if (kind === "setStatus") return `Mark as ${String(payload?.status ?? "")}`;
+	if (kind === "setStatus") {
+		const status = String(payload?.status ?? "");
+		return title ? `Mark "${title}" as ${status}` : `Mark as ${status}`;
+	}
 	if (kind === "assign") {
-		return payload?.ownerUserId ? "Assign this item" : "Unassign this item";
+		const assigning = Boolean(payload?.ownerUserId);
+		if (title) return assigning ? `Assign "${title}"` : `Unassign "${title}"`;
+		return assigning ? "Assign this item" : "Unassign this item";
 	}
 	if (kind === "bulkItemAction") return bulkProposalSummary(payload);
 	if (kind === "restoreItems") {
 		const count = proposalItemCount(payload);
 		return `Restore ${count} item${count === 1 ? "" : "s"}`;
 	}
-	return "Dismiss this item";
+	return title ? `Dismiss "${title}"` : "Dismiss this item";
 };
+
+// Title of the single item a write proposal targets, read from the diff snapshot
+// the backend records at proposal time (updateItem ships the full field set;
+// assign/status/dismiss carry an unchanged `title` alongside the changed field).
+// Returns null for proposals that don't target one item (bulk/restore use preview
+// titles instead), so callers can fall back to generic copy.
+export const proposalTargetTitle = (
+	proposal: AssistantProposal,
+): string | null =>
+	titleFromDiff(proposal.diff?.after) ?? titleFromDiff(proposal.diff?.before);
 
 const titleFromDiff = (side: unknown): string | null => {
 	if (typeof side !== "object" || side === null) return null;

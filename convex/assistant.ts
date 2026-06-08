@@ -238,7 +238,7 @@ export const listThreads = query({
 			.query("assistantThreads")
 			.withIndex("by_userId", (q) => q.eq("userId", userId))
 			.take(50);
-		const visibleThreads = [];
+		const visibleThreads: typeof threads = [];
 		for (const thread of threads) {
 			const membership = await ctx.db
 				.query("householdMembers")
@@ -529,6 +529,172 @@ export const suggestChips = query({
 	},
 });
 
+function quoteOptions(values: string[]) {
+	return values.map((value) => `"${value}"`).join(", ");
+}
+
+function normalizeToolLookupText(value: string) {
+	return value
+		.trim()
+		.toLowerCase()
+		.replace(/^["'`]+|["'`]+$/g, "")
+		.replace(/[^a-z0-9@._+\-\s]/g, " ")
+		.replace(/\s+/g, " ")
+		.trim();
+}
+
+type AssignmentItemResolution =
+	| { kind: "one"; item: Doc<"items"> }
+	| { kind: "none" }
+	| { kind: "ambiguous"; titles: string[] };
+
+function resolveAssignmentItemByQuery(
+	items: Doc<"items">[],
+	itemQuery: string,
+): AssignmentItemResolution {
+	const normalizedQuery = normalizeToolLookupText(itemQuery);
+	if (!normalizedQuery) return { kind: "none" };
+	const exactTitleMatches = items.filter(
+		(item) => normalizeToolLookupText(item.title) === normalizedQuery,
+	);
+	if (exactTitleMatches.length === 1) {
+		return { kind: "one", item: exactTitleMatches[0] };
+	}
+	if (exactTitleMatches.length > 1) {
+		return {
+			kind: "ambiguous",
+			titles: exactTitleMatches.slice(0, 5).map((item) => item.title),
+		};
+	}
+
+	const titleMatches = items.filter((item) =>
+		normalizeToolLookupText(item.title).includes(normalizedQuery),
+	);
+	if (titleMatches.length === 1) return { kind: "one", item: titleMatches[0] };
+	if (titleMatches.length > 1) {
+		return {
+			kind: "ambiguous",
+			titles: titleMatches.slice(0, 5).map((item) => item.title),
+		};
+	}
+
+	const textMatches = items.filter((item) => itemMatchesText(item, itemQuery));
+	if (textMatches.length === 1) return { kind: "one", item: textMatches[0] };
+	if (textMatches.length > 1) {
+		return {
+			kind: "ambiguous",
+			titles: textMatches.slice(0, 5).map((item) => item.title),
+		};
+	}
+	return { kind: "none" };
+}
+
+async function listAssignmentItemCandidates(
+	ctx: QueryCtx | MutationCtx,
+	householdId: Id<"households">,
+	itemQuery: string,
+) {
+	const titleSearchItemsPromise =
+		itemQuery.length > 0
+			? ctx.db
+					.query("items")
+					.withSearchIndex("search_title", (q) =>
+						q.search("title", itemQuery).eq("householdId", householdId),
+					)
+					.take(ASSISTANT_LIST_SOURCE_LIMIT)
+			: Promise.resolve([] as Doc<"items">[]);
+	const householdSlicePromise = ctx.db
+		.query("items")
+		.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
+		.take(ASSISTANT_LIST_SOURCE_LIMIT);
+	const [titleSearchItems, householdSlice] = await Promise.all([
+		titleSearchItemsPromise,
+		householdSlicePromise,
+	]);
+	const byId = new Map<Id<"items">, Doc<"items">>();
+	for (const item of titleSearchItems) byId.set(item._id, item);
+	for (const item of householdSlice) byId.set(item._id, item);
+	return [...byId.values()].filter((item) => item.status !== "dismissed");
+}
+
+type AssignmentOwnerResolution =
+	| { kind: "one"; userId: Id<"users"> }
+	| { kind: "none" }
+	| { kind: "ambiguous"; names: string[] };
+
+function memberDisplayName(
+	member: Doc<"householdMembers">,
+	user: Doc<"users"> | undefined,
+) {
+	return (
+		member.userName?.trim() ||
+		user?.name?.trim() ||
+		user?.email?.trim() ||
+		"Unnamed member"
+	);
+}
+
+function memberSearchNames(
+	member: Doc<"householdMembers">,
+	user: Doc<"users"> | undefined,
+) {
+	return [member.userName, user?.name, user?.email]
+		.filter((value): value is string => typeof value === "string")
+		.map(normalizeToolLookupText)
+		.filter((value) => value.length > 0);
+}
+
+function resolveAssignmentOwnerByName(
+	members: Doc<"householdMembers">[],
+	usersById: Map<Id<"users">, Doc<"users">>,
+	currentUserId: Id<"users">,
+	ownerName: string,
+): AssignmentOwnerResolution {
+	const normalizedOwner = normalizeToolLookupText(ownerName);
+	if (!normalizedOwner) return { kind: "none" };
+	if (normalizedOwner === "me" || normalizedOwner === "myself") {
+		return { kind: "one", userId: currentUserId };
+	}
+
+	const memberRows = members.map((member) => ({
+		member,
+		user: usersById.get(member.userId),
+	}));
+	const exactMatches = memberRows.filter(({ member, user }) =>
+		memberSearchNames(member, user).some((name) => name === normalizedOwner),
+	);
+	if (exactMatches.length === 1) {
+		return { kind: "one", userId: exactMatches[0].member.userId };
+	}
+	if (exactMatches.length > 1) {
+		return {
+			kind: "ambiguous",
+			names: exactMatches
+				.slice(0, 5)
+				.map(({ member, user }) => memberDisplayName(member, user)),
+		};
+	}
+
+	const firstNameMatches = memberRows.filter(({ member, user }) =>
+		memberSearchNames(member, user).some(
+			(name) => name.split(" ")[0] === normalizedOwner,
+		),
+	);
+	if (firstNameMatches.length === 1) {
+		return { kind: "one", userId: firstNameMatches[0].member.userId };
+	}
+	if (firstNameMatches.length > 1) {
+		return {
+			kind: "ambiguous",
+			names: firstNameMatches
+				.slice(0, 5)
+				.map(({ member, user }) => memberDisplayName(member, user)),
+		};
+	}
+
+	return { kind: "none" };
+}
+
 export const sendMessage = action({
 	args: {
 		threadId: v.id("assistantThreads"),
@@ -641,10 +807,16 @@ export const sendMessage = action({
 				outputTokens: totalUsage.outputTokens,
 				latencyMs: Date.now() - generationStartedAt,
 			});
-			const assistantMessage = result.savedMessages?.find(
-				(message) => message.message?.role === "assistant",
-			);
+			const assistantMessages =
+				result.savedMessages?.filter(
+					(message) => message.message?.role === "assistant",
+				) ?? [];
+			const assistantMessage = assistantMessages.at(-1);
 			const messageId = assistantMessage?._id ?? null;
+			const pendingProposals: unknown[] = await ctx.runQuery(
+				internal.assistant.listPendingProposalsForAction,
+				{ threadId: args.threadId },
+			);
 			await ctx.runMutation(internal.assistant.recordCompletedTurn, {
 				threadId: args.threadId,
 				userId: thread.userId,
@@ -653,10 +825,6 @@ export const sendMessage = action({
 				text: finalText,
 				messageId,
 			});
-			const pendingProposals: unknown[] = await ctx.runQuery(
-				internal.assistant.listPendingProposalsForAction,
-				{ threadId: args.threadId },
-			);
 			return {
 				status: "ok",
 				message: {
@@ -687,6 +855,108 @@ export const sendMessage = action({
 			});
 			return { status: "error", code: "provider_failed" };
 		}
+	},
+});
+
+export const createAssignProposalByNameFromTool = internalMutation({
+	args: {
+		componentThreadId: v.string(),
+		componentMessageId: v.string(),
+		toolCallId: v.string(),
+		itemQuery: v.string(),
+		ownerName: v.union(v.string(), v.null()),
+	},
+	handler: async (ctx, args) => {
+		const thread = await requireAssistantThreadByComponentThreadId(
+			ctx,
+			args.componentThreadId,
+		);
+		const itemQuery = args.itemQuery.trim();
+		const ownerName = args.ownerName === null ? null : args.ownerName.trim();
+		const candidateItems = await listAssignmentItemCandidates(
+			ctx,
+			thread.householdId,
+			itemQuery,
+		);
+		const itemResolution = resolveAssignmentItemByQuery(
+			candidateItems,
+			itemQuery,
+		);
+
+		if (itemResolution.kind === "none") {
+			return {
+				status: "needs_clarification",
+				message: `I couldn't find a saved item matching "${itemQuery}". Try the exact item title and I'll prepare the assignment proposal.`,
+			};
+		}
+		if (itemResolution.kind === "ambiguous") {
+			return {
+				status: "needs_clarification",
+				message: `I found multiple saved items matching "${itemQuery}": ${quoteOptions(itemResolution.titles)}. Which one should I change?`,
+			};
+		}
+
+		const item = itemResolution.item;
+		let ownerUserId: Id<"users"> | null = null;
+		if (ownerName !== null) {
+			const members = await ctx.db
+				.query("householdMembers")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", thread.householdId).eq("status", "active"),
+				)
+				.take(50);
+			const usersById = new Map<Id<"users">, Doc<"users">>();
+			await Promise.all(
+				members.map(async (member) => {
+					const user = await ctx.db.get(member.userId);
+					if (user) usersById.set(member.userId, user);
+				}),
+			);
+			const ownerResolution = resolveAssignmentOwnerByName(
+				members,
+				usersById,
+				thread.userId,
+				ownerName,
+			);
+			if (ownerResolution.kind === "none") {
+				return {
+					status: "needs_clarification",
+					message: `I couldn't find an active household member named "${ownerName}". Who should I assign "${item.title}" to?`,
+				};
+			}
+			if (ownerResolution.kind === "ambiguous") {
+				return {
+					status: "needs_clarification",
+					message: `I found multiple household members matching "${ownerName}": ${quoteOptions(ownerResolution.names)}. Who should I assign "${item.title}" to?`,
+				};
+			}
+			ownerUserId = ownerResolution.userId;
+		}
+
+		const now = Date.now();
+		const proposalId = await ctx.db.insert("assistantProposals", {
+			threadId: thread._id,
+			componentThreadId: thread.componentThreadId,
+			componentMessageId: args.componentMessageId,
+			toolCallId: args.toolCallId,
+			householdId: thread.householdId,
+			actorUserId: thread.userId,
+			kind: "assign",
+			targetItemId: item._id,
+			payload: { itemId: item._id, ownerUserId },
+			diff: {
+				before: { title: item.title, ownerUserId: item.ownerUserId ?? null },
+				after: { title: item.title, ownerUserId },
+			},
+			status: "pending",
+			expiresAt: getProposalExpiry(now),
+			createdAt: now,
+		});
+		return {
+			status: "proposal",
+			proposalId,
+			summary: proposalSummary("assign"),
+		};
 	},
 });
 
@@ -820,16 +1090,56 @@ export const getCompletedTurn = internalQuery({
 		v.null(),
 	),
 	handler: async (ctx, args) => {
-		const turn = await ctx.db
-			.query("assistantTurns")
-			.withIndex("by_threadId_and_requestId", (q) =>
-				q.eq("threadId", args.threadId).eq("requestId", args.requestId),
-			)
-			.unique();
-		if (!turn) return null;
-		return { text: turn.text, messageId: turn.messageId };
+		return await getCompletedTurnDoc(ctx, args);
 	},
 });
+
+async function getCompletedTurnDoc(
+	ctx: QueryCtx | MutationCtx,
+	args: {
+		threadId: Id<"assistantThreads">;
+		requestId: string;
+	},
+) {
+	const turn = await ctx.db
+		.query("assistantTurns")
+		.withIndex("by_threadId_and_requestId", (q) =>
+			q.eq("threadId", args.threadId).eq("requestId", args.requestId),
+		)
+		.unique();
+	if (!turn) return null;
+	return { text: turn.text, messageId: turn.messageId };
+}
+
+async function recordCompletedTurnDoc(
+	ctx: MutationCtx,
+	args: {
+		threadId: Id<"assistantThreads">;
+		userId: Id<"users">;
+		householdId: Id<"households">;
+		requestId: string;
+		text: string;
+		messageId: string | null;
+	},
+) {
+	const existing = await ctx.db
+		.query("assistantTurns")
+		.withIndex("by_threadId_and_requestId", (q) =>
+			q.eq("threadId", args.threadId).eq("requestId", args.requestId),
+		)
+		.unique();
+	if (existing) return null;
+	await ctx.db.insert("assistantTurns", {
+		threadId: args.threadId,
+		userId: args.userId,
+		householdId: args.householdId,
+		requestId: args.requestId,
+		text: args.text,
+		messageId: args.messageId,
+		createdAt: Date.now(),
+	});
+	return null;
+}
 
 export const recordCompletedTurn = internalMutation({
 	args: {
@@ -842,23 +1152,7 @@ export const recordCompletedTurn = internalMutation({
 	},
 	returns: v.null(),
 	handler: async (ctx, args) => {
-		const existing = await ctx.db
-			.query("assistantTurns")
-			.withIndex("by_threadId_and_requestId", (q) =>
-				q.eq("threadId", args.threadId).eq("requestId", args.requestId),
-			)
-			.unique();
-		if (existing) return null;
-		await ctx.db.insert("assistantTurns", {
-			threadId: args.threadId,
-			userId: args.userId,
-			householdId: args.householdId,
-			requestId: args.requestId,
-			text: args.text,
-			messageId: args.messageId,
-			createdAt: Date.now(),
-		});
-		return null;
+		return await recordCompletedTurnDoc(ctx, args);
 	},
 });
 
@@ -1435,7 +1729,10 @@ export const createSetStatusProposalFromTool = internalMutation({
 			kind: "setStatus",
 			targetItemId: args.itemId,
 			payload: { itemId: args.itemId, status: args.status },
-			diff: { before: { status: item.status }, after: { status: args.status } },
+			diff: {
+				before: { title: item.title, status: item.status },
+				after: { title: item.title, status: args.status },
+			},
 			status: "pending",
 			expiresAt: getProposalExpiry(now),
 			createdAt: now,
@@ -1478,8 +1775,8 @@ export const createAssignProposalFromTool = internalMutation({
 			targetItemId: args.itemId,
 			payload: { itemId: args.itemId, ownerUserId: args.ownerUserId },
 			diff: {
-				before: { ownerUserId: item.ownerUserId ?? null },
-				after: { ownerUserId: args.ownerUserId },
+				before: { title: item.title, ownerUserId: item.ownerUserId ?? null },
+				after: { title: item.title, ownerUserId: args.ownerUserId },
 			},
 			status: "pending",
 			expiresAt: getProposalExpiry(now),
@@ -1516,7 +1813,10 @@ export const createDismissProposalFromTool = internalMutation({
 			kind: "dismiss",
 			targetItemId: args.itemId,
 			payload: { itemId: args.itemId },
-			diff: { before: { status: item.status }, after: { status: "dismissed" } },
+			diff: {
+				before: { title: item.title, status: item.status },
+				after: { title: item.title, status: "dismissed" },
+			},
 			status: "pending",
 			expiresAt: getProposalExpiry(now),
 			createdAt: now,
@@ -1773,8 +2073,8 @@ export const revisePendingProposalFromTool = internalMutation({
 			const owner = applyOwner ? nextOwner : payload.ownerUserId;
 			newPayload = { itemId: payload.itemId, ownerUserId: owner };
 			newDiff = {
-				before: { ownerUserId: item.ownerUserId ?? null },
-				after: { ownerUserId: owner },
+				before: { title: item.title, ownerUserId: item.ownerUserId ?? null },
+				after: { title: item.title, ownerUserId: owner },
 			};
 			targetItemId = payload.itemId;
 		} else {

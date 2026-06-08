@@ -6,13 +6,52 @@ import type { Id } from "../_generated/dataModel";
 import {
 	ASSISTANT_BULK_ITEM_LIMIT,
 	type DraftItem,
-	getComponentMessageId,
+	type EditableItemPatch,
 	type Meter,
+	requireAssistantToolMessageId,
 	zActionability,
 	zEditableItemPatch,
 	zItemType,
 	zReadableStatus,
 } from "./assistant_shared";
+
+const NULL_OWNER_INPUTS = new Set([
+	"",
+	"clear",
+	"none",
+	"null",
+	"unassign",
+	"unassigned",
+]);
+
+type AssistantToolEditableFields = Omit<EditableItemPatch, "ownerUserId"> & {
+	ownerUserId?: string | null;
+};
+
+export function normalizeAssistantToolOwnerUserId(
+	value: string | null | undefined,
+): Id<"users"> | null | undefined {
+	if (value === undefined || value === null) return value;
+	const normalized = value.trim();
+	if (NULL_OWNER_INPUTS.has(normalized.toLowerCase())) return null;
+	return normalized as Id<"users">;
+}
+
+export function normalizeAssistantToolOwnerName(value: string | null) {
+	if (value === null) return null;
+	const normalized = value.trim();
+	if (NULL_OWNER_INPUTS.has(normalized.toLowerCase())) return null;
+	return normalized;
+}
+
+export function normalizeAssistantToolEditableFields(
+	fields: AssistantToolEditableFields,
+): EditableItemPatch {
+	const { ownerUserId: rawOwnerUserId, ...rest } = fields;
+	if (!Object.hasOwn(fields, "ownerUserId")) return rest;
+	const ownerUserId = normalizeAssistantToolOwnerUserId(rawOwnerUserId);
+	return { ...fields, ownerUserId: ownerUserId ?? null };
+}
 
 export const itemTools: ToolSet = {
 	listItems: createTool({
@@ -198,6 +237,7 @@ export const itemTools: ToolSet = {
 		}),
 		execute: async (ctx, input, options): Promise<unknown> => {
 			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			const componentMessageId = requireAssistantToolMessageId(ctx);
 			const thread = await ctx.runQuery(
 				internal.assistant.getThreadByComponentThreadIdForTool,
 				{ componentThreadId: ctx.threadId },
@@ -210,15 +250,12 @@ export const itemTools: ToolSet = {
 			} = await ctx.runAction(internal.quickcreate.parseInternal, {
 				householdId: thread.householdId,
 				text: input.text,
-				requestId: `assistant:${ctx.messageId ?? "unknown"}:${options.toolCallId}`,
+				requestId: `assistant:${componentMessageId}:${options.toolCallId}`,
 			});
 			if (parsed.status !== "ok") return parsed;
-			const explicitOwnerUserId =
-				input.ownerUserId === undefined
-					? undefined
-					: input.ownerUserId
-						? (input.ownerUserId as Id<"users">)
-						: null;
+			const explicitOwnerUserId = normalizeAssistantToolOwnerUserId(
+				input.ownerUserId,
+			);
 			const drafts = (parsed.drafts ?? []).map((draft) => ({
 				...draft,
 				ownerUserId:
@@ -230,7 +267,7 @@ export const itemTools: ToolSet = {
 				internal.assistant.createCreateItemsProposalFromTool,
 				{
 					componentThreadId: ctx.threadId,
-					componentMessageId: getComponentMessageId(ctx.messageId),
+					componentMessageId,
 					toolCallId: options.toolCallId,
 					text: input.text,
 					drafts,
@@ -256,10 +293,10 @@ export const itemTools: ToolSet = {
 				internal.assistant.createUpdateItemProposalFromTool,
 				{
 					componentThreadId: ctx.threadId,
-					componentMessageId: getComponentMessageId(ctx.messageId),
+					componentMessageId: requireAssistantToolMessageId(ctx),
 					toolCallId: options.toolCallId,
 					itemId: input.itemId as Id<"items">,
-					fields: input.fields,
+					fields: normalizeAssistantToolEditableFields(input.fields),
 				},
 			);
 		},
@@ -277,7 +314,7 @@ export const itemTools: ToolSet = {
 				internal.assistant.createSetStatusProposalFromTool,
 				{
 					componentThreadId: ctx.threadId,
-					componentMessageId: getComponentMessageId(ctx.messageId),
+					componentMessageId: requireAssistantToolMessageId(ctx),
 					toolCallId: options.toolCallId,
 					itemId: input.itemId as Id<"items">,
 					status: input.status,
@@ -298,10 +335,41 @@ export const itemTools: ToolSet = {
 				internal.assistant.createAssignProposalFromTool,
 				{
 					componentThreadId: ctx.threadId,
-					componentMessageId: getComponentMessageId(ctx.messageId),
+					componentMessageId: requireAssistantToolMessageId(ctx),
 					toolCallId: options.toolCallId,
 					itemId: input.itemId as Id<"items">,
-					ownerUserId: input.ownerUserId as Id<"users"> | null,
+					ownerUserId:
+						normalizeAssistantToolOwnerUserId(input.ownerUserId) ?? null,
+				},
+			);
+		},
+	}),
+	assignItemByName: createTool({
+		description:
+			"Create a pending proposal to assign or unassign one existing confirmed item by its title/search text and a household member name. Prefer this for natural-language requests like 'assign tennis lesson to Jordan' because it resolves the item and assignee in one backend step. Pass ownerName=null to unassign. This never mutates directly; it returns a clarification message if the item or member is missing or ambiguous.",
+		inputSchema: z.object({
+			itemQuery: z
+				.string()
+				.describe(
+					"The item title or short search phrase from the user's request.",
+				),
+			ownerName: z
+				.string()
+				.nullable()
+				.describe(
+					"The assignee name from the user's request, or null to unassign/clear the owner.",
+				),
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.createAssignProposalByNameFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: requireAssistantToolMessageId(ctx),
+					toolCallId: options.toolCallId,
+					itemQuery: input.itemQuery,
+					ownerName: normalizeAssistantToolOwnerName(input.ownerName),
 				},
 			);
 		},
@@ -318,7 +386,7 @@ export const itemTools: ToolSet = {
 				internal.assistant.createDismissProposalFromTool,
 				{
 					componentThreadId: ctx.threadId,
-					componentMessageId: getComponentMessageId(ctx.messageId),
+					componentMessageId: requireAssistantToolMessageId(ctx),
 					toolCallId: options.toolCallId,
 					itemId: input.itemId as Id<"items">,
 				},
@@ -338,11 +406,12 @@ export const itemTools: ToolSet = {
 				internal.assistant.createBulkItemActionProposalFromTool,
 				{
 					componentThreadId: ctx.threadId,
-					componentMessageId: getComponentMessageId(ctx.messageId),
+					componentMessageId: requireAssistantToolMessageId(ctx),
 					toolCallId: options.toolCallId,
 					itemIds: input.itemIds as Id<"items">[],
 					operation: "assign",
-					ownerUserId: input.ownerUserId as Id<"users"> | null,
+					ownerUserId:
+						normalizeAssistantToolOwnerUserId(input.ownerUserId) ?? null,
 				},
 			);
 		},
@@ -360,7 +429,7 @@ export const itemTools: ToolSet = {
 				internal.assistant.createBulkItemActionProposalFromTool,
 				{
 					componentThreadId: ctx.threadId,
-					componentMessageId: getComponentMessageId(ctx.messageId),
+					componentMessageId: requireAssistantToolMessageId(ctx),
 					toolCallId: options.toolCallId,
 					itemIds: input.itemIds as Id<"items">[],
 					operation: "setStatus",
@@ -381,7 +450,7 @@ export const itemTools: ToolSet = {
 				internal.assistant.createBulkItemActionProposalFromTool,
 				{
 					componentThreadId: ctx.threadId,
-					componentMessageId: getComponentMessageId(ctx.messageId),
+					componentMessageId: requireAssistantToolMessageId(ctx),
 					toolCallId: options.toolCallId,
 					itemIds: input.itemIds as Id<"items">[],
 					operation: "dismiss",
@@ -402,11 +471,11 @@ export const itemTools: ToolSet = {
 				internal.assistant.createBulkItemActionProposalFromTool,
 				{
 					componentThreadId: ctx.threadId,
-					componentMessageId: getComponentMessageId(ctx.messageId),
+					componentMessageId: requireAssistantToolMessageId(ctx),
 					toolCallId: options.toolCallId,
 					itemIds: input.itemIds as Id<"items">[],
 					operation: "updateFields",
-					fields: input.fields,
+					fields: normalizeAssistantToolEditableFields(input.fields),
 				},
 			);
 		},
@@ -424,7 +493,7 @@ export const itemTools: ToolSet = {
 				internal.assistant.createRestoreItemsProposalFromTool,
 				{
 					componentThreadId: ctx.threadId,
-					componentMessageId: getComponentMessageId(ctx.messageId),
+					componentMessageId: requireAssistantToolMessageId(ctx),
 					toolCallId: options.toolCallId,
 					itemIds: input.itemIds as Id<"items">[],
 					status: input.status,
@@ -459,14 +528,13 @@ export const itemTools: ToolSet = {
 				internal.assistant.revisePendingProposalFromTool,
 				{
 					componentThreadId: ctx.threadId,
-					componentMessageId: getComponentMessageId(ctx.messageId),
+					componentMessageId: requireAssistantToolMessageId(ctx),
 					toolCallId: options.toolCallId,
 					proposalId: input.proposalId as Id<"assistantProposals">,
-					ownerUserId:
-						input.ownerUserId === undefined
-							? undefined
-							: (input.ownerUserId as Id<"users"> | null),
-					fields: input.fields,
+					ownerUserId: normalizeAssistantToolOwnerUserId(input.ownerUserId),
+					fields: input.fields
+						? normalizeAssistantToolEditableFields(input.fields)
+						: undefined,
 					draftIndexes: input.draftIndexes,
 				},
 			);

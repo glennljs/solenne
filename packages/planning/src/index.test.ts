@@ -16,6 +16,7 @@ import {
 	proposalDiffRows,
 	proposalKindLabel,
 	proposalSummary,
+	proposalTargetTitle,
 } from "./assistant";
 
 describe("@solenne/planning", () => {
@@ -384,5 +385,101 @@ describe("@solenne/planning", () => {
 		expect(proposalAppliedAcknowledgement(proposal, 1)).toBe(
 			"Done — I restored 1 item.",
 		);
+	});
+
+	test("names the target item in single-item edit summaries", () => {
+		const assign: AssistantProposal = {
+			_id: "proposal_assign",
+			householdId: "household_1",
+			kind: "assign",
+			payload: { itemId: "item_1", ownerUserId: "user_2" },
+			diff: {
+				before: { title: "Tennis lesson", ownerUserId: "user_1" },
+				after: { title: "Tennis lesson", ownerUserId: "user_2" },
+			},
+			targetItemId: "item_1",
+			expiresAt: 1,
+		};
+		expect(proposalTargetTitle(assign)).toBe("Tennis lesson");
+		expect(proposalSummary(assign)).toBe('Assign "Tennis lesson"');
+		// The unchanged title rides along in the diff but must not surface as a
+		// changed-field row — only the owner actually changed.
+		expect(
+			proposalDiffRows(assign, (id) => (id === "user_2" ? "Jordan" : "Glenn")),
+		).toEqual([
+			{
+				key: "ownerUserId",
+				label: "Assigned to",
+				before: "Glenn",
+				after: "Jordan",
+			},
+		]);
+
+		const unassign: AssistantProposal = {
+			...assign,
+			payload: { itemId: "item_1", ownerUserId: null },
+			diff: {
+				before: { title: "Tennis lesson", ownerUserId: "user_1" },
+				after: { title: "Tennis lesson", ownerUserId: null },
+			},
+		};
+		expect(proposalSummary(unassign)).toBe('Unassign "Tennis lesson"');
+
+		const setStatus: AssistantProposal = {
+			_id: "proposal_status",
+			householdId: "household_1",
+			kind: "setStatus",
+			payload: { itemId: "item_1", status: "done" },
+			diff: {
+				before: { title: "Tennis lesson", status: "active" },
+				after: { title: "Tennis lesson", status: "done" },
+			},
+			targetItemId: "item_1",
+			expiresAt: 1,
+		};
+		expect(proposalSummary(setStatus)).toBe('Mark "Tennis lesson" as done');
+		expect(proposalDiffRows(setStatus)).toEqual([]);
+
+		const dismiss: AssistantProposal = {
+			_id: "proposal_dismiss",
+			householdId: "household_1",
+			kind: "dismiss",
+			payload: { itemId: "item_1" },
+			diff: {
+				before: { title: "Tennis lesson", status: "active" },
+				after: { title: "Tennis lesson", status: "dismissed" },
+			},
+			targetItemId: "item_1",
+			expiresAt: 1,
+		};
+		expect(proposalSummary(dismiss)).toBe('Dismiss "Tennis lesson"');
+
+		const update: AssistantProposal = {
+			_id: "proposal_update",
+			householdId: "household_1",
+			kind: "updateItem",
+			payload: { itemId: "item_1", fields: { title: "Piano lesson" } },
+			diff: {
+				before: { title: "Tennis lesson" },
+				after: { title: "Piano lesson" },
+			},
+			targetItemId: "item_1",
+			expiresAt: 1,
+		};
+		expect(proposalSummary(update)).toBe('Update "Piano lesson"');
+	});
+
+	test("falls back to generic edit copy when no title is recorded", () => {
+		const legacyAssign: AssistantProposal = {
+			_id: "proposal_legacy",
+			householdId: "household_1",
+			kind: "assign",
+			payload: { itemId: "item_1", ownerUserId: "user_2" },
+			diff: { before: { ownerUserId: "user_1" }, after: { ownerUserId: "user_2" } },
+			targetItemId: "item_1",
+			expiresAt: 1,
+		};
+		expect(proposalTargetTitle(legacyAssign)).toBeNull();
+		expect(proposalSummary(legacyAssign)).toBe("Assign this item");
 	});
 });

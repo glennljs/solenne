@@ -3,6 +3,16 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import {
+	getAssistantToolMessageId,
+	requireAssistantToolMessageId,
+} from "./lib/assistant_shared";
+import {
+	itemTools,
+	normalizeAssistantToolEditableFields,
+	normalizeAssistantToolOwnerName,
+	normalizeAssistantToolOwnerUserId,
+} from "./lib/assistant_tools";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
@@ -270,6 +280,90 @@ afterEach(() => {
 	vi.useRealTimers();
 	vi.unstubAllGlobals();
 	vi.unstubAllEnvs();
+});
+
+describe("assistant tool context", () => {
+	test("uses the Agent prompt message id when the legacy message id is absent", () => {
+		expect(getAssistantToolMessageId({ promptMessageId: "prompt-msg" })).toBe(
+			"prompt-msg",
+		);
+		expect(
+			requireAssistantToolMessageId({ promptMessageId: "prompt-msg" }),
+		).toBe("prompt-msg");
+	});
+
+	test("prefers the legacy message id and fails closed when no tool message id exists", () => {
+		expect(
+			getAssistantToolMessageId({
+				messageId: "legacy-msg",
+				promptMessageId: "prompt-msg",
+			}),
+		).toBe("legacy-msg");
+		expect(() => requireAssistantToolMessageId({})).toThrow(
+			"Missing assistant tool message context",
+		);
+	});
+});
+
+describe("assistant tool input normalization", () => {
+	test("normalizes clear-owner strings from tool inputs", () => {
+		expect(normalizeAssistantToolOwnerUserId("null")).toBeNull();
+		expect(normalizeAssistantToolOwnerUserId(" unassigned ")).toBeNull();
+		expect(normalizeAssistantToolOwnerUserId("user_123")).toBe("user_123");
+		expect(normalizeAssistantToolOwnerUserId(undefined)).toBeUndefined();
+		expect(normalizeAssistantToolOwnerName(" null ")).toBeNull();
+		expect(normalizeAssistantToolOwnerName(" Jordan ")).toBe("Jordan");
+		expect(
+			normalizeAssistantToolEditableFields({
+				title: "Pay school fees",
+				ownerUserId: "null",
+			}),
+		).toEqual({
+			title: "Pay school fees",
+			ownerUserId: null,
+		});
+	});
+
+	test("normalizes string null before the assign proposal mutation", async () => {
+		const runMutation = vi.fn(async (_ref: unknown, args: unknown) => args);
+		const assignTool = itemTools.assignItem as unknown as {
+			execute: (
+				this: {
+					ctx: {
+						threadId: string;
+						promptMessageId: string;
+						runMutation: typeof runMutation;
+					};
+				},
+				input: { itemId: string; ownerUserId: string | null },
+				options: { toolCallId: string },
+			) => Promise<unknown>;
+		};
+
+		const result = await assignTool.execute.call(
+			{
+				ctx: {
+					threadId: "component-thread",
+					promptMessageId: "prompt-message",
+					runMutation,
+				},
+			},
+			{ itemId: "item_123", ownerUserId: "null" },
+			{ toolCallId: "tool-unassign" },
+		);
+
+		expect(runMutation).toHaveBeenCalledWith(
+			internal.assistant.createAssignProposalFromTool,
+			expect.objectContaining({
+				componentThreadId: "component-thread",
+				componentMessageId: "prompt-message",
+				toolCallId: "tool-unassign",
+				itemId: "item_123",
+				ownerUserId: null,
+			}),
+		);
+		expect(result).toMatchObject({ ownerUserId: null });
+	});
 });
 
 describe("assistant threads", () => {
@@ -1260,7 +1354,7 @@ describe("assistant chat metering", () => {
 			.withIdentity(asUserIdentity(userId))
 			.action(api.assistant.sendMessage, {
 				threadId,
-				text: "What is due this week?",
+				text: "Hello Sol",
 				requestId: "chat-req-streamed",
 			});
 
@@ -1300,6 +1394,125 @@ describe("assistant chat metering", () => {
 				.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
 				.take(10);
 			expect(events.some((event) => event.kind === "chatTurn")).toBe(true);
+		});
+	});
+
+	test("creates assignment proposals by name for lowercase assignee names", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const jordanUserId = await seedHouseholdMember(t, {
+			householdId,
+			now,
+			name: "Jordan",
+		});
+		const itemId = await seedItem(t, {
+			householdId,
+			now,
+			title: "Tennis lesson",
+			ownerUserId: userId,
+		});
+		const { threadId, componentThreadId } = await createAssistantThread(
+			t,
+			userId,
+		);
+
+		const result: {
+			status: string;
+			proposalId?: Id<"assistantProposals">;
+		} = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createAssignProposalByNameFromTool, {
+				componentThreadId,
+				componentMessageId: "test-message-id",
+				toolCallId: "tool-lowercase-assignment",
+				itemQuery: "tennis lesson",
+				ownerName: "jordan",
+			});
+
+		expect(result).toMatchObject({
+			status: "proposal",
+		});
+
+		await t.run(async (ctx) => {
+			const proposals = await ctx.db
+				.query("assistantProposals")
+				.withIndex("by_threadId", (q) => q.eq("threadId", threadId))
+				.collect();
+			expect(proposals).toHaveLength(1);
+			expect(proposals[0]).toMatchObject({
+				kind: "assign",
+				targetItemId: itemId,
+				payload: { itemId, ownerUserId: jordanUserId },
+			});
+		});
+	});
+
+	test("creates assignment proposals by name for items outside the initial household slice", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const jordanUserId = await seedHouseholdMember(t, {
+			householdId,
+			now,
+			name: "Jordan",
+		});
+		await t.run(async (ctx) => {
+			for (let index = 0; index < 205; index += 1) {
+				await ctx.db.insert("items", {
+					householdId,
+					ownerUserId: userId,
+					status: "new",
+					actionability: "action",
+					type: "task",
+					origin: "ai",
+					changeState: "none",
+					needsReview: false,
+					title: `Filler task ${index}`,
+					createdAt: now + index,
+					updatedAt: now + index,
+				});
+			}
+		});
+		const itemId = await seedItem(t, {
+			householdId,
+			now: now + 300,
+			title: "Target piano registration",
+			ownerUserId: userId,
+		});
+		const { threadId, componentThreadId } = await createAssistantThread(
+			t,
+			userId,
+		);
+
+		const result: {
+			status: string;
+			proposalId?: Id<"assistantProposals">;
+		} = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createAssignProposalByNameFromTool, {
+				componentThreadId,
+				componentMessageId: "test-message-id",
+				toolCallId: "tool-search-assignment",
+				itemQuery: "target piano registration",
+				ownerName: "jordan",
+			});
+
+		expect(result).toMatchObject({
+			status: "proposal",
+		});
+
+		await t.run(async (ctx) => {
+			const proposals = await ctx.db
+				.query("assistantProposals")
+				.withIndex("by_threadId", (q) => q.eq("threadId", threadId))
+				.collect();
+			expect(proposals).toHaveLength(1);
+			expect(proposals[0]).toMatchObject({
+				kind: "assign",
+				targetItemId: itemId,
+				payload: { itemId, ownerUserId: jordanUserId },
+			});
 		});
 	});
 

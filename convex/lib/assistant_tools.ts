@@ -17,26 +17,26 @@ import {
 export const itemTools: ToolSet = {
 	listItems: createTool({
 		description:
-			"List household items with server-side filters. Use this before answering questions about due dates, upcoming work, current tasks, item search, dismissed/restorable items, or who owns what. For 'What's overdue?' set due='overdue'; for due soon / next few days prompts, set due='next_few_days'. For 'What's unassigned?' set assignee='unassigned'; for 'What's on my plate?'/'What's assigned to me?' set assignee='me'. For bulk writes, call this with the narrowest matching filters and only pass explicit returned item ids to a bulk proposal; if hasMore/truncated is true, ask the user to narrow the request.",
+			"List household items with server-side filters. Use this before answering questions about due dates, upcoming work, current tasks, item search, dismissed/restorable items, or who owns what. For prompts mentioning overdue, set due='overdue'; for due soon / coming up / next few days prompts, set due='next_few_days'; for this week / at a glance, set window='this_week'. For prompts mentioning unassigned, set assignee='unassigned'; for 'What's on my plate?'/'What's assigned to me?' set assignee='me'. For bulk writes, call this with the narrowest matching filters and only pass explicit returned item ids to a bulk proposal; if hasMore/truncated is true, ask the user to narrow the request.",
 		inputSchema: z.object({
 			status: zReadableStatus.optional(),
 			due: z
 				.enum(["overdue", "next_few_days"])
 				.optional()
 				.describe(
-					"Server-side relative due filter. Use 'overdue' for 'What's overdue?' and 'next_few_days' for due soon prompts.",
+					"Server-side relative due filter. Use 'overdue' for prompts mentioning overdue and 'next_few_days' for due soon, coming up, or next few days prompts.",
 				),
 			window: z
 				.enum(["today", "this_week"])
 				.optional()
 				.describe(
-					"Server-side calendar window for today or this week in the household timezone.",
+					"Server-side calendar window for today or this week in the household timezone, including at-a-glance prompts.",
 				),
 			assignee: z
 				.enum(["unassigned", "me"])
 				.optional()
 				.describe(
-					"Server-side owner filter over open (new/active) items. 'unassigned' returns items with no owner (use for 'What's unassigned?'); 'me' returns items owned by the current user. Counts/lists match the suggestion chips exactly.",
+					"Server-side owner filter over open (new/active) items. 'unassigned' returns items with no owner (use for prompts mentioning unassigned); 'me' returns items owned by the current user. Counts/lists match the suggestion chips exactly.",
 				),
 			ownerUserId: z
 				.string()

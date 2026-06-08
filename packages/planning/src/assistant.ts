@@ -660,7 +660,6 @@ export type AskChipIntent =
 export type AskSuggestedChip = {
 	id: string;
 	label: string;
-	prompt: string;
 	tone: AskChipTone;
 	intent: AskChipIntent;
 };
@@ -672,28 +671,24 @@ export const DEFAULT_ASK_CHIPS: readonly AskSuggestedChip[] = [
 	{
 		id: "fb-week",
 		label: "What's due this week?",
-		prompt: "What's due this week?",
 		tone: "read",
 		intent: "thisWeek",
 	},
 	{
 		id: "fb-mine",
 		label: "What's assigned to me?",
-		prompt: "What's assigned to me?",
 		tone: "read",
 		intent: "assignedToMe",
 	},
 	{
 		id: "fb-add",
 		label: "Add: pay school fees Friday",
-		prompt: "Add: pay school fees Friday",
 		tone: "write",
 		intent: "addItem",
 	},
 	{
 		id: "fb-move",
 		label: "Move dentist to Friday",
-		prompt: "Move dentist to Friday",
 		tone: "write",
 		intent: "reschedule",
 	},

@@ -37,7 +37,7 @@ const INTENT_ICON: Record<
 interface AskSuggestionsProps {
 	householdId: Id<"households">;
 	disabled: boolean;
-	onPick: (prompt: string) => void;
+	onPick: (message: string) => void;
 	// "hero" — the centered empty-state cluster. "inline" — a compact follow-up
 	// row under the latest answer.
 	variant?: "hero" | "inline";
@@ -77,7 +77,7 @@ export const AskSuggestions = ({
 							key={chip.id}
 							type="button"
 							disabled={disabled}
-							onClick={() => onPick(chip.prompt)}
+							onClick={() => onPick(chip.label)}
 							className="inline-flex items-center gap-1.5 rounded-full border border-oat bg-surface px-3 py-1.5 text-sm text-espresso transition-colors hover:border-sage hover:bg-sage/5 disabled:cursor-not-allowed disabled:opacity-50"
 						>
 							<Icon

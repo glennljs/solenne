@@ -28,7 +28,7 @@ const INTENT_ICON: Record<AskChipIntent, FeatherName> = {
 type AskSuggestionsProps = {
 	householdId: Id<"households">;
 	disabled: boolean;
-	onPick: (prompt: string) => void;
+	onPick: (message: string) => void;
 	// "hero" — the centered empty-state cluster. "inline" — a compact follow-up row.
 	variant?: "hero" | "inline";
 };
@@ -68,7 +68,7 @@ export const AskSuggestions = ({
 						accessibilityRole="button"
 						accessibilityLabel={chip.label}
 						disabled={disabled}
-						onPress={() => onPick(chip.prompt)}
+						onPress={() => onPick(chip.label)}
 						className={`flex-row items-center gap-1.5 rounded-full border border-oat bg-surface px-3 py-2 ${
 							disabled ? "opacity-50" : ""
 						}`}

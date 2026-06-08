@@ -1699,8 +1699,8 @@ describe("assistant suggestChips", () => {
 			.query(api.assistant.suggestChips, { householdId });
 
 		expect(chips.length).toBeGreaterThan(0);
-		const prompts = chips.map((chip) => chip.prompt);
-		expect(prompts).toContain("What's due this week?");
+		const labels = chips.map((chip) => chip.label);
+		expect(labels).toContain("What's due this week?");
 		// Both modes are represented so the empty state teaches asking and doing.
 		expect(chips.some((chip) => chip.tone === "write")).toBe(true);
 	});
@@ -1718,6 +1718,14 @@ describe("assistant suggestChips", () => {
 			now,
 			title: "Pay school fees",
 			dueAt: now - DAY,
+			ownerUserId: userId,
+		});
+		// Due soon + assigned to me.
+		await seedDatedItem(t, {
+			householdId,
+			now,
+			title: "Pay School Fees",
+			dueAt: now + DAY,
 			ownerUserId: userId,
 		});
 		// Unassigned action item (single → assign-one chip with title).
@@ -1740,12 +1748,23 @@ describe("assistant suggestChips", () => {
 			.query(api.assistant.suggestChips, { householdId });
 
 		const overdue = chips.find((chip) => chip.intent === "overdue");
-		expect(overdue).toMatchObject({ prompt: "What's overdue?", tone: "read" });
+		expect(overdue).toMatchObject({
+			label: "1 thing is overdue",
+			tone: "read",
+		});
+
+		const dueSoon = chips.find((chip) => chip.intent === "dueSoon");
+		expect(dueSoon).toMatchObject({
+			label: 'Is "Pay School Fees" coming up?',
+			tone: "read",
+		});
 
 		const assignOne = chips.find(
 			(chip) => chip.intent === "unassigned" && chip.tone === "write",
 		);
-		expect(assignOne?.prompt).toBe('Assign "Buy uniform" to me');
+		expect(assignOne).toMatchObject({
+			label: 'Assign "Buy uniform" to me',
+		});
 
 		expect(chips.some((chip) => chip.intent === "assignedToMe")).toBe(true);
 		// The completed item must not surface as overdue noise.

@@ -330,7 +330,6 @@ const SUGGEST_TITLE_MAX = 28;
 type SuggestedChip = {
 	id: string;
 	label: string;
-	prompt: string;
 	tone: "read" | "write";
 	intent:
 		| "overdue"
@@ -350,28 +349,24 @@ const SUGGEST_CHIP_FALLBACKS: readonly SuggestedChip[] = [
 	{
 		id: "fb-week",
 		label: "What's due this week?",
-		prompt: "What's due this week?",
 		tone: "read",
 		intent: "thisWeek",
 	},
 	{
 		id: "fb-mine",
 		label: "What's assigned to me?",
-		prompt: "What's assigned to me?",
 		tone: "read",
 		intent: "assignedToMe",
 	},
 	{
 		id: "fb-add",
 		label: "Add: pay school fees Friday",
-		prompt: "Add: pay school fees Friday",
 		tone: "write",
 		intent: "addItem",
 	},
 	{
 		id: "fb-move",
 		label: "Move dentist to Friday",
-		prompt: "Move dentist to Friday",
 		tone: "write",
 		intent: "reschedule",
 	},
@@ -381,9 +376,9 @@ const suggestPrimaryDate = (item: Doc<"items">): number | undefined =>
 	item.dueAt ?? item.startAt;
 
 // Data-aware starter/follow-up chips for the Ask surface (PRD §9.4). Reads the
-// household's open items and derives the most relevant prompts (overdue, due
-// soon, unassigned, assigned to me, this week), prioritized and capped, then
-// padded with canned fallbacks so both modes are always represented.
+// household's open items and derives the most relevant chips (overdue, due soon,
+// unassigned, assigned to me, this week), prioritized and capped, then padded
+// with canned fallbacks so both modes are always represented.
 export const suggestChips = query({
 	args: { householdId: v.id("households") },
 	returns: v.object({
@@ -391,7 +386,6 @@ export const suggestChips = query({
 			v.object({
 				id: v.string(),
 				label: v.string(),
-				prompt: v.string(),
 				tone: chipToneValidator,
 				intent: chipIntentValidator,
 			}),
@@ -445,12 +439,16 @@ export const suggestChips = query({
 		});
 
 		const chips: SuggestedChip[] = [];
-		const seenPrompts = new Set<string>();
+		const seenMessages = new Set<string>();
+		const seenIntentTonePairs = new Set<string>();
 		const push = (chip: SuggestedChip) => {
 			if (chips.length >= SUGGEST_CHIP_LIMIT) return;
-			const key = chip.prompt.trim().toLowerCase();
-			if (seenPrompts.has(key)) return;
-			seenPrompts.add(key);
+			const key = chip.label.trim().toLowerCase();
+			const intentToneKey = `${chip.intent}:${chip.tone}`;
+			if (seenMessages.has(key) || seenIntentTonePairs.has(intentToneKey))
+				return;
+			seenMessages.add(key);
+			seenIntentTonePairs.add(intentToneKey);
 			chips.push(chip);
 		};
 		const shortTitle = (item: Doc<"items">): string | null => {
@@ -461,23 +459,23 @@ export const suggestChips = query({
 		};
 
 		if (overdue.length > 0) {
+			const label =
+				overdue.length === 1
+					? "1 thing is overdue"
+					: `${overdue.length} things are overdue`;
 			push({
 				id: "overdue",
-				label:
-					overdue.length === 1
-						? "1 thing is overdue"
-						: `${overdue.length} things are overdue`,
-				prompt: "What's overdue?",
+				label,
 				tone: "read",
 				intent: "overdue",
 			});
 		}
 		if (dueSoon.length > 0) {
 			const title = shortTitle(dueSoon[0]);
+			const label = title ? `Is "${title}" coming up?` : "What's due soon?";
 			push({
 				id: "dueSoon",
-				label: title ? `Is "${title}" coming up?` : "What's due soon?",
-				prompt: "What's due in the next few days?",
+				label,
 				tone: "read",
 				intent: "dueSoon",
 			});
@@ -488,24 +486,22 @@ export const suggestChips = query({
 				title
 					? {
 							id: "assign-one",
-							label: `Assign "${title}"`,
-							prompt: `Assign "${title}" to me`,
+							label: `Assign "${title}" to me`,
 							tone: "write",
 							intent: "unassigned",
 						}
 					: {
 							id: "unassigned",
 							label: "1 thing is unassigned",
-							prompt: "What's unassigned?",
 							tone: "read",
 							intent: "unassigned",
 						},
 			);
 		} else if (unassigned.length > 1) {
+			const label = `${unassigned.length} things are unassigned`;
 			push({
 				id: "unassigned",
-				label: `${unassigned.length} things are unassigned`,
-				prompt: "What's unassigned?",
+				label,
 				tone: "read",
 				intent: "unassigned",
 			});
@@ -514,7 +510,6 @@ export const suggestChips = query({
 			push({
 				id: "mine",
 				label: "What's on my plate?",
-				prompt: "What's assigned to me?",
 				tone: "read",
 				intent: "assignedToMe",
 			});
@@ -523,7 +518,6 @@ export const suggestChips = query({
 			push({
 				id: "week",
 				label: "This week at a glance",
-				prompt: "What's happening this week?",
 				tone: "read",
 				intent: "thisWeek",
 			});

@@ -32,6 +32,22 @@ const state = vi.hoisted(() => ({
 		text?: string;
 		message?: { role?: string };
 	}>,
+	suggestChips: null as null | {
+		chips: Array<{
+			id: string;
+			label: string;
+			tone: "read" | "write";
+			intent:
+				| "overdue"
+				| "dueSoon"
+				| "unassigned"
+				| "assignedToMe"
+				| "thisWeek"
+				| "addItem"
+				| "reschedule"
+				| "ask";
+		}>;
+	},
 }));
 
 const spies = vi.hoisted(() => ({
@@ -84,6 +100,8 @@ vi.mock("@/lib/convexQuery", () => ({
 				return [{ _id: "t1" }];
 			case "listPendingProposals":
 				return [];
+			case "suggestChips":
+				return state.suggestChips;
 			default:
 				return null;
 		}
@@ -97,6 +115,7 @@ describe("AskPage", () => {
 		state.messages = [];
 		state.paginationStatus = "Exhausted";
 		state.preloadedMessages = null;
+		state.suggestChips = null;
 		for (const spy of Object.values(spies)) spy.mockClear();
 	});
 
@@ -104,7 +123,9 @@ describe("AskPage", () => {
 		render(<AskPage />);
 
 		await waitFor(() => {
-			expect(screen.getByText("I'm Sol — what's on your plate?")).toBeInTheDocument();
+			expect(
+				screen.getByText("I'm Sol — what's on your plate?"),
+			).toBeInTheDocument();
 		});
 		expect(
 			screen.getByRole("button", { name: "What's due this week?" }),
@@ -114,7 +135,7 @@ describe("AskPage", () => {
 		).toBeInTheDocument();
 	});
 
-	test("tapping a chip sends its prompt to the assistant", async () => {
+	test("tapping a chip sends its label to the assistant", async () => {
 		render(<AskPage />);
 
 		const chip = await screen.findByRole("button", {
@@ -128,6 +149,33 @@ describe("AskPage", () => {
 		expect(spies.send.mock.calls[0][0]).toMatchObject({
 			threadId: "t1",
 			text: "What's due this week?",
+		});
+	});
+
+	test("tapping a data-aware chip sends the visible label to the assistant", async () => {
+		state.suggestChips = {
+			chips: [
+				{
+					id: "dueSoon",
+					label: 'Is "Pay School Fees" coming up?',
+					tone: "read",
+					intent: "dueSoon",
+				},
+			],
+		};
+		render(<AskPage />);
+
+		const chip = await screen.findByRole("button", {
+			name: 'Is "Pay School Fees" coming up?',
+		});
+		fireEvent.click(chip);
+
+		await waitFor(() => {
+			expect(spies.send).toHaveBeenCalledTimes(1);
+		});
+		expect(spies.send.mock.calls[0][0]).toMatchObject({
+			threadId: "t1",
+			text: 'Is "Pay School Fees" coming up?',
 		});
 	});
 
@@ -200,7 +248,9 @@ describe("AskPage", () => {
 		await waitFor(() => {
 			expect(screen.getByText("Hi")).toBeInTheDocument();
 		});
-		expect(screen.queryByText("I'm Sol — what's on your plate?")).not.toBeInTheDocument();
+		expect(
+			screen.queryByText("I'm Sol — what's on your plate?"),
+		).not.toBeInTheDocument();
 	});
 
 	test("uses preloaded messages while the paginated query is loading", async () => {
@@ -214,7 +264,9 @@ describe("AskPage", () => {
 		await waitFor(() => {
 			expect(screen.getByText("Welcome back")).toBeInTheDocument();
 		});
-		expect(screen.queryByText("I'm Sol — what's on your plate?")).not.toBeInTheDocument();
+		expect(
+			screen.queryByText("I'm Sol — what's on your plate?"),
+		).not.toBeInTheDocument();
 	});
 
 	test("clears the current chat after confirmation", async () => {

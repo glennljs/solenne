@@ -15,6 +15,7 @@ import { ScreenshotsPage } from "./pages/ScreenshotsPage";
 import { SplashPage } from "./pages/SplashPage";
 import { SupportPage } from "./pages/SupportPage";
 import { TermsPage } from "./pages/TermsPage";
+import { V2Page } from "./pages/V2Page";
 import { isKnownMarketingPath, normalizeMarketingPath } from "./seo";
 
 type AppProps = {
@@ -133,6 +134,10 @@ export default function App({ pathname }: AppProps) {
 
 	if (normalizedPath === "/buried-in-paragraph-6") {
 		return <BuriedInParagraph6Page />;
+	}
+
+	if (normalizedPath === "/v2") {
+		return <V2Page />;
 	}
 
 	if (normalizedPath === "/blog") {

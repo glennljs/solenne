@@ -80,7 +80,8 @@ export type MarketingPage =
 	| "terms"
 	| "forgot_permission_slip"
 	| "coparenting_school_emails"
-	| "buried_in_paragraph_6";
+	| "buried_in_paragraph_6"
+	| "v2";
 type MarketingCtaClick = {
 	page: MarketingPage;
 	location: string;

@@ -21,7 +21,8 @@ export type StaticMarketingRoutePath =
 	| "/about"
 	| "/forgot-permission-slip"
 	| "/coparenting-school-emails"
-	| "/buried-in-paragraph-6";
+	| "/buried-in-paragraph-6"
+	| "/v2";
 
 export type MarketingRoutePath =
 	| StaticMarketingRoutePath
@@ -39,6 +40,7 @@ const staticSubPagePaths = [
 	"/forgot-permission-slip",
 	"/coparenting-school-emails",
 	"/buried-in-paragraph-6",
+	"/v2",
 ] as const;
 
 export const marketingRoutePaths: MarketingRoutePath[] = [
@@ -143,6 +145,18 @@ export const seoByPath: Record<StaticMarketingRoutePath, SeoMetadata> = {
 		title: "The Date Was in Paragraph 6 | Solenne",
 		type: "website",
 	},
+	// Alternate "Ask agent" landing page for ad A/B testing. Pre-rendered so ads
+	// can link straight to it, but noindex (and excluded from the sitemap) so it
+	// never competes with the homepage for organic search.
+	"/v2": {
+		canonicalPath: "/v2",
+		description:
+			"Solenne is an AI agent for family life. Ask what's due, tell it what to add, hand off who does what — it drafts every change and waits for your okay. Your inbox feeds it automatically. Free during early beta.",
+		imagePath: DEFAULT_OG_IMAGE_PATH,
+		noindex: true,
+		title: "Solenne — The family assistant you can just talk to",
+		type: "website",
+	},
 };
 
 const blogIndexSeo: SeoMetadata = {
@@ -164,16 +178,19 @@ export type SitemapEntry = { loc: string; lastmod?: string };
  * Sitemap entries for every known marketing route. Blog posts carry a
  * `lastmod` derived from `updatedAt ?? publishedAt`; static pages omit it
  * (lastmod is optional per URL). Generated at build time so the sitemap can
- * never drift from the actual routes or post dates.
+ * never drift from the actual routes or post dates. Noindex routes (e.g. ad
+ * A/B variants) are pre-rendered but kept out of the sitemap.
  */
 export function getSitemapEntries(): SitemapEntry[] {
-	return marketingRoutePaths.map((path) => {
-		const blogPost = getBlogPostByPath(path);
-		const lastmod = blogPost
-			? blogPost.updatedAt ?? blogPost.publishedAt
-			: undefined;
-		return { loc: absoluteUrl(path), lastmod };
-	});
+	return marketingRoutePaths
+		.filter((path) => !getSeoMetadata(path).noindex)
+		.map((path) => {
+			const blogPost = getBlogPostByPath(path);
+			const lastmod = blogPost
+				? blogPost.updatedAt ?? blogPost.publishedAt
+				: undefined;
+			return { loc: absoluteUrl(path), lastmod };
+		});
 }
 
 export function getSeoMetadata(pathname: string) {

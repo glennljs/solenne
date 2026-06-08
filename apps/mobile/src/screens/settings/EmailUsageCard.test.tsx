@@ -15,6 +15,9 @@ jest.mock("@/convex/api", () => ({
 		image_usage: {
 			getHouseholdImageUsage: "imageUsage",
 		},
+		ai_usage: {
+			getHouseholdAiUsage: "aiUsage",
+		},
 	},
 }));
 
@@ -47,14 +50,23 @@ describe("EmailUsageCard", () => {
 				completedCount: 8,
 				reservedCount: 1,
 				remainingCount: 1,
+			})
+			.mockReturnValueOnce({
+				householdId: "household_123",
+				period: "2026-05",
+				cap: 50,
+				completedUnits: 12,
+				reservedUnits: 0,
+				remainingUnits: 38,
 			});
 
 		render(<EmailUsageCard householdId={"household_123" as never} />);
 
-		expect(screen.getByText("EMAIL USAGE")).toBeOnTheScreen();
+		expect(screen.getByText("USAGE")).toBeOnTheScreen();
 		expect(screen.getByText("Unlimited")).toBeOnTheScreen();
 		expect(screen.getByText("emails processed")).toBeOnTheScreen();
 		expect(screen.getByText("of 10 images")).toBeOnTheScreen();
+		expect(screen.getByText("of 50 requests")).toBeOnTheScreen();
 		expect(screen.getByText("90% used")).toBeOnTheScreen();
 		expect(screen.getByText("1 left")).toBeOnTheScreen();
 		expect(screen.getByText("2 in progress")).toBeOnTheScreen();
@@ -75,6 +87,6 @@ describe("EmailUsageCard", () => {
 
 		render(<EmailUsageCard householdId={"household_123" as never} />);
 
-		expect(screen.queryByText("EMAIL USAGE")).toBeNull();
+		expect(screen.queryByText("USAGE")).toBeNull();
 	});
 });

@@ -21,12 +21,7 @@ import {
 	getAuthCompletionHref,
 	readAuthRedirectState,
 } from "@/auth/authRedirects";
-import {
-	Button,
-	Card,
-	Input,
-	KeyboardAvoidingContainer,
-} from "@/design/primitives";
+import { Button, Card, Input } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { getMobileEnv } from "@/env";
 import { trackEvent } from "@/lib/analytics";
@@ -398,225 +393,221 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 	};
 
 	return (
-		<KeyboardAvoidingContainer className="bg-cream flex-1">
-			<ScreenScaffold>
-				<View className="items-center flex-row gap-2 pt-8">
-					<View className="items-center bg-sage rounded-full h-[28px] justify-center w-[28px]">
-						<Text className="text-surface font-display text-[16px] leading-[20px]">
-							S
-						</Text>
-					</View>
-					<Text className="text-espresso font-display text-[20px]">
-						Solenne
+		<ScreenScaffold avoidKeyboard>
+			<View className="items-center flex-row gap-2 pt-8">
+				<View className="items-center bg-sage rounded-full h-[28px] justify-center w-[28px]">
+					<Text className="text-surface font-display text-[16px] leading-[20px]">
+						S
 					</Text>
 				</View>
+				<Text className="text-espresso font-display text-[20px]">Solenne</Text>
+			</View>
 
-				<View className="items-center gap-3 pt-3">
-					<View className="items-center bg-sage-light rounded-full flex-row gap-2 px-3 py-1">
-						<View className="bg-sage rounded-full h-[6px] w-[6px]" />
-						<Text className="text-sage-dark font-body-medium text-[12px]">
-							{copy.pill}
-						</Text>
-					</View>
-					<Text className="text-espresso font-display text-[34px] leading-[40px] max-w-[340px] text-center">
-						{copy.title}
-					</Text>
-					<Text className="text-espresso-50 font-body text-[16px] leading-[24px] max-w-[360px] text-center">
-						{copy.subtitle}
+			<View className="items-center gap-3 pt-3">
+				<View className="items-center bg-sage-light rounded-full flex-row gap-2 px-3 py-1">
+					<View className="bg-sage rounded-full h-[6px] w-[6px]" />
+					<Text className="text-sage-dark font-body-medium text-[12px]">
+						{copy.pill}
 					</Text>
 				</View>
-
-				<Card padding="lg" className="gap-5">
-					<AppleAuthButton
-						disabled={submitting}
-						isLoading={appleLoading}
-						label="Continue with Apple"
-						onPress={() => {
-							void handleOAuthSignIn("apple");
-						}}
-					/>
-					<GoogleAuthButton
-						disabled={submitting}
-						isLoading={googleLoading}
-						label="Continue with Google"
-						onPress={() => {
-							void handleOAuthSignIn("google");
-						}}
-					/>
-
-					<View className="items-center flex-row gap-3">
-						<View
-							className="flex-1"
-							style={{
-								height: StyleSheet.hairlineWidth,
-								backgroundColor: solenneColors.oat,
-							}}
-						/>
-						<Text className="text-espresso-50 font-mono-medium text-[11px] uppercase tracking-wider">
-							Or with email
-						</Text>
-						<View
-							className="flex-1"
-							style={{
-								height: StyleSheet.hairlineWidth,
-								backgroundColor: solenneColors.oat,
-							}}
-						/>
-					</View>
-
-					<View className="gap-2">
-						<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase">
-							Email
-						</Text>
-						<View className="relative">
-							<Ionicons
-								name="mail-outline"
-								size={18}
-								color={solenneColors.espresso50}
-								style={styles.inputIcon}
-							/>
-							<Input
-								autoCapitalize="none"
-								autoComplete="email"
-								autoCorrect={false}
-								inputMode="email"
-								keyboardType="email-address"
-								onChangeText={setEmail}
-								placeholder="you@example.com"
-								returnKeyType="next"
-								style={styles.iconInput}
-								textContentType="emailAddress"
-								value={email}
-							/>
-						</View>
-					</View>
-
-					<View className="gap-2">
-						<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase">
-							Password
-						</Text>
-						<View className="relative">
-							<Ionicons
-								name="lock-closed-outline"
-								size={18}
-								color={solenneColors.espresso50}
-								style={styles.inputIcon}
-							/>
-							<Input
-								autoCapitalize="none"
-								autoComplete={
-									flow === "signIn" ? "current-password" : "new-password"
-								}
-								onChangeText={setPassword}
-								placeholder="Enter your password"
-								returnKeyType="done"
-								secureTextEntry={!showPassword}
-								style={styles.passwordInput}
-								textContentType={flow === "signIn" ? "password" : "newPassword"}
-								value={password}
-								onSubmitEditing={() => {
-									void handleSubmit();
-								}}
-							/>
-							<Pressable
-								accessibilityLabel={
-									showPassword ? "Hide password" : "Show password"
-								}
-								accessibilityRole="button"
-								hitSlop={8}
-								onPress={() => setShowPassword((visible) => !visible)}
-								className="items-center h-[44px] justify-center absolute right-[2px] top-[2px] w-[44px]"
-							>
-								<Ionicons
-									name={showPassword ? "eye-off-outline" : "eye-outline"}
-									size={20}
-									color={solenneColors.espresso50}
-								/>
-							</Pressable>
-						</View>
-					</View>
-
-					<PasswordAuthMessages
-						error={error}
-						info={info}
-						submitting={submitting}
-						canResend={trimmedEmail.length > 0}
-						errorTint={errorTint}
-						errorBorder={errorBorder}
-						infoTint={infoTint}
-						infoBorder={infoBorder}
-						onResendVerification={() => {
-							void handleResendVerification();
-						}}
-					/>
-
-					<Button
-						accessibilityLabel={copy.submitLabel}
-						isLoading={submitting}
-						onPress={() => {
-							void handleSubmit();
-						}}
-						size="lg"
-						trailingIcon={
-							<Ionicons
-								name="arrow-forward"
-								size={18}
-								color={solenneColors.surface}
-							/>
-						}
-					>
-						{submitting ? copy.submittingLabel : copy.submitLabel}
-					</Button>
-
-					<View
-						className="items-center flex-row justify-center pt-4"
-						style={{
-							borderTopColor: solenneColors.oat,
-							borderTopWidth: StyleSheet.hairlineWidth,
-						}}
-					>
-						<Text className="text-espresso-75 font-body text-[14px]">
-							{copy.alternatePrompt}{" "}
-						</Text>
-						<Link
-							asChild
-							replace
-							href={getAlternateAuthHref(copy.alternateTo, redirectState)}
-						>
-							<Pressable accessibilityRole="link">
-								<Text className="text-sage font-body-bold text-[14px]">
-									{copy.alternateActionLabel}
-								</Text>
-							</Pressable>
-						</Link>
-					</View>
-				</Card>
-
-				<Text className="text-espresso-50 font-body text-[12px] leading-[18px] px-4 text-center">
-					By continuing, you agree to Solenne's{" "}
-					<Text
-						accessibilityRole="link"
-						className="text-sage font-body-bold"
-						onPress={() => {
-							void openExternalUrl(MARKETING_TERMS_URL);
-						}}
-					>
-						Terms
-					</Text>{" "}
-					and{" "}
-					<Text
-						accessibilityRole="link"
-						className="text-sage font-body-bold"
-						onPress={() => {
-							void openExternalUrl(MARKETING_PRIVACY_URL);
-						}}
-					>
-						Privacy Policy
-					</Text>
-					.
+				<Text className="text-espresso font-display text-[34px] leading-[40px] max-w-[340px] text-center">
+					{copy.title}
 				</Text>
-			</ScreenScaffold>
-		</KeyboardAvoidingContainer>
+				<Text className="text-espresso-50 font-body text-[16px] leading-[24px] max-w-[360px] text-center">
+					{copy.subtitle}
+				</Text>
+			</View>
+
+			<Card padding="lg" className="gap-5">
+				<AppleAuthButton
+					disabled={submitting}
+					isLoading={appleLoading}
+					label="Continue with Apple"
+					onPress={() => {
+						void handleOAuthSignIn("apple");
+					}}
+				/>
+				<GoogleAuthButton
+					disabled={submitting}
+					isLoading={googleLoading}
+					label="Continue with Google"
+					onPress={() => {
+						void handleOAuthSignIn("google");
+					}}
+				/>
+
+				<View className="items-center flex-row gap-3">
+					<View
+						className="flex-1"
+						style={{
+							height: StyleSheet.hairlineWidth,
+							backgroundColor: solenneColors.oat,
+						}}
+					/>
+					<Text className="text-espresso-50 font-mono-medium text-[11px] uppercase tracking-wider">
+						Or with email
+					</Text>
+					<View
+						className="flex-1"
+						style={{
+							height: StyleSheet.hairlineWidth,
+							backgroundColor: solenneColors.oat,
+						}}
+					/>
+				</View>
+
+				<View className="gap-2">
+					<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase">
+						Email
+					</Text>
+					<View className="relative">
+						<Ionicons
+							name="mail-outline"
+							size={18}
+							color={solenneColors.espresso50}
+							style={styles.inputIcon}
+						/>
+						<Input
+							autoCapitalize="none"
+							autoComplete="email"
+							autoCorrect={false}
+							inputMode="email"
+							keyboardType="email-address"
+							onChangeText={setEmail}
+							placeholder="you@example.com"
+							returnKeyType="next"
+							style={styles.iconInput}
+							textContentType="emailAddress"
+							value={email}
+						/>
+					</View>
+				</View>
+
+				<View className="gap-2">
+					<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase">
+						Password
+					</Text>
+					<View className="relative">
+						<Ionicons
+							name="lock-closed-outline"
+							size={18}
+							color={solenneColors.espresso50}
+							style={styles.inputIcon}
+						/>
+						<Input
+							autoCapitalize="none"
+							autoComplete={
+								flow === "signIn" ? "current-password" : "new-password"
+							}
+							onChangeText={setPassword}
+							placeholder="Enter your password"
+							returnKeyType="done"
+							secureTextEntry={!showPassword}
+							style={styles.passwordInput}
+							textContentType={flow === "signIn" ? "password" : "newPassword"}
+							value={password}
+							onSubmitEditing={() => {
+								void handleSubmit();
+							}}
+						/>
+						<Pressable
+							accessibilityLabel={
+								showPassword ? "Hide password" : "Show password"
+							}
+							accessibilityRole="button"
+							hitSlop={8}
+							onPress={() => setShowPassword((visible) => !visible)}
+							className="items-center h-[44px] justify-center absolute right-[2px] top-[2px] w-[44px]"
+						>
+							<Ionicons
+								name={showPassword ? "eye-off-outline" : "eye-outline"}
+								size={20}
+								color={solenneColors.espresso50}
+							/>
+						</Pressable>
+					</View>
+				</View>
+
+				<PasswordAuthMessages
+					error={error}
+					info={info}
+					submitting={submitting}
+					canResend={trimmedEmail.length > 0}
+					errorTint={errorTint}
+					errorBorder={errorBorder}
+					infoTint={infoTint}
+					infoBorder={infoBorder}
+					onResendVerification={() => {
+						void handleResendVerification();
+					}}
+				/>
+
+				<Button
+					accessibilityLabel={copy.submitLabel}
+					isLoading={submitting}
+					onPress={() => {
+						void handleSubmit();
+					}}
+					size="lg"
+					trailingIcon={
+						<Ionicons
+							name="arrow-forward"
+							size={18}
+							color={solenneColors.surface}
+						/>
+					}
+				>
+					{submitting ? copy.submittingLabel : copy.submitLabel}
+				</Button>
+
+				<View
+					className="items-center flex-row justify-center pt-4"
+					style={{
+						borderTopColor: solenneColors.oat,
+						borderTopWidth: StyleSheet.hairlineWidth,
+					}}
+				>
+					<Text className="text-espresso-75 font-body text-[14px]">
+						{copy.alternatePrompt}{" "}
+					</Text>
+					<Link
+						asChild
+						replace
+						href={getAlternateAuthHref(copy.alternateTo, redirectState)}
+					>
+						<Pressable accessibilityRole="link">
+							<Text className="text-sage font-body-bold text-[14px]">
+								{copy.alternateActionLabel}
+							</Text>
+						</Pressable>
+					</Link>
+				</View>
+			</Card>
+
+			<Text className="text-espresso-50 font-body text-[12px] leading-[18px] px-4 text-center">
+				By continuing, you agree to Solenne's{" "}
+				<Text
+					accessibilityRole="link"
+					className="text-sage font-body-bold"
+					onPress={() => {
+						void openExternalUrl(MARKETING_TERMS_URL);
+					}}
+				>
+					Terms
+				</Text>{" "}
+				and{" "}
+				<Text
+					accessibilityRole="link"
+					className="text-sage font-body-bold"
+					onPress={() => {
+						void openExternalUrl(MARKETING_PRIVACY_URL);
+					}}
+				>
+					Privacy Policy
+				</Text>
+				.
+			</Text>
+		</ScreenScaffold>
 	);
 };
 

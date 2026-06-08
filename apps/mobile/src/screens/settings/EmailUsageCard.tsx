@@ -141,8 +141,11 @@ export const EmailUsageCard = ({ householdId }: EmailUsageCardProps) => {
 	const imageUsage = useQuery(api.image_usage.getHouseholdImageUsage, {
 		householdId,
 	});
+	const aiUsage = useQuery(api.ai_usage.getHouseholdAiUsage, {
+		householdId,
+	});
 
-	if (!usage || !imageUsage) return null;
+	if (!usage || !imageUsage || !aiUsage) return null;
 
 	const periodLabel = formatPeriodLabel(usage.period);
 	const resetLabel = formatResetLabel(usage.period);
@@ -150,7 +153,7 @@ export const EmailUsageCard = ({ householdId }: EmailUsageCardProps) => {
 	return (
 		<View className="gap-2">
 			<Text className="text-espresso-50 font-body-medium text-[11px] tracking-[1.1px] px-3">
-				EMAIL USAGE
+				USAGE
 			</Text>
 			<View className="bg-surface border-oat border rounded-xl overflow-hidden">
 				<View className="flex-row items-center justify-between px-5 py-3 border-b border-oat bg-oat-light/40">
@@ -183,6 +186,17 @@ export const EmailUsageCard = ({ householdId }: EmailUsageCardProps) => {
 						completedCount={imageUsage.completedCount}
 						reservedCount={imageUsage.reservedCount}
 						cap={imageUsage.cap}
+					/>
+				</View>
+				<View className="h-px bg-oat" />
+				<View className="p-5">
+					<UsageMeter
+						label="AI assistant"
+						unitLabel="requests"
+						icon="zap"
+						completedCount={aiUsage.completedUnits}
+						reservedCount={aiUsage.reservedUnits}
+						cap={aiUsage.cap}
 					/>
 				</View>
 			</View>

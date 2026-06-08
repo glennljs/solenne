@@ -99,6 +99,7 @@ export const AskTranscript = ({
 						paddingHorizontal: 20,
 						paddingVertical: 24,
 					}}
+					keyboardDismissMode="interactive"
 					keyboardShouldPersistTaps="handled"
 					showsVerticalScrollIndicator={false}
 				>
@@ -126,6 +127,7 @@ export const AskTranscript = ({
 				ref={scrollRef}
 				className="flex-1"
 				contentContainerStyle={{ padding: 16, gap: 12 }}
+				keyboardDismissMode="interactive"
 				keyboardShouldPersistTaps="handled"
 				showsVerticalScrollIndicator={false}
 				onScroll={handleScroll}

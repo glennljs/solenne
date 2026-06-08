@@ -1851,7 +1851,7 @@ describe("assistant listItems tool", () => {
 			.withIdentity(asUserIdentity(userId))
 			.query(api.assistant.suggestChips, { householdId });
 		const unassignedChip = chips.find((chip) => chip.intent === "unassigned");
-		expect(unassignedChip?.label).toBe("2 things are unassigned");
+		expect(unassignedChip?.label).toBe("What's unassigned?");
 
 		const mineResult = await t
 			.withIdentity(asUserIdentity(userId))

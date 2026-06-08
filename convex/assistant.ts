@@ -492,16 +492,15 @@ export const suggestChips = query({
 						}
 					: {
 							id: "unassigned",
-							label: "1 thing is unassigned",
+							label: "What's unassigned?",
 							tone: "read",
 							intent: "unassigned",
 						},
 			);
 		} else if (unassigned.length > 1) {
-			const label = `${unassigned.length} things are unassigned`;
 			push({
 				id: "unassigned",
-				label,
+				label: "What's unassigned?",
 				tone: "read",
 				intent: "unassigned",
 			});

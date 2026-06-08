@@ -249,15 +249,46 @@ export const formatItemTime = (item: CalendarItem): string | null => {
 	});
 };
 
+// Guards against runaway loops if an item carries a corrupt far-future endAt.
+const MAX_SPANNED_DAYS = 366;
+
+// Returns the inclusive last day an item occupies, or null when it stays within
+// its start day. All-day endAt is local midnight of the inclusive final day, so
+// it maps straight to a day key. Timed events store an exact end, so an end that
+// lands exactly on midnight belongs to the previous day, not the day it touches.
+const getSpanEndDay = (item: CalendarItem, startDay: Date): Date | null => {
+	if (item.endAt === undefined) return null;
+	const endReference = item.allDay ? item.endAt : item.endAt - 1;
+	const endDay = startOfDay(new Date(endReference));
+	if (endDay.getTime() <= startDay.getTime()) return null;
+	return endDay;
+};
+
 export const groupCalendarItemsByDate = <TItem extends CalendarItem>(
 	items: TItem[],
 ): CalendarItemsByDate<TItem> => {
 	const map = new Map<string, TItem[]>();
-	for (const item of items) {
-		const key = formatDateKey(new Date(item.calendarAt));
+	const pushItem = (key: string, item: TItem) => {
 		const dayItems = map.get(key) ?? [];
 		dayItems.push(item);
 		map.set(key, dayItems);
+	};
+	for (const item of items) {
+		const startDay = startOfDay(new Date(item.calendarAt));
+		const spanEndDay = getSpanEndDay(item, startDay);
+		if (spanEndDay === null) {
+			pushItem(formatDateKey(startDay), item);
+			continue;
+		}
+		// Multi-day item: surface it on every day it spans, not just its first.
+		let day = startDay;
+		for (
+			let count = 0;
+			day.getTime() <= spanEndDay.getTime() && count <= MAX_SPANNED_DAYS;
+			day = addDays(day, 1), count += 1
+		) {
+			pushItem(formatDateKey(day), item);
+		}
 	}
 	for (const dayItems of map.values()) {
 		dayItems.sort(

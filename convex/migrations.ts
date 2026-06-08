@@ -114,6 +114,10 @@ export const backfillHouseholdAiUsageFromEmailUsage = migrations.define({
 				period: usage.period,
 				completedUnits: usage.completedCount,
 				reservedUnits: usage.reservedCount,
+				emailExtractionCompletedUnits: usage.completedCount,
+				emailExtractionReservedUnits: usage.reservedCount,
+				aiRequestCompletedUnits: 0,
+				aiRequestReservedUnits: 0,
 				createdAt: usage.createdAt,
 				updatedAt: usage.updatedAt,
 			});
@@ -178,6 +182,78 @@ export const backfillEmailAiUsageReservations = migrations.define({
 	},
 });
 
+export const backfillHouseholdAiUsageBuckets = migrations.define({
+	table: "householdAiUsage",
+	migrateOne: async (ctx, usage) => {
+		let emailExtractionCompletedUnits = 0;
+		let emailExtractionReservedUnits = 0;
+		let aiRequestCompletedUnits = 0;
+		let aiRequestReservedUnits = 0;
+
+		for await (const message of ctx.db
+			.query("messages")
+			.withIndex("by_householdId", (q) =>
+				q.eq("householdId", usage.householdId),
+			)) {
+			const statusTimestamp = message.usageCountedAt ?? message.usageReservedAt;
+			if (statusTimestamp === undefined) continue;
+			const period = message.usagePeriod ?? getUsagePeriod(statusTimestamp);
+			if (period !== usage.period) continue;
+
+			if (message.usageCountedAt !== undefined) {
+				emailExtractionCompletedUnits += 1;
+			} else {
+				emailExtractionReservedUnits += 1;
+			}
+		}
+
+		for await (const reservation of ctx.db
+			.query("aiUsageReservations")
+			.withIndex("by_householdId_and_period", (q) =>
+				q.eq("householdId", usage.householdId).eq("period", usage.period),
+			)) {
+			if (reservation.kind === "emailExtraction") continue;
+			if (reservation.status === "counted") {
+				aiRequestCompletedUnits += reservation.units;
+			} else if (reservation.status === "reserved") {
+				aiRequestReservedUnits += reservation.units;
+			}
+		}
+
+		if (
+			emailExtractionCompletedUnits === 0 &&
+			emailExtractionReservedUnits === 0
+		) {
+			const legacyEmailUsage = await ctx.db
+				.query("householdEmailUsage")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", usage.householdId).eq("period", usage.period),
+				)
+				.unique();
+			emailExtractionCompletedUnits =
+				legacyEmailUsage?.completedCount ?? emailExtractionCompletedUnits;
+			emailExtractionReservedUnits =
+				legacyEmailUsage?.reservedCount ?? emailExtractionReservedUnits;
+		}
+
+		if (
+			usage.emailExtractionCompletedUnits === emailExtractionCompletedUnits &&
+			usage.emailExtractionReservedUnits === emailExtractionReservedUnits &&
+			usage.aiRequestCompletedUnits === aiRequestCompletedUnits &&
+			usage.aiRequestReservedUnits === aiRequestReservedUnits
+		) {
+			return;
+		}
+
+		return {
+			emailExtractionCompletedUnits,
+			emailExtractionReservedUnits,
+			aiRequestCompletedUnits,
+			aiRequestReservedUnits,
+		};
+	},
+});
+
 export const run = migrations.runner();
 
 export const runBackfillItemPrimaryDateAt = migrations.runner(
@@ -210,4 +286,8 @@ export const runBackfillHouseholdAiUsageFromEmailUsage = migrations.runner(
 
 export const runBackfillEmailAiUsageReservations = migrations.runner(
 	internal.migrations.backfillEmailAiUsageReservations,
+);
+
+export const runBackfillHouseholdAiUsageBuckets = migrations.runner(
+	internal.migrations.backfillHouseholdAiUsageBuckets,
 );

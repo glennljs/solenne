@@ -399,12 +399,14 @@ behind a flag.
 
 This implementation ships **without feature flags** by deliberate choice, so PRD B's email-meter
 swap goes live the moment the code deploys (there is no `AI_METER_EMAIL_MIGRATED` delegator path —
-**B's rollback is a code revert**, not a flag flip). After deploy, the live email path reads cap +
-usage from `householdAiUsage`, so the backfills below must run to restore pre-deploy state.
+**B's rollback is a code revert**, not a flag flip). The live email and AI-request paths share the
+idempotent reservation ledger, but enforce and display separate quota buckets in `householdAiUsage`,
+so the backfills below must run to restore pre-deploy state and split existing aggregate rows.
 
-**Window safety:** `ai_usage.getHouseholdCap` falls back `aiUsageCap ?? emailProcessingCap ?? "unlimited"`, so *cap enforcement survives* the pre-backfill window. Only *used counts* read empty
-until seeded — a capped household briefly sees a fresh monthly allowance, which is harmless. No
-downtime or ingestion pause is required.
+**Window safety:** email extraction uses `emailProcessingCap`, and NL/chat AI requests use
+`aiUsageCap`. Until bucket counters are backfilled, reads and cap checks fall back to the legacy
+aggregate totals so existing capped households are not under-enforced. No downtime or ingestion
+pause is required.
 
 **Run immediately after deploy, in this order:**
 
@@ -412,15 +414,17 @@ downtime or ingestion pause is required.
 npx convex run migrations:runBackfillHouseholdAiUsageCap            # 1. seed aiUsageCap from emailProcessingCap
 npx convex run migrations:runBackfillHouseholdAiUsageFromEmailUsage  # 2. seed current-period used counts
 npx convex run migrations:runBackfillEmailAiUsageReservations       # 3. ledger rows for in-flight messages
+npx convex run migrations:runBackfillHouseholdAiUsageBuckets        # 4. split email vs NL/chat counters
 npx convex run migrations:runBackfillItemCreatedVia                 # independent; run any time
 ```
 
-Steps 2 and 3 touch different tables and are order-independent relative to each other; the order
-above is the natural one. All four are idempotent and safe to re-run.
+Steps 2 and 3 touch different tables and are order-independent relative to each other; step 4 should
+run after them so it can reconstruct email counts from message usage fields and AI-request counts
+from non-email reservations. All five are idempotent and safe to re-run.
 
 **Verify:** pick a household with prior `householdEmailUsage` for the current period and confirm
-`getHouseholdEmailUsage` (now reading `householdAiUsage`) matches its previous `completedCount` /
-`reservedCount`.
+`getHouseholdEmailUsage` matches its previous `completedCount` / `reservedCount`; then send one
+assistant/NL request and confirm the email usage query does not change.
 
 ---
 

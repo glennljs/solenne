@@ -196,6 +196,44 @@ describe("@solenne/calendar", () => {
 		]);
 	});
 
+	test("surfaces multi-day all-day items on every day they span", () => {
+		const trip = item({
+			_id: "trip",
+			calendarAt: new Date(2026, 4, 19).getTime(),
+			startAt: new Date(2026, 4, 19).getTime(),
+			endAt: new Date(2026, 4, 21).getTime(),
+			allDay: true,
+			calendarTimeKind: "start",
+		});
+
+		const grouped = groupCalendarItemsByDate([trip]);
+
+		expect(grouped.get("2026-05-19")?.map(({ _id }) => _id)).toEqual(["trip"]);
+		expect(grouped.get("2026-05-20")?.map(({ _id }) => _id)).toEqual(["trip"]);
+		expect(grouped.get("2026-05-21")?.map(({ _id }) => _id)).toEqual(["trip"]);
+		expect(grouped.get("2026-05-22")).toBeUndefined();
+	});
+
+	test("spans timed multi-day items without bleeding past a midnight end", () => {
+		const conference = item({
+			_id: "conference",
+			calendarAt: new Date(2026, 4, 19, 14, 0).getTime(),
+			startAt: new Date(2026, 4, 19, 14, 0).getTime(),
+			endAt: new Date(2026, 4, 21, 0, 0).getTime(),
+			calendarTimeKind: "start",
+		});
+
+		const grouped = groupCalendarItemsByDate([conference]);
+
+		expect(grouped.get("2026-05-19")?.map(({ _id }) => _id)).toEqual([
+			"conference",
+		]);
+		expect(grouped.get("2026-05-20")?.map(({ _id }) => _id)).toEqual([
+			"conference",
+		]);
+		expect(grouped.get("2026-05-21")).toBeUndefined();
+	});
+
 	test("hides times for all-day items while formatting timed items", () => {
 		expect(formatItemTime(item({ allDay: true }))).toBeNull();
 		expect(

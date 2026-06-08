@@ -89,6 +89,113 @@ describe("ai usage meter", () => {
 		});
 	});
 
+	test("keeps email extraction and AI request quotas separate", async () => {
+		const t = convexTest(schema, modules);
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now, 1);
+		await t.run(async (ctx) => {
+			await ctx.db.patch(householdId, {
+				emailProcessingCap: 1,
+				aiUsageCap: 1,
+			});
+		});
+
+		const emailReservation = await t.mutation(internal.ai_usage.reserve, {
+			householdId,
+			kind: "emailExtraction",
+			units: 1,
+			opKey: "email:test-message",
+			nowTs: now,
+		});
+		expect(emailReservation.reserved).toBe(true);
+		await t.mutation(internal.ai_usage.complete, {
+			opKey: "email:test-message",
+			nowTs: now + 1,
+		});
+
+		const chatReservation = await t.mutation(internal.ai_usage.reserve, {
+			householdId,
+			kind: "chatTurn",
+			units: 1,
+			opKey: "chatTurn:test-thread:test-request",
+			nowTs: now + 2,
+		});
+		expect(chatReservation.reserved).toBe(true);
+		await t.mutation(internal.ai_usage.complete, {
+			opKey: "chatTurn:test-thread:test-request",
+			nowTs: now + 3,
+		});
+
+		const emailUsage = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.email_usage.getHouseholdEmailUsage, {
+				householdId,
+				nowTs: now + 4,
+			});
+		const aiUsage = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.ai_usage.getHouseholdAiUsage, {
+				householdId,
+				nowTs: now + 4,
+			});
+
+		expect(emailUsage).toMatchObject({
+			completedCount: 1,
+			reservedCount: 0,
+			remainingCount: 0,
+		});
+		expect(aiUsage).toMatchObject({
+			completedUnits: 1,
+			reservedUnits: 0,
+			remainingUnits: 0,
+		});
+
+		const secondEmailReservation = await t.mutation(internal.ai_usage.reserve, {
+			householdId,
+			kind: "emailExtraction",
+			units: 1,
+			opKey: "email:test-message-2",
+			nowTs: now + 5,
+		});
+		const secondChatReservation = await t.mutation(internal.ai_usage.reserve, {
+			householdId,
+			kind: "nlCreate",
+			units: 1,
+			opKey: "nlCreate:test-run-2",
+			nowTs: now + 5,
+		});
+
+		expect(secondEmailReservation.reserved).toBe(false);
+		expect(secondEmailReservation.meter).toMatchObject({
+			completedUnits: 1,
+			reservedUnits: 0,
+			remainingUnits: 0,
+		});
+		expect(secondChatReservation.reserved).toBe(false);
+		expect(secondChatReservation.meter).toMatchObject({
+			completedUnits: 1,
+			reservedUnits: 0,
+			remainingUnits: 0,
+		});
+
+		await t.run(async (ctx) => {
+			const usage = await ctx.db
+				.query("householdAiUsage")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", householdId).eq("period", "2026-06"),
+				)
+				.unique();
+			expect(usage).toMatchObject({
+				completedUnits: 2,
+				reservedUnits: 0,
+				emailExtractionCompletedUnits: 1,
+				emailExtractionReservedUnits: 0,
+				aiRequestCompletedUnits: 1,
+				aiRequestReservedUnits: 0,
+			});
+		});
+	});
+
 	test("returns capped without creating a reservation when over cap", async () => {
 		const t = convexTest(schema, modules);
 		const now = Date.parse("2026-06-03T00:00:00Z");

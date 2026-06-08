@@ -33,11 +33,7 @@ async function getHouseholdCap(
 	householdId: Id<"households">,
 ): Promise<"unlimited" | number> {
 	const household = await ctx.db.get(householdId);
-	return (
-		household?.aiUsageCap ??
-		household?.emailProcessingCap ??
-		DEFAULT_EMAIL_PROCESSING_CAP
-	);
+	return household?.emailProcessingCap ?? DEFAULT_EMAIL_PROCESSING_CAP;
 }
 
 async function getAiUsageForPeriod(
@@ -210,8 +206,10 @@ export const getHouseholdEmailUsage = query({
 		const period = getUsagePeriod(args.nowTs ?? Date.now());
 		const usage = await getAiUsageForPeriod(ctx, args.householdId, period);
 		const cap = await getHouseholdCap(ctx, args.householdId);
-		const completedCount = usage?.completedUnits ?? 0;
-		const reservedCount = usage?.reservedUnits ?? 0;
+		const completedCount =
+			usage?.emailExtractionCompletedUnits ?? usage?.completedUnits ?? 0;
+		const reservedCount =
+			usage?.emailExtractionReservedUnits ?? usage?.reservedUnits ?? 0;
 		return {
 			householdId: args.householdId,
 			period,

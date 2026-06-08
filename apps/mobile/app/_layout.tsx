@@ -9,6 +9,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo } from "react";
 import { View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { secureTokenStorage } from "@/auth/secureTokenStorage";
@@ -93,118 +94,125 @@ export default function RootLayout() {
 	return (
 		<SafeAreaProvider>
 			<GestureHandlerRootView className="flex-1 bg-cream">
-				<StatusBar style="dark" />
-				<View className="flex-1 bg-cream">
-					{env.status === "missing" ? (
-						<SafeAreaView className="flex-1 bg-cream">
-							<MissingConfig missingKeys={env.missingKeys} />
-						</SafeAreaView>
-					) : !fonts.loaded && !fonts.error ? (
-						<SafeAreaView className="flex-1 bg-cream">
-							<LoadingFonts />
-						</SafeAreaView>
-					) : convex ? (
-						<MobilePostHogProvider
-							apiKey={env.posthogKey}
-							host={env.posthogHost}
-						>
-							<AppErrorBoundary>
-								<ConvexAuthProvider
-									client={convex}
-									storage={secureTokenStorage}
-									storageNamespace={env.convexUrl}
-								>
-									<BottomSheetModalProvider>
-										<SplashGate />
-										<TelemetryBridge />
-										<PushNotificationBridge />
-										<Stack
-											initialRouteName="(tabs)"
-											screenOptions={{
-												contentStyle: { backgroundColor: solenneColors.cream },
-												headerShown: false,
-											}}
-										>
-											<Stack.Screen
-												name="index"
-												options={{ animation: "none" }}
-											/>
-											<Stack.Screen
-												name="(tabs)"
-												options={{ title: "Settings", animation: "none" }}
-											/>
-											<Stack.Screen
-												name="sign-in"
-												options={{ animation: "none" }}
-											/>
-											<Stack.Screen
-												name="sign-up"
-												options={{ animation: "none" }}
-											/>
-											<Stack.Screen name="accept-invite" />
-											<Stack.Screen
-												name="ask"
-												options={{
-													presentation: "fullScreenModal",
-													animation: "slide_from_bottom",
+				<KeyboardProvider>
+					<StatusBar style="dark" />
+					<View className="flex-1 bg-cream">
+						{env.status === "missing" ? (
+							<SafeAreaView className="flex-1 bg-cream">
+								<MissingConfig missingKeys={env.missingKeys} />
+							</SafeAreaView>
+						) : !fonts.loaded && !fonts.error ? (
+							<SafeAreaView className="flex-1 bg-cream">
+								<LoadingFonts />
+							</SafeAreaView>
+						) : convex ? (
+							<MobilePostHogProvider
+								apiKey={env.posthogKey}
+								host={env.posthogHost}
+							>
+								<AppErrorBoundary>
+									<ConvexAuthProvider
+										client={convex}
+										storage={secureTokenStorage}
+										storageNamespace={env.convexUrl}
+									>
+										<BottomSheetModalProvider>
+											<SplashGate />
+											<TelemetryBridge />
+											<PushNotificationBridge />
+											<Stack
+												initialRouteName="(tabs)"
+												screenOptions={{
+													contentStyle: {
+														backgroundColor: solenneColors.cream,
+													},
+													headerShown: false,
 												}}
-											/>
-											<Stack.Screen
-												name="task"
-												options={{
-													presentation: "fullScreenModal",
-													animation: "slide_from_bottom",
-												}}
-											/>
-											<Stack.Screen
-												name="verify-email"
-												options={{ animation: "none" }}
-											/>
-											<Stack.Screen
-												name="onboarding"
-												options={{ animation: "none" }}
-											/>
-											<Stack.Screen
-												name="forwarding"
-												options={{
-													...headerScreenOptions,
-													title: "Email setup",
-													headerLeft: () => <HeaderBackButton title="Back" />,
-												}}
-											/>
-											<Stack.Screen
-												name="settings/account"
-												options={{ ...headerScreenOptions, title: "Account" }}
-											/>
-											<Stack.Screen
-												name="settings/notifications"
-												options={{
-													...headerScreenOptions,
-													title: "Notifications",
-												}}
-											/>
-											<Stack.Screen
-												name="settings/connections"
-												options={{
-													...headerScreenOptions,
-													title: "Connections",
-												}}
-											/>
-											<Stack.Screen
-												name="settings/household"
-												options={{ ...headerScreenOptions, title: "Household" }}
-											/>
-										</Stack>
-									</BottomSheetModalProvider>
-								</ConvexAuthProvider>
-							</AppErrorBoundary>
-						</MobilePostHogProvider>
-					) : (
-						<SafeAreaView className="flex-1 bg-cream">
-							<MissingConfig missingKeys={["EXPO_PUBLIC_CONVEX_URL"]} />
-						</SafeAreaView>
-					)}
-				</View>
+											>
+												<Stack.Screen
+													name="index"
+													options={{ animation: "none" }}
+												/>
+												<Stack.Screen
+													name="(tabs)"
+													options={{ title: "Settings", animation: "none" }}
+												/>
+												<Stack.Screen
+													name="sign-in"
+													options={{ animation: "none" }}
+												/>
+												<Stack.Screen
+													name="sign-up"
+													options={{ animation: "none" }}
+												/>
+												<Stack.Screen name="accept-invite" />
+												<Stack.Screen
+													name="ask"
+													options={{
+														presentation: "fullScreenModal",
+														animation: "slide_from_bottom",
+													}}
+												/>
+												<Stack.Screen
+													name="task"
+													options={{
+														presentation: "fullScreenModal",
+														animation: "slide_from_bottom",
+													}}
+												/>
+												<Stack.Screen
+													name="verify-email"
+													options={{ animation: "none" }}
+												/>
+												<Stack.Screen
+													name="onboarding"
+													options={{ animation: "none" }}
+												/>
+												<Stack.Screen
+													name="forwarding"
+													options={{
+														...headerScreenOptions,
+														title: "Email setup",
+														headerLeft: () => <HeaderBackButton title="Back" />,
+													}}
+												/>
+												<Stack.Screen
+													name="settings/account"
+													options={{ ...headerScreenOptions, title: "Account" }}
+												/>
+												<Stack.Screen
+													name="settings/notifications"
+													options={{
+														...headerScreenOptions,
+														title: "Notifications",
+													}}
+												/>
+												<Stack.Screen
+													name="settings/connections"
+													options={{
+														...headerScreenOptions,
+														title: "Connections",
+													}}
+												/>
+												<Stack.Screen
+													name="settings/household"
+													options={{
+														...headerScreenOptions,
+														title: "Household",
+													}}
+												/>
+											</Stack>
+										</BottomSheetModalProvider>
+									</ConvexAuthProvider>
+								</AppErrorBoundary>
+							</MobilePostHogProvider>
+						) : (
+							<SafeAreaView className="flex-1 bg-cream">
+								<MissingConfig missingKeys={["EXPO_PUBLIC_CONVEX_URL"]} />
+							</SafeAreaView>
+						)}
+					</View>
+				</KeyboardProvider>
 			</GestureHandlerRootView>
 		</SafeAreaProvider>
 	);

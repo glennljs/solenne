@@ -1,22 +1,35 @@
 import type { ReactNode } from "react";
-import { ScrollView } from "react-native";
+import { StyleSheet } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
-import { KeyboardAvoidingContainer } from "@/design/primitives/KeyboardAvoidingContainer";
+import { solenneColors } from "@/design/tokens";
 
 type SettingsSubScreenProps = {
 	children: ReactNode;
 };
 
 export const SettingsSubScreen = ({ children }: SettingsSubScreenProps) => (
-	<KeyboardAvoidingContainer className="bg-cream flex-1">
-		<ScrollView
-			className="bg-cream flex-1"
-			contentContainerClassName="gap-5 pb-[80px] px-4 pt-4"
-			contentInsetAdjustmentBehavior="automatic"
-			keyboardShouldPersistTaps="handled"
-			showsVerticalScrollIndicator={false}
-		>
-			{children}
-		</ScrollView>
-	</KeyboardAvoidingContainer>
+	<KeyboardAwareScrollView
+		bottomOffset={24}
+		contentContainerStyle={styles.content}
+		contentInsetAdjustmentBehavior="automatic"
+		keyboardShouldPersistTaps="handled"
+		showsVerticalScrollIndicator={false}
+		style={styles.scroll}
+	>
+		{children}
+	</KeyboardAwareScrollView>
 );
+
+const styles = StyleSheet.create({
+	scroll: {
+		backgroundColor: solenneColors.cream,
+		flex: 1,
+	},
+	content: {
+		gap: 20,
+		paddingBottom: 80,
+		paddingHorizontal: 16,
+		paddingTop: 16,
+	},
+});

@@ -12,6 +12,7 @@ import {
 import { useAction, useMutation } from "convex/react";
 import { useRouter } from "expo-router";
 import { useState } from "react";
+import { KeyboardController } from "react-native-keyboard-controller";
 
 import { api } from "@/convex/api";
 import { trackEvent } from "@/lib/analytics";
@@ -235,6 +236,10 @@ export const useTaskEditorState = ({
 
 	const handleSave = async () => {
 		if (request.mode === "create" && !household) return;
+
+		// Drop the keyboard as the save starts — in-place edits (item/candidate) keep
+		// the form mounted, so the "Changes saved" state is visible without it.
+		void KeyboardController.dismiss();
 
 		try {
 			const payload = buildEditablePlanningPayload(form);

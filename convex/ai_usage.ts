@@ -11,6 +11,9 @@ const aiUsageKind = v.union(
 	v.literal("chatTurn"),
 );
 
+type AiUsageKind = "emailExtraction" | "nlCreate" | "chatTurn";
+type UsageBucket = "emailExtraction" | "aiRequest";
+
 type Meter = {
 	period: string;
 	cap: "unlimited" | number;
@@ -35,19 +38,55 @@ function calculateRemainingUnits(
 	return Math.max(0, cap - completedUnits - reservedUnits);
 }
 
+function getUsageBucket(kind: AiUsageKind): UsageBucket {
+	return kind === "emailExtraction" ? "emailExtraction" : "aiRequest";
+}
+
+function getBucketCounts(usage: Doc<"householdAiUsage">, bucket: UsageBucket) {
+	if (bucket === "emailExtraction") {
+		return {
+			completedUnits:
+				usage.emailExtractionCompletedUnits ?? usage.completedUnits,
+			reservedUnits: usage.emailExtractionReservedUnits ?? usage.reservedUnits,
+		};
+	}
+	return {
+		completedUnits: usage.aiRequestCompletedUnits ?? usage.completedUnits,
+		reservedUnits: usage.aiRequestReservedUnits ?? usage.reservedUnits,
+	};
+}
+
+function getBucketPatch(
+	bucket: UsageBucket,
+	counts: { completedUnits: number; reservedUnits: number },
+) {
+	if (bucket === "emailExtraction") {
+		return {
+			emailExtractionCompletedUnits: counts.completedUnits,
+			emailExtractionReservedUnits: counts.reservedUnits,
+		};
+	}
+	return {
+		aiRequestCompletedUnits: counts.completedUnits,
+		aiRequestReservedUnits: counts.reservedUnits,
+	};
+}
+
 function serializeMeter(
 	usage: Doc<"householdAiUsage">,
 	cap: "unlimited" | number,
+	bucket: UsageBucket,
 ): Meter {
+	const counts = getBucketCounts(usage, bucket);
 	return {
 		period: usage.period,
 		cap,
-		completedUnits: usage.completedUnits,
-		reservedUnits: usage.reservedUnits,
+		completedUnits: counts.completedUnits,
+		reservedUnits: counts.reservedUnits,
 		remainingUnits: calculateRemainingUnits(
 			cap,
-			usage.completedUnits,
-			usage.reservedUnits,
+			counts.completedUnits,
+			counts.reservedUnits,
 		),
 	};
 }
@@ -55,9 +94,13 @@ function serializeMeter(
 async function getHouseholdCap(
 	ctx: QueryCtx | MutationCtx,
 	householdId: Id<"households">,
+	bucket: UsageBucket,
 ): Promise<"unlimited" | number> {
 	const household = await ctx.db.get(householdId);
-	return household?.aiUsageCap ?? household?.emailProcessingCap ?? "unlimited";
+	if (bucket === "emailExtraction") {
+		return household?.emailProcessingCap ?? "unlimited";
+	}
+	return household?.aiUsageCap ?? "unlimited";
 }
 
 async function getUsageForPeriod(
@@ -89,6 +132,10 @@ async function ensureUsageForPeriod(
 		period: args.period,
 		completedUnits: 0,
 		reservedUnits: 0,
+		emailExtractionCompletedUnits: 0,
+		emailExtractionReservedUnits: 0,
+		aiRequestCompletedUnits: 0,
+		aiRequestReservedUnits: 0,
 		createdAt: args.nowTs,
 		updatedAt: args.nowTs,
 	});
@@ -101,9 +148,11 @@ function canReserve(
 	usage: Doc<"householdAiUsage">,
 	cap: "unlimited" | number,
 	units: number,
+	bucket: UsageBucket,
 ): boolean {
 	if (cap === "unlimited") return true;
-	return usage.completedUnits + usage.reservedUnits + units <= cap;
+	const counts = getBucketCounts(usage, bucket);
+	return counts.completedUnits + counts.reservedUnits + units <= cap;
 }
 
 async function getReservationByOpKey(ctx: MutationCtx, opKey: string) {
@@ -193,7 +242,8 @@ export const reserve = internalMutation({
 			throw new ConvexError("AI usage op key conflict");
 		}
 
-		const cap = await getHouseholdCap(ctx, args.householdId);
+		const bucket = getUsageBucket(args.kind);
+		const cap = await getHouseholdCap(ctx, args.householdId, bucket);
 		const period = existingReservation?.period ?? getUsagePeriod(args.nowTs);
 		const usage = await ensureUsageForPeriod(ctx, {
 			householdId: args.householdId,
@@ -207,14 +257,14 @@ export const reserve = internalMutation({
 		) {
 			return {
 				reserved: true,
-				meter: serializeMeter(usage, cap),
+				meter: serializeMeter(usage, cap, bucket),
 			};
 		}
 
-		if (!canReserve(usage, cap, args.units)) {
+		if (!canReserve(usage, cap, args.units, bucket)) {
 			return {
 				reserved: false,
-				meter: serializeMeter(usage, cap),
+				meter: serializeMeter(usage, cap, bucket),
 			};
 		}
 
@@ -238,13 +288,27 @@ export const reserve = internalMutation({
 		}
 
 		const reservedUnits = usage.reservedUnits + args.units;
+		const bucketCounts = getBucketCounts(usage, bucket);
+		const nextBucketCounts = {
+			completedUnits: bucketCounts.completedUnits,
+			reservedUnits: bucketCounts.reservedUnits + args.units,
+		};
 		await ctx.db.patch(usage._id, {
 			reservedUnits,
+			...getBucketPatch(bucket, nextBucketCounts),
 			updatedAt: args.nowTs,
 		});
 		return {
 			reserved: true,
-			meter: serializeMeter({ ...usage, reservedUnits }, cap),
+			meter: serializeMeter(
+				{
+					...usage,
+					reservedUnits,
+					...getBucketPatch(bucket, nextBucketCounts),
+				},
+				cap,
+				bucket,
+			),
 		};
 	},
 });
@@ -266,9 +330,18 @@ export const complete = internalMutation({
 			period: reservation.period,
 			nowTs: args.nowTs,
 		});
+		const bucket = getUsageBucket(reservation.kind);
+		const bucketCounts = getBucketCounts(usage, bucket);
 		await ctx.db.patch(usage._id, {
 			completedUnits: usage.completedUnits + reservation.units,
 			reservedUnits: Math.max(0, usage.reservedUnits - reservation.units),
+			...getBucketPatch(bucket, {
+				completedUnits: bucketCounts.completedUnits + reservation.units,
+				reservedUnits: Math.max(
+					0,
+					bucketCounts.reservedUnits - reservation.units,
+				),
+			}),
 			updatedAt: args.nowTs,
 		});
 		await ctx.db.patch(reservation._id, {
@@ -297,8 +370,17 @@ export const release = internalMutation({
 			reservation.period,
 		);
 		if (usage) {
+			const bucket = getUsageBucket(reservation.kind);
+			const bucketCounts = getBucketCounts(usage, bucket);
 			await ctx.db.patch(usage._id, {
 				reservedUnits: Math.max(0, usage.reservedUnits - reservation.units),
+				...getBucketPatch(bucket, {
+					completedUnits: bucketCounts.completedUnits,
+					reservedUnits: Math.max(
+						0,
+						bucketCounts.reservedUnits - reservation.units,
+					),
+				}),
 				updatedAt: args.nowTs,
 			});
 		}
@@ -327,17 +409,21 @@ export const getHouseholdAiUsage = query({
 		await requireHouseholdMember(ctx, args.householdId);
 		const period = getUsagePeriod(args.nowTs ?? Date.now());
 		const usage = await getUsageForPeriod(ctx, args.householdId, period);
-		const cap = await getHouseholdCap(ctx, args.householdId);
+		const bucket: UsageBucket = "aiRequest";
+		const cap = await getHouseholdCap(ctx, args.householdId, bucket);
+		const counts = usage
+			? getBucketCounts(usage, bucket)
+			: { completedUnits: 0, reservedUnits: 0 };
 		return {
 			householdId: args.householdId,
 			period,
 			cap,
-			completedUnits: usage?.completedUnits ?? 0,
-			reservedUnits: usage?.reservedUnits ?? 0,
+			completedUnits: counts.completedUnits,
+			reservedUnits: counts.reservedUnits,
 			remainingUnits: calculateRemainingUnits(
 				cap,
-				usage?.completedUnits ?? 0,
-				usage?.reservedUnits ?? 0,
+				counts.completedUnits,
+				counts.reservedUnits,
 			),
 		};
 	},

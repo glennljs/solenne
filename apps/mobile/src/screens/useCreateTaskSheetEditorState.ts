@@ -1,13 +1,15 @@
 import {
+	buildCreateFromAssistantArgs,
 	buildEditablePlanningPayload,
 	buildEditedQuickCreateDraft,
+	draftToEditablePlanningPayload,
 	formatInputValue,
 	formStatesMatch,
 	type PlanningTimingMode,
 	parseInputValue,
 	setPlanningTimingMode,
 } from "@solenne/planning";
-import { useMutation } from "convex/react";
+import { useAction, useMutation } from "convex/react";
 import { useRouter } from "expo-router";
 import { type RefObject, useState } from "react";
 
@@ -21,8 +23,13 @@ import type {
 	CreateTaskSheetMessageContext,
 	CreateTaskSheetRequest,
 	MobilePlanningFormState,
+	QuickCreateDraftValue,
+	QuickCreateParseResult,
 } from "./CreateTaskSheetSession";
-import { ensurePickerDefaultValues } from "./CreateTaskSheetSession";
+import {
+	createFormFromQuickCreateDraft,
+	ensurePickerDefaultValues,
+} from "./CreateTaskSheetSession";
 
 type UseCreateTaskSheetEditorStateProps = {
 	sheetRef: RefObject<SheetRef | null>;
@@ -43,6 +50,8 @@ export const useCreateTaskSheetEditorState = ({
 }: UseCreateTaskSheetEditorStateProps) => {
 	const router = useRouter();
 	const createItem = useMutation(api.items.create);
+	const createFromAssistant = useMutation(api.items.createFromAssistant);
+	const parseQuickCreate = useAction(api.quickcreate.parse);
 	const updateItem = useMutation(api.items.update);
 	const dismissItem = useMutation(api.items.dismiss);
 	const setItemStatus = useMutation(api.items.setStatus);
@@ -61,6 +70,30 @@ export const useCreateTaskSheetEditorState = ({
 	const [showFlagForm, setShowFlagForm] = useState(false);
 	const [flagCategory, setFlagCategory] = useState<string | null>(null);
 	const [flagComment, setFlagComment] = useState("");
+
+	// Natural-language quick-create (create mode only). Mirrors web's
+	// QuickCreateCreateBody: parse free text → 1 draft fills the form, 2+ drafts
+	// show a list. Drafts persist via items.createFromAssistant so provenance and
+	// review flags are recorded; a purely manual entry still uses items.create.
+	const [captureText, setCaptureText] = useState("");
+	const [isParsing, setIsParsing] = useState(false);
+	const [parseResult, setParseResult] = useState<QuickCreateParseResult | null>(
+		null,
+	);
+	const [drafts, setDrafts] = useState<QuickCreateDraftValue[]>([]);
+	const [appliedDraft, setAppliedDraft] =
+		useState<QuickCreateDraftValue | null>(null);
+	const [createdIndices, setCreatedIndices] = useState<ReadonlySet<number>>(
+		new Set(),
+	);
+	const [editingDraftIndex, setEditingDraftIndex] = useState<number | null>(
+		null,
+	);
+
+	const isEditingDraft = editingDraftIndex !== null;
+	const listView =
+		request.mode === "create" && drafts.length >= 2 && !isEditingDraft;
+	const captureDisabled = parseResult?.status === "capped";
 
 	const hasChanges = !formStatesMatch(form, baselineForm);
 
@@ -98,6 +131,106 @@ export const useCreateTaskSheetEditorState = ({
 				dueAt: formatInputValue(dueAt ?? undefined, checked),
 			});
 		});
+	};
+
+	// Replace the form and reset the dirty baseline so a parsed draft reads as a
+	// fresh, editable starting point (matches web's usePlanningItemDrawerDraft.reset).
+	const applyForm = (next: MobilePlanningFormState) => {
+		setForm(next);
+		setBaselineForm(next);
+	};
+
+	const applyDraftToForm = (draft: QuickCreateDraftValue) => {
+		applyForm(createFormFromQuickCreateDraft(draft));
+		setAppliedDraft(draft);
+		resetMessages();
+	};
+
+	const handleParse = async () => {
+		if (request.mode !== "create" || !household) return;
+		const trimmed = captureText.trim();
+		if (!trimmed || isParsing) return;
+		setIsParsing(true);
+		resetMessages();
+		try {
+			const result = (await parseQuickCreate({
+				householdId: household._id,
+				text: trimmed,
+				requestId: `qc_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
+			})) as QuickCreateParseResult;
+			setParseResult(result);
+			setEditingDraftIndex(null);
+			if (result.status === "ok") {
+				setCreatedIndices(new Set());
+				if (result.drafts.length === 1) {
+					applyDraftToForm(result.drafts[0]);
+					setDrafts([]);
+				} else {
+					setDrafts(result.drafts);
+					setAppliedDraft(null);
+				}
+			} else {
+				setDrafts([]);
+				setAppliedDraft(null);
+			}
+		} catch {
+			setParseResult({ status: "error", code: "provider_failed" });
+			setDrafts([]);
+			setAppliedDraft(null);
+			setEditingDraftIndex(null);
+		} finally {
+			setIsParsing(false);
+		}
+	};
+
+	const handleEditDraft = (index: number) => {
+		applyDraftToForm(drafts[index]);
+		setEditingDraftIndex(index);
+	};
+
+	// Fold the edited form back into the draft and return to the list, keeping the
+	// draft's provenance/flags (buildEditedQuickCreateDraft) for createFromAssistant.
+	const handleBackToDrafts = () => {
+		if (editingDraftIndex === null || !appliedDraft) return;
+		const payload = buildEditablePlanningPayload(form);
+		const nextDraft = buildEditedQuickCreateDraft(payload, appliedDraft);
+		setDrafts((current) =>
+			current.map((draft, index) =>
+				index === editingDraftIndex ? nextDraft : draft,
+			),
+		);
+		setAppliedDraft(null);
+		setEditingDraftIndex(null);
+		resetMessages();
+	};
+
+	const handleAddAll = async () => {
+		if (!household || isSaving) return;
+		setIsSaving(true);
+		resetMessages();
+		try {
+			const created = new Set(createdIndices);
+			for (let index = 0; index < drafts.length; index += 1) {
+				if (created.has(index)) continue;
+				const draft = drafts[index];
+				await createFromAssistant({
+					householdId: household._id,
+					...buildCreateFromAssistantArgs(
+						draftToEditablePlanningPayload(draft),
+						draft,
+					),
+				});
+				trackEvent("item_created", { source: request.source });
+				created.add(index);
+				setCreatedIndices(new Set(created));
+			}
+			hapticSuccess();
+			sheetRef.current?.dismiss();
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Something went wrong.");
+		} finally {
+			setIsSaving(false);
+		}
 	};
 
 	const handleSave = async () => {
@@ -149,19 +282,28 @@ export const useCreateTaskSheetEditorState = ({
 				setBaselineForm(form);
 				setSaveMessage("Changes saved.");
 			} else if (household) {
-				await createItem({
-					householdId: household._id,
-					type: payload.type,
-					title: payload.title,
-					actionability: payload.actionability,
-					summary: payload.summary,
-					location: payload.location,
-					ownerUserId: payload.ownerUserId,
-					allDay: payload.allDay,
-					startAt: payload.startAt,
-					endAt: payload.endAt,
-					dueAt: payload.dueAt,
-				});
+				if (appliedDraft) {
+					// Originated from a parsed NL draft: keep provenance + review flags
+					// (createdVia "nlQuickCreate") while honoring any manual edits.
+					await createFromAssistant({
+						householdId: household._id,
+						...buildCreateFromAssistantArgs(payload, appliedDraft),
+					});
+				} else {
+					await createItem({
+						householdId: household._id,
+						type: payload.type,
+						title: payload.title,
+						actionability: payload.actionability,
+						summary: payload.summary,
+						location: payload.location,
+						ownerUserId: payload.ownerUserId,
+						allDay: payload.allDay,
+						startAt: payload.startAt,
+						endAt: payload.endAt,
+						dueAt: payload.dueAt,
+					});
+				}
 				trackEvent("item_created", { source: request.source });
 				hapticSuccess();
 				sheetRef.current?.dismiss();
@@ -344,6 +486,20 @@ export const useCreateTaskSheetEditorState = ({
 		showFlagForm,
 		flagCategory,
 		flagComment,
+		captureText,
+		isParsing,
+		parseResult,
+		drafts,
+		appliedDraft,
+		createdIndices,
+		isEditingDraft,
+		listView,
+		captureDisabled,
+		setCaptureText,
+		handleParse,
+		handleEditDraft,
+		handleBackToDrafts,
+		handleAddAll,
 		setError,
 		setShowFlagForm,
 		updateField,

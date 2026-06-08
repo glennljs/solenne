@@ -16,7 +16,10 @@ type CreateTaskSheetFooterProps = {
 	isEditing: boolean;
 	isCandidate: boolean;
 	isSaving: boolean;
-	onSave: () => Promise<void>;
+	// "Create item" by default; create mode swaps in "Back to drafts" while editing
+	// one draft out of a parsed multi-draft batch.
+	primaryCreateLabel?: string;
+	onSave: () => void | Promise<void>;
 	onApproveCandidate: () => Promise<void>;
 	onDismissCandidate: () => Promise<void>;
 	onFlagCategoryChange: (category: string) => void;
@@ -39,6 +42,7 @@ export const CreateTaskSheetFooter = ({
 	isEditing,
 	isCandidate,
 	isSaving,
+	primaryCreateLabel,
 	onSave,
 	onApproveCandidate,
 	onDismissCandidate,
@@ -182,7 +186,7 @@ export const CreateTaskSheetFooter = ({
 					void onSave();
 				}}
 			>
-				{isEditing ? "Save changes" : "Create item"}
+				{isEditing ? "Save changes" : (primaryCreateLabel ?? "Create item")}
 			</Button>
 		</View>
 	);

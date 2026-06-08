@@ -104,6 +104,18 @@ type CreateTaskSheetCandidateRequest = {
 // confirmProposal with an editedPayload). Mirrors web's ProposalEditDrawer.
 export type QuickCreateDraftValue = QuickCreateDraft<Id<"users">>;
 
+// Narrowed result of `quickcreate.parse`, mirroring web's local ParseResult. The
+// generated action returns a richer `capped` meter; we only read remainingUnits
+// for the cap notice, so a structural cast at the call site is sufficient.
+export type QuickCreateParseResult =
+	| {
+			status: "ok";
+			drafts: QuickCreateDraftValue[];
+			needsClarification: string | null;
+	  }
+	| { status: "capped"; meter: { remainingUnits: number | "unlimited" } }
+	| { status: "error"; code: string };
+
 type CreateTaskSheetDraftEditRequest = {
 	mode: "draftEdit";
 	source: CreateTaskSheetSource;

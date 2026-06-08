@@ -1,13 +1,13 @@
 import { View } from "react-native";
 
 import { Button } from "@/design/primitives";
-import type { CreateTaskSheetHousehold } from "./CreateTaskSheetEditorTypes";
-import { CreateTaskSheetFlagForm } from "./CreateTaskSheetFlagForm";
-import type { CreateTaskSheetRequest } from "./CreateTaskSheetSession";
+import type { TaskHousehold } from "./TaskEditorTypes";
+import { TaskFlagForm } from "./TaskFlagForm";
+import type { TaskRequest } from "./TaskSession";
 
-type CreateTaskSheetFooterProps = {
-	request: CreateTaskSheetRequest;
-	household: CreateTaskSheetHousehold;
+type TaskFooterProps = {
+	request: TaskRequest;
+	household: TaskHousehold;
 	status?: string;
 	hasChanges: boolean;
 	showFlagForm: boolean;
@@ -31,7 +31,7 @@ type CreateTaskSheetFooterProps = {
 	onReopen: () => Promise<void>;
 };
 
-export const CreateTaskSheetFooter = ({
+export const TaskFooter = ({
 	request,
 	household,
 	status,
@@ -53,7 +53,7 @@ export const CreateTaskSheetFooter = ({
 	onDismissItem,
 	onMarkDone,
 	onReopen,
-}: CreateTaskSheetFooterProps) => {
+}: TaskFooterProps) => {
 	if (isCandidate) {
 		return (
 			<View className="gap-3 border-t border-oat pt-4">
@@ -83,7 +83,7 @@ export const CreateTaskSheetFooter = ({
 					</View>
 				</View>
 				{showFlagForm ? (
-					<CreateTaskSheetFlagForm
+					<TaskFlagForm
 						category={flagCategory}
 						comment={flagComment}
 						isSaving={isSaving}

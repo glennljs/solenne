@@ -543,10 +543,10 @@ for "it knows my stuff" feel.
 
 ### 9.6 Mobile parity (follows web)
 
-1:1 mapping for the later mobile pass: `PlanningItemDrawer` → `CreateTaskSheet`
-(`apps/mobile/src/screens/`, modes already `create|item|candidate`); capture box at top of the
-sheet's create mode; `SHELL_NAV_ITEMS` sidebar item → native tab in `(tabs)/_layout.tsx`; proposal
-`Edit` → opens `CreateTaskSheet` prefilled. The `CreateTaskFab` create entry is unchanged besides
+1:1 mapping for the later mobile pass: `PlanningItemDrawer` → the `/task` route (`TaskScreen` /
+`TaskEditor`, `apps/mobile/src/screens/`, modes `create|item|candidate|draftEdit`); capture box at
+top of create mode; `SHELL_NAV_ITEMS` sidebar item → native tab in `(tabs)/_layout.tsx`; proposal
+`Edit` → opens the `/task` route prefilled. The `CreateTaskFab` create entry is unchanged besides
 gaining the capture box.
 
 ### 9.7 UI verification

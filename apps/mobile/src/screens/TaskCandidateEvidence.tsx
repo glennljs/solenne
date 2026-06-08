@@ -3,25 +3,25 @@ import { Text, View } from "react-native";
 import { Button } from "@/design/primitives";
 
 import type {
-	CreateTaskSheetCandidate,
-	CreateTaskSheetItemDetail,
-	CreateTaskSheetMessageContext,
-} from "./CreateTaskSheetSession";
+	TaskCandidate,
+	TaskItemDetail,
+	TaskMessageContext,
+} from "./TaskSession";
 
-type CreateTaskSheetCandidateEvidenceProps = {
-	record: CreateTaskSheetCandidate | CreateTaskSheetItemDetail;
+type TaskCandidateEvidenceProps = {
+	record: TaskCandidate | TaskItemDetail;
 	mode: "candidate" | "item";
 	onViewFullEmail: () => void;
 };
 
-const getSourceLabel = (message: CreateTaskSheetMessageContext) =>
+const getSourceLabel = (message: TaskMessageContext) =>
 	message?.fromName ?? message?.subject ?? message?.fromAddress ?? null;
 
-export const CreateTaskSheetCandidateEvidence = ({
+export const TaskCandidateEvidence = ({
 	record,
 	mode,
 	onViewFullEmail,
-}: CreateTaskSheetCandidateEvidenceProps) => {
+}: TaskCandidateEvidenceProps) => {
 	const message = record.message ?? null;
 	const sourceLabel = getSourceLabel(message);
 	const sourceEmail = message?.fromAddress ?? null;

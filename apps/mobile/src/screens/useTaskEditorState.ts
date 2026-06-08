@@ -16,38 +16,38 @@ import { useState } from "react";
 import { api } from "@/convex/api";
 import { trackEvent } from "@/lib/analytics";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
-import type { CreateTaskSheetHousehold } from "./CreateTaskSheetEditorTypes";
+import type { TaskHousehold } from "./TaskEditorTypes";
 import type {
-	CreateTaskSheetItemDetail,
-	CreateTaskSheetMessageContext,
-	CreateTaskSheetRequest,
 	MobilePlanningFormState,
 	QuickCreateDraftValue,
 	QuickCreateParseResult,
-} from "./CreateTaskSheetSession";
+	TaskItemDetail,
+	TaskMessageContext,
+	TaskRequest,
+} from "./TaskSession";
 import {
 	createFormFromQuickCreateDraft,
 	ensurePickerDefaultValues,
-} from "./CreateTaskSheetSession";
+} from "./TaskSession";
 import { consumeTaskResolver } from "./taskRouteResolvers";
 
-type UseCreateTaskSheetEditorStateProps = {
+type UseTaskEditorStateProps = {
 	onClose: () => void;
-	request: CreateTaskSheetRequest;
+	request: TaskRequest;
 	initialForm: MobilePlanningFormState;
-	household: CreateTaskSheetHousehold;
-	itemDetail?: CreateTaskSheetItemDetail | null;
+	household: TaskHousehold;
+	itemDetail?: TaskItemDetail | null;
 };
 
 type ItemStatusChange = "active" | "done";
 
-export const useCreateTaskSheetEditorState = ({
+export const useTaskEditorState = ({
 	onClose,
 	request,
 	initialForm,
 	household,
 	itemDetail,
-}: UseCreateTaskSheetEditorStateProps) => {
+}: UseTaskEditorStateProps) => {
 	const router = useRouter();
 	const createItem = useMutation(api.items.create);
 	const createFromAssistant = useMutation(api.items.createFromAssistant);
@@ -441,7 +441,7 @@ export const useCreateTaskSheetEditorState = ({
 	};
 
 	const getMessageContext = (): {
-		message: CreateTaskSheetMessageContext;
+		message: TaskMessageContext;
 		evidenceText?: string;
 		mode: "candidate" | "item" | "create";
 	} => {

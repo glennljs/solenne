@@ -3,9 +3,9 @@ import { Pressable, Text, View } from "react-native";
 
 import { Button, Textarea } from "@/design/primitives";
 
-import { FLAG_CATEGORIES } from "./CreateTaskSheetSession";
+import { FLAG_CATEGORIES } from "./TaskSession";
 
-type CreateTaskSheetFlagFormProps = {
+type TaskFlagFormProps = {
 	category: string | null;
 	comment: string;
 	isSaving: boolean;
@@ -15,7 +15,7 @@ type CreateTaskSheetFlagFormProps = {
 	onSubmit: () => void;
 };
 
-export const CreateTaskSheetFlagForm = ({
+export const TaskFlagForm = ({
 	category,
 	comment,
 	isSaving,
@@ -23,7 +23,7 @@ export const CreateTaskSheetFlagForm = ({
 	onCommentChange,
 	onCancel,
 	onSubmit,
-}: CreateTaskSheetFlagFormProps) => (
+}: TaskFlagFormProps) => (
 	<View className="gap-3 rounded-lg border border-oat bg-oat-light/40 px-3 py-3">
 		<View className="gap-1">
 			<Text className="text-espresso font-body-bold text-[14px] leading-[19px]">

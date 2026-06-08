@@ -1,8 +1,8 @@
 import type { Id } from "@convex/_generated/dataModel";
 import { render, screen } from "@testing-library/react-native";
 import type React from "react";
-import { CreateTaskSheetFooter } from "./CreateTaskSheetFooter";
-import type { CreateTaskSheetRequest } from "./CreateTaskSheetSession";
+import { TaskFooter } from "./TaskFooter";
+import type { TaskRequest } from "./TaskSession";
 
 jest.mock("@/design/primitives", () => {
 	const { Pressable, Text, TextInput } = require("react-native");
@@ -38,7 +38,7 @@ jest.mock("@/design/primitives", () => {
 	};
 });
 
-const itemRequest: CreateTaskSheetRequest = {
+const itemRequest: TaskRequest = {
 	mode: "item",
 	source: "inbox",
 	itemId: "item1" as Id<"items">,
@@ -47,7 +47,7 @@ const itemRequest: CreateTaskSheetRequest = {
 
 const renderFooter = (status?: string) =>
 	render(
-		<CreateTaskSheetFooter
+		<TaskFooter
 			request={itemRequest}
 			household={null}
 			status={status}
@@ -71,7 +71,7 @@ const renderFooter = (status?: string) =>
 		/>,
 	);
 
-describe("CreateTaskSheetFooter", () => {
+describe("TaskFooter", () => {
 	test("does not offer a move-to-waiting action for open items", () => {
 		renderFooter("active");
 

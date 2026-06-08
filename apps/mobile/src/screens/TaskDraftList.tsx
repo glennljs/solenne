@@ -4,9 +4,9 @@ import { Text, View } from "react-native";
 
 import { Button, TypeBadge } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
-import type { QuickCreateDraftValue } from "./CreateTaskSheetSession";
+import type { QuickCreateDraftValue } from "./TaskSession";
 
-type CreateTaskSheetDraftListProps = {
+type TaskDraftListProps = {
 	drafts: QuickCreateDraftValue[];
 	createdIndices: ReadonlySet<number>;
 	busy: boolean;
@@ -18,13 +18,13 @@ type CreateTaskSheetDraftListProps = {
 // visual language mirrors web's QuickCreateDraftList / the candidate queue rows so
 // the review vocabulary is identical across capture paths. "Add all" commits the
 // remaining drafts; "Edit" hands one draft to the manual form for review first.
-export const CreateTaskSheetDraftList = ({
+export const TaskDraftList = ({
 	drafts,
 	createdIndices,
 	busy,
 	onEditDraft,
 	onAddAll,
-}: CreateTaskSheetDraftListProps) => {
+}: TaskDraftListProps) => {
 	const remaining = drafts.length - createdIndices.size;
 	const allCreated = remaining <= 0;
 

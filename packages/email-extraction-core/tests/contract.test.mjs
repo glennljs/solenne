@@ -178,10 +178,11 @@ test("instruction prompt and schema use draft-oriented contracts", () => {
 	});
 	const schema = getInstructionResponseSchema();
 
-	assert.equal(INSTRUCTION_PROMPT_VERSION, "instruction-extraction-v2");
+	assert.equal(INSTRUCTION_PROMPT_VERSION, "instruction-extraction-v3");
 	assert.match(prompt, /Instruction:\npay school fees Friday/);
 	assert.match(prompt, /Household timezone: Asia\/Singapore/);
 	assert.match(prompt, /Fold dependent prep or logistics into the parent event or activity summary/);
+	assert.match(prompt, /Assignment phrases such as for Jordan/);
 	assert.ok(schema.schema.required.includes("drafts"));
 	assert.ok(schema.schema.required.includes("needsClarification"));
 	assert.equal(schema.name, "instruction_extraction_response");

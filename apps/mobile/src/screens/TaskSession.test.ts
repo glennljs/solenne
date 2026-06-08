@@ -1,10 +1,7 @@
 import { buildEditablePlanningPayload } from "@solenne/planning";
-import {
-	createEmptyForm,
-	ensurePickerDefaultValues,
-} from "./CreateTaskSheetSession";
+import { createEmptyForm, ensurePickerDefaultValues } from "./TaskSession";
 
-describe("CreateTaskSheetSession", () => {
+describe("TaskSession", () => {
 	test("commits the visible default due date when a due picker is shown", () => {
 		const form = ensurePickerDefaultValues(
 			{

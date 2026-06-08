@@ -16,7 +16,7 @@ import {
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
 import { log } from "@/lib/logger";
 import type { AssigneeFilterMember } from "@/screens/AssigneeFilterToggle";
-import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
+import { useTaskNavigator } from "@/screens/useTaskNavigator";
 
 import {
 	groupItems,
@@ -65,7 +65,7 @@ export const useMobileInboxController = ({
 	const approveCandidate = useMutation(api.ingestion.approveCandidate);
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
 	const setItemStatus = useMutation(api.items.setStatus);
-	const { openCandidateTaskSheet, openItemTaskSheet } = useCreateTaskSheet();
+	const { openCandidateTask, openItemTask } = useTaskNavigator();
 	const [busyCandidateId, setBusyCandidateId] =
 		useState<Id<"extractionCandidates"> | null>(null);
 	const [busyItemId, setBusyItemId] = useState<Id<"items"> | null>(null);
@@ -312,7 +312,7 @@ export const useMobileInboxController = ({
 		currentUserId !== undefined && item.ownerUserId === currentUserId;
 	const openInboxItem = (itemId: Id<"items">) => {
 		trackEvent("inbox_item_opened", { source: "inbox" });
-		openItemTaskSheet(itemId, { source: "inbox" });
+		openItemTask(itemId, { source: "inbox" });
 	};
 
 	useEffect(() => {
@@ -323,15 +323,8 @@ export const useMobileInboxController = ({
 		if (openedNotificationItemRef.current === targetKey) return;
 		openedNotificationItemRef.current = targetKey;
 		trackEvent("inbox_item_opened", { source: "inbox" });
-		openItemTaskSheet(itemId as Id<"items">, { source: "inbox" });
-	}, [
-		household,
-		isLoading,
-		itemId,
-		mobileItems,
-		openItemTaskSheet,
-		pushEventId,
-	]);
+		openItemTask(itemId as Id<"items">, { source: "inbox" });
+	}, [household, isLoading, itemId, mobileItems, openItemTask, pushEventId]);
 
 	const handleAssigneeFilterChange = (value: AssigneeFilterValue) => {
 		setAssigneeFilter(value);
@@ -361,7 +354,7 @@ export const useMobileInboxController = ({
 		household,
 		isLoading,
 		isMine,
-		openCandidateTaskSheet,
+		openCandidateTask,
 		openInboxItem,
 		otherMembers,
 		setCandidateFilter,

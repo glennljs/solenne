@@ -3,27 +3,24 @@ import type { CreateItemDraft, QuickCreateDraft } from "@solenne/planning";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 
-import type {
-	CreateTaskSheetCandidate,
-	CreateTaskSheetSource,
-} from "@/screens/CreateTaskSheetSession";
+import type { TaskCandidate, TaskSource } from "@/screens/TaskSession";
 import { registerTaskResolver } from "@/screens/taskRouteResolvers";
 
-type OpenCreateTaskSheetOptions = {
-	source?: CreateTaskSheetSource;
+type OpenCreateTaskOptions = {
+	source?: TaskSource;
 	initialValues?: CreateItemDraft<Id<"users">>;
 };
 
-// The task editor used to be a bottom sheet opened imperatively through this
+// The task editor used to be a bottom sheet opened imperatively through a context
 // provider. It's now the full-screen `/task` route, so these helpers keep the
-// same call-site API but navigate instead of presenting a sheet. Object payloads
-// (candidate / draft / initialValues) ride through params as JSON; the draftEdit
-// callback rides through the taskRouteResolvers registry.
-export const useCreateTaskSheet = () => {
+// same call-site API but navigate instead. Object payloads (candidate / draft /
+// initialValues) ride through params as JSON; the draftEdit callback rides through
+// the taskRouteResolvers registry.
+export const useTaskNavigator = () => {
 	const router = useRouter();
 
 	return useMemo(() => {
-		const openCreateTaskSheet = (options?: OpenCreateTaskSheetOptions) => {
+		const openCreateTask = (options?: OpenCreateTaskOptions) => {
 			router.push({
 				pathname: "/task",
 				params: {
@@ -36,9 +33,9 @@ export const useCreateTaskSheet = () => {
 			});
 		};
 
-		const openItemTaskSheet = (
+		const openItemTask = (
 			itemId: Id<"items">,
-			options?: { source?: CreateTaskSheetSource },
+			options?: { source?: TaskSource },
 		) => {
 			router.push({
 				pathname: "/task",
@@ -50,9 +47,9 @@ export const useCreateTaskSheet = () => {
 			});
 		};
 
-		const openCandidateTaskSheet = (
-			candidate: CreateTaskSheetCandidate,
-			options?: { source?: CreateTaskSheetSource },
+		const openCandidateTask = (
+			candidate: TaskCandidate,
+			options?: { source?: TaskSource },
 		) => {
 			router.push({
 				pathname: "/task",
@@ -64,10 +61,10 @@ export const useCreateTaskSheet = () => {
 			});
 		};
 
-		const openDraftEditSheet = (
+		const openDraftEdit = (
 			draft: QuickCreateDraft<Id<"users">>,
 			onResolve: (edited: QuickCreateDraft<Id<"users">>) => void,
-			options?: { source?: CreateTaskSheetSource },
+			options?: { source?: TaskSource },
 		) => {
 			const resolverId = registerTaskResolver(onResolve);
 			router.push({
@@ -82,10 +79,10 @@ export const useCreateTaskSheet = () => {
 		};
 
 		return {
-			openCreateTaskSheet,
-			openItemTaskSheet,
-			openCandidateTaskSheet,
-			openDraftEditSheet,
+			openCreateTask,
+			openItemTask,
+			openCandidateTask,
+			openDraftEdit,
 		};
 	}, [router]);
 };

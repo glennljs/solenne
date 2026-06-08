@@ -7,7 +7,7 @@ import { api } from "@/convex/api";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { typography } from "@/design/typography";
 import { trackEvent } from "@/lib/analytics";
-import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
+import { useTaskNavigator } from "@/screens/useTaskNavigator";
 
 import { AssigneeFilterToggle } from "./AssigneeFilterToggle";
 import { ActivationChecklist } from "./inbox/ActivationChecklist";
@@ -24,7 +24,7 @@ type InboxScreenProps = {
 };
 
 export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
-	const { openCreateTaskSheet } = useCreateTaskSheet();
+	const { openCreateTask } = useTaskNavigator();
 	const {
 		assigneeFilter,
 		buildOpenActions,
@@ -48,7 +48,7 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 		household,
 		isLoading,
 		isMine,
-		openCandidateTaskSheet,
+		openCandidateTask,
 		openInboxItem,
 		otherMembers,
 		setCandidateFilter,
@@ -68,7 +68,7 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 		hasItems;
 	const onManualCreate = () => {
 		trackEvent("inbox_manual_create_opened", { source: "header" });
-		openCreateTaskSheet({ source: "inbox" });
+		openCreateTask({ source: "inbox" });
 	};
 
 	if (isLoading || candidates === undefined) {
@@ -153,7 +153,7 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 							trackEvent("inbox_candidate_opened", {
 								itemType: candidate.itemType,
 							});
-							openCandidateTaskSheet(candidate, { source: "inbox" });
+							openCandidateTask(candidate, { source: "inbox" });
 						}}
 						onApprove={(candidateId) => {
 							void handleCandidateApprove(candidateId);

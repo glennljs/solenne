@@ -16,24 +16,24 @@ import {
 
 import { api } from "@/convex/api";
 import { solenneColors } from "@/design/tokens";
-import { CreateTaskSheetEditor } from "./CreateTaskSheetEditor";
+import { TaskEditor } from "./TaskEditor";
 import {
-	type CreateTaskSheetRequest,
 	createEmptyForm,
 	createFormFromCandidate,
 	createFormFromDraft,
 	createFormFromItem,
 	createFormFromQuickCreateDraft,
-} from "./CreateTaskSheetSession";
+	type TaskRequest,
+} from "./TaskSession";
 
 type TaskScreenProps = {
-	request: CreateTaskSheetRequest;
+	request: TaskRequest;
 };
 
-// Full-screen route body for the task editor (formerly the CreateTaskSheet bottom
-// sheet). Mirrors the Ask screen's modal layout: a header with a close button over
-// a keyboard-aware scroll. Queries + initial-form derivation match the old sheet so
-// every mode (create / item / candidate / draftEdit) behaves identically.
+// Full-screen route body for the task editor (previously a bottom sheet). Mirrors
+// the Ask screen's modal layout: a header with a close button over a keyboard-aware
+// scroll. Queries + initial-form derivation are unchanged, so every mode
+// (create / item / candidate / draftEdit) behaves identically.
 export const TaskScreen = ({ request }: TaskScreenProps) => {
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
@@ -114,7 +114,7 @@ export const TaskScreen = ({ request }: TaskScreenProps) => {
 							{itemMissingError}
 						</Text>
 					) : (
-						<CreateTaskSheetEditor
+						<TaskEditor
 							request={request}
 							onClose={onClose}
 							initialForm={initialForm}

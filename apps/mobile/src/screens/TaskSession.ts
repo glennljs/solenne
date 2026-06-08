@@ -53,8 +53,8 @@ export const firstInitial = (name: string) =>
 	name.trim().split(/\s+/)[0]?.[0]?.toUpperCase() ?? "?";
 
 export type MobilePlanningFormState = PlanningFormState<Id<"users">>;
-export type CreateTaskSheetSource = "inbox" | "calendar";
-export type CreateTaskSheetMessageContext = {
+export type TaskSource = "inbox" | "calendar";
+export type TaskMessageContext = {
 	_id: Id<"messages">;
 	subject?: string;
 	fromName?: string;
@@ -62,7 +62,7 @@ export type CreateTaskSheetMessageContext = {
 	receivedAt: number;
 	snippet?: string;
 } | null;
-export type CreateTaskSheetCandidate = {
+export type TaskCandidate = {
 	_id: Id<"extractionCandidates">;
 	actionability: MobilePlanningFormState["actionability"];
 	itemType: MobilePlanningFormState["itemType"];
@@ -71,30 +71,30 @@ export type CreateTaskSheetCandidate = {
 	location?: string;
 	confidenceScore?: number;
 	evidenceText?: string;
-	message?: CreateTaskSheetMessageContext;
+	message?: TaskMessageContext;
 	allDay?: boolean;
 	startAt?: number;
 	endAt?: number;
 	dueAt?: number;
 };
-type CreateTaskSheetCreateRequest = {
+type TaskCreateRequest = {
 	mode: "create";
-	source: CreateTaskSheetSource;
+	source: TaskSource;
 	initialValues?: CreateItemDraft<Id<"users">>;
 	requestId: number;
 };
 
-type CreateTaskSheetItemRequest = {
+type TaskItemRequest = {
 	mode: "item";
-	source: CreateTaskSheetSource;
+	source: TaskSource;
 	itemId: Id<"items">;
 	requestId: number;
 };
 
-type CreateTaskSheetCandidateRequest = {
+type TaskCandidateRequest = {
 	mode: "candidate";
-	source: CreateTaskSheetSource;
-	candidate: CreateTaskSheetCandidate;
+	source: TaskSource;
+	candidate: TaskCandidate;
 	requestId: number;
 };
 
@@ -116,9 +116,9 @@ export type QuickCreateParseResult =
 	| { status: "capped"; meter: { remainingUnits: number | "unlimited" } }
 	| { status: "error"; code: string };
 
-type CreateTaskSheetDraftEditRequest = {
+type TaskDraftEditRequest = {
 	mode: "draftEdit";
-	source: CreateTaskSheetSource;
+	source: TaskSource;
 	draft: QuickCreateDraftValue;
 	// Id into taskRouteResolvers; the /task screen calls the registered resolver on
 	// save so the Ask proposal card receives the edited draft (no Convex write here).
@@ -126,14 +126,14 @@ type CreateTaskSheetDraftEditRequest = {
 	requestId: number;
 };
 
-export type CreateTaskSheetRequest =
-	| CreateTaskSheetCreateRequest
-	| CreateTaskSheetItemRequest
-	| CreateTaskSheetCandidateRequest
-	| CreateTaskSheetDraftEditRequest;
+export type TaskRequest =
+	| TaskCreateRequest
+	| TaskItemRequest
+	| TaskCandidateRequest
+	| TaskDraftEditRequest;
 
 type ItemDetail = FunctionReturnType<typeof api.items.getById>;
-export type CreateTaskSheetItemDetail = NonNullable<ItemDetail>;
+export type TaskItemDetail = NonNullable<ItemDetail>;
 
 export const FLAG_CATEGORIES = [
 	{ value: "wrong_date", label: "Wrong date/time" },
@@ -200,7 +200,7 @@ export const createFormFromItem = (
 	});
 
 export const createFormFromCandidate = (
-	candidate: CreateTaskSheetCandidate,
+	candidate: TaskCandidate,
 ): MobilePlanningFormState =>
 	createFormState<Id<"users">>({
 		title: candidate.title,

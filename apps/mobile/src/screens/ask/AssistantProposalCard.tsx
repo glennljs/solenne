@@ -19,7 +19,7 @@ import { Button } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
-import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
+import { useTaskNavigator } from "@/screens/useTaskNavigator";
 
 type FeatherName = keyof typeof Feather.glyphMap;
 type DraftValue = QuickCreateDraft<Id<"users">>;
@@ -65,7 +65,7 @@ export const AssistantProposalCard = ({
 }) => {
 	const confirmProposal = useMutation(api.assistant.confirmProposal);
 	const rejectProposal = useMutation(api.assistant.rejectProposal);
-	const { openDraftEditSheet } = useCreateTaskSheet();
+	const { openDraftEdit } = useTaskNavigator();
 
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -142,7 +142,7 @@ export const AssistantProposalCard = ({
 	// set as soon as the user saves (the requiresReview "review & add" path).
 	const editDraft = (index: number, autoConfirm: boolean) => {
 		const base = editedDrafts;
-		openDraftEditSheet(
+		openDraftEdit(
 			base[index],
 			(edited) => {
 				const next = base.map((draft, i) => (i === index ? edited : draft));

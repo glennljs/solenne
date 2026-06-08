@@ -165,7 +165,7 @@ describe("users.deleteAccount", () => {
 				requestId: "req-delete",
 				provider: "openrouter",
 				model: "test-model",
-				promptVersion: "instruction-extraction-v2",
+				promptVersion: "instruction-extraction-v3",
 				inputHash: "quick-hash",
 				status: "completed",
 				draftCount: 1,

@@ -1,4 +1,4 @@
-import type { QuickCreateDraftValue } from "./CreateTaskSheetSession";
+import type { QuickCreateDraftValue } from "./TaskSession";
 
 // The task editor is a route now, so the Ask proposal-edit flow can't hand a
 // callback through navigation params. Instead the caller registers its resolver

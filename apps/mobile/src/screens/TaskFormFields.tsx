@@ -5,7 +5,8 @@ import { Pressable, ScrollView, Switch, Text, View } from "react-native";
 
 import { Input } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
-import type { CreateTaskSheetMembers } from "./CreateTaskSheetEditorTypes";
+import { DateTimeField } from "./DateTimeField";
+import type { TaskMembers } from "./TaskEditorTypes";
 import {
 	firstInitial,
 	ITEM_TYPES,
@@ -14,12 +15,11 @@ import {
 	replaceTimePart,
 	TIMING_OPTIONS,
 	valueToDate,
-} from "./CreateTaskSheetSession";
-import { DateTimeField } from "./DateTimeField";
+} from "./TaskSession";
 
-type CreateTaskSheetFormFieldsProps = {
+type TaskFormFieldsProps = {
 	form: MobilePlanningFormState;
-	members: CreateTaskSheetMembers;
+	members: TaskMembers;
 	showAssignee: boolean;
 	hasTiming: boolean;
 	onFieldChange: <K extends keyof MobilePlanningFormState>(
@@ -31,7 +31,7 @@ type CreateTaskSheetFormFieldsProps = {
 	children?: ReactNode;
 };
 
-export const CreateTaskSheetFormFields = ({
+export const TaskFormFields = ({
 	form,
 	members,
 	showAssignee,
@@ -40,7 +40,7 @@ export const CreateTaskSheetFormFields = ({
 	onAllDayChange,
 	onTimingModeChange,
 	children,
-}: CreateTaskSheetFormFieldsProps) => {
+}: TaskFormFieldsProps) => {
 	const startValue = valueToDate(form.startAt, form.allDay);
 	const endValue = valueToDate(form.endAt, form.allDay);
 	const dueValue = valueToDate(form.dueAt, form.allDay);

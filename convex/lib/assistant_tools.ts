@@ -191,7 +191,7 @@ export const itemTools: ToolSet = {
 	}),
 	createItemsFromText: createTool({
 		description:
-			"Parse a natural-language instruction into item drafts, then create a pending create-items proposal. This never writes items directly. To assign the created item(s) to a household member, first call listHouseholdMembers to resolve the name, then pass that member's userId as `ownerUserId` — it is applied to EVERY item created by this call. The text parser does NOT understand 'assign to …' phrasing, so the only way to assign at creation is this parameter. If different items should go to different owners (or some should stay unassigned), make separate createItemsFromText calls.",
+			"Parse a natural-language instruction into item drafts, then create a pending create-items proposal. This never writes items directly. To assign the created item(s) to a household member, first call listHouseholdMembers to resolve the name, then pass that member's userId as `ownerUserId` — it is applied to EVERY item created by this call. The parser can resolve simple single-member assignment phrases, but explicit `ownerUserId` is preferred for reliability. If different items should go to different owners (or some should stay unassigned), make separate createItemsFromText calls.",
 		inputSchema: z.object({
 			text: z.string(),
 			ownerUserId: z.string().nullable().optional(),
@@ -213,12 +213,18 @@ export const itemTools: ToolSet = {
 				requestId: `assistant:${ctx.messageId ?? "unknown"}:${options.toolCallId}`,
 			});
 			if (parsed.status !== "ok") return parsed;
-			const ownerUserId = input.ownerUserId
-				? (input.ownerUserId as Id<"users">)
-				: null;
+			const explicitOwnerUserId =
+				input.ownerUserId === undefined
+					? undefined
+					: input.ownerUserId
+						? (input.ownerUserId as Id<"users">)
+						: null;
 			const drafts = (parsed.drafts ?? []).map((draft) => ({
 				...draft,
-				ownerUserId,
+				ownerUserId:
+					explicitOwnerUserId === undefined
+						? (draft.ownerUserId ?? null)
+						: explicitOwnerUserId,
 			}));
 			const proposal = await ctx.runMutation(
 				internal.assistant.createCreateItemsProposalFromTool,

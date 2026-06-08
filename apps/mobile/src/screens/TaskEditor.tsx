@@ -1,39 +1,36 @@
 import { Text, View } from "react-native";
 
 import { Button, Input } from "@/design/primitives";
-import { CreateTaskSheetCandidateEvidence } from "./CreateTaskSheetCandidateEvidence";
-import { CreateTaskSheetDraftList } from "./CreateTaskSheetDraftList";
+import { TaskCandidateEvidence } from "./TaskCandidateEvidence";
+import { TaskDraftList } from "./TaskDraftList";
+import type { TaskHousehold, TaskMembers } from "./TaskEditorTypes";
+import { TaskFooter } from "./TaskFooter";
+import { TaskFormFields } from "./TaskFormFields";
+import { TaskQuickCapture } from "./TaskQuickCapture";
 import type {
-	CreateTaskSheetHousehold,
-	CreateTaskSheetMembers,
-} from "./CreateTaskSheetEditorTypes";
-import { CreateTaskSheetFooter } from "./CreateTaskSheetFooter";
-import { CreateTaskSheetFormFields } from "./CreateTaskSheetFormFields";
-import { CreateTaskSheetQuickCapture } from "./CreateTaskSheetQuickCapture";
-import type {
-	CreateTaskSheetItemDetail,
-	CreateTaskSheetRequest,
 	MobilePlanningFormState,
-} from "./CreateTaskSheetSession";
-import { useCreateTaskSheetEditorState } from "./useCreateTaskSheetEditorState";
+	TaskItemDetail,
+	TaskRequest,
+} from "./TaskSession";
+import { useTaskEditorState } from "./useTaskEditorState";
 
-type CreateTaskSheetEditorProps = {
+type TaskEditorProps = {
 	onClose: () => void;
-	request: CreateTaskSheetRequest;
+	request: TaskRequest;
 	initialForm: MobilePlanningFormState;
-	household: CreateTaskSheetHousehold;
-	members: CreateTaskSheetMembers;
-	itemDetail?: CreateTaskSheetItemDetail | null;
+	household: TaskHousehold;
+	members: TaskMembers;
+	itemDetail?: TaskItemDetail | null;
 };
 
-export const CreateTaskSheetEditor = ({
+export const TaskEditor = ({
 	onClose,
 	request,
 	initialForm,
 	household,
 	members,
 	itemDetail,
-}: CreateTaskSheetEditorProps) => {
+}: TaskEditorProps) => {
 	const {
 		form,
 		hasChanges,
@@ -71,7 +68,7 @@ export const CreateTaskSheetEditor = ({
 		handleDismissItem,
 		handleStatusChange,
 		handleViewFullEmail,
-	} = useCreateTaskSheetEditorState({
+	} = useTaskEditorState({
 		onClose,
 		request,
 		initialForm,
@@ -113,7 +110,7 @@ export const CreateTaskSheetEditor = ({
 	return (
 		<>
 			{isCreate ? (
-				<CreateTaskSheetQuickCapture
+				<TaskQuickCapture
 					text={captureText}
 					onChangeText={setCaptureText}
 					onParse={handleParse}
@@ -125,7 +122,7 @@ export const CreateTaskSheetEditor = ({
 
 			{listView ? (
 				<>
-					<CreateTaskSheetDraftList
+					<TaskDraftList
 						drafts={drafts}
 						createdIndices={createdIndices}
 						busy={isSaving}
@@ -169,7 +166,7 @@ export const CreateTaskSheetEditor = ({
 						}}
 					/>
 
-					<CreateTaskSheetFormFields
+					<TaskFormFields
 						form={form}
 						members={members}
 						showAssignee={showAssignee}
@@ -179,13 +176,13 @@ export const CreateTaskSheetEditor = ({
 						onTimingModeChange={handleTimingModeChange}
 					>
 						{sourceRecord && (isCandidate || isItem) ? (
-							<CreateTaskSheetCandidateEvidence
+							<TaskCandidateEvidence
 								mode={isCandidate ? "candidate" : "item"}
 								record={sourceRecord}
 								onViewFullEmail={handleViewFullEmail}
 							/>
 						) : null}
-					</CreateTaskSheetFormFields>
+					</TaskFormFields>
 
 					{errorNode}
 
@@ -200,7 +197,7 @@ export const CreateTaskSheetEditor = ({
 							{draftNeedsReview ? "Looks good — add it" : "Save changes"}
 						</Button>
 					) : (
-						<CreateTaskSheetFooter
+						<TaskFooter
 							request={request}
 							household={household}
 							status={itemDetail?.status}

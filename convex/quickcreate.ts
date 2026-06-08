@@ -33,6 +33,7 @@ const HARD_MAX_INPUT_LENGTH = 12_000;
 const editableOptionalString = v.union(v.string(), v.null());
 const editableOptionalNumber = v.union(v.number(), v.null());
 const editableOptionalBoolean = v.union(v.boolean(), v.null());
+const editableOptionalUserId = v.union(v.id("users"), v.null());
 const itemType = v.union(
 	v.literal("task"),
 	v.literal("event"),
@@ -49,6 +50,7 @@ const draftItemValidator = v.object({
 	title: v.string(),
 	summary: editableOptionalString,
 	location: editableOptionalString,
+	ownerUserId: v.optional(editableOptionalUserId),
 	dueAt: editableOptionalNumber,
 	startAt: editableOptionalNumber,
 	endAt: editableOptionalNumber,
@@ -73,6 +75,7 @@ type ParseContext = {
 	householdId: Id<"households">;
 	timezone: string;
 	dateFormatPreference: DateFormatPreference;
+	activeMembers: AssignmentMember[];
 };
 type StartQuickCreateRunResult = {
 	runId: Id<"quickCreateRuns">;
@@ -103,6 +106,7 @@ type DraftItem = {
 	title: string;
 	summary: string | null;
 	location: string | null;
+	ownerUserId?: Id<"users"> | null;
 	dueAt: number | null;
 	startAt: number | null;
 	endAt: number | null;
@@ -126,6 +130,12 @@ type ParseResult =
 			status: "error";
 			code: QuickCreateErrorCode;
 	  };
+type AssignmentMember = {
+	userId: Id<"users">;
+	userName?: string;
+	userEmail?: string;
+	isCurrentUser: boolean;
+};
 
 function getPositiveIntEnv(name: string, fallback: number): number {
 	const raw = process.env[name];
@@ -181,6 +191,87 @@ function getAmbiguousTimingText(candidate: {
 	);
 }
 
+function normalizeAssignmentText(value: string): string {
+	return value
+		.normalize("NFKD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.toLowerCase()
+		.replace(/[’']/g, "'");
+}
+
+function normalizeAssignmentAlias(value: string): string | null {
+	const normalized = normalizeAssignmentText(value)
+		.replace(/[^a-z0-9]+/g, " ")
+		.trim();
+	return normalized.length > 0 ? normalized : null;
+}
+
+function escapeRegex(value: string): string {
+	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function aliasRegexSource(alias: string): string {
+	return alias.split(/\s+/).map(escapeRegex).join("[\\s._-]+");
+}
+
+function getAssignmentScopes(text: string): string[] {
+	const pattern =
+		/(?:^|[^a-z0-9])(?:for|assign(?:ed|ing)?\s+to|owner\s+is|assigned\s*:)\s+([^.!?;\n]{1,120})/gi;
+	return [...text.matchAll(pattern)]
+		.map((match) => match[1]?.trim())
+		.filter((value): value is string => Boolean(value));
+}
+
+function getAssignmentAliases(member: AssignmentMember): string[] {
+	const aliases = new Set<string>();
+	const name = member.userName
+		? normalizeAssignmentAlias(member.userName)
+		: null;
+	if (name) {
+		aliases.add(name);
+		const firstName = name.split(" ")[0];
+		if (firstName && firstName.length >= 2) aliases.add(firstName);
+	}
+	if (member.isCurrentUser) {
+		aliases.add("me");
+		aliases.add("myself");
+	}
+	return [...aliases].sort((a, b) => b.length - a.length);
+}
+
+function hasAliasInAssignmentScope(scope: string, alias: string): boolean {
+	const aliasSource = aliasRegexSource(alias);
+	const pattern = new RegExp(`(?:^|[^a-z0-9])${aliasSource}(?=$|[^a-z0-9])`);
+	return pattern.test(scope);
+}
+
+function resolveOwnerUserIdFromInstruction(
+	text: string,
+	members: AssignmentMember[],
+): Id<"users"> | null {
+	const normalizedText = normalizeAssignmentText(text);
+	const assignmentScopes = getAssignmentScopes(normalizedText);
+	if (assignmentScopes.length === 0) return null;
+	const matchedUserIds = new Set<Id<"users">>();
+
+	for (const member of members) {
+		const aliases = getAssignmentAliases(member);
+		if (
+			aliases.some((alias) =>
+				assignmentScopes.some((scope) =>
+					hasAliasInAssignmentScope(scope, alias),
+				),
+			)
+		) {
+			matchedUserIds.add(member.userId);
+		}
+	}
+
+	if (matchedUserIds.size !== 1) return null;
+	const [ownerUserId] = matchedUserIds;
+	return ownerUserId ?? null;
+}
+
 export const getParseContext = internalQuery({
 	args: {
 		householdId: v.id("households"),
@@ -193,16 +284,36 @@ export const getParseContext = internalQuery({
 			v.literal("month_day"),
 			v.literal("day_month"),
 		),
+		activeMembers: v.array(
+			v.object({
+				userId: v.id("users"),
+				userName: v.optional(v.string()),
+				userEmail: v.optional(v.string()),
+				isCurrentUser: v.boolean(),
+			}),
+		),
 	}),
 	handler: async (ctx, args) => {
 		const membership = await requireHouseholdMember(ctx, args.householdId);
 		const household = await ctx.db.get(args.householdId);
 		if (!household) throw new ConvexError("Household not found");
+		const activeMembers = await ctx.db
+			.query("householdMembers")
+			.withIndex("by_householdId_and_status", (q) =>
+				q.eq("householdId", args.householdId).eq("status", "active"),
+			)
+			.take(100);
 		return {
 			actorUserId: membership.userId,
 			householdId: args.householdId,
 			timezone: household.timezone,
 			dateFormatPreference: household.dateFormatPreference ?? "day_month",
+			activeMembers: activeMembers.map((member) => ({
+				userId: member.userId,
+				userName: member.userName,
+				userEmail: member.userEmail,
+				isCurrentUser: member.userId === membership.userId,
+			})),
 		};
 	},
 });
@@ -456,6 +567,10 @@ async function executeParse(
 		const deduped = dedupeCandidates(mergedDrafts, (candidate) =>
 			buildCandidateFingerprint(candidate),
 		).slice(0, getMaxDrafts());
+		const ownerUserId = resolveOwnerUserIdFromInstruction(
+			text,
+			parseContext.activeMembers,
+		);
 		const drafts = deduped.map((candidate) => {
 			const resolvedTiming = resolveCandidateTiming({
 				itemType: candidate.itemType,
@@ -479,6 +594,7 @@ async function executeParse(
 				title: candidate.title,
 				summary: nullableString(candidate.summary),
 				location: nullableString(candidate.location),
+				ownerUserId,
 				dueAt: nullableNumber(resolvedTiming.dueAt),
 				startAt: nullableNumber(resolvedTiming.startAt),
 				endAt: nullableNumber(resolvedTiming.endAt),

@@ -22,7 +22,7 @@ import { api } from "@/convex/api";
 import { solenneColors } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
 import { AskTranscript } from "@/screens/ask/AskTranscript";
-import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
+import { useTaskNavigator } from "@/screens/useTaskNavigator";
 
 type SendResult =
 	| { status: "ok" }
@@ -54,7 +54,7 @@ export default function AskScreen() {
 
 function AskScreenInner() {
 	const router = useRouter();
-	const { openCreateTaskSheet } = useCreateTaskSheet();
+	const { openCreateTask } = useTaskNavigator();
 
 	const household = useQuery(api.households.getCurrentHousehold) as
 		| { _id: Id<"households"> }
@@ -174,7 +174,7 @@ function AskScreenInner() {
 
 	const onManualCreate = () => {
 		trackEvent("ask_manual_create_opened", { source: "header" });
-		openCreateTaskSheet({ source: "inbox" });
+		openCreateTask({ source: "inbox" });
 	};
 
 	return (

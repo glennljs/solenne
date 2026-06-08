@@ -15,8 +15,8 @@ import {
 	writePersistedAssigneeFilter,
 } from "@/lib/assigneeFilter";
 import { AssigneeFilterToggle } from "@/screens/AssigneeFilterToggle";
-import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
 import { ContextualTip } from "@/screens/onboarding/ContextualTip";
+import { useTaskNavigator } from "@/screens/useTaskNavigator";
 import { MonthGrid } from "./calendar/CalendarGrid";
 import { CalendarLegend } from "./calendar/CalendarLegend";
 import {
@@ -68,7 +68,7 @@ export const CalendarScreen = () => {
 	);
 	const [assigneeFilter, setAssigneeFilter] =
 		useState<AssigneeFilterValue>("everyone");
-	const { openCreateTaskSheet, openItemTaskSheet } = useCreateTaskSheet();
+	const { openCreateTask, openItemTask } = useTaskNavigator();
 	const currentUser = useQuery(api.users.getCurrentUser);
 	const household = useQuery(api.households.getCurrentHousehold);
 	const members = useQuery(
@@ -220,7 +220,7 @@ export const CalendarScreen = () => {
 		});
 	};
 	const openCalendarCreateSheet = (date?: Date) => {
-		openCreateTaskSheet({
+		openCreateTask({
 			source: "calendar",
 			initialValues: date
 				? { allDay: true, startAt: startOfDay(date).getTime() }
@@ -241,7 +241,7 @@ export const CalendarScreen = () => {
 	const handleOpenCalendarItem = (item: MobileCalendarItem) => {
 		trackEvent("calendar_item_opened", { view });
 		trackEvent("inbox_item_opened", { source: "calendar" });
-		openItemTaskSheet(item._id, { source: "calendar" });
+		openItemTask(item._id, { source: "calendar" });
 	};
 
 	const handleViewChange = (nextView: ViewMode) => {

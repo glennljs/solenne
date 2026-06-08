@@ -10,7 +10,7 @@ import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors, solenneSpacing } from "@/design/tokens";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
 import { HeaderBackButton } from "@/navigation/HeaderBackButton";
-import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
+import { useTaskNavigator } from "@/screens/useTaskNavigator";
 
 import { EmailBodyViewer } from "./EmailBodyViewer";
 import { EmailCandidatesSection } from "./EmailCandidatesSection";
@@ -42,7 +42,7 @@ export const EmailDetailScreen = ({
 	);
 	const approveCandidate = useMutation(api.ingestion.approveCandidate);
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
-	const { openCandidateTaskSheet, openItemTaskSheet } = useCreateTaskSheet();
+	const { openCandidateTask, openItemTask } = useTaskNavigator();
 	const [inflightCandidateId, setInflightCandidateId] =
 		useState<Id<"extractionCandidates"> | null>(null);
 	const [candidateError, setCandidateError] = useState<string | null>(null);
@@ -220,10 +220,10 @@ export const EmailDetailScreen = ({
 				}
 				inflightCandidateId={inflightCandidateId}
 				onReviewCandidate={(candidate) =>
-					openCandidateTaskSheet(candidate, { source: "inbox" })
+					openCandidateTask(candidate, { source: "inbox" })
 				}
 				onOpenPromotedItem={(itemId) =>
-					openItemTaskSheet(itemId, { source: "inbox" })
+					openItemTask(itemId, { source: "inbox" })
 				}
 				onApproveCandidate={(candidateId) => {
 					if (inflightCandidateId) return;

@@ -3,9 +3,9 @@ import { Text, View } from "react-native";
 
 import { Button, Input } from "@/design/primitives";
 import { solenneColors } from "@/design/tokens";
-import type { QuickCreateParseResult } from "./CreateTaskSheetSession";
+import type { QuickCreateParseResult } from "./TaskSession";
 
-type CreateTaskSheetQuickCaptureProps = {
+type TaskQuickCaptureProps = {
 	text: string;
 	onChangeText: (text: string) => void;
 	onParse: () => void;
@@ -14,19 +14,19 @@ type CreateTaskSheetQuickCaptureProps = {
 	parseResult: QuickCreateParseResult | null;
 };
 
-// Natural-language capture box at the top of the manual create sheet (create mode
+// Natural-language capture box at the top of the manual create screen (create mode
 // only). Mirrors web's QuickCreateCreateBody "Describe it" section: free text →
 // quickcreate.parse → drafts. The owning editor drops 1 draft into the form or
 // shows a list for 2+. Cap / error / clarification states surface inline; the
 // manual form below stays usable regardless.
-export const CreateTaskSheetQuickCapture = ({
+export const TaskQuickCapture = ({
 	text,
 	onChangeText,
 	onParse,
 	isParsing,
 	disabled,
 	parseResult,
-}: CreateTaskSheetQuickCaptureProps) => {
+}: TaskQuickCaptureProps) => {
 	const remaining =
 		parseResult?.status === "capped" ? parseResult.meter.remainingUnits : null;
 

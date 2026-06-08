@@ -5,13 +5,13 @@ import { Pressable } from "react-native";
 
 import { solenneColors, solenneShadows } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
-import { useCreateTaskSheet } from "@/screens/CreateTaskSheetProvider";
-import type { CreateTaskSheetSource } from "@/screens/CreateTaskSheetSession";
+import type { TaskSource } from "@/screens/TaskSession";
+import { useTaskNavigator } from "@/screens/useTaskNavigator";
 
 const nativeTabBarClearance = 104;
 
 type CreateTaskFabProps = {
-	source?: CreateTaskSheetSource;
+	source?: TaskSource;
 };
 
 // Primary AI entry: tap opens the full-screen "Ask Sol" conversational surface
@@ -21,7 +21,7 @@ type CreateTaskFabProps = {
 export const CreateTaskFab = ({ source = "inbox" }: CreateTaskFabProps) => {
 	const [isPressed, setIsPressed] = useState(false);
 	const router = useRouter();
-	const { openCreateTaskSheet } = useCreateTaskSheet();
+	const { openCreateTask } = useTaskNavigator();
 
 	return (
 		<Pressable
@@ -40,7 +40,7 @@ export const CreateTaskFab = ({ source = "inbox" }: CreateTaskFabProps) => {
 			}}
 			onLongPress={() => {
 				trackEvent("ask_manual_create_opened", { source: "fab_longpress" });
-				openCreateTaskSheet({ source });
+				openCreateTask({ source });
 			}}
 			onPressIn={() => setIsPressed(true)}
 			onPressOut={() => setIsPressed(false)}

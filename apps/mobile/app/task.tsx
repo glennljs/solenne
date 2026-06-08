@@ -7,13 +7,12 @@ import {
 	initialWindowMetrics,
 	SafeAreaProvider,
 } from "react-native-safe-area-context";
-
-import type {
-	CreateTaskSheetCandidate,
-	CreateTaskSheetRequest,
-	CreateTaskSheetSource,
-} from "@/screens/CreateTaskSheetSession";
 import { TaskScreen } from "@/screens/TaskScreen";
+import type {
+	TaskCandidate,
+	TaskRequest,
+	TaskSource,
+} from "@/screens/TaskSession";
 import { discardTaskResolver } from "@/screens/taskRouteResolvers";
 
 type RouteParams = Record<string, string | string[] | undefined>;
@@ -22,9 +21,9 @@ const first = (value: string | string[] | undefined): string | undefined =>
 	Array.isArray(value) ? value[0] : value;
 
 // Rebuild the editor request from route params. Object payloads were JSON-encoded
-// by useCreateTaskSheet; draftEdit also carries a resolverId into taskRouteResolvers.
-const parseRequest = (params: RouteParams): CreateTaskSheetRequest => {
-	const source: CreateTaskSheetSource =
+// by useTaskNavigator; draftEdit also carries a resolverId into taskRouteResolvers.
+const parseRequest = (params: RouteParams): TaskRequest => {
+	const source: TaskSource =
 		first(params.source) === "calendar" ? "calendar" : "inbox";
 
 	switch (first(params.mode)) {
@@ -39,9 +38,7 @@ const parseRequest = (params: RouteParams): CreateTaskSheetRequest => {
 			return {
 				mode: "candidate",
 				source,
-				candidate: JSON.parse(
-					first(params.candidate) ?? "{}",
-				) as CreateTaskSheetCandidate,
+				candidate: JSON.parse(first(params.candidate) ?? "{}") as TaskCandidate,
 				requestId: 0,
 			};
 		case "draftEdit":

@@ -43,6 +43,36 @@ const seedHousehold = async (
 		return { userId, householdId };
 	});
 
+const addHouseholdMember = async (
+	t: ReturnType<typeof convexTest>,
+	args: {
+		householdId: Id<"households">;
+		now: number;
+		name: string;
+		email: string;
+	},
+) =>
+	t.run(async (ctx) => {
+		const userId = await ctx.db.insert("users", {
+			name: args.name,
+			email: args.email,
+			tokenIdentifier: `test|quick-create-${args.email}-${args.now}`,
+			createdAt: args.now,
+			updatedAt: args.now,
+		});
+		await ctx.db.insert("householdMembers", {
+			householdId: args.householdId,
+			userId,
+			userName: args.name,
+			userEmail: args.email,
+			role: "member",
+			status: "active",
+			createdAt: args.now,
+			joinedAt: args.now,
+		});
+		return userId;
+	});
+
 function setupProviderEnv() {
 	vi.stubEnv("EMAIL_EXTRACTION_PROVIDER", "openrouter");
 	vi.stubEnv("OPENROUTER_API_KEY", "sk-test");
@@ -159,7 +189,7 @@ describe("quickCreate.parse", () => {
 				requestId: "req-ok",
 				status: "completed",
 				draftCount: 2,
-				promptVersion: "instruction-extraction-v2",
+				promptVersion: "instruction-extraction-v3",
 			});
 
 			const usage = await ctx.db
@@ -243,9 +273,87 @@ describe("quickCreate.parse", () => {
 				requestId: "req-prep-merge",
 				status: "completed",
 				draftCount: 1,
-				promptVersion: "instruction-extraction-v2",
+				promptVersion: "instruction-extraction-v3",
 			});
 		});
+	});
+
+	test("resolves clear assignee phrases to an active household member", async () => {
+		setupProviderEnv();
+		const fetchMock = mockOpenRouterPayload({
+			drafts: [
+				{
+					actionability: "action",
+					itemType: "event",
+					title: "Tennis practice",
+					summary: null,
+					location: null,
+					dueText: null,
+					startText: "7pm",
+					endText: null,
+					allDay: false,
+					confidenceScore: 0.9,
+					requiresReview: false,
+					evidenceText: "Tennis practice at 7pm",
+				},
+			],
+			needsClarification: null,
+		});
+		const t = convexTest(schema, modules);
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const jordanId = await addHouseholdMember(t, {
+			householdId,
+			now,
+			name: "Jordan Lee",
+			email: "jordan@example.com",
+		});
+		await addHouseholdMember(t, {
+			householdId,
+			now,
+			name: "Alex Kim",
+			email: "alex@example.com",
+		});
+
+		for (const [index, text] of [
+			"Tennis practice at 7pm for Jordan",
+			"Tennis practice assigned to Jordan",
+		].entries()) {
+			const result = await t
+				.withIdentity(asUserIdentity(userId))
+				.action(api.quickcreate.parse, {
+					householdId,
+					text,
+					requestId: `req-assignee-${index}`,
+				});
+
+			expect(result.status).toBe("ok");
+			if (result.status !== "ok") throw new Error("Expected ok result");
+			expect(result.drafts).toHaveLength(1);
+			expect(result.drafts[0]).toMatchObject({
+				type: "event",
+				title: "Tennis practice",
+				ownerUserId: jordanId,
+			});
+		}
+
+		const ambiguousResult = await t
+			.withIdentity(asUserIdentity(userId))
+			.action(api.quickcreate.parse, {
+				householdId,
+				text: "Tennis practice at 7pm for Jordan and Alex",
+				requestId: "req-assignee-ambiguous",
+			});
+
+		expect(ambiguousResult.status).toBe("ok");
+		if (ambiguousResult.status !== "ok") {
+			throw new Error("Expected ok result");
+		}
+		expect(ambiguousResult.drafts[0]).toMatchObject({
+			ownerUserId: null,
+		});
+
+		expect(fetchMock).toHaveBeenCalledTimes(3);
 	});
 
 	test("returns capped without calling the provider", async () => {

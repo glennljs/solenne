@@ -2,7 +2,7 @@ import { casual } from "chrono-node";
 import { DateTime, FixedOffsetZone, IANAZone } from "luxon";
 
 export const EXTRACTION_PROMPT_VERSION = "email-extraction-v11";
-export const INSTRUCTION_PROMPT_VERSION = "instruction-extraction-v2";
+export const INSTRUCTION_PROMPT_VERSION = "instruction-extraction-v3";
 export const MAX_EXTRACTION_INPUT_LENGTH = 12_000;
 export const DATE_FORMAT_PREFERENCE_VALUES = Object.freeze([
 	"month_day",
@@ -845,6 +845,7 @@ export const DEFAULT_INSTRUCTION_PROMPT_INSTRUCTIONS = [
 	"Create separate prep or bring drafts only when the prep is the item to track, has its own timing, location, status, or completion state, or no single parent event can clearly absorb it.",
 	'Default actionability to "action" unless the user clearly says the item is informational only.',
 	"Use only grounded fields from the instruction. Do not invent people, locations, times, or details.",
+	"Assignment phrases such as for Jordan, assigned to Jordan, or assign to me indicate ownership; do not put assignment wording in the title or summary unless it describes the activity itself.",
 	"Use these exact field names in every draft object: actionability, itemType, title, summary, location, dueText, startText, endText, allDay, confidenceScore, requiresReview, evidenceText.",
 	"Use these itemType values only: task, event, deadline, payment, form, pickup, bring, other.",
 	"Type selection rules:",

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { resolveExtractedCandidateTiming } from "./email_timing";
+import {
+	resolveExtractedCandidateTiming,
+	resolveQueryTimingRange,
+} from "./email_timing";
 
 const sentAt = Date.parse("2026-04-01T08:00:00+08:00");
 const receivedAt = Date.parse("2026-04-01T08:05:00+08:00");
@@ -148,5 +151,81 @@ describe("resolveExtractedCandidateTiming", () => {
 
 		expect(resolved.startAt).toBe(Date.parse("2026-04-05T00:00:00Z"));
 		expect(resolved.requiresReviewOverride).toBeUndefined();
+	});
+});
+
+describe("resolveQueryTimingRange", () => {
+	// Thursday, 2026-06-04 08:00 in Singapore.
+	const anchorMs = Date.parse("2026-06-04T08:00:00+08:00");
+	const timezone = "Asia/Singapore";
+
+	const resolve = (text: string) =>
+		resolveQueryTimingRange({ text, anchorMs, timezone });
+
+	it("resolves next week to the next calendar week", () => {
+		const range = resolve("next week");
+		expect(range?.rangeStartAt).toBe(Date.parse("2026-06-08T00:00:00+08:00"));
+		expect(range?.rangeEndAt).toBe(Date.parse("2026-06-14T23:59:59.999+08:00"));
+		expect(range?.rangeLabel).toBe("2026-06-08 to 2026-06-14");
+	});
+
+	it("resolves this weekend to the current week's Saturday and Sunday", () => {
+		const range = resolve("this weekend");
+		expect(range?.rangeStartAt).toBe(Date.parse("2026-06-06T00:00:00+08:00"));
+		expect(range?.rangeEndAt).toBe(Date.parse("2026-06-07T23:59:59.999+08:00"));
+	});
+
+	it("resolves next month to the next calendar month", () => {
+		const range = resolve("next month");
+		expect(range?.rangeStartAt).toBe(Date.parse("2026-07-01T00:00:00+08:00"));
+		expect(range?.rangeEndAt).toBe(Date.parse("2026-07-31T23:59:59.999+08:00"));
+	});
+
+	it("resolves the week after next", () => {
+		const range = resolve("the week after next");
+		expect(range?.rangeStartAt).toBe(Date.parse("2026-06-15T00:00:00+08:00"));
+		expect(range?.rangeEndAt).toBe(Date.parse("2026-06-21T23:59:59.999+08:00"));
+	});
+
+	it("resolves a rolling next-N-days window", () => {
+		const range = resolve("the next 10 days");
+		expect(range?.rangeStartAt).toBe(Date.parse("2026-06-04T00:00:00+08:00"));
+		expect(range?.rangeEndAt).toBe(Date.parse("2026-06-14T23:59:59.999+08:00"));
+	});
+
+	it("resolves rest of the month from the anchor", () => {
+		const range = resolve("rest of the month");
+		expect(range?.rangeStartAt).toBe(anchorMs);
+		expect(range?.rangeEndAt).toBe(Date.parse("2026-06-30T23:59:59.999+08:00"));
+	});
+
+	it("resolves a bare month name to its next occurrence", () => {
+		const range = resolve("in March");
+		expect(range?.rangeStartAt).toBe(Date.parse("2027-03-01T00:00:00+08:00"));
+		expect(range?.rangeEndAt).toBe(Date.parse("2027-03-31T23:59:59.999+08:00"));
+	});
+
+	it("resolves a month with an explicit year", () => {
+		const range = resolve("June 2027");
+		expect(range?.rangeStartAt).toBe(Date.parse("2027-06-01T00:00:00+08:00"));
+		expect(range?.rangeEndAt).toBe(Date.parse("2027-06-30T23:59:59.999+08:00"));
+	});
+
+	it("resolves explicit date ranges through the phrase parser", () => {
+		const range = resolve("June 15 to June 20");
+		expect(range?.rangeStartAt).toBe(Date.parse("2026-06-15T00:00:00+08:00"));
+		expect(range?.rangeEndAt).toBe(Date.parse("2026-06-20T23:59:59.999+08:00"));
+	});
+
+	it("widens single days to whole-day ranges", () => {
+		const range = resolve("tomorrow");
+		expect(range?.rangeStartAt).toBe(Date.parse("2026-06-05T00:00:00+08:00"));
+		expect(range?.rangeEndAt).toBe(Date.parse("2026-06-05T23:59:59.999+08:00"));
+	});
+
+	it("returns null for phrases that name no concrete window", () => {
+		expect(resolve("soon")).toBeNull();
+		expect(resolve("sometime")).toBeNull();
+		expect(resolve("whenever works")).toBeNull();
 	});
 });

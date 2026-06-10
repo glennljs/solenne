@@ -143,6 +143,23 @@ export function resolveCandidateTiming(input: {
 	allDay?: boolean;
 	requiresReviewOverride?: boolean;
 };
+/**
+ * Resolve a natural-language date-range phrase ("next week", "this weekend",
+ * "next month", "June", "next 10 days", "June 15 to June 20") into concrete
+ * day-granular range timestamps anchored at `anchorMs` in `timezone`. Built
+ * for direct user queries, so relative phrases are always trusted. Returns
+ * null when the text does not name a resolvable date or range.
+ */
+export function resolveTimingRange(input: {
+	text: string;
+	anchorMs: number;
+	timezone?: string | null;
+	dateFormatPreference?: DateFormatPreference | null;
+}): {
+	rangeStartAt: number;
+	rangeEndAt: number;
+	rangeLabel: string;
+} | null;
 export function resolveParsedExtractionCandidates(
 	candidates: ParsedExtractionCandidate[],
 	context: {

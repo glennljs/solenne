@@ -137,6 +137,16 @@ export function resolveCandidateTiming(input: {
 	allDay?: boolean;
 	requiresReviewOverride?: boolean;
 };
+export function resolveTimingRange(input: {
+	text: string;
+	anchorMs: number;
+	timezone?: string | null;
+	dateFormatPreference?: DateFormatPreference | null;
+}): {
+	rangeStartAt: number;
+	rangeEndAt: number;
+	rangeLabel: string;
+} | null;
 export function resolveParsedExtractionCandidates(
 	candidates: ParsedExtractionCandidate[],
 	context: {

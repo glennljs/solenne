@@ -2,6 +2,7 @@ import {
 	type DateFormatPreference,
 	type ItemType,
 	resolveCandidateTiming,
+	resolveTimingRange,
 } from "@solenne/email-extraction-core/shared";
 
 function offsetMinutesToTimezone(
@@ -44,5 +45,21 @@ export function resolveExtractedCandidateTiming(input: {
 			"UTC",
 		dateFormatPreference: input.dateFormatPreference ?? "day_month",
 		trustRelativeDates: input.trustRelativeDates,
+	});
+}
+
+// Range resolution for direct user queries ("what's on next week"), where
+// relative phrases name a concrete window rather than an ambiguous deadline.
+export function resolveQueryTimingRange(input: {
+	text: string;
+	anchorMs: number;
+	timezone?: string;
+	dateFormatPreference?: DateFormatPreference | null;
+}) {
+	return resolveTimingRange({
+		text: input.text,
+		anchorMs: input.anchorMs,
+		timezone: input.timezone ?? "UTC",
+		dateFormatPreference: input.dateFormatPreference ?? "day_month",
 	});
 }

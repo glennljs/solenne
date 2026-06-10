@@ -679,6 +679,175 @@ export function resolveCandidateTiming({
 	};
 }
 
+const RANGE_MODIFIER_OFFSETS = {
+	this: 0,
+	next: 1,
+	coming: 1,
+	following: 1,
+	upcoming: 1,
+	last: -1,
+};
+
+const RANGE_COUNT_WORDS = {
+	one: 1,
+	two: 2,
+	three: 3,
+	four: 4,
+	five: 5,
+	six: 6,
+	seven: 7,
+	eight: 8,
+	nine: 9,
+	ten: 10,
+	eleven: 11,
+	twelve: 12,
+	couple: 2,
+	"couple of": 2,
+	few: 3,
+};
+
+const RANGE_UNIT_AFTER_NEXT_PATTERN =
+	/\b(weekend|week|month|quarter|year)\s+after\s+next\b/;
+const RANGE_REST_OF_PATTERN =
+	/\b(?:rest|remainder)\s+of\s+(?:the\s+|this\s+)?(day|weekend|week|month|quarter|year)\b/;
+const RANGE_NEXT_COUNT_PATTERN =
+	/\b(?:the\s+)?(?:next|coming|following|upcoming)\s+(\d{1,3}|couple of|couple|few|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(day|week|month)s?\b/;
+const RANGE_MODIFIER_UNIT_PATTERN =
+	/\b(?:(this|next|coming|following|upcoming|last)\s+)(weekend|week|month|quarter|year)\b/;
+const RANGE_MONTH_NAME_PATTERN =
+	/^(?:in\s+|during\s+|for\s+)?(?:(this|next|last)\s+)?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+(20\d{2}))?$/;
+const RANGE_YEAR_PATTERN = /^(?:in\s+)?(20\d{2})$/;
+const RANGE_MONTH_INDEX = {
+	jan: 1,
+	feb: 2,
+	mar: 3,
+	apr: 4,
+	may: 5,
+	jun: 6,
+	jul: 7,
+	aug: 8,
+	sep: 9,
+	oct: 10,
+	nov: 11,
+	dec: 12,
+};
+
+function toTimingRange(start, end) {
+	if (!start?.isValid || !end?.isValid || end < start) return null;
+	return {
+		rangeStartAt: start.toMillis(),
+		rangeEndAt: end.toMillis(),
+		rangeLabel: `${start.toISODate()} to ${end.toISODate()}`,
+	};
+}
+
+function calendarUnitRange(anchor, unit, offset) {
+	if (unit === "weekend") {
+		// Saturday and Sunday of the ISO week `offset` weeks away.
+		const monday = anchor.startOf("week").plus({ weeks: offset });
+		return toTimingRange(
+			monday.plus({ days: 5 }).startOf("day"),
+			monday.plus({ days: 6 }).endOf("day"),
+		);
+	}
+	const start = anchor.startOf(unit).plus({ [`${unit}s`]: offset });
+	return toTimingRange(start, start.endOf(unit));
+}
+
+/**
+ * Resolve a natural-language date-range phrase ("next week", "this weekend",
+ * "next month", "June", "next 10 days", "June 15 to June 20", ...) into
+ * concrete day-granular [rangeStartAt, rangeEndAt] timestamps anchored at
+ * `anchorMs` in `timezone`. Built for direct user queries, so relative phrases
+ * are always trusted. Returns null when the text does not name a resolvable
+ * date or range (e.g. "soon", "sometime").
+ */
+export function resolveTimingRange({
+	text,
+	anchorMs,
+	timezone,
+	dateFormatPreference,
+}) {
+	const cleaned = cleanInline(text);
+	if (!cleaned || !Number.isFinite(anchorMs)) return null;
+	const zoneConfig = getZoneConfig(timezone, anchorMs);
+	const anchor = DateTime.fromMillis(anchorMs, { zone: zoneConfig.zone });
+	const normalized = cleaned.toLowerCase();
+
+	const afterNext = normalized.match(RANGE_UNIT_AFTER_NEXT_PATTERN);
+	if (afterNext) {
+		return calendarUnitRange(anchor, afterNext[1], 2);
+	}
+
+	const restOf = normalized.match(RANGE_REST_OF_PATTERN);
+	if (restOf) {
+		const unit = restOf[1];
+		const end =
+			unit === "weekend"
+				? anchor.startOf("week").plus({ days: 6 }).endOf("day")
+				: anchor.endOf(unit);
+		return toTimingRange(anchor, end);
+	}
+
+	const nextCount = normalized.match(RANGE_NEXT_COUNT_PATTERN);
+	if (nextCount) {
+		const count = RANGE_COUNT_WORDS[nextCount[1]] ?? Number(nextCount[1]);
+		const unit = nextCount[2];
+		if (Number.isFinite(count) && count > 0) {
+			return toTimingRange(
+				anchor.startOf("day"),
+				anchor.plus({ [`${unit}s`]: count }).endOf("day"),
+			);
+		}
+	}
+
+	const modifierUnit = normalized.match(RANGE_MODIFIER_UNIT_PATTERN);
+	if (modifierUnit) {
+		const offset = RANGE_MODIFIER_OFFSETS[modifierUnit[1]] ?? 0;
+		return calendarUnitRange(anchor, modifierUnit[2], offset);
+	}
+
+	const monthName = normalized.match(RANGE_MONTH_NAME_PATTERN);
+	if (monthName) {
+		const modifier = monthName[1];
+		const month = RANGE_MONTH_INDEX[monthName[2].slice(0, 3)];
+		const explicitYear = monthName[3] ? Number(monthName[3]) : undefined;
+		let start = anchor.set({ month }).startOf("month");
+		if (explicitYear !== undefined) {
+			start = start.set({ year: explicitYear });
+		} else if (modifier === "last") {
+			if (start >= anchor.startOf("month")) start = start.minus({ years: 1 });
+		} else if (modifier === "next" && start.month === anchor.month) {
+			start = start.plus({ years: 1 });
+		} else if (start.endOf("month") < anchor) {
+			start = start.plus({ years: 1 });
+		}
+		return toTimingRange(start, start.endOf("month"));
+	}
+
+	const yearOnly = normalized.match(RANGE_YEAR_PATTERN);
+	if (yearOnly) {
+		const start = anchor.set({ year: Number(yearOnly[1]) }).startOf("year");
+		return toTimingRange(start, start.endOf("year"));
+	}
+
+	// Anything else — explicit dates, "tomorrow", "next friday", "June 15 to
+	// June 20" — goes through the shared phrase parser in instruction mode and
+	// is widened to whole days, which is what list filters expect.
+	const parsed = parseTimingPhrase({
+		text: cleaned,
+		anchorMs,
+		timezone,
+		dateFormatPreference,
+		trustRelativeDates: true,
+	});
+	if (parsed.kind !== "parsed") return null;
+	return toTimingRange(
+		parsed.start.startOf("day"),
+		(parsed.end ?? parsed.start).endOf("day"),
+	);
+}
+
 export function resolveParsedExtractionCandidates(candidates, context) {
 	return candidates.map((candidate) => {
 		const resolved = resolveCandidateTiming({

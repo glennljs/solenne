@@ -198,7 +198,7 @@ export const itemTools: ToolSet = {
 	}),
 	resolveItemTiming: createTool({
 		description:
-			"Resolve natural-language timing text into item timestamps in the household timezone. Use this before listItems for relative date ranges other than built-in overdue/due-soon/today/this-week filters, and before update/bulkUpdate when the user asks to reschedule by words like 'next Friday' or 'tomorrow morning'.",
+			"Resolve natural-language timing text in the household timezone. Use this before listItems for relative date ranges other than built-in overdue/due-soon/today/this-week filters, and before update/bulkUpdate when the user asks to reschedule by words like 'next Friday' or 'tomorrow morning'. The response always includes `now` (current epoch ms) and the household timezone. Point phrases return dueAt/startAt for scheduling. Range phrases ('next week', 'next month', 'this weekend', 'June', 'next 10 days') return rangeStartAt/rangeEndAt — pass those directly as listItems dateFrom/dateTo. requiresReviewOverride=true only means the phrase does not pin a single timestamp; a returned range is still valid for queries, but ask the user for a specific day before proposing a reschedule from it. If the response contains neither point timestamps nor a range, NEVER invent epoch milliseconds for dateFrom/dateTo — ask the user to clarify the dates instead.",
 		inputSchema: z.object({
 			text: z.string(),
 			itemType: zItemType.optional(),

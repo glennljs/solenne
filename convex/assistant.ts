@@ -58,7 +58,10 @@ import {
 	type SendMessageResult,
 	settableStatusValidator,
 } from "./lib/assistant_shared";
-import { resolveExtractedCandidateTiming } from "./lib/email_timing";
+import {
+	resolveExtractedCandidateTiming,
+	resolveQueryTimingRange,
+} from "./lib/email_timing";
 import {
 	getSoleActiveHouseholdMemberUserId,
 	requireAssignableOwner,
@@ -1567,19 +1570,33 @@ export const resolveItemTimingForTool = internalQuery({
 		const household = await ctx.db.get(thread.householdId);
 		const itemType =
 			args.itemType ?? (args.mode === "start" ? "event" : "task");
+		const now = Date.now();
+		const timezone = household?.timezone ?? "UTC";
 		const timing = resolveExtractedCandidateTiming({
 			itemType,
 			dueText: args.mode === "start" ? undefined : args.text,
 			startText: args.mode === "start" ? args.text : undefined,
-			receivedAt: Date.now(),
-			timezone: household?.timezone ?? "UTC",
+			receivedAt: now,
+			timezone,
 			dateFormatPreference: household?.dateFormatPreference ?? null,
 			trustRelativeDates: true,
+		});
+		// Range phrases ("next week", "next month", "June") don't pin a single
+		// timestamp, but they do name a concrete window — resolve it server-side
+		// so the model never has to guess epoch values for date filters.
+		const range = resolveQueryTimingRange({
+			text: args.text,
+			anchorMs: now,
+			timezone,
+			dateFormatPreference: household?.dateFormatPreference ?? null,
 		});
 		return {
 			itemType,
 			text: args.text,
+			now,
+			timezone,
 			...timing,
+			...(range ?? {}),
 		};
 	},
 });

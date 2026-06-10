@@ -2045,6 +2045,46 @@ describe("assistant listItems tool", () => {
 		expect(timing.dueAt).toBe(Date.parse("2026-06-08T19:00:00+08:00"));
 		expect(timing.allDay).toBe(false);
 	});
+
+	test("resolves range phrases like next week into date filter bounds", async () => {
+		const t = createTest();
+		// Thursday, 2026-06-04 08:00 in the household timezone (Asia/Singapore).
+		const now = Date.parse("2026-06-04T00:00:00Z");
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		const { userId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+
+		const timing = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.resolveItemTimingForTool, {
+				componentThreadId,
+				text: "next week",
+			});
+
+		// No single timestamp — but a concrete range plus a real time anchor, so
+		// the model never invents dateFrom/dateTo epoch values.
+		expect(timing.dueAt).toBeUndefined();
+		expect(timing.requiresReviewOverride).toBe(true);
+		expect(timing.now).toBe(now);
+		expect(timing.timezone).toBe("Asia/Singapore");
+		expect(timing.rangeStartAt).toBe(Date.parse("2026-06-08T00:00:00+08:00"));
+		expect(timing.rangeEndAt).toBe(Date.parse("2026-06-14T23:59:59.999+08:00"));
+
+		const monthTiming = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.resolveItemTimingForTool, {
+				componentThreadId,
+				text: "next month",
+			});
+
+		expect(monthTiming.rangeStartAt).toBe(
+			Date.parse("2026-07-01T00:00:00+08:00"),
+		);
+		expect(monthTiming.rangeEndAt).toBe(
+			Date.parse("2026-07-31T23:59:59.999+08:00"),
+		);
+	});
 });
 
 describe("assistant suggestChips", () => {

@@ -192,6 +192,9 @@ async function seedItem(
 			| "bring"
 			| "other";
 		dueAt?: number;
+		startAt?: number;
+		endAt?: number;
+		allDay?: boolean;
 		summary?: string;
 		location?: string;
 		evidenceText?: string;
@@ -212,9 +215,12 @@ async function seedItem(
 			location: args.location,
 			evidenceText: args.evidenceText,
 			dueAt: args.dueAt,
-			primaryDateAt: args.dueAt,
+			startAt: args.startAt,
+			endAt: args.endAt,
+			allDay: args.allDay,
+			primaryDateAt: args.startAt ?? args.dueAt,
 			visiblePrimaryDateAt:
-				args.status === "dismissed" ? undefined : args.dueAt,
+				args.status === "dismissed" ? undefined : (args.startAt ?? args.dueAt),
 			createdAt: args.now,
 			updatedAt: args.now,
 		}),
@@ -296,6 +302,10 @@ describe("assistant tool context", () => {
 		expect(getAssistantAgent().options.instructions).toContain(
 			"call the appropriate read tool again in that same turn",
 		);
+		expect(getAssistantAgent().options.instructions).toContain(
+			"call rescheduleItem with the user's timing phrase exactly as written",
+		);
+		expect(itemTools.rescheduleItem).toBeDefined();
 		expect(getAssistantAgent().options.contextHandler).toEqual(
 			expect.any(Function),
 		);
@@ -612,6 +622,72 @@ describe("assistant proposals", () => {
 				status: "applied",
 				resultItemIds: [itemId],
 			});
+		});
+	});
+
+	test("preserves an item's local time when a reschedule only names a new day", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-10T08:00:00+08:00");
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const originalStartAt = Date.parse("2026-06-11T19:00:00+08:00");
+		const originalEndAt = Date.parse("2026-06-11T20:00:00+08:00");
+		const itemId = await seedItem(t, {
+			householdId,
+			title: "Dentist appointment",
+			type: "event",
+			startAt: originalStartAt,
+			endAt: originalEndAt,
+			allDay: false,
+			now,
+		});
+
+		const proposal = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createRescheduleItemProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-reschedule",
+				toolCallId: "tool-reschedule",
+				itemId,
+				timingText: "Friday",
+			});
+
+		expect(proposal).toMatchObject({
+			status: "proposal",
+			preservedTime: true,
+		});
+		if (proposal.status !== "proposal") {
+			throw new Error("Expected a reschedule proposal");
+		}
+		await t.run(async (ctx) => {
+			const item = await ctx.db.get(itemId);
+			expect(item?.startAt).toBe(originalStartAt);
+			const storedProposal = await ctx.db.get(proposal.proposalId);
+			expect(storedProposal?.payload).toEqual({
+				itemId,
+				fields: {
+					startAt: Date.parse("2026-06-12T19:00:00+08:00"),
+					endAt: Date.parse("2026-06-12T20:00:00+08:00"),
+					allDay: false,
+				},
+			});
+		});
+
+		await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.assistant.confirmProposal, {
+				proposalId: proposal.proposalId,
+			});
+
+		await t.run(async (ctx) => {
+			const item = await ctx.db.get(itemId);
+			expect(item).toMatchObject({
+				startAt: Date.parse("2026-06-12T19:00:00+08:00"),
+				endAt: Date.parse("2026-06-12T20:00:00+08:00"),
+			});
+			expect(item?.allDay).toBeUndefined();
 		});
 	});
 

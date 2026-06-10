@@ -18,6 +18,7 @@ const BASE_H = 572;
 type ScreenKind =
 	| "calendar"
 	| "email"
+	| "ask"
 	| "inbox"
 	| "agenda"
 	| "household"
@@ -81,8 +82,27 @@ const SHOTS: Shot[] = [
 		],
 	},
 	{
-		id: "inbox",
+		id: "ask",
 		order: 3,
+		eyebrow: "Meet Ask Sol",
+		headline: "“Move dentist\nto Friday.” *Done.*",
+		sub: "Ask anything, change anything — Sol shows you every change before it's saved.",
+		captionVariants: [
+			"Your calendar, on speaking terms.",
+			"What's due this week? Just ask.",
+			"Tell Sol. Confirm. Done.",
+		],
+		screen: "ask",
+		captureFrom: "Ask tab — conversation with a pending proposal",
+		mustShow: [
+			"A sent command (“Move dentist to Friday”) in the thread",
+			"A proposal card with a before → after diff and Confirm / Edit / Reject",
+			"Composer with the “Ask or tell Solenne anything…” placeholder",
+		],
+	},
+	{
+		id: "inbox",
+		order: 4,
 		eyebrow: "One feed for everything",
 		headline: "From 27 unread\nto *one clear week.*",
 		sub: "Newsletters, coaches, the dentist — surfaced in one place.",
@@ -101,7 +121,7 @@ const SHOTS: Shot[] = [
 	},
 	{
 		id: "details",
-		order: 4,
+		order: 5,
 		eyebrow: "Nothing slips past",
 		headline: "Dates, fees, and forms —\n*all surfaced.*",
 		sub: "Every deadline lifted out, tagged, and ready to act on.",
@@ -120,7 +140,7 @@ const SHOTS: Shot[] = [
 	},
 	{
 		id: "coparent",
-		order: 5,
+		order: 6,
 		eyebrow: "Built for two phones",
 		headline: "Both parents.\n*One shared list.*",
 		sub: "Assign who signs, who pays, who picks up — synced in real time.",
@@ -139,7 +159,7 @@ const SHOTS: Shot[] = [
 	},
 	{
 		id: "reminders",
-		order: 6,
+		order: 7,
 		eyebrow: "Before it's late",
 		headline: "Reminded the night before —\n*not at 7:43am.*",
 		sub: "Gentle nudges before forms, fees, and field trips are due.",
@@ -158,7 +178,7 @@ const SHOTS: Shot[] = [
 	},
 	{
 		id: "setup",
-		order: 7,
+		order: 8,
 		eyebrow: "Two-minute setup",
 		headline: "Setup is one step:\n*forward an email.*",
 		sub: "No rules, no portals, no credit card. Just one address.",
@@ -396,6 +416,61 @@ function EmailMock() {
 	);
 }
 
+function AskMock() {
+	return (
+		<div className="flex h-full flex-col">
+			<MockHeader title="Ask Sol" />
+			<div className="flex-1 space-y-1.5 px-2 py-2">
+				<div className="ml-auto w-fit max-w-[85%] rounded-lg rounded-br-sm bg-sage px-2 py-1">
+					<span className="text-[7px] font-medium text-white">
+						Move dentist to Friday
+					</span>
+				</div>
+				<div className="w-fit max-w-[90%] rounded-lg rounded-bl-sm border border-oat bg-surface px-2 py-1">
+					<span className="text-[7px] text-espresso-75">
+						Found it — here's the change:
+					</span>
+				</div>
+				<div className="rounded-lg border border-sage/40 bg-surface px-2 py-1.5 shadow-sm">
+					<span className="rounded-full bg-sage-light px-1.5 py-px text-[5px] font-semibold uppercase tracking-wider text-sage-dark">
+						Edit item
+					</span>
+					<p className="m-0 mt-1 text-[7px] font-medium text-espresso">
+						Dentist — Maya
+					</p>
+					<div className="mt-0.5 flex items-center gap-1">
+						<span className="text-[6px] text-espresso-50 line-through">
+							Thu Oct 16 · 3pm
+						</span>
+						<span className="text-[6px] text-espresso-50">→</span>
+						<span className="text-[6px] font-semibold text-sage-dark">
+							Fri Oct 17 · 3pm
+						</span>
+					</div>
+					<div className="mt-1.5 flex gap-1">
+						<span className="flex-1 rounded-md bg-sage px-1 py-0.5 text-center text-[6px] font-semibold text-white">
+							Confirm
+						</span>
+						<span className="rounded-md border border-oat px-1.5 py-0.5 text-[6px] text-espresso-75">
+							Edit
+						</span>
+						<span className="rounded-md border border-oat px-1.5 py-0.5 text-[6px] text-espresso-75">
+							Reject
+						</span>
+					</div>
+				</div>
+			</div>
+			<div className="border-t border-oat px-2 py-1.5">
+				<div className="rounded-full border border-oat bg-surface px-2 py-1">
+					<span className="text-[6px] text-espresso-50">
+						Ask or tell Solenne anything…
+					</span>
+				</div>
+			</div>
+		</div>
+	);
+}
+
 function InboxMock() {
 	const rows: [string, string, string, boolean][] = [
 		["bg-type-deadline", "Permission slip", "1d overdue", true],
@@ -547,6 +622,7 @@ function ForwardingMock() {
 const SCREEN_MOCKS: Record<ScreenKind, () => ReactNode> = {
 	calendar: CalendarMock,
 	email: EmailMock,
+	ask: AskMock,
 	inbox: InboxMock,
 	agenda: AgendaMock,
 	household: HouseholdMock,
@@ -633,7 +709,7 @@ export function ScreenshotsPage() {
 					<div className="mt-5 grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-3">
 						{[
 							["Canvas", "1290 × 2796 px", "6.9\" iPhone (required). 1242 × 2688 covers 6.5\"."],
-							["Count", "7 screenshots", "First 3 show in search — front-load the value."],
+							["Count", "8 screenshots", "First 3 show in search — front-load the value."],
 							["Style", "Caption on top", "Consistent cream bg, device peeking from the bottom."],
 						].map(([k, v, note]) => (
 							<div

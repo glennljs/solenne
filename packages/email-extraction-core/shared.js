@@ -40,6 +40,8 @@ const NUMERIC_DATE_PATTERN =
 const TIME_24_HOUR_PATTERN = /\b(?:[01]?\d|2[0-3]):[0-5]\d\b/;
 const TIME_WITH_MERIDIEM_PATTERN =
 	/\b\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)\b/i;
+const EXPLICIT_ALL_DAY_PATTERN =
+	/\b(?:all[- ]day|the whole day|the entire day)\b/i;
 const AMBIGUOUS_TIME_PATTERN =
 	/\b(?:at|from|after|before|by|until|till)\s+\d{1,2}(?::\d{2})?\b(?!\s*(?:a\.?m\.?|p\.?m\.?))/i;
 const UNSTABLE_RELATIVE_PATTERN =
@@ -676,6 +678,95 @@ export function resolveCandidateTiming({
 	return {
 		dueAt: dueResolution.start.toMillis(),
 		allDay: allDayHint === true ? true : false,
+	};
+}
+
+export function resolveRescheduledTiming({
+	itemType,
+	text,
+	currentDueAt,
+	currentStartAt,
+	currentEndAt,
+	currentAllDay,
+	anchorMs,
+	timezone,
+	dateFormatPreference,
+}) {
+	const mode =
+		currentStartAt !== undefined
+			? "start"
+			: currentDueAt !== undefined
+				? "due"
+				: isStartBasedItemType(itemType)
+					? "start"
+					: "due";
+	const resolved = resolveCandidateTiming({
+		itemType: mode === "start" ? "event" : "task",
+		dueText: mode === "due" ? text : undefined,
+		startText: mode === "start" ? text : undefined,
+		receivedAt: anchorMs,
+		timezone,
+		dateFormatPreference,
+		trustRelativeDates: true,
+	});
+	if (resolved.requiresReviewOverride) {
+		return { requiresReviewOverride: true };
+	}
+
+	const resolvedAt = mode === "start" ? resolved.startAt : resolved.dueAt;
+	if (resolvedAt === undefined) {
+		return { requiresReviewOverride: true };
+	}
+
+	const currentAt = mode === "start" ? currentStartAt : currentDueAt;
+	const explicitAllDay = EXPLICIT_ALL_DAY_PATTERN.test(text);
+	const preserveClockTime =
+		resolved.allDay === true &&
+		!explicitAllDay &&
+		currentAllDay !== true &&
+		currentAt !== undefined;
+	let nextAt = resolvedAt;
+
+	if (preserveClockTime && currentAt !== undefined) {
+		const zone = getZoneConfig(timezone, anchorMs).zone;
+		const current = DateTime.fromMillis(currentAt, { zone });
+		const targetDate = DateTime.fromMillis(resolvedAt, { zone });
+		const preserved = targetDate.set({
+			hour: current.hour,
+			minute: current.minute,
+			second: current.second,
+			millisecond: current.millisecond,
+		});
+		if (!preserved.isValid) {
+			return { requiresReviewOverride: true };
+		}
+		nextAt = preserved.toMillis();
+	}
+
+	const allDay = preserveClockTime ? false : resolved.allDay === true;
+	if (mode === "due") {
+		return {
+			dueAt: nextAt,
+			allDay,
+			preservedTime: preserveClockTime,
+		};
+	}
+
+	let endAt = resolved.endAt ?? null;
+	if (
+		endAt === null &&
+		currentStartAt !== undefined &&
+		currentEndAt !== undefined &&
+		(!explicitAllDay || currentAllDay === true)
+	) {
+		endAt = currentEndAt + (nextAt - currentStartAt);
+	}
+
+	return {
+		startAt: nextAt,
+		endAt,
+		allDay,
+		preservedTime: preserveClockTime,
 	};
 }
 

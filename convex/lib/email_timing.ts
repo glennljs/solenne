@@ -2,6 +2,7 @@ import {
 	type DateFormatPreference,
 	type ItemType,
 	resolveCandidateTiming,
+	resolveRescheduledTiming,
 	resolveTimingRange,
 } from "@solenne/email-extraction-core/shared";
 
@@ -59,6 +60,24 @@ export function resolveQueryTimingRange(input: {
 	return resolveTimingRange({
 		text: input.text,
 		anchorMs: input.anchorMs,
+		timezone: input.timezone ?? "UTC",
+		dateFormatPreference: input.dateFormatPreference ?? "day_month",
+	});
+}
+
+export function resolveRescheduledItemTiming(input: {
+	itemType: ItemType;
+	text: string;
+	currentDueAt?: number;
+	currentStartAt?: number;
+	currentEndAt?: number;
+	currentAllDay?: boolean;
+	anchorMs: number;
+	timezone?: string;
+	dateFormatPreference?: DateFormatPreference | null;
+}) {
+	return resolveRescheduledTiming({
+		...input,
 		timezone: input.timezone ?? "UTC",
 		dateFormatPreference: input.dateFormatPreference ?? "day_month",
 	});

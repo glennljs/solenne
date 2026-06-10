@@ -30,6 +30,7 @@ export {
 	parseInstructionResponse,
 	resolveCandidateTiming,
 	resolveParsedExtractionCandidates,
+	resolveRescheduledTiming,
 	resolveTimingRange,
 	stripHtmlToText,
 } from "./shared.js";

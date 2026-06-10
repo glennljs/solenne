@@ -143,6 +143,31 @@ export function resolveCandidateTiming(input: {
 	allDay?: boolean;
 	requiresReviewOverride?: boolean;
 };
+export function resolveRescheduledTiming(input: {
+	itemType: ItemType;
+	text: string;
+	currentDueAt?: number;
+	currentStartAt?: number;
+	currentEndAt?: number;
+	currentAllDay?: boolean;
+	anchorMs: number;
+	timezone?: string | null;
+	dateFormatPreference?: DateFormatPreference | null;
+}):
+	| {
+			dueAt: number;
+			allDay: boolean;
+			preservedTime: boolean;
+	  }
+	| {
+			startAt: number;
+			endAt: number | null;
+			allDay: boolean;
+			preservedTime: boolean;
+	  }
+	| {
+			requiresReviewOverride: true;
+	  };
 /**
  * Resolve a natural-language date-range phrase ("next week", "this weekend",
  * "next month", "June", "next 10 days", "June 15 to June 20") into concrete

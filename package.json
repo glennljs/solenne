@@ -23,6 +23,7 @@
 		"eval:email:smoke": "node evals/email/runner/cli.mjs --preset smoke --cases-per-category 2",
 		"eval:nl": "node evals/nl/runner/cli.mjs",
 		"eval:assistant": "node evals/assistant/runner/cli.mjs",
+		"eval:assistant:live": "node evals/assistant/runner/live-cli.mjs",
 		"lint": "pnpm exec biome check .",
 		"format": "pnpm exec biome format --write .",
 		"check:react-singleton": "node scripts/check-react-singletons.mjs",

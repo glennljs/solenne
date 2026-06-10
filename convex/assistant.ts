@@ -61,6 +61,7 @@ import {
 import {
 	resolveExtractedCandidateTiming,
 	resolveQueryTimingRange,
+	resolveRescheduledItemTiming,
 } from "./lib/email_timing";
 import {
 	requireAssignableOwner,
@@ -1686,6 +1687,37 @@ export const createCreateItemsProposalFromTool = internalMutation({
 	},
 });
 
+async function insertUpdateItemProposal(
+	ctx: MutationCtx,
+	args: {
+		thread: Doc<"assistantThreads">;
+		item: Doc<"items">;
+		componentMessageId: string;
+		toolCallId: string;
+		fields: EditableItemPatch;
+	},
+) {
+	const before = itemToEditableFields(args.item);
+	const after = mergeEditableFields(before, args.fields);
+	const now = Date.now();
+	const proposalId = await ctx.db.insert("assistantProposals", {
+		threadId: args.thread._id,
+		componentThreadId: args.thread.componentThreadId,
+		componentMessageId: args.componentMessageId,
+		toolCallId: args.toolCallId,
+		householdId: args.thread.householdId,
+		actorUserId: args.thread.userId,
+		kind: "updateItem",
+		targetItemId: args.item._id,
+		payload: { itemId: args.item._id, fields: args.fields },
+		diff: { before, after },
+		status: "pending",
+		expiresAt: getProposalExpiry(now),
+		createdAt: now,
+	});
+	return { proposalId, summary: proposalSummary("updateItem") };
+}
+
 export const createUpdateItemProposalFromTool = internalMutation({
 	args: {
 		componentThreadId: v.string(),
@@ -1704,25 +1736,81 @@ export const createUpdateItemProposalFromTool = internalMutation({
 			throw new ConvexError("Item not found");
 		}
 		const fields = args.fields as EditableItemPatch;
-		const before = itemToEditableFields(item);
-		const after = mergeEditableFields(before, fields);
-		const now = Date.now();
-		const proposalId = await ctx.db.insert("assistantProposals", {
-			threadId: thread._id,
-			componentThreadId: thread.componentThreadId,
+		return await insertUpdateItemProposal(ctx, {
+			thread,
+			item,
 			componentMessageId: args.componentMessageId,
 			toolCallId: args.toolCallId,
-			householdId: thread.householdId,
-			actorUserId: thread.userId,
-			kind: "updateItem",
-			targetItemId: args.itemId,
-			payload: { itemId: args.itemId, fields },
-			diff: { before, after },
-			status: "pending",
-			expiresAt: getProposalExpiry(now),
-			createdAt: now,
+			fields,
 		});
-		return { proposalId, summary: proposalSummary("updateItem") };
+	},
+});
+
+export const createRescheduleItemProposalFromTool = internalMutation({
+	args: {
+		componentThreadId: v.string(),
+		componentMessageId: v.string(),
+		toolCallId: v.string(),
+		itemId: v.id("items"),
+		timingText: v.string(),
+	},
+	handler: async (ctx, args) => {
+		const thread = await requireAssistantThreadByComponentThreadId(
+			ctx,
+			args.componentThreadId,
+		);
+		const item = await ctx.db.get(args.itemId);
+		if (!item || item.householdId !== thread.householdId) {
+			throw new ConvexError("Item not found");
+		}
+		const timingText = args.timingText.trim();
+		if (!timingText) {
+			return {
+				status: "clarification" as const,
+				message: "Ask the user for a specific day or time.",
+			};
+		}
+		const household = await ctx.db.get(thread.householdId);
+		const resolved = resolveRescheduledItemTiming({
+			itemType: item.type,
+			text: timingText,
+			currentDueAt: item.dueAt,
+			currentStartAt: item.startAt,
+			currentEndAt: item.endAt,
+			currentAllDay: item.allDay,
+			anchorMs: Date.now(),
+			timezone: household?.timezone ?? "UTC",
+			dateFormatPreference: household?.dateFormatPreference ?? null,
+		});
+		if ("requiresReviewOverride" in resolved) {
+			return {
+				status: "clarification" as const,
+				message: `I couldn't resolve "${timingText}" to one specific date and time. Ask the user to clarify.`,
+			};
+		}
+		const fields: EditableItemPatch =
+			"startAt" in resolved
+				? {
+						startAt: resolved.startAt,
+						endAt: resolved.endAt,
+						allDay: resolved.allDay,
+					}
+				: {
+						dueAt: resolved.dueAt,
+						allDay: resolved.allDay,
+					};
+		const proposal = await insertUpdateItemProposal(ctx, {
+			thread,
+			item,
+			componentMessageId: args.componentMessageId,
+			toolCallId: args.toolCallId,
+			fields,
+		});
+		return {
+			status: "proposal" as const,
+			...proposal,
+			preservedTime: resolved.preservedTime,
+		};
 	},
 });
 

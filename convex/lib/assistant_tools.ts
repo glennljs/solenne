@@ -198,7 +198,7 @@ export const itemTools: ToolSet = {
 	}),
 	resolveItemTiming: createTool({
 		description:
-			"Resolve natural-language timing text in the household timezone. Use this before listItems for relative date ranges other than built-in overdue/due-soon/today/this-week filters, and before update/bulkUpdate when the user asks to reschedule by words like 'next Friday' or 'tomorrow morning'. The response always includes `now` (current epoch ms) and the household timezone. Point phrases return dueAt/startAt for scheduling. Range phrases ('next week', 'next month', 'this weekend', 'June', 'next 10 days') return rangeStartAt/rangeEndAt — pass those directly as listItems dateFrom/dateTo. requiresReviewOverride=true only means the phrase does not pin a single timestamp; a returned range is still valid for queries, but ask the user for a specific day before proposing a reschedule from it. If the response contains neither point timestamps nor a range, NEVER invent epoch milliseconds for dateFrom/dateTo — ask the user to clarify the dates instead.",
+			"Resolve natural-language timing text in the household timezone. Use this before listItems for relative date ranges other than built-in overdue/due-soon/today/this-week filters, and before bulkUpdate when one shared explicit timestamp is required. For a single confirmed item reschedule, use rescheduleItem instead so date-only moves preserve its existing time. The response always includes `now` (current epoch ms) and the household timezone. Point phrases return dueAt/startAt for scheduling. Range phrases ('next week', 'next month', 'this weekend', 'June', 'next 10 days') return rangeStartAt/rangeEndAt — pass those directly as listItems dateFrom/dateTo. requiresReviewOverride=true only means the phrase does not pin a single timestamp; a returned range is still valid for queries, but ask the user for a specific day before proposing a reschedule from it. If the response contains neither point timestamps nor a range, NEVER invent epoch milliseconds for dateFrom/dateTo — ask the user to clarify the dates instead.",
 		inputSchema: z.object({
 			text: z.string(),
 			itemType: zItemType.optional(),
@@ -291,7 +291,7 @@ export const itemTools: ToolSet = {
 	}),
 	updateItem: createTool({
 		description:
-			"Create a pending proposal to update editable item fields. This never mutates directly.",
+			"Create a pending proposal to update editable non-timing item fields. Use rescheduleItem instead for due/start/end time changes so date-only moves preserve the existing local time. This never mutates directly.",
 		inputSchema: z.object({
 			itemId: z.string(),
 			fields: zEditableItemPatch,
@@ -306,6 +306,27 @@ export const itemTools: ToolSet = {
 					toolCallId: options.toolCallId,
 					itemId: input.itemId as Id<"items">,
 					fields: normalizeAssistantToolEditableFields(input.fields),
+				},
+			);
+		},
+	}),
+	rescheduleItem: createTool({
+		description:
+			"Create a pending proposal to move one confirmed item using the user's natural-language timing phrase. Pass the phrase exactly (for example, 'Friday' or 'Friday at 8pm') instead of calculating timestamps. When the phrase changes only the date, the server preserves the item's existing local clock time and duration. An explicit time or all-day request overrides the existing time. This never mutates directly.",
+		inputSchema: z.object({
+			itemId: z.string(),
+			timingText: z.string(),
+		}),
+		execute: async (ctx, input, options): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runMutation(
+				internal.assistant.createRescheduleItemProposalFromTool,
+				{
+					componentThreadId: ctx.threadId,
+					componentMessageId: requireAssistantToolMessageId(ctx),
+					toolCallId: options.toolCallId,
+					itemId: input.itemId as Id<"items">,
+					timingText: input.timingText,
 				},
 			);
 		},

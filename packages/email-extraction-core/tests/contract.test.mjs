@@ -16,6 +16,7 @@ import {
 	parseNoCandidateReason,
 	parseExtractionResponse,
 	resolveCandidateTiming,
+	resolveRescheduledTiming,
 } from "../index.js";
 
 test("buildExtractionText keeps forwarded content and strips quoted replies", () => {
@@ -247,6 +248,84 @@ test("resolveCandidateTiming preserves explicit due times", () => {
 	assert.equal(resolved.dueAt, Date.parse("2026-04-10T15:30:00+08:00"));
 	assert.equal(resolved.allDay, false);
 	assert.equal(resolved.requiresReviewOverride, undefined);
+});
+
+test("resolveRescheduledTiming preserves an existing local time and duration for date-only moves", () => {
+	const resolved = resolveRescheduledTiming({
+		itemType: "event",
+		text: "Friday",
+		currentStartAt: Date.parse("2026-06-11T19:00:00+08:00"),
+		currentEndAt: Date.parse("2026-06-11T20:00:00+08:00"),
+		currentAllDay: false,
+		anchorMs: Date.parse("2026-06-10T08:00:00+08:00"),
+		timezone: "Asia/Singapore",
+		dateFormatPreference: "day_month",
+	});
+
+	assert.deepEqual(resolved, {
+		startAt: Date.parse("2026-06-12T19:00:00+08:00"),
+		endAt: Date.parse("2026-06-12T20:00:00+08:00"),
+		allDay: false,
+		preservedTime: true,
+	});
+});
+
+test("resolveRescheduledTiming uses an explicitly supplied time and keeps duration", () => {
+	const resolved = resolveRescheduledTiming({
+		itemType: "event",
+		text: "Friday at 8:30pm",
+		currentStartAt: Date.parse("2026-06-11T19:00:00+08:00"),
+		currentEndAt: Date.parse("2026-06-11T20:00:00+08:00"),
+		currentAllDay: false,
+		anchorMs: Date.parse("2026-06-10T08:00:00+08:00"),
+		timezone: "Asia/Singapore",
+		dateFormatPreference: "day_month",
+	});
+
+	assert.deepEqual(resolved, {
+		startAt: Date.parse("2026-06-12T20:30:00+08:00"),
+		endAt: Date.parse("2026-06-12T21:30:00+08:00"),
+		allDay: false,
+		preservedTime: false,
+	});
+});
+
+test("resolveRescheduledTiming preserves timed due dates when only the date changes", () => {
+	const resolved = resolveRescheduledTiming({
+		itemType: "deadline",
+		text: "Friday",
+		currentDueAt: Date.parse("2026-06-11T19:00:00+08:00"),
+		currentAllDay: false,
+		anchorMs: Date.parse("2026-06-10T08:00:00+08:00"),
+		timezone: "Asia/Singapore",
+		dateFormatPreference: "day_month",
+	});
+
+	assert.deepEqual(resolved, {
+		dueAt: Date.parse("2026-06-12T19:00:00+08:00"),
+		allDay: false,
+		preservedTime: true,
+	});
+});
+
+test("resolveRescheduledTiming honors an explicit all-day move", () => {
+	const resolved = resolveRescheduledTiming({
+		itemType: "event",
+		text: "Friday all day",
+		currentStartAt: Date.parse("2026-06-11T19:00:00+08:00"),
+		currentEndAt: Date.parse("2026-06-11T20:00:00+08:00"),
+		currentAllDay: false,
+		anchorMs: Date.parse("2026-06-10T08:00:00+08:00"),
+		timezone: "Asia/Singapore",
+		dateFormatPreference: "day_month",
+	});
+
+	assert.deepEqual(resolved, {
+		startAt: Date.parse("2026-06-12T00:00:00+08:00"),
+		endAt: null,
+		allDay: true,
+		preservedTime: false,
+	});
 });
 
 test("resolveCandidateTiming flags relative weekdays for review by default (email extraction)", () => {

@@ -469,6 +469,44 @@ describe("@solenne/planning", () => {
 		expect(proposalSummary(update)).toBe('Update "Piano lesson"');
 	});
 
+	test("does not show a timing-mode change when a timed item normalizes allDay to false", () => {
+		const proposal: AssistantProposal = {
+			_id: "proposal_reschedule",
+			householdId: "household_1",
+			kind: "updateItem",
+			payload: {
+				itemId: "item_1",
+				fields: {
+					startAt: Date.parse("2026-06-12T19:00:00+08:00"),
+					allDay: false,
+				},
+			},
+			diff: {
+				before: {
+					title: "Dentist appointment",
+					startAt: Date.parse("2026-06-11T19:00:00+08:00"),
+					allDay: undefined,
+				},
+				after: {
+					title: "Dentist appointment",
+					startAt: Date.parse("2026-06-12T19:00:00+08:00"),
+					allDay: false,
+				},
+			},
+			targetItemId: "item_1",
+			expiresAt: 1,
+		};
+
+		expect(proposalDiffRows(proposal)).toEqual([
+			{
+				key: "startAt",
+				label: "Starts",
+				before: "Thu, Jun 11, 7:00 PM",
+				after: "Fri, Jun 12, 7:00 PM",
+			},
+		]);
+	});
+
 	test("falls back to generic edit copy when no title is recorded", () => {
 		const legacyAssign: AssistantProposal = {
 			_id: "proposal_legacy",

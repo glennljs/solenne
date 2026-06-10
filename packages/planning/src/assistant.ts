@@ -166,7 +166,7 @@ export const proposalDiffRows = (
 	const keys = DIFF_FIELD_ORDER.filter((key) => key in before || key in after);
 	const rows: ProposalDiffRow[] = [];
 	for (const key of keys) {
-		if (diffValuesEqual(before[key], after[key])) continue;
+		if (diffValuesEqual(key, before[key], after[key])) continue;
 		rows.push({
 			key,
 			label: DIFF_FIELD_LABELS[key] ?? key,
@@ -318,7 +318,14 @@ const restoreProposalDiffRows = (payload: unknown): ProposalDiffRow[] => {
 const isEmptyValue = (value: unknown): boolean =>
 	value === null || value === undefined || value === "";
 
-const diffValuesEqual = (before: unknown, after: unknown): boolean => {
+const diffValuesEqual = (
+	key: string,
+	before: unknown,
+	after: unknown,
+): boolean => {
+	// Persisted timed items may omit allDay, while proposal patches normalize it
+	// to false. Both mean "specific time", so this is not a visible change.
+	if (key === "allDay") return (before === true) === (after === true);
 	if (isEmptyValue(before) && isEmptyValue(after)) return true;
 	return before === after;
 };

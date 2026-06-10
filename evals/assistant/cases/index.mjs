@@ -11,6 +11,7 @@ const READ_TOOLS = new Set([
 const PROPOSAL_TOOLS = new Map([
 	["createItemsFromText", "createItems"],
 	["updateItem", "updateItem"],
+	["rescheduleItem", "updateItem"],
 	["setItemStatus", "setStatus"],
 	["assignItem", "assign"],
 	["assignItemByName", "assign"],
@@ -177,12 +178,10 @@ const CASES = Object.freeze([
 				args: {},
 			},
 			{
-				name: "updateItem",
+				name: "rescheduleItem",
 				args: {
 					itemId: "<resolved-dentist-item-id>",
-					fields: {
-						startAt: "<friday timestamp>",
-					},
+					timingText: "Friday",
 				},
 			},
 			{

@@ -503,7 +503,7 @@ export const itemTools: ToolSet = {
 	}),
 	listPendingProposals: createTool({
 		description:
-			"List the user's still-PENDING (unconfirmed) proposals in this thread — the cards awaiting Confirm/Edit/Reject. Use this to resolve what the user means by 'it'/'that' when they ask to change something they just proposed but have NOT confirmed (e.g. 'now assign that to me'). A just-created item lives only as a pending create proposal until confirmed, so it will NOT appear in listItems — find it here. Returns each proposal's `proposalId`, `kind`, and current owner/fields. Pair with revisePendingProposal to change one.",
+			"List the user's still-PENDING (unconfirmed) proposals in this thread — the cards awaiting Confirm/Edit/Reject. Use this to resolve what the user means by 'it'/'that' when they ask to change something they just proposed but have NOT confirmed (e.g. 'now assign that to me'). A just-created item lives only as a pending create proposal until confirmed, so it will NOT appear in listItems — find it here. Returns each proposal's `proposalId`, `kind`, target title when applicable, and current owner/fields. Pair with revisePendingProposal to change one.",
 		inputSchema: z.object({}),
 		execute: async (ctx): Promise<unknown> => {
 			if (!ctx.threadId) throw new Error("Missing assistant thread context");

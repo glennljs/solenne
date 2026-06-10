@@ -1072,11 +1072,10 @@ export const listPendingProposalsForTool = internalQuery({
 			.query("assistantProposals")
 			.withIndex("by_threadId", (q) => q.eq("threadId", thread._id))
 			.take(100);
-		return proposals
-			.filter(
-				(proposal) => proposal.status === "pending" && proposal.expiresAt > now,
-			)
-			.map(describePendingProposalForTool);
+		const pending = proposals.filter(
+			(proposal) => proposal.status === "pending" && proposal.expiresAt > now,
+		);
+		return pending.map(describePendingProposalForTool);
 	},
 });
 

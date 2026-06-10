@@ -226,9 +226,10 @@ export function getAssistantContextOptions(): ContextOptions {
 			"ASSISTANT_RECENT_MESSAGES",
 			DEFAULT_ASSISTANT_RECENT_MESSAGES,
 		),
-		// We are changing this back to false because when we were using true,
-		// the assistant would not be able to see previous tool call details and assume it did not need to run the tool again.
-		excludeToolMessages: false,
+		// Tool results describe state at the time of the earlier turn. Keeping them
+		// out of later prompts prevents stale counts and item details from being
+		// treated as current household state.
+		excludeToolMessages: true,
 	};
 }
 

@@ -4,6 +4,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import {
+	buildAssistantContextMessages,
+	CURRENT_TURN_CONTEXT_INSTRUCTION,
+	getAssistantAgent,
+} from "./lib/assistant_agent";
+import {
+	getAssistantContextOptions,
 	getAssistantToolMessageId,
 	requireAssistantToolMessageId,
 } from "./lib/assistant_shared";
@@ -283,6 +289,56 @@ afterEach(() => {
 });
 
 describe("assistant tool context", () => {
+	test("treats previous tool results as historical rather than current state", () => {
+		expect(getAssistantContextOptions()).toMatchObject({
+			excludeToolMessages: true,
+		});
+		expect(getAssistantAgent().options.instructions).toContain(
+			"call the appropriate read tool again in that same turn",
+		);
+		expect(getAssistantAgent().options.contextHandler).toEqual(
+			expect.any(Function),
+		);
+	});
+
+	test("places the current-turn proposal rule immediately before the latest prompt", () => {
+		const messages = buildAssistantContextMessages({
+			search: [],
+			recent: [
+				{
+					role: "user",
+					content: "Assign electricity bill to me.",
+				},
+				{
+					role: "assistant",
+					content:
+						"I created a proposal for reassigning electricity bill to you.",
+				},
+			],
+			inputMessages: [],
+			inputPrompt: [
+				{
+					role: "user",
+					content: "Assign electricity bill to Jordan.",
+				},
+			],
+			existingResponses: [],
+		});
+
+		expect(messages).toEqual([
+			expect.objectContaining({ role: "user" }),
+			expect.objectContaining({ role: "assistant" }),
+			{
+				role: "system",
+				content: CURRENT_TURN_CONTEXT_INSTRUCTION,
+			},
+			{
+				role: "user",
+				content: "Assign electricity bill to Jordan.",
+			},
+		]);
+	});
+
 	test("uses the Agent prompt message id when the legacy message id is absent", () => {
 		expect(getAssistantToolMessageId({ promptMessageId: "prompt-msg" })).toBe(
 			"prompt-msg",
@@ -817,6 +873,112 @@ describe("assistant proposals", () => {
 			ctx.db.get(createdItemId as Id<"items">),
 		);
 		expect(item?.ownerUserId).toBe(userId);
+	});
+
+	test("revises an earlier assignment proposal when the requested assignee changes", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const jordanUserId = await seedHouseholdMember(t, {
+			householdId,
+			now,
+			name: "Jordan",
+		});
+		const itemId = await seedItem(t, {
+			householdId,
+			title: "Electricity bill",
+			now,
+		});
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const original = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createAssignProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-assign-me",
+				toolCallId: "tool-assign-me",
+				itemId,
+				ownerUserId: userId,
+			});
+
+		const beforeRevise = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listPendingProposalsForTool, {
+				componentThreadId,
+			});
+		expect(beforeRevise).toMatchObject([
+			{
+				proposalId: original.proposalId,
+				kind: "assign",
+				targetItemId: itemId,
+				targetTitle: "Electricity bill",
+				ownerUserId: userId,
+			},
+		]);
+
+		const revised = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.revisePendingProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-assign-jordan",
+				toolCallId: "tool-assign-jordan",
+				proposalId: original.proposalId,
+				ownerUserId: jordanUserId,
+			});
+
+		const originalDoc = await t.run(async (ctx) =>
+			ctx.db.get(original.proposalId),
+		);
+		expect(originalDoc?.status).toBe("superseded");
+		const pending = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listPendingProposalsForTool, {
+				componentThreadId,
+			});
+		expect(pending).toMatchObject([
+			{
+				proposalId: revised.proposalId,
+				kind: "assign",
+				targetItemId: itemId,
+				targetTitle: "Electricity bill",
+				ownerUserId: jordanUserId,
+			},
+		]);
+	});
+
+	test("reads a pending proposal title from its snapshot without the target item", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const itemId = await seedItem(t, {
+			householdId,
+			title: "Electricity bill",
+			now,
+		});
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const proposal = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createAssignProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-snapshot-title",
+				toolCallId: "tool-snapshot-title",
+				itemId,
+				ownerUserId: userId,
+			});
+
+		await t.run(async (ctx) => ctx.db.delete(itemId));
+
+		const pending = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listPendingProposalsForTool, {
+				componentThreadId,
+			});
+		expect(pending).toMatchObject([
+			{
+				proposalId: proposal.proposalId,
+				targetItemId: itemId,
+				targetTitle: "Electricity bill",
+			},
+		]);
 	});
 
 	test("refuses to revise a pending proposal with a non-member owner", async () => {
@@ -1970,6 +2132,46 @@ describe("assistant listItems tool", () => {
 			});
 		const mine = mineResult.items;
 		expect(mine.map((item) => item.title)).toEqual(["Pay school fees"]);
+	});
+
+	test("refreshes assigned-item counts after an item is dismissed outside chat", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const itemIds = await Promise.all(
+			Array.from({ length: 7 }, (_, index) =>
+				seedItem(t, {
+					householdId,
+					title: `Assigned task ${index + 1}`,
+					now: now + index,
+					ownerUserId: userId,
+				}),
+			),
+		);
+
+		const beforeDismiss = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listItemsForTool, {
+				componentThreadId,
+				assignee: "me",
+			});
+		expect(beforeDismiss.returnedCount).toBe(7);
+
+		await t.withIdentity(asUserIdentity(userId)).mutation(api.items.dismiss, {
+			itemId: itemIds[0],
+		});
+
+		const afterDismiss = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listItemsForTool, {
+				componentThreadId,
+				assignee: "me",
+			});
+		expect(afterDismiss.returnedCount).toBe(6);
+		expect(afterDismiss.items.map((item) => item._id)).not.toContain(
+			itemIds[0],
+		);
 	});
 
 	test("summarizes assignment counts and members with nothing assigned", async () => {

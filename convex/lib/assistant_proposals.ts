@@ -656,7 +656,23 @@ export function itemPreview(items: Doc<"items">[]) {
 	}));
 }
 
+function proposalTargetTitleFromDiff(
+	proposal: AssistantProposal,
+): string | undefined {
+	const diff = proposal.diff as
+		| {
+				before?: { title?: unknown };
+				after?: { title?: unknown };
+		  }
+		| undefined;
+	const title = diff?.after?.title ?? diff?.before?.title;
+	return typeof title === "string" && title.trim().length > 0
+		? title
+		: undefined;
+}
+
 export function describePendingProposalForTool(proposal: AssistantProposal) {
+	const targetTitle = proposalTargetTitleFromDiff(proposal) ?? null;
 	const base = {
 		proposalId: proposal._id,
 		kind: proposal.kind,
@@ -690,6 +706,7 @@ export function describePendingProposalForTool(proposal: AssistantProposal) {
 		return {
 			...base,
 			targetItemId: payload.itemId ?? null,
+			targetTitle,
 			fields: payload.fields ?? {},
 		};
 	}
@@ -698,12 +715,18 @@ export function describePendingProposalForTool(proposal: AssistantProposal) {
 		return {
 			...base,
 			targetItemId: payload.itemId,
+			targetTitle,
 			ownerUserId: payload.ownerUserId,
 		};
 	}
 	if (proposal.kind === "setStatus") {
 		const payload = readSetStatusPayload(proposal.payload);
-		return { ...base, targetItemId: payload.itemId, status: payload.status };
+		return {
+			...base,
+			targetItemId: payload.itemId,
+			targetTitle,
+			status: payload.status,
+		};
 	}
 	if (proposal.kind === "bulkItemAction") {
 		const payload = readBulkItemPayload(proposal.payload);
@@ -729,5 +752,9 @@ export function describePendingProposalForTool(proposal: AssistantProposal) {
 		};
 	}
 	const payload = readDismissPayload(proposal.payload);
-	return { ...base, targetItemId: payload.itemId };
+	return {
+		...base,
+		targetItemId: payload.itemId,
+		targetTitle,
+	};
 }

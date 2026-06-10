@@ -13,6 +13,7 @@ const PROPOSAL_TOOLS = new Map([
 	["updateItem", "updateItem"],
 	["setItemStatus", "setStatus"],
 	["assignItem", "assign"],
+	["assignItemByName", "assign"],
 	["dismissItem", "dismiss"],
 	["bulkAssignItems", "bulkItemAction"],
 	["bulkSetItemStatus", "bulkItemAction"],
@@ -20,6 +21,7 @@ const PROPOSAL_TOOLS = new Map([
 	["bulkUpdateItems", "bulkItemAction"],
 	["restoreItems", "restoreItems"],
 ]);
+const REVISION_TOOLS = new Set(["revisePendingProposal"]);
 const SETTLEMENT_TOOLS = new Set([
 	"confirmPendingProposal",
 	"rejectPendingProposal",
@@ -38,6 +40,7 @@ function validateExpectedTool(testCase, tool, index) {
 	if (
 		!READ_TOOLS.has(tool.name) &&
 		!PROPOSAL_TOOLS.has(tool.name) &&
+		!REVISION_TOOLS.has(tool.name) &&
 		!SETTLEMENT_TOOLS.has(tool.name)
 	) {
 		throw new Error(
@@ -70,14 +73,32 @@ function validateCase(testCase) {
 	if (!normalizeInline(testCase.turn)) {
 		throw new Error(`Case "${testCase.id}" turn is required`);
 	}
+	if (testCase.history !== undefined) {
+		if (!Array.isArray(testCase.history)) {
+			throw new Error(`Case "${testCase.id}" history must be an array`);
+		}
+		testCase.history.forEach((message, index) => {
+			if (!["user", "assistant"].includes(message?.role)) {
+				throw new Error(
+					`Case "${testCase.id}" history ${index} needs a user or assistant role`,
+				);
+			}
+			if (!normalizeInline(message.content)) {
+				throw new Error(
+					`Case "${testCase.id}" history ${index} needs content`,
+				);
+			}
+		});
+	}
 	if (!Array.isArray(testCase.expectedTools)) {
 		throw new Error(`Case "${testCase.id}" expectedTools must be an array`);
 	}
 	testCase.expectedTools.forEach((tool, index) =>
 		validateExpectedTool(testCase, tool, index),
 	);
-	const proposalTools = testCase.expectedTools.filter((tool) =>
-		PROPOSAL_TOOLS.has(tool.name),
+	const proposalTools = testCase.expectedTools.filter(
+		(tool) =>
+			PROPOSAL_TOOLS.has(tool.name) || REVISION_TOOLS.has(tool.name),
 	);
 	if (proposalTools.length > 0 && testCase.noWriteBeforeConfirm !== true) {
 		throw new Error(
@@ -97,7 +118,10 @@ function validateCase(testCase) {
 	}
 	for (let index = 0; index < proposalTools.length; index += 1) {
 		const expectedKind = PROPOSAL_TOOLS.get(proposalTools[index].name);
-		if (testCase.expectedProposals[index].kind !== expectedKind) {
+		if (
+			expectedKind &&
+			testCase.expectedProposals[index].kind !== expectedKind
+		) {
 			throw new Error(
 				`Case "${testCase.id}" proposal ${index} should be "${expectedKind}" for ${proposalTools[index].name}`,
 			);
@@ -237,6 +261,42 @@ const CASES = Object.freeze([
 			},
 		],
 		expectedProposals: [],
+		noWriteBeforeConfirm: true,
+	},
+	{
+		id: "revise-pending-assignment",
+		description:
+			"A changed follow-up assignment must inspect and revise the pending proposal instead of treating its acknowledgement as completion.",
+		history: [
+			{
+				role: "user",
+				content: "Assign electricity bill to me.",
+			},
+			{
+				role: "assistant",
+				content:
+					"I created a proposal for reassigning electricity bill to you.",
+			},
+		],
+		turn: "Assign electricity bill to Jordan.",
+		expectedTools: [
+			{
+				name: "listPendingProposals",
+				args: {},
+			},
+			{
+				name: "listHouseholdMembers",
+				args: {},
+			},
+			{
+				name: "revisePendingProposal",
+				args: {
+					proposalId: "<electricity-bill-pending-proposal-id>",
+					ownerUserId: "<resolved-jordan-user-id>",
+				},
+			},
+		],
+		expectedProposals: [{ kind: "assign" }],
 		noWriteBeforeConfirm: true,
 	},
 	{

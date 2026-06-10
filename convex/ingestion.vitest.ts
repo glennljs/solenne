@@ -244,6 +244,7 @@ describe("ingestion candidate editing", () => {
 			expect(item?.evidenceText).toBe("Concert starts at 6pm");
 			expect(item?.actionability).toBe("fyi");
 			expect(item?.type).toBe("event");
+			expect(item?.ownerUserId).toBe(userId);
 			expect(item?.startAt).toBe(editedStartAt);
 			expect(item?.endAt).toBe(editedEndAt);
 			expect(item?.dueAt).toBeUndefined();

@@ -547,6 +547,7 @@ export type CreateFromAssistantArgs<TUserId extends string = string> = {
 	requiresReview?: boolean;
 	ambiguousTimingText?: string | null;
 	evidenceText?: string | null;
+	allowUnassigned?: boolean;
 };
 
 export const draftToCreateItemDraft = <TUserId extends string = string>(

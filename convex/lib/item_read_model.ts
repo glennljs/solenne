@@ -59,13 +59,53 @@ export async function listVisibleItems(
 	ctx: QueryCtx,
 	householdId: Id<"households">,
 	limit: number,
+	options?: { includeOpenItems?: boolean },
 ) {
-	return await ctx.db
+	const visibleItems = await ctx.db
 		.query("items")
 		.withIndex("by_householdId_and_visiblePrimaryDateAt", (q) =>
 			q.eq("householdId", householdId).gte("visiblePrimaryDateAt", 0),
 		)
 		.take(limit);
+	if (options?.includeOpenItems !== true) return visibleItems;
+
+	const openItemGroups = await Promise.all(
+		(["new", "active"] as const).map((status) =>
+			ctx.db
+				.query("items")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", householdId).eq("status", status),
+				)
+				.collect(),
+		),
+	);
+	const byId = new Map<Id<"items">, Doc<"items">>();
+	for (const item of visibleItems) {
+		byId.set(item._id, item);
+	}
+	for (const item of openItemGroups.flat()) {
+		byId.set(item._id, item);
+	}
+
+	return [...byId.values()].sort(compareByVisiblePrimaryDate);
+}
+
+function compareByVisiblePrimaryDate(a: Doc<"items">, b: Doc<"items">) {
+	const aDate =
+		getVisiblePrimaryDateAt({
+			status: a.status,
+			primaryDateAt: getPrimaryDateAt(a),
+			startAt: a.startAt,
+			dueAt: a.dueAt,
+		}) ?? Number.POSITIVE_INFINITY;
+	const bDate =
+		getVisiblePrimaryDateAt({
+			status: b.status,
+			primaryDateAt: getPrimaryDateAt(b),
+			startAt: b.startAt,
+			dueAt: b.dueAt,
+		}) ?? Number.POSITIVE_INFINITY;
+	return aDate - bDate || a.createdAt - b.createdAt;
 }
 
 export function serializeCalendarItem(item: Doc<"items">) {

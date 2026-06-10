@@ -2,7 +2,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useAction, useMutation } from "convex/react";
 import { AlertTriangle, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AIShimmerText } from "@/components/AIShimmerText";
 import { trackEvent } from "@/lib/analytics";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
@@ -93,11 +93,44 @@ export const QuickCreateCreateBody = ({
 
 	const isEditingDraft = editingDraftIndex !== null;
 	const listView = drafts.length >= 2 && !isEditingDraft;
-	const detailMembers = mapHouseholdMembersToDetailOptions(householdMembers);
+	const activeHouseholdMembers = (householdMembers ?? []).filter(
+		({ member }) => member.status === "active",
+	);
+	const soleMemberUserId =
+		activeHouseholdMembers.length === 1
+			? activeHouseholdMembers[0]!.member.userId
+			: null;
+	const detailMembers = mapHouseholdMembersToDetailOptions(
+		activeHouseholdMembers,
+	);
 	const capped = parseResult?.status === "capped";
+	const [assigneeWasExplicitlyCleared, setAssigneeWasExplicitlyCleared] =
+		useState(false);
+
+	useEffect(() => {
+		if (!soleMemberUserId || form.ownerUserId || assigneeWasExplicitlyCleared) {
+			return;
+		}
+		updateField("ownerUserId", soleMemberUserId);
+	}, [
+		assigneeWasExplicitlyCleared,
+		form.ownerUserId,
+		soleMemberUserId,
+		updateField,
+	]);
 
 	const resetMessages = () => {
 		setActionError(null);
+	};
+
+	const updateCreateField = <K extends keyof PlanningFormState>(
+		key: K,
+		value: PlanningFormState[K],
+	) => {
+		if (key === "ownerUserId") {
+			setAssigneeWasExplicitlyCleared(value === "");
+		}
+		updateField(key, value);
 	};
 
 	const handleParse = async () => {
@@ -145,6 +178,7 @@ export const QuickCreateCreateBody = ({
 	const applyDraftToForm = (draft: QuickCreateDraft) => {
 		reset(draftToFormState(draft));
 		setAppliedDraft(draft);
+		setAssigneeWasExplicitlyCleared(false);
 		setShowCreateErrors(false);
 		resetMessages();
 	};
@@ -202,11 +236,17 @@ export const QuickCreateCreateBody = ({
 			return;
 		}
 		const payload = buildEditablePlanningPayload(form);
+		const allowUnassigned = Boolean(
+			soleMemberUserId &&
+				form.ownerUserId === "" &&
+				assigneeWasExplicitlyCleared,
+		);
 		void runCreate("create", async () => {
 			if (appliedDraft) {
 				await createFromAssistant({
 					householdId,
 					...buildCreateFromAssistantArgs(payload, appliedDraft),
+					allowUnassigned,
 				});
 				trackEvent("item_created", { source });
 			} else {
@@ -222,6 +262,7 @@ export const QuickCreateCreateBody = ({
 					startAt: payload.startAt,
 					endAt: payload.endAt,
 					dueAt: payload.dueAt,
+					allowUnassigned,
 				});
 				trackEvent("item_created", { source });
 			}
@@ -240,6 +281,9 @@ export const QuickCreateCreateBody = ({
 					...buildCreateFromAssistantArgs(
 						draftToEditablePlanningPayload(draft),
 						draft,
+					),
+					allowUnassigned: Boolean(
+						soleMemberUserId && draft.ownerUserId === null,
 					),
 				});
 				trackEvent("item_created", { source });
@@ -372,7 +416,7 @@ export const QuickCreateCreateBody = ({
 								form={form}
 								showAssignee
 								householdMembers={detailMembers}
-								onFieldChange={updateField}
+								onFieldChange={updateCreateField}
 								onAllDayChange={handleAllDayChange}
 								onTimingModeChange={updateTimingMode}
 								onInteraction={resetMessages}

@@ -249,9 +249,10 @@ function resolveOwnerUserIdFromInstruction(
 	text: string,
 	members: AssignmentMember[],
 ): Id<"users"> | null {
+	const defaultOwnerUserId = members.length === 1 ? members[0]!.userId : null;
 	const normalizedText = normalizeAssignmentText(text);
 	const assignmentScopes = getAssignmentScopes(normalizedText);
-	if (assignmentScopes.length === 0) return null;
+	if (assignmentScopes.length === 0) return defaultOwnerUserId;
 	const matchedUserIds = new Set<Id<"users">>();
 
 	for (const member of members) {
@@ -267,7 +268,7 @@ function resolveOwnerUserIdFromInstruction(
 		}
 	}
 
-	if (matchedUserIds.size !== 1) return null;
+	if (matchedUserIds.size !== 1) return defaultOwnerUserId;
 	const [ownerUserId] = matchedUserIds;
 	return ownerUserId ?? null;
 }

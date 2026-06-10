@@ -339,6 +339,7 @@ async function applyProposal(
 				householdId: proposal.householdId,
 				actorUserId: proposal.actorUserId,
 				fields,
+				allowUnassigned: true,
 				origin: "ai",
 				createdVia: "assistant",
 				confidenceScore: fields.confidenceScore ?? undefined,

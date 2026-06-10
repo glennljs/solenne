@@ -584,6 +584,110 @@ describe("assistant proposals", () => {
 		expect(item?.ownerUserId).toBe(userId);
 	});
 
+	test("defaults omitted create draft owners to the sole active household member", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const proposal = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createCreateItemsProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-create-solo-default",
+				toolCallId: "tool-create-solo-default",
+				text: "Add pay school fees Friday",
+				drafts: [
+					{
+						actionability: "action",
+						type: "task",
+						title: "Pay school fees",
+						summary: null,
+						location: null,
+						dueAt: null,
+						startAt: null,
+						endAt: null,
+						allDay: null,
+						confidenceScore: null,
+						requiresReview: false,
+						ambiguousTimingText: null,
+						evidenceText: null,
+					},
+				],
+			});
+
+		const pending = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listPendingProposalsForTool, {
+				componentThreadId,
+			});
+		expect(pending).toMatchObject([
+			{
+				proposalId: proposal.proposalId,
+				kind: "createItems",
+				drafts: [{ title: "Pay school fees", ownerUserId: userId }],
+			},
+		]);
+
+		const applied = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.assistant.confirmProposal, {
+				proposalId: proposal.proposalId,
+			});
+
+		expect(applied.status).toBe("applied");
+		const [createdItemId] = applied.resultItemIds ?? [];
+		const item = await t.run(async (ctx) =>
+			ctx.db.get(createdItemId as Id<"items">),
+		);
+		expect(item?.ownerUserId).toBe(userId);
+	});
+
+	test("preserves explicit unassigned create drafts in a solo household", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const proposal = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createCreateItemsProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-create-solo-unassigned",
+				toolCallId: "tool-create-solo-unassigned",
+				text: "Add pay school fees Friday",
+				drafts: [
+					{
+						actionability: "action",
+						type: "task",
+						title: "Pay school fees",
+						summary: null,
+						location: null,
+						ownerUserId: null,
+						dueAt: null,
+						startAt: null,
+						endAt: null,
+						allDay: null,
+						confidenceScore: null,
+						requiresReview: false,
+						ambiguousTimingText: null,
+						evidenceText: null,
+					},
+				],
+			});
+
+		const applied = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.assistant.confirmProposal, {
+				proposalId: proposal.proposalId,
+			});
+
+		expect(applied.status).toBe("applied");
+		const [createdItemId] = applied.resultItemIds ?? [];
+		const item = await t.run(async (ctx) =>
+			ctx.db.get(createdItemId as Id<"items">),
+		);
+		expect(item?.ownerUserId).toBeUndefined();
+	});
+
 	test("rejects a create draft whose owner is not an active member", async () => {
 		const t = createTest();
 		const now = Date.parse("2026-06-03T00:00:00Z");
@@ -1196,7 +1300,12 @@ describe("assistant proposals", () => {
 	test("revises only selected drafts in a multi-item create proposal", async () => {
 		const t = createTest();
 		const now = Date.parse("2026-06-03T00:00:00Z");
-		const { userId } = await seedHousehold(t, now);
+		const { userId, householdId } = await seedHousehold(t, now);
+		await seedHouseholdMember(t, {
+			householdId,
+			now,
+			name: "Jordan Lee",
+		});
 		const { componentThreadId } = await createAssistantThread(t, userId);
 		const original = await t
 			.withIdentity(asUserIdentity(userId))

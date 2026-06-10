@@ -26,6 +26,7 @@ const spies = vi.hoisted(() => ({
 
 const queryState = vi.hoisted(() => ({
 	members: [] as Array<{
+		member: { userId: string; status: "active" | "inactive" };
 		user: { _id: string; name?: string; email?: string };
 	}>,
 }));
@@ -51,6 +52,10 @@ vi.mock("@/lib/logger", () => ({ log: { error: vi.fn() } }));
 
 const householdId = "household1" as Id<"households">;
 const memberUserId = "user-jordan" as Id<"users">;
+const member = {
+	member: { userId: memberUserId, status: "active" as const },
+	user: { _id: memberUserId, name: "Jordan Lee" },
+};
 
 const draft = (
 	overrides: Partial<QuickCreateDraft> = {},
@@ -95,7 +100,7 @@ describe("QuickCreateCreateBody", () => {
 	});
 
 	test("a single draft drops into the form and confirms via createFromAssistant", async () => {
-		queryState.members = [{ user: { _id: memberUserId, name: "Jordan Lee" } }];
+		queryState.members = [member];
 		spies.parse.mockResolvedValueOnce({
 			status: "ok",
 			drafts: [draft({ title: "Pay school fees" })],
@@ -129,7 +134,7 @@ describe("QuickCreateCreateBody", () => {
 	});
 
 	test("two or more drafts render a list with Add all that creates each", async () => {
-		queryState.members = [{ user: { _id: memberUserId, name: "Jordan Lee" } }];
+		queryState.members = [member];
 		spies.parse.mockResolvedValueOnce({
 			status: "ok",
 			drafts: [
@@ -176,7 +181,7 @@ describe("QuickCreateCreateBody", () => {
 	});
 
 	test("manual create includes a selected assignee", async () => {
-		queryState.members = [{ user: { _id: memberUserId, name: "Jordan Lee" } }];
+		queryState.members = [member];
 		renderBody();
 
 		fireEvent.change(screen.getByLabelText("Title"), {
@@ -192,6 +197,33 @@ describe("QuickCreateCreateBody", () => {
 			householdId,
 			title: "Pack snacks",
 			ownerUserId: memberUserId,
+		});
+	});
+
+	test("manual create preselects the sole member and can explicitly unassign", async () => {
+		queryState.members = [member];
+		renderBody();
+
+		await waitFor(() => {
+			expect(screen.getByRole("button", { name: /Jordan/ })).toHaveClass(
+				"bg-sage",
+			);
+		});
+
+		fireEvent.click(screen.getByRole("button", { name: "Unassigned" }));
+		fireEvent.change(screen.getByLabelText("Title"), {
+			target: { value: "Pack snacks" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Create item" }));
+
+		await waitFor(() => {
+			expect(spies.create).toHaveBeenCalledTimes(1);
+		});
+		expect(spies.create.mock.calls[0][0]).toMatchObject({
+			householdId,
+			title: "Pack snacks",
+			ownerUserId: null,
+			allowUnassigned: true,
 		});
 	});
 

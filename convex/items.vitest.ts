@@ -38,6 +38,36 @@ const seedHousehold = async (t: ReturnType<typeof convexTest>, now: number) =>
 		return { userId, householdId };
 	});
 
+const addHouseholdMember = async (
+	t: ReturnType<typeof convexTest>,
+	args: {
+		householdId: Id<"households">;
+		now: number;
+		name: string;
+		email: string;
+	},
+) =>
+	t.run(async (ctx) => {
+		const userId = await ctx.db.insert("users", {
+			name: args.name,
+			email: args.email,
+			tokenIdentifier: `test|items-${args.email}-${args.now}`,
+			createdAt: args.now,
+			updatedAt: args.now,
+		});
+		await ctx.db.insert("householdMembers", {
+			householdId: args.householdId,
+			userId,
+			userName: args.name,
+			userEmail: args.email,
+			role: "member",
+			status: "active",
+			createdAt: args.now,
+			joinedAt: args.now,
+		});
+		return userId;
+	});
+
 describe("items date semantics", () => {
 	test("returns start-only and due-only items in calendar range queries", async () => {
 		const t = convexTest(schema, modules);
@@ -607,7 +637,7 @@ describe("items date semantics", () => {
 			});
 			expect(item?.sourceId).toBeUndefined();
 			expect(item?.messageId).toBeUndefined();
-			expect(item?.ownerUserId).toBeUndefined();
+			expect(item?.ownerUserId).toBe(userId);
 			expect(item?.confidenceScore).toBeUndefined();
 
 			const [event] = await ctx.db
@@ -621,6 +651,66 @@ describe("items date semantics", () => {
 				eventType: "created",
 				summary: "Created manual item",
 			});
+		});
+	});
+
+	test("keeps explicit unassigned manual creates unassigned in a solo household", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_251_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const { itemId } = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.items.create, {
+				householdId,
+				title: "Inbox cleanup",
+				summary: null,
+				location: null,
+				type: "task",
+				actionability: "action",
+				ownerUserId: null,
+				allDay: null,
+				startAt: null,
+				endAt: null,
+				dueAt: null,
+				allowUnassigned: true,
+			});
+
+		await t.run(async (ctx) => {
+			const item = await ctx.db.get(itemId);
+			expect(item?.ownerUserId).toBeUndefined();
+		});
+	});
+
+	test("leaves ownerless manual creates unassigned in multi-member households", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_252_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+		await addHouseholdMember(t, {
+			householdId,
+			now,
+			name: "Jordan Lee",
+			email: "jordan@example.com",
+		});
+
+		const { itemId } = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.items.create, {
+				householdId,
+				title: "Inbox cleanup",
+				summary: null,
+				location: null,
+				type: "task",
+				actionability: "action",
+				allDay: null,
+				startAt: null,
+				endAt: null,
+				dueAt: null,
+			});
+
+		await t.run(async (ctx) => {
+			const item = await ctx.db.get(itemId);
+			expect(item?.ownerUserId).toBeUndefined();
 		});
 	});
 
@@ -947,6 +1037,90 @@ describe("items date semantics", () => {
 				.take(10);
 			expect(events.map((event) => event.eventType)).toContain("reopened");
 		});
+	});
+
+	test("setStatus returns reopened overdue items to the overdue inbox section", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_500_000_000;
+		const dueAt = now - 86_400_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const itemId = await t.run(async (ctx) => {
+			await ctx.db.insert("items", {
+				householdId,
+				status: "done",
+				actionability: "action",
+				type: "task",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Older done task",
+				dueAt: now - 3 * 86_400_000,
+				primaryDateAt: now - 3 * 86_400_000,
+				visiblePrimaryDateAt: now - 3 * 86_400_000,
+				completedAt: now - 3 * 86_400_000,
+				createdAt: now,
+				updatedAt: now,
+			});
+			await ctx.db.insert("items", {
+				householdId,
+				status: "done",
+				actionability: "action",
+				type: "task",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Another older done task",
+				dueAt: now - 2 * 86_400_000,
+				primaryDateAt: now - 2 * 86_400_000,
+				visiblePrimaryDateAt: now - 2 * 86_400_000,
+				completedAt: now - 2 * 86_400_000,
+				createdAt: now,
+				updatedAt: now,
+			});
+			return await ctx.db.insert("items", {
+				householdId,
+				status: "new",
+				actionability: "action",
+				type: "task",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Overdue task",
+				dueAt,
+				primaryDateAt: dueAt,
+				visiblePrimaryDateAt: dueAt,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		await t.withIdentity(asUserIdentity(userId)).mutation(api.items.setStatus, {
+			itemId,
+			status: "done",
+		});
+		await t.withIdentity(asUserIdentity(userId)).mutation(api.items.setStatus, {
+			itemId,
+			status: "active",
+		});
+
+		const items = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.items.listByHousehold, {
+				householdId,
+				limit: 2,
+				includeOpenItems: true,
+			});
+		const reopenedItem = items.find((item) => item._id === itemId);
+
+		expect(reopenedItem).toMatchObject({
+			status: "active",
+			actionability: "action",
+			dueAt,
+			visiblePrimaryDateAt: dueAt,
+		});
+		expect(reopenedItem?.completedAt).toBeUndefined();
+		expect(reopenedItem?.dueAt).toBeLessThan(now);
 	});
 
 	test("setStatus refuses to change a dismissed item", async () => {

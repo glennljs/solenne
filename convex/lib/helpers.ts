@@ -52,3 +52,16 @@ export async function requireAssignableOwner(
 		throw new ConvexError("Owner must be an active household member");
 	}
 }
+
+export async function getSoleActiveHouseholdMemberUserId(
+	ctx: QueryCtx | MutationCtx,
+	householdId: Id<"households">,
+): Promise<Id<"users"> | null> {
+	const members = await ctx.db
+		.query("householdMembers")
+		.withIndex("by_householdId_and_status", (q) =>
+			q.eq("householdId", householdId).eq("status", "active"),
+		)
+		.take(2);
+	return members.length === 1 ? members[0]!.userId : null;
+}

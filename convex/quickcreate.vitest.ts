@@ -163,6 +163,11 @@ describe("quickCreate.parse", () => {
 		expect(
 			result.drafts.map((draft: { title: string }) => draft.title),
 		).toEqual(["Pay school fees", "Book dentist appointment"]);
+		expect(
+			result.drafts.map(
+				(draft: { ownerUserId?: Id<"users"> | null }) => draft.ownerUserId,
+			),
+		).toEqual([userId, userId]);
 		expect(result.drafts[0]).toMatchObject({
 			type: "payment",
 			actionability: "action",

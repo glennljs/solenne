@@ -11,13 +11,13 @@ import {
 } from "@solenne/planning";
 import { useAction, useMutation } from "convex/react";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { KeyboardController } from "react-native-keyboard-controller";
 
 import { api } from "@/convex/api";
 import { trackEvent } from "@/lib/analytics";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
-import type { TaskHousehold } from "./TaskEditorTypes";
+import type { TaskHousehold, TaskMembers } from "./TaskEditorTypes";
 import type {
 	MobilePlanningFormState,
 	QuickCreateDraftValue,
@@ -37,6 +37,7 @@ type UseTaskEditorStateProps = {
 	request: TaskRequest;
 	initialForm: MobilePlanningFormState;
 	household: TaskHousehold;
+	members: TaskMembers;
 	itemDetail?: TaskItemDetail | null;
 };
 
@@ -47,6 +48,7 @@ export const useTaskEditorState = ({
 	request,
 	initialForm,
 	household,
+	members,
 	itemDetail,
 }: UseTaskEditorStateProps) => {
 	const router = useRouter();
@@ -90,13 +92,41 @@ export const useTaskEditorState = ({
 	const [editingDraftIndex, setEditingDraftIndex] = useState<number | null>(
 		null,
 	);
+	const [assigneeWasExplicitlyCleared, setAssigneeWasExplicitlyCleared] =
+		useState(false);
 
 	const isEditingDraft = editingDraftIndex !== null;
 	const listView =
 		request.mode === "create" && drafts.length >= 2 && !isEditingDraft;
 	const captureDisabled = parseResult?.status === "capped";
+	const activeMembers = (members ?? []).filter(
+		({ member }) => member.status === "active",
+	);
+	const soleMemberUserId =
+		activeMembers.length === 1 ? activeMembers[0]!.member.userId : null;
 
 	const hasChanges = !formStatesMatch(form, baselineForm);
+
+	useEffect(() => {
+		if (
+			request.mode !== "create" ||
+			!soleMemberUserId ||
+			form.ownerUserId ||
+			assigneeWasExplicitlyCleared
+		) {
+			return;
+		}
+		setForm((current) => ({ ...current, ownerUserId: soleMemberUserId }));
+		setBaselineForm((current) => ({
+			...current,
+			ownerUserId: soleMemberUserId,
+		}));
+	}, [
+		assigneeWasExplicitlyCleared,
+		form.ownerUserId,
+		request.mode,
+		soleMemberUserId,
+	]);
 
 	const resetMessages = () => {
 		setError(null);
@@ -107,6 +137,9 @@ export const useTaskEditorState = ({
 		key: K,
 		value: MobilePlanningFormState[K],
 	) => {
+		if (key === "ownerUserId") {
+			setAssigneeWasExplicitlyCleared(value === "");
+		}
 		resetMessages();
 		setForm((current) => ({ ...current, [key]: value }));
 	};
@@ -144,6 +177,7 @@ export const useTaskEditorState = ({
 	const applyDraftToForm = (draft: QuickCreateDraftValue) => {
 		applyForm(createFormFromQuickCreateDraft(draft));
 		setAppliedDraft(draft);
+		setAssigneeWasExplicitlyCleared(false);
 		resetMessages();
 	};
 
@@ -220,6 +254,9 @@ export const useTaskEditorState = ({
 						draftToEditablePlanningPayload(draft),
 						draft,
 					),
+					allowUnassigned: Boolean(
+						soleMemberUserId && draft.ownerUserId === null,
+					),
 				});
 				trackEvent("item_created", { source: request.source });
 				created.add(index);
@@ -243,6 +280,11 @@ export const useTaskEditorState = ({
 
 		try {
 			const payload = buildEditablePlanningPayload(form);
+			const allowUnassigned = Boolean(
+				soleMemberUserId &&
+					form.ownerUserId === "" &&
+					assigneeWasExplicitlyCleared,
+			);
 			setIsSaving(true);
 			resetMessages();
 			if (request.mode === "draftEdit") {
@@ -295,6 +337,7 @@ export const useTaskEditorState = ({
 					await createFromAssistant({
 						householdId: household._id,
 						...buildCreateFromAssistantArgs(payload, appliedDraft),
+						allowUnassigned,
 					});
 				} else {
 					await createItem({
@@ -309,6 +352,7 @@ export const useTaskEditorState = ({
 						startAt: payload.startAt,
 						endAt: payload.endAt,
 						dueAt: payload.dueAt,
+						allowUnassigned,
 					});
 				}
 				trackEvent("item_created", { source: request.source });

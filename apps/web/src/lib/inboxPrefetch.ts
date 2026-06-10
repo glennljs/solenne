@@ -26,6 +26,7 @@ export const prefetchInboxQueries = async (queryClient: QueryClient) => {
 				convexQuery(api.items.listByHousehold, {
 					householdId: household._id,
 					limit: 100,
+					includeOpenItems: true,
 				}),
 			),
 		]);

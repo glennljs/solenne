@@ -9,6 +9,7 @@ import {
 	validateEditablePlanningRecordTiming,
 } from "./lib/editable_planning_record";
 import {
+	getSoleActiveHouseholdMemberUserId,
 	requireAssignableOwner,
 	requireHouseholdMember,
 	requireUser,
@@ -94,12 +95,33 @@ function normalizeEditableItemPatch(args: {
 	};
 }
 
+async function resolveCreateItemFields(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+	fields: EditableItemArgs,
+	allowUnassigned: boolean | undefined,
+): Promise<EditableItemArgs> {
+	if (
+		fields.ownerUserId !== undefined &&
+		(fields.ownerUserId !== null || allowUnassigned === true)
+	) {
+		return fields;
+	}
+	const soleOwnerUserId = await getSoleActiveHouseholdMemberUserId(
+		ctx,
+		householdId,
+	);
+	if (!soleOwnerUserId) return fields;
+	return { ...fields, ownerUserId: soleOwnerUserId };
+}
+
 export async function applyCreateItem(
 	ctx: MutationCtx,
 	args: {
 		householdId: Id<"households">;
 		actorUserId?: Id<"users">;
 		fields: EditableItemArgs;
+		allowUnassigned?: boolean;
 		origin: Doc<"items">["origin"];
 		createdVia?: ItemCreatedVia;
 		sourceId?: Id<"sources">;
@@ -113,7 +135,13 @@ export async function applyCreateItem(
 		now?: number;
 	},
 ) {
-	const patch = normalizeEditableItemPatch(args.fields);
+	const fields = await resolveCreateItemFields(
+		ctx,
+		args.householdId,
+		args.fields,
+		args.allowUnassigned,
+	);
+	const patch = normalizeEditableItemPatch(fields);
 	if (!patch.title) throw new ConvexError("Title is required");
 	validateEditablePlanningRecordTiming(patch);
 
@@ -412,11 +440,14 @@ export const listByHousehold = query({
 	args: {
 		householdId: v.id("households"),
 		limit: v.optional(v.number()),
+		includeOpenItems: v.optional(v.boolean()),
 	},
 	handler: async (ctx, args) => {
 		await requireHouseholdMember(ctx, args.householdId);
 		const limit = args.limit ?? 100;
-		const items = await listVisibleItems(ctx, args.householdId, limit);
+		const items = await listVisibleItems(ctx, args.householdId, limit, {
+			includeOpenItems: args.includeOpenItems === true,
+		});
 		return items.map(serializeItem);
 	},
 });
@@ -452,15 +483,18 @@ export const create = mutation({
 	args: {
 		householdId: v.id("households"),
 		...editableItemFields,
+		allowUnassigned: v.optional(v.boolean()),
 	},
 	handler: async (ctx, args) => {
-		await requireHouseholdMember(ctx, args.householdId);
+		const { householdId, allowUnassigned, ...fields } = args;
+		await requireHouseholdMember(ctx, householdId);
 		const { userId } = await requireUser(ctx);
 
 		return await applyCreateItem(ctx, {
-			householdId: args.householdId,
+			householdId,
 			actorUserId: userId,
-			fields: args,
+			fields,
+			allowUnassigned,
 			origin: "manual",
 			createdVia: "manual",
 			eventSummary: "Created manual item",
@@ -476,31 +510,40 @@ export const createFromAssistant = mutation({
 		requiresReview: v.optional(v.boolean()),
 		ambiguousTimingText: v.optional(editableOptionalString),
 		evidenceText: v.optional(editableOptionalString),
+		allowUnassigned: v.optional(v.boolean()),
 	},
 	handler: async (ctx, args) => {
-		await requireHouseholdMember(ctx, args.householdId);
+		const {
+			householdId,
+			confidenceScore,
+			requiresReview,
+			ambiguousTimingText,
+			evidenceText,
+			allowUnassigned,
+			...fields
+		} = args;
+		await requireHouseholdMember(ctx, householdId);
 		const { userId } = await requireUser(ctx);
 		await requireAssignableOwner(
 			ctx,
-			args.householdId,
-			args.ownerUserId ?? undefined,
+			householdId,
+			fields.ownerUserId ?? undefined,
 		);
 
 		return await applyCreateItem(ctx, {
-			householdId: args.householdId,
+			householdId,
 			actorUserId: userId,
-			fields: args,
+			fields,
+			allowUnassigned,
 			origin: "ai",
 			createdVia: "nlQuickCreate",
-			confidenceScore: args.confidenceScore ?? undefined,
-			evidenceText: args.evidenceText ?? undefined,
+			confidenceScore: confidenceScore ?? undefined,
+			evidenceText: evidenceText ?? undefined,
 			eventSummary: "Created from natural language",
 			eventData: {
 				createdVia: "nlQuickCreate",
-				...(args.requiresReview === true ? { requiresReview: "true" } : {}),
-				...(args.ambiguousTimingText
-					? { ambiguousTimingText: args.ambiguousTimingText }
-					: {}),
+				...(requiresReview === true ? { requiresReview: "true" } : {}),
+				...(ambiguousTimingText ? { ambiguousTimingText } : {}),
 			},
 		});
 	},

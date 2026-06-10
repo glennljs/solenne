@@ -73,6 +73,7 @@ export const TaskEditor = ({
 		request,
 		initialForm,
 		household,
+		members,
 		itemDetail,
 	});
 
@@ -84,7 +85,12 @@ export const TaskEditor = ({
 		request.mode === "draftEdit" && request.draft.requiresReview;
 	const draftAmbiguousTiming =
 		request.mode === "draftEdit" ? request.draft.ambiguousTimingText : null;
-	const showAssignee = members !== undefined && members.length >= 2;
+	const activeMembers = (members ?? []).filter(
+		({ member }) => member.status === "active",
+	);
+	const assigneeMembers = members === undefined ? undefined : activeMembers;
+	const showAssignee =
+		!isCandidate && members !== undefined && activeMembers.length >= 1;
 	const hasTiming = form.timingMode !== "none";
 	const sourceRecord =
 		request.mode === "candidate"
@@ -168,7 +174,7 @@ export const TaskEditor = ({
 
 					<TaskFormFields
 						form={form}
-						members={members}
+						members={assigneeMembers}
 						showAssignee={showAssignee}
 						hasTiming={hasTiming}
 						onFieldChange={updateField}

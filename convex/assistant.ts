@@ -60,6 +60,7 @@ import {
 } from "./lib/assistant_shared";
 import { resolveExtractedCandidateTiming } from "./lib/email_timing";
 import {
+	getSoleActiveHouseholdMemberUserId,
 	requireAssignableOwner,
 	requireHouseholdMember,
 	requireUser,
@@ -1619,9 +1620,18 @@ export const createCreateItemsProposalFromTool = internalMutation({
 			ctx,
 			args.componentThreadId,
 		);
+		const defaultOwnerUserId = await getSoleActiveHouseholdMemberUserId(
+			ctx,
+			thread.householdId,
+		);
+		const drafts = args.drafts.map((draft) =>
+			draft.ownerUserId === undefined && defaultOwnerUserId
+				? { ...draft, ownerUserId: defaultOwnerUserId }
+				: draft,
+		);
 		// Reject owners that aren't active members now, rather than letting the
 		// proposal preview promise an assignment that fails at confirm time.
-		for (const draft of args.drafts) {
+		for (const draft of drafts) {
 			await requireAssignableOwner(
 				ctx,
 				thread.householdId,
@@ -1639,10 +1649,10 @@ export const createCreateItemsProposalFromTool = internalMutation({
 			kind: "createItems",
 			payload: {
 				text: args.text,
-				drafts: args.drafts.map(normalizeDraftItem),
+				drafts: drafts.map(normalizeDraftItem),
 			},
 			diff: {
-				after: args.drafts.map((draft) => ({
+				after: drafts.map((draft) => ({
 					title: draft.title,
 					type: draft.type,
 					dueAt: draft.dueAt,
@@ -1655,7 +1665,7 @@ export const createCreateItemsProposalFromTool = internalMutation({
 		});
 		return {
 			proposalId,
-			summary: proposalSummary("createItems", args.drafts.length),
+			summary: proposalSummary("createItems", drafts.length),
 		};
 	},
 });

@@ -45,7 +45,9 @@ export const useOperationalInboxController = () => {
 	);
 	const items = useQuery(
 		api.items.listByHousehold,
-		household ? { householdId: household._id, limit: 100 } : "skip",
+		household
+			? { householdId: household._id, limit: 100, includeOpenItems: true }
+			: "skip",
 	);
 	const forwardingInbox = useQuery(
 		api.forwarding.getCurrentHouseholdForwardingInbox,

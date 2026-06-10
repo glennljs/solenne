@@ -131,6 +131,22 @@ function validateCase(testCase) {
 
 const CASES = Object.freeze([
 	{
+		id: "create-defaults-to-current-user",
+		description:
+			"An unqualified create request should use the tool's current-user assignment default.",
+		turn: "Add book Maya dentist next Tuesday after school.",
+		expectedTools: [
+			{
+				name: "createItemsFromText",
+				args: {
+					text: "Add book Maya dentist next Tuesday after school.",
+				},
+			},
+		],
+		expectedProposals: [{ kind: "createItems" }],
+		noWriteBeforeConfirm: true,
+	},
+	{
 		id: "read-due-this-week",
 		description: "A household planning question should read visible items only.",
 		turn: "What's due this week?",

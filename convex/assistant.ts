@@ -63,7 +63,6 @@ import {
 	resolveQueryTimingRange,
 } from "./lib/email_timing";
 import {
-	getSoleActiveHouseholdMemberUserId,
 	requireAssignableOwner,
 	requireHouseholdMember,
 	requireUser,
@@ -788,6 +787,10 @@ export const sendMessage = action({
 					prompt: text,
 					maxOutputTokens: getAssistantMaxOutputTokens(),
 					stopWhen: stepCountIs(getAssistantMaxSteps()),
+					// The context handler injects the CURRENT TURN instruction as a
+					// mid-conversation system message on purpose; opt in so the AI SDK
+					// doesn't warn about system roles in `messages`.
+					allowSystemInMessages: true,
 				},
 				{ saveStreamDeltas: true },
 			);
@@ -1636,10 +1639,7 @@ export const createCreateItemsProposalFromTool = internalMutation({
 			ctx,
 			args.componentThreadId,
 		);
-		const defaultOwnerUserId = await getSoleActiveHouseholdMemberUserId(
-			ctx,
-			thread.householdId,
-		);
+		const defaultOwnerUserId = thread.userId;
 		const drafts = args.drafts.map((draft) =>
 			draft.ownerUserId === undefined && defaultOwnerUserId
 				? { ...draft, ownerUserId: defaultOwnerUserId }

@@ -230,7 +230,7 @@ export const itemTools: ToolSet = {
 	}),
 	createItemsFromText: createTool({
 		description:
-			"Parse a natural-language instruction into item drafts, then create a pending create-items proposal. This never writes items directly. To assign the created item(s) to a household member, first call listHouseholdMembers to resolve the name, then pass that member's userId as `ownerUserId` — it is applied to EVERY item created by this call. The parser can resolve simple single-member assignment phrases, but explicit `ownerUserId` is preferred for reliability. If different items should go to different owners (or some should stay unassigned), make separate createItemsFromText calls.",
+			"Parse a natural-language instruction into item drafts, then create a pending create-items proposal. This never writes items directly. When `ownerUserId` is omitted, every ownerless draft is assigned to the current user by default. Pass `ownerUserId=null` only when the user explicitly asks for the new item(s) to be unassigned. To assign the created item(s) to another household member, first call listHouseholdMembers to resolve the name, then pass that member's userId — it is applied to EVERY item created by this call. If different items should go to different owners, make separate createItemsFromText calls.",
 		inputSchema: z.object({
 			text: z.string(),
 			ownerUserId: z.string().nullable().optional(),
@@ -260,9 +260,17 @@ export const itemTools: ToolSet = {
 				...draft,
 				ownerUserId:
 					explicitOwnerUserId === undefined
-						? (draft.ownerUserId ?? null)
+						? (draft.ownerUserId ?? thread.userId)
 						: explicitOwnerUserId,
 			}));
+			const assignment =
+				drafts.length > 0 &&
+				drafts.every((draft) => draft.ownerUserId === thread.userId)
+					? "current_user"
+					: drafts.length > 0 &&
+							drafts.every((draft) => draft.ownerUserId === null)
+						? "unassigned"
+						: "other_or_mixed";
 			const proposal = await ctx.runMutation(
 				internal.assistant.createCreateItemsProposalFromTool,
 				{
@@ -277,6 +285,7 @@ export const itemTools: ToolSet = {
 				status: "proposal",
 				proposalId: proposal.proposalId,
 				summary: proposal.summary,
+				assignment,
 			};
 		},
 	}),

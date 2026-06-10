@@ -420,6 +420,85 @@ describe("assistant tool input normalization", () => {
 		);
 		expect(result).toMatchObject({ ownerUserId: null });
 	});
+
+	test("defaults ownerless create drafts to the current Ask user", async () => {
+		const runQuery = vi.fn(async () => ({
+			threadId: "assistant-thread",
+			componentThreadId: "component-thread",
+			userId: "current-user",
+			householdId: "household-123",
+		}));
+		const runAction = vi.fn(async () => ({
+			status: "ok",
+			drafts: [
+				{
+					actionability: "action",
+					type: "task",
+					title: "Book Maya dentist",
+					summary: null,
+					location: null,
+					ownerUserId: null,
+					dueAt: null,
+					startAt: null,
+					endAt: null,
+					allDay: null,
+					confidenceScore: null,
+					requiresReview: false,
+					ambiguousTimingText: null,
+					evidenceText: null,
+				},
+			],
+		}));
+		const runMutation = vi.fn(async () => ({
+			proposalId: "proposal-123",
+			summary: "Created a pending proposal to add 1 item.",
+		}));
+		const createTool = itemTools.createItemsFromText as unknown as {
+			execute: (
+				this: {
+					ctx: {
+						threadId: string;
+						promptMessageId: string;
+						runQuery: typeof runQuery;
+						runAction: typeof runAction;
+						runMutation: typeof runMutation;
+					};
+				},
+				input: { text: string; ownerUserId?: string | null },
+				options: { toolCallId: string },
+			) => Promise<unknown>;
+		};
+
+		const result = await createTool.execute.call(
+			{
+				ctx: {
+					threadId: "component-thread",
+					promptMessageId: "prompt-message",
+					runQuery,
+					runAction,
+					runMutation,
+				},
+			},
+			{ text: "Add book Maya dentist next Tuesday after school" },
+			{ toolCallId: "tool-create" },
+		);
+
+		expect(runMutation).toHaveBeenCalledWith(
+			internal.assistant.createCreateItemsProposalFromTool,
+			expect.objectContaining({
+				drafts: [
+					expect.objectContaining({
+						title: "Book Maya dentist",
+						ownerUserId: "current-user",
+					}),
+				],
+			}),
+		);
+		expect(result).toMatchObject({
+			status: "proposal",
+			assignment: "current_user",
+		});
+	});
 });
 
 describe("assistant threads", () => {
@@ -640,10 +719,15 @@ describe("assistant proposals", () => {
 		expect(item?.ownerUserId).toBe(userId);
 	});
 
-	test("defaults omitted create draft owners to the sole active household member", async () => {
+	test("defaults omitted create draft owners to the current user in multi-member households", async () => {
 		const t = createTest();
 		const now = Date.parse("2026-06-03T00:00:00Z");
-		const { userId } = await seedHousehold(t, now);
+		const { userId, householdId } = await seedHousehold(t, now);
+		await seedHouseholdMember(t, {
+			householdId,
+			now: now + 1,
+			name: "Jordan",
+		});
 		const { componentThreadId } = await createAssistantThread(t, userId);
 		const proposal = await t
 			.withIdentity(asUserIdentity(userId))
@@ -1483,6 +1567,7 @@ describe("assistant proposals", () => {
 						title: "Buy eggs",
 						summary: null,
 						location: null,
+						ownerUserId: null,
 						dueAt: null,
 						startAt: null,
 						endAt: null,
@@ -1498,6 +1583,7 @@ describe("assistant proposals", () => {
 						title: "Take out recycling",
 						summary: null,
 						location: null,
+						ownerUserId: null,
 						dueAt: null,
 						startAt: null,
 						endAt: null,

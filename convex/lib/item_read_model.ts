@@ -193,7 +193,11 @@ export function isDueSoonItem(
 	);
 }
 
-function formatAssistantTimestamp(timestamp: number, timezone: string) {
+function formatAssistantTimestamp(
+	timestamp: number,
+	timezone: string,
+	allDay = false,
+) {
 	try {
 		return new Intl.DateTimeFormat("en-US", {
 			timeZone: timezone,
@@ -201,8 +205,7 @@ function formatAssistantTimestamp(timestamp: number, timezone: string) {
 			month: "long",
 			day: "numeric",
 			year: "numeric",
-			hour: "numeric",
-			minute: "2-digit",
+			...(allDay ? {} : { hour: "numeric", minute: "2-digit" }),
 		}).format(new Date(timestamp));
 	} catch {
 		return new Intl.DateTimeFormat("en-US", {
@@ -211,24 +214,51 @@ function formatAssistantTimestamp(timestamp: number, timezone: string) {
 			month: "long",
 			day: "numeric",
 			year: "numeric",
-			hour: "numeric",
-			minute: "2-digit",
+			...(allDay ? {} : { hour: "numeric", minute: "2-digit" }),
 		}).format(new Date(timestamp));
 	}
 }
 
-function getAssistantTimingText(item: Doc<"items">, timezone: string) {
+export function getAssistantTimingText(
+	item: {
+		dueAt?: number | null;
+		startAt?: number | null;
+		endAt?: number | null;
+		primaryDateAt?: number | null;
+		allDay?: boolean | null;
+	},
+	timezone: string,
+) {
 	if (typeof item.startAt === "number") {
-		const startText = formatAssistantTimestamp(item.startAt, timezone);
+		const startText = formatAssistantTimestamp(
+			item.startAt,
+			timezone,
+			item.allDay === true,
+		);
 		if (typeof item.endAt === "number") {
-			return `Starts ${startText}; ends ${formatAssistantTimestamp(item.endAt, timezone)}`;
+			return `Starts ${startText}; ends ${formatAssistantTimestamp(
+				item.endAt,
+				timezone,
+				item.allDay === true,
+			)}`;
 		}
 		return `Starts ${startText}`;
 	}
 	if (typeof item.dueAt === "number") {
-		return `Due ${formatAssistantTimestamp(item.dueAt, timezone)}`;
+		return `Due ${formatAssistantTimestamp(
+			item.dueAt,
+			timezone,
+			item.allDay === true,
+		)}`;
 	}
-	const primaryDateAt = getPrimaryDateAt(item);
+	const primaryDateAt =
+		typeof item.primaryDateAt === "number"
+			? item.primaryDateAt
+			: typeof item.startAt === "number"
+				? item.startAt
+				: typeof item.dueAt === "number"
+					? item.dueAt
+					: undefined;
 	if (typeof primaryDateAt === "number") {
 		return `Scheduled ${formatAssistantTimestamp(primaryDateAt, timezone)}`;
 	}
@@ -239,6 +269,10 @@ export function serializeAssistantToolItem(
 	item: Doc<"items">,
 	now: number,
 	timezone = "UTC",
+	ownerContext?: {
+		currentUserId: Id<"users">;
+		ownerNames: ReadonlyMap<string, string>;
+	},
 ) {
 	const serialized = serializeItem(item);
 	return {
@@ -252,6 +286,12 @@ export function serializeAssistantToolItem(
 		actionability: serialized.actionability,
 		status: item.status,
 		ownerUserId: item.ownerUserId,
+		ownerName: item.ownerUserId
+			? (ownerContext?.ownerNames.get(item.ownerUserId) ?? null)
+			: null,
+		ownerIsCurrentUser:
+			item.ownerUserId !== undefined &&
+			item.ownerUserId === ownerContext?.currentUserId,
 		primaryDateAt: serialized.primaryDateAt,
 		dueAt: item.dueAt,
 		startAt: item.startAt,

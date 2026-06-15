@@ -698,6 +698,12 @@ export default defineSchema({
 			"status",
 			"dueAt",
 		])
+		.index("by_householdId_and_ownerUserId_and_status_and_dueAt", [
+			"householdId",
+			"ownerUserId",
+			"status",
+			"dueAt",
+		])
 		.index("by_householdId_and_status_and_startAt", [
 			"householdId",
 			"status",

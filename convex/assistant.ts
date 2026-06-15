@@ -18,7 +18,10 @@ import {
 	query,
 } from "./_generated/server";
 import { normalizeActionability } from "./lib/actionability";
-import { getAssistantAgent } from "./lib/assistant_agent";
+import {
+	getAssistantActiveToolsForPrompt,
+	getAssistantAgent,
+} from "./lib/assistant_agent";
 import {
 	cleanSummaryText,
 	confirmProposalForUser,
@@ -112,6 +115,153 @@ function serializeProposal(proposal: AssistantProposal) {
 	};
 }
 
+const MODEL_TIMING_FIELD_KEYS = [
+	"dueAt",
+	"startAt",
+	"endAt",
+	"allDay",
+] as const;
+
+function assertNoModelGeneratedTimingFields(fields: EditableItemPatch) {
+	for (const key of MODEL_TIMING_FIELD_KEYS) {
+		if (Object.hasOwn(fields, key)) {
+			throw new ConvexError(
+				"Pass natural-language timing through timingText instead of timestamp fields.",
+			);
+		}
+	}
+}
+
+function formatResolvedTiming(
+	timestamp: number,
+	timezone: string,
+	allDay = false,
+) {
+	try {
+		return new Intl.DateTimeFormat("en-US", {
+			timeZone: timezone,
+			weekday: "long",
+			month: "long",
+			day: "numeric",
+			year: "numeric",
+			...(allDay ? {} : { hour: "numeric", minute: "2-digit" }),
+		}).format(new Date(timestamp));
+	} catch {
+		return new Intl.DateTimeFormat("en-US", {
+			timeZone: "UTC",
+			weekday: "long",
+			month: "long",
+			day: "numeric",
+			year: "numeric",
+			...(allDay ? {} : { hour: "numeric", minute: "2-digit" }),
+		}).format(new Date(timestamp));
+	}
+}
+
+function describeResolvedTimingPatch(
+	fields: EditableItemPatch,
+	timezone: string,
+) {
+	if (typeof fields.startAt === "number") {
+		const start = formatResolvedTiming(
+			fields.startAt,
+			timezone,
+			fields.allDay === true,
+		);
+		return typeof fields.endAt === "number"
+			? `Starts ${start}; ends ${formatResolvedTiming(
+					fields.endAt,
+					timezone,
+					fields.allDay === true,
+				)}`
+			: `Starts ${start}`;
+	}
+	if (typeof fields.dueAt === "number") {
+		return `Due ${formatResolvedTiming(
+			fields.dueAt,
+			timezone,
+			fields.allDay === true,
+		)}`;
+	}
+	return null;
+}
+
+function resolvedTimingToPatch(
+	resolved:
+		| {
+				dueAt: number;
+				allDay: boolean;
+				preservedTime: boolean;
+		  }
+		| {
+				startAt: number;
+				endAt: number | null;
+				allDay: boolean;
+				preservedTime: boolean;
+		  },
+): EditableItemPatch {
+	if ("startAt" in resolved) {
+		return {
+			dueAt: null,
+			startAt: resolved.startAt,
+			endAt: resolved.endAt,
+			allDay: resolved.allDay,
+		};
+	}
+	return {
+		dueAt: resolved.dueAt,
+		startAt: null,
+		endAt: null,
+		allDay: resolved.allDay,
+	};
+}
+
+function resolveProposalTimingRevision(args: {
+	itemType: Doc<"items">["type"];
+	timingText: string;
+	currentDueAt?: number | null;
+	currentStartAt?: number | null;
+	currentEndAt?: number | null;
+	currentAllDay?: boolean | null;
+	ambiguousTimingText?: string | null;
+	now: number;
+	timezone: string;
+	dateFormatPreference: Doc<"households">["dateFormatPreference"] | null;
+}) {
+	const timingText = args.timingText.trim();
+	if (!timingText) return null;
+	const candidates = [timingText];
+	if (args.ambiguousTimingText?.trim()) {
+		candidates.push(`${args.ambiguousTimingText.trim()} ${timingText}`);
+	}
+	const currentAt = args.currentStartAt ?? args.currentDueAt;
+	if (typeof currentAt === "number") {
+		candidates.push(`${getDateKey(currentAt, args.timezone)} ${timingText}`);
+	}
+
+	for (const candidate of new Set(candidates)) {
+		const resolved = resolveRescheduledItemTiming({
+			itemType: args.itemType,
+			text: candidate,
+			currentDueAt: args.currentDueAt ?? undefined,
+			currentStartAt: args.currentStartAt ?? undefined,
+			currentEndAt: args.currentEndAt ?? undefined,
+			currentAllDay: args.currentAllDay ?? undefined,
+			anchorMs: args.now,
+			timezone: args.timezone,
+			dateFormatPreference: args.dateFormatPreference,
+		});
+		if (!("requiresReviewOverride" in resolved)) {
+			const fields = resolvedTimingToPatch(resolved);
+			return {
+				fields,
+				timingText: describeResolvedTimingPatch(fields, args.timezone),
+			};
+		}
+	}
+	return null;
+}
+
 function getAssistantThreadTitle(household: Doc<"households"> | null) {
 	return household ? `Sol - ${household.name}` : "Sol";
 }
@@ -198,6 +348,27 @@ async function listPendingProposalDocs(
 			(proposal) => proposal.status === "pending" && proposal.expiresAt > now,
 		)
 		.map(serializeProposal);
+}
+
+async function supersedePendingAssignmentProposals(
+	ctx: MutationCtx,
+	threadId: Id<"assistantThreads">,
+	itemId: Id<"items">,
+) {
+	const proposals = await ctx.db
+		.query("assistantProposals")
+		.withIndex("by_threadId", (q) => q.eq("threadId", threadId))
+		.take(100);
+	const pendingAssignments = proposals.filter(
+		(proposal) =>
+			proposal.status === "pending" &&
+			proposal.kind === "assign" &&
+			proposal.targetItemId === itemId,
+	);
+	for (const proposal of pendingAssignments) {
+		await ctx.db.patch(proposal._id, { status: "superseded" });
+	}
+	return pendingAssignments.length;
 }
 
 export const createThread = mutation({
@@ -778,6 +949,7 @@ export const sendMessage = action({
 		const generationStartedAt = Date.now();
 		try {
 			const agent = getAssistantAgent();
+			const activeTools = getAssistantActiveToolsForPrompt(text);
 			const result = await agent.streamText(
 				ctx,
 				{
@@ -792,6 +964,7 @@ export const sendMessage = action({
 					// mid-conversation system message on purpose; opt in so the AI SDK
 					// doesn't warn about system roles in `messages`.
 					allowSystemInMessages: true,
+					prepareStep: activeTools ? async () => ({ activeTools }) : undefined,
 				},
 				{ saveStreamDeltas: true },
 			);
@@ -939,6 +1112,22 @@ export const createAssignProposalByNameFromTool = internalMutation({
 			}
 			ownerUserId = ownerResolution.userId;
 		}
+		if ((item.ownerUserId ?? null) === ownerUserId) {
+			const supersededCount = await supersedePendingAssignmentProposals(
+				ctx,
+				thread._id,
+				item._id,
+			);
+			return {
+				status: "already_satisfied",
+				message:
+					supersededCount > 0
+						? `"${item.title}" already has that assignment, so I removed the outdated pending assignment proposal.`
+						: ownerName === null
+							? `"${item.title}" is already unassigned.`
+							: `"${item.title}" is already assigned to ${ownerName}.`,
+			};
+		}
 
 		const now = Date.now();
 		const proposalId = await ctx.db.insert("assistantProposals", {
@@ -1079,7 +1268,28 @@ export const listPendingProposalsForTool = internalQuery({
 		const pending = proposals.filter(
 			(proposal) => proposal.status === "pending" && proposal.expiresAt > now,
 		);
-		return pending.map(describePendingProposalForTool);
+		const [household, members] = await Promise.all([
+			ctx.db.get(thread.householdId),
+			ctx.db
+				.query("householdMembers")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", thread.householdId).eq("status", "active"),
+				)
+				.take(50),
+		]);
+		const ownerNames = new Map(
+			members.map((member) => [
+				member.userId,
+				member.userName ?? member.userEmail ?? "Household member",
+			]),
+		);
+		return pending.map((proposal) =>
+			describePendingProposalForTool(proposal, {
+				timezone: household?.timezone ?? "UTC",
+				currentUserId: thread.userId,
+				ownerNames,
+			}),
+		);
 	},
 });
 
@@ -1240,6 +1450,45 @@ export const listItemsForTool = internalQuery({
 			items = [...newItems, ...activeItems];
 			sourceMayHaveMore =
 				newItems.length >= sourceLimit || activeItems.length >= sourceLimit;
+		} else if (
+			args.due &&
+			(args.assignee !== undefined || args.ownerUserId !== undefined)
+		) {
+			const ownerUserId =
+				args.assignee === "me"
+					? thread.userId
+					: args.assignee === "unassigned"
+						? undefined
+						: args.ownerUserId;
+			const statuses =
+				args.status && args.status !== "dismissed"
+					? [args.status]
+					: (["new", "active"] satisfies Array<"new" | "active" | "done">);
+			const rowsByStatus = await Promise.all(
+				statuses.map((status) => {
+					const queryByOwnerAndDue = ctx.db
+						.query("items")
+						.withIndex(
+							"by_householdId_and_ownerUserId_and_status_and_dueAt",
+							(q) => {
+								const scoped = q
+									.eq("householdId", thread.householdId)
+									.eq("ownerUserId", ownerUserId)
+									.eq("status", status);
+								return args.due === "overdue"
+									? scoped.lt("dueAt", now)
+									: scoped
+											.gte("dueAt", now)
+											.lte("dueAt", now + ASSISTANT_DUE_SOON_DAYS * DAY_MS);
+							},
+						);
+					return queryByOwnerAndDue
+						.order(args.due === "overdue" ? "desc" : "asc")
+						.take(Math.min(sourceLimit, limit + 1));
+				}),
+			);
+			items = rowsByStatus.flat();
+			sourceMayHaveMore = rowsByStatus.some((rows) => rows.length > limit);
 		} else if (args.due) {
 			const statuses =
 				args.status && args.status !== "dismissed"
@@ -1398,12 +1647,39 @@ export const listItemsForTool = internalQuery({
 				return true;
 			})
 			.filter((item) => itemMatchesText(item, queryText ?? undefined))
-			.sort(compareToolItems(args.sort ?? "date_asc", dateField));
+			.sort((left, right) => {
+				if (queryText) {
+					const normalizedQuery = queryText.toLowerCase();
+					const leftExact = left.title.trim().toLowerCase() === normalizedQuery;
+					const rightExact =
+						right.title.trim().toLowerCase() === normalizedQuery;
+					if (leftExact !== rightExact) return leftExact ? -1 : 1;
+				}
+				return compareToolItems(args.sort ?? "date_asc", dateField)(
+					left,
+					right,
+				);
+			});
 		const page = filtered.slice(0, limit);
 		const hasMore = filtered.length > limit || sourceMayHaveMore;
+		const members = await ctx.db
+			.query("householdMembers")
+			.withIndex("by_householdId_and_status", (q) =>
+				q.eq("householdId", thread.householdId).eq("status", "active"),
+			)
+			.take(50);
+		const ownerNames = new Map(
+			members.map((member) => [
+				member.userId,
+				member.userName ?? member.userEmail ?? "Household member",
+			]),
+		);
 		return {
 			items: page.map((item) =>
-				serializeAssistantToolItem(item, now, householdTimezone),
+				serializeAssistantToolItem(item, now, householdTimezone, {
+					currentUserId: thread.userId,
+					ownerNames,
+				}),
 			),
 			returnedCount: page.length,
 			matchedCount: filtered.length,
@@ -1459,12 +1735,30 @@ export const getItemForTool = internalQuery({
 		if (!item || item.householdId !== thread.householdId) {
 			throw new ConvexError("Item not found");
 		}
-		const household = await ctx.db.get(thread.householdId);
+		const [household, members] = await Promise.all([
+			ctx.db.get(thread.householdId),
+			ctx.db
+				.query("householdMembers")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", thread.householdId).eq("status", "active"),
+				)
+				.take(50),
+		]);
+		const ownerNames = new Map(
+			members.map((member) => [
+				member.userId,
+				member.userName ?? member.userEmail ?? "Household member",
+			]),
+		);
 		return {
 			...serializeAssistantToolItem(
 				item,
 				Date.now(),
 				household?.timezone ?? "UTC",
+				{
+					currentUserId: thread.userId,
+					ownerNames,
+				},
 			),
 			evidenceText: item.evidenceText,
 		};
@@ -1736,6 +2030,7 @@ export const createUpdateItemProposalFromTool = internalMutation({
 			throw new ConvexError("Item not found");
 		}
 		const fields = args.fields as EditableItemPatch;
+		assertNoModelGeneratedTimingFields(fields);
 		return await insertUpdateItemProposal(ctx, {
 			thread,
 			item,
@@ -1876,6 +2171,22 @@ export const createAssignProposalFromTool = internalMutation({
 			thread.householdId,
 			args.ownerUserId ?? undefined,
 		);
+		if ((item.ownerUserId ?? null) === args.ownerUserId) {
+			const supersededCount = await supersedePendingAssignmentProposals(
+				ctx,
+				thread._id,
+				item._id,
+			);
+			return {
+				status: "already_satisfied" as const,
+				message:
+					supersededCount > 0
+						? `"${item.title}" already has that assignment, so I removed the outdated pending assignment proposal.`
+						: args.ownerUserId
+							? `"${item.title}" is already assigned to that person.`
+							: `"${item.title}" is already unassigned.`,
+			};
+		}
 		const now = Date.now();
 		const proposalId = await ctx.db.insert("assistantProposals", {
 			threadId: thread._id,
@@ -1948,13 +2259,14 @@ export const createBulkItemActionProposalFromTool = internalMutation({
 		ownerUserId: v.optional(v.union(v.id("users"), v.null())),
 		status: v.optional(settableStatusValidator),
 		fields: v.optional(v.any()),
+		timingText: v.optional(v.string()),
 	},
 	handler: async (ctx, args) => {
 		const thread = await requireAssistantThreadByComponentThreadId(
 			ctx,
 			args.componentThreadId,
 		);
-		const items = await loadProposalItemsForPreview(
+		let items = await loadProposalItemsForPreview(
 			ctx,
 			thread.householdId,
 			args.itemIds,
@@ -1969,18 +2281,87 @@ export const createBulkItemActionProposalFromTool = internalMutation({
 		if (args.operation === "setStatus" && !args.status) {
 			throw new ConvexError("Bulk status proposals require a status");
 		}
-		const fields = (args.fields ?? {}) as EditableItemPatch;
+		let fields = (args.fields ?? {}) as EditableItemPatch;
+		assertNoModelGeneratedTimingFields(fields);
+		let resolvedTimingText: string | null = null;
+		if (args.operation === "updateFields" && args.timingText?.trim()) {
+			const household = await ctx.db.get(thread.householdId);
+			const usesStart = items.map(
+				(item) =>
+					item.startAt !== undefined ||
+					(item.dueAt === undefined &&
+						(item.type === "event" || item.type === "pickup")),
+			);
+			if (!usesStart.every((value) => value === usesStart[0])) {
+				return {
+					status: "needs_clarification" as const,
+					message:
+						"Those items mix event start times and task due dates. Ask the user to update them separately.",
+				};
+			}
+			const timing = resolveExtractedCandidateTiming({
+				itemType: usesStart[0] ? "event" : "task",
+				dueText: usesStart[0] ? undefined : args.timingText,
+				startText: usesStart[0] ? args.timingText : undefined,
+				receivedAt: Date.now(),
+				timezone: household?.timezone ?? "UTC",
+				dateFormatPreference: household?.dateFormatPreference ?? null,
+				trustRelativeDates: true,
+			});
+			if (
+				timing.requiresReviewOverride === true ||
+				(usesStart[0]
+					? typeof timing.startAt !== "number"
+					: typeof timing.dueAt !== "number")
+			) {
+				return {
+					status: "needs_clarification" as const,
+					message: `I couldn't resolve "${args.timingText}" to one specific date and time. Ask the user to clarify.`,
+				};
+			}
+			const timingFields: EditableItemPatch = usesStart[0]
+				? {
+						dueAt: null,
+						startAt: timing.startAt,
+						endAt: timing.endAt ?? null,
+						allDay: timing.allDay ?? false,
+					}
+				: {
+						dueAt: timing.dueAt,
+						startAt: null,
+						endAt: null,
+						allDay: timing.allDay ?? false,
+					};
+			fields = { ...fields, ...timingFields };
+			resolvedTimingText = describeResolvedTimingPatch(
+				timingFields,
+				household?.timezone ?? "UTC",
+			);
+		}
 		if (args.operation === "updateFields" && Object.keys(fields).length === 0) {
-			throw new ConvexError("Bulk update proposals require fields");
+			throw new ConvexError(
+				"Bulk update proposals require fields or timingText",
+			);
 		}
 		if (args.operation === "updateFields" && fields.ownerUserId) {
 			await requireAssignableOwner(ctx, thread.householdId, fields.ownerUserId);
+		}
+		if (args.operation === "assign") {
+			items = items.filter(
+				(item) => (item.ownerUserId ?? null) !== (args.ownerUserId ?? null),
+			);
+			if (items.length === 0) {
+				return {
+					status: "already_satisfied" as const,
+					message: "All selected items already have that assignment.",
+				};
+			}
 		}
 		const preview = itemPreview(items);
 		const now = Date.now();
 		const payload: BulkItemPayload = {
 			operation: args.operation,
-			itemIds: args.itemIds,
+			itemIds: items.map((item) => item._id),
 			ownerUserId: args.ownerUserId ?? null,
 			status: args.status,
 			fields,
@@ -2011,8 +2392,10 @@ export const createBulkItemActionProposalFromTool = internalMutation({
 			createdAt: now,
 		});
 		return {
+			status: "proposal" as const,
 			proposalId,
-			summary: proposalSummary("bulkItemAction", args.itemIds.length),
+			summary: proposalSummary("bulkItemAction", items.length),
+			resolvedTimingText,
 		};
 	},
 });
@@ -2083,6 +2466,7 @@ export const revisePendingProposalFromTool = internalMutation({
 		proposalId: v.id("assistantProposals"),
 		ownerUserId: v.optional(v.union(v.id("users"), v.null())),
 		fields: v.optional(v.any()),
+		timingText: v.optional(v.string()),
 		draftIndexes: v.optional(v.array(v.number())),
 	},
 	handler: async (ctx, args) => {
@@ -2102,10 +2486,15 @@ export const revisePendingProposalFromTool = internalMutation({
 		}
 		const ownerProvided = args.ownerUserId !== undefined;
 		const fieldsProvided = args.fields !== undefined;
-		if (!ownerProvided && !fieldsProvided) {
-			throw new ConvexError("Specify ownerUserId and/or fields to revise.");
+		const timingProvided =
+			typeof args.timingText === "string" && args.timingText.trim().length > 0;
+		if (!ownerProvided && !fieldsProvided && !timingProvided) {
+			throw new ConvexError(
+				"Specify ownerUserId, fields, and/or timingText to revise.",
+			);
 		}
 		const patch = (args.fields ?? {}) as EditableItemPatch;
+		assertNoModelGeneratedTimingFields(patch);
 		// Explicit ownerUserId wins; otherwise honor an ownerUserId inside fields.
 		const ownerInPatch = Object.hasOwn(patch, "ownerUserId");
 		const applyOwner = ownerProvided || ownerInPatch;
@@ -2124,6 +2513,12 @@ export const revisePendingProposalFromTool = internalMutation({
 		let newDiff: unknown;
 		let targetItemId: Id<"items"> | undefined;
 		let summaryCount = 1;
+		let resolvedTimingText: string | null = null;
+		const household = timingProvided
+			? await ctx.db.get(thread.householdId)
+			: null;
+		const timezone = household?.timezone ?? "UTC";
+		const dateFormatPreference = household?.dateFormatPreference ?? null;
 
 		if (proposal.kind === "createItems") {
 			const { drafts } = readCreateItemsPayload(proposal.payload);
@@ -2139,15 +2534,57 @@ export const revisePendingProposalFromTool = internalMutation({
 					}
 				}
 			}
-			const nextDrafts = drafts.map((draft, index) =>
-				targetIndexes === null || targetIndexes.has(index)
-					? normalizeDraftItem({
-							...draft,
-							...patch,
-							ownerUserId: applyOwner ? nextOwner : (draft.ownerUserId ?? null),
+			let failedTiming = false;
+			const nextDrafts = drafts.map((draft, index) => {
+				if (targetIndexes !== null && !targetIndexes.has(index)) return draft;
+				const timingRevision = timingProvided
+					? resolveProposalTimingRevision({
+							itemType: draft.type,
+							timingText: args.timingText ?? "",
+							currentDueAt: draft.dueAt,
+							currentStartAt: draft.startAt,
+							currentEndAt: draft.endAt,
+							currentAllDay: draft.allDay,
+							ambiguousTimingText: draft.ambiguousTimingText,
+							now,
+							timezone,
+							dateFormatPreference,
 						})
-					: draft,
+					: null;
+				if (timingProvided && !timingRevision) {
+					failedTiming = true;
+					return draft;
+				}
+				if (timingRevision?.timingText) {
+					resolvedTimingText = timingRevision.timingText;
+				}
+				return normalizeDraftItem({
+					...draft,
+					...patch,
+					...(timingRevision?.fields ?? {}),
+					ownerUserId: applyOwner ? nextOwner : (draft.ownerUserId ?? null),
+					...(timingRevision
+						? { requiresReview: false, ambiguousTimingText: null }
+						: {}),
+				});
+			});
+			if (failedTiming) {
+				return {
+					status: "needs_clarification" as const,
+					message: `I couldn't resolve "${args.timingText}" to one specific date and time. Ask the user to clarify.`,
+				};
+			}
+			const changed = nextDrafts.some(
+				(draft, index) =>
+					JSON.stringify(draft) !== JSON.stringify(drafts[index]),
 			);
+			if (!changed) {
+				return {
+					status: "already_satisfied" as const,
+					message:
+						"That pending proposal already matches the requested changes.",
+				};
+			}
 			newPayload = { text, drafts: nextDrafts };
 			newDiff = {
 				after: nextDrafts.map((draft) => ({
@@ -2167,9 +2604,34 @@ export const revisePendingProposalFromTool = internalMutation({
 			if (!item || item.householdId !== thread.householdId) {
 				throw new ConvexError("Item not found");
 			}
+			const proposedFields = mergeEditableFields(
+				itemToEditableFields(item),
+				payload.fields ?? {},
+			);
+			const timingRevision = timingProvided
+				? resolveProposalTimingRevision({
+						itemType: item.type,
+						timingText: args.timingText ?? "",
+						currentDueAt: proposedFields.dueAt,
+						currentStartAt: proposedFields.startAt,
+						currentEndAt: proposedFields.endAt,
+						currentAllDay: proposedFields.allDay,
+						now,
+						timezone,
+						dateFormatPreference,
+					})
+				: null;
+			if (timingProvided && !timingRevision) {
+				return {
+					status: "needs_clarification" as const,
+					message: `I couldn't resolve "${args.timingText}" to one specific date and time. Ask the user to clarify.`,
+				};
+			}
+			resolvedTimingText = timingRevision?.timingText ?? null;
 			const mergedFields: EditableItemPatch = {
 				...(payload.fields ?? {}),
 				...patch,
+				...(timingRevision?.fields ?? {}),
 			};
 			if (ownerProvided) mergedFields.ownerUserId = nextOwner;
 			const before = itemToEditableFields(item);
@@ -2184,6 +2646,24 @@ export const revisePendingProposalFromTool = internalMutation({
 				throw new ConvexError("Item not found");
 			}
 			const owner = applyOwner ? nextOwner : payload.ownerUserId;
+			if (timingProvided) {
+				throw new ConvexError(
+					"Timing changes cannot be applied to an assignment proposal.",
+				);
+			}
+			if (owner === payload.ownerUserId) {
+				return {
+					status: "already_satisfied" as const,
+					message: "That pending assignment already matches the request.",
+				};
+			}
+			if ((item.ownerUserId ?? null) === owner) {
+				await ctx.db.patch(proposal._id, { status: "superseded" });
+				return {
+					status: "already_satisfied" as const,
+					message: `"${item.title}" already has that assignment, so I removed the outdated pending proposal.`,
+				};
+			}
 			newPayload = { itemId: payload.itemId, ownerUserId: owner };
 			newDiff = {
 				before: { title: item.title, ownerUserId: item.ownerUserId ?? null },
@@ -2213,8 +2693,13 @@ export const revisePendingProposalFromTool = internalMutation({
 			createdAt: now,
 		});
 		return {
+			status: "proposal" as const,
 			proposalId: newProposalId,
 			summary: proposalSummary(proposal.kind, summaryCount),
+			resolvedTimingText,
+			responseInstruction: resolvedTimingText
+				? `Tell the user the revised proposal timing is exactly: ${resolvedTimingText}. Do not use a date or time from the tool arguments, an earlier proposal, or the stored item.`
+				: null,
 		};
 	},
 });

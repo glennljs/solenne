@@ -6,6 +6,7 @@ import type { Id } from "./_generated/dataModel";
 import {
 	buildAssistantContextMessages,
 	CURRENT_TURN_CONTEXT_INSTRUCTION,
+	getAssistantActiveToolsForPrompt,
 	getAssistantAgent,
 } from "./lib/assistant_agent";
 import {
@@ -93,6 +94,11 @@ function createTest() {
 	const t = convexTest(schema, modules);
 	registerAgentComponent(t);
 	return t;
+}
+
+function requireProposalId(result: { proposalId?: Id<"assistantProposals"> }) {
+	if (!result.proposalId) throw new Error("Expected proposal result");
+	return result.proposalId;
 }
 
 const seedHousehold = async (
@@ -305,6 +311,15 @@ describe("assistant tool context", () => {
 		expect(getAssistantAgent().options.instructions).toContain(
 			"call rescheduleItem with the user's timing phrase exactly as written",
 		);
+		expect(getAssistantAgent().options.instructions).toContain(
+			"needs BOTH due='overdue' and assignee='me' filter entries",
+		);
+		expect(getAssistantAgent().options.instructions).toContain(
+			"Never calculate or invent epoch timestamps",
+		);
+		expect(getAssistantAgent().options.instructions).toContain(
+			"Never add placeholder/default filters",
+		);
 		expect(itemTools.rescheduleItem).toBeDefined();
 		expect(getAssistantAgent().options.contextHandler).toEqual(
 			expect.any(Function),
@@ -349,6 +364,19 @@ describe("assistant tool context", () => {
 		]);
 	});
 
+	test("restricts approval-queue prompts to the review queue tool", () => {
+		expect(
+			getAssistantActiveToolsForPrompt(
+				"Anything from school still sitting there for approval?",
+			),
+		).toEqual(["listReviewQueue"]);
+		expect(
+			getAssistantActiveToolsForPrompt(
+				"Cancel the pending proposal waiting for approval.",
+			),
+		).toBeUndefined();
+	});
+
 	test("uses the Agent prompt message id when the legacy message id is absent", () => {
 		expect(getAssistantToolMessageId({ promptMessageId: "prompt-msg" })).toBe(
 			"prompt-msg",
@@ -372,6 +400,175 @@ describe("assistant tool context", () => {
 });
 
 describe("assistant tool input normalization", () => {
+	test("maps only explicit list filters to the backend query", async () => {
+		const runQuery = vi.fn(async (_ref: unknown, args: unknown) => args);
+		const listTool = itemTools.listItems as unknown as {
+			execute: (
+				this: {
+					ctx: {
+						threadId: string;
+						runQuery: typeof runQuery;
+					};
+				},
+				input: {
+					filters: Array<
+						| { field: "due"; value: "overdue" }
+						| { field: "assignee"; value: "me" }
+						| { field: "query"; value: string }
+					>;
+				},
+			) => Promise<unknown>;
+		};
+
+		const result = await listTool.execute.call(
+			{
+				ctx: {
+					threadId: "component-thread",
+					runQuery,
+				},
+			},
+			{
+				filters: [
+					{ field: "due", value: "overdue" },
+					{ field: "assignee", value: "me" },
+					{ field: "query", value: "  school fees  " },
+				],
+			},
+		);
+
+		expect(result).toEqual({
+			componentThreadId: "component-thread",
+			due: "overdue",
+			assignee: "me",
+			query: "school fees",
+		});
+	});
+
+	test("resolves natural-language list ranges server-side", async () => {
+		const runQuery = vi
+			.fn()
+			.mockResolvedValueOnce({
+				rangeStartAt: Date.parse("2026-06-12T00:00:00+08:00"),
+				rangeEndAt: Date.parse("2026-06-13T23:59:59.999+08:00"),
+			})
+			.mockImplementation(async (_ref: unknown, args: unknown) => args);
+		const listTool = itemTools.listItems as unknown as {
+			execute: (
+				this: {
+					ctx: {
+						threadId: string;
+						runQuery: typeof runQuery;
+					};
+				},
+				input: {
+					filters: Array<{
+						field: "dateRange";
+						text: string;
+						dateField: "due";
+					}>;
+				},
+				options: {
+					messages: Array<{ role: "user"; content: string }>;
+				},
+			) => Promise<unknown>;
+		};
+
+		const result = await listTool.execute.call(
+			{
+				ctx: {
+					threadId: "component-thread",
+					runQuery,
+				},
+			},
+			{
+				filters: [
+					{
+						field: "dateRange",
+						text: "before Sunday",
+						dateField: "due",
+					},
+				],
+			},
+			{
+				messages: [
+					{
+						role: "user",
+						content: "What do I need to worry about before Sunday?",
+					},
+				],
+			},
+		);
+
+		expect(result).toMatchObject({
+			componentThreadId: "component-thread",
+			dateFrom: Date.parse("2026-06-12T00:00:00+08:00"),
+			dateTo: Date.parse("2026-06-13T23:59:59.999+08:00"),
+			dateField: "primary",
+		});
+	});
+
+	test("preserves the previous list scope for a referential ownership follow-up", async () => {
+		const runQuery = vi
+			.fn()
+			.mockResolvedValueOnce({
+				rangeStartAt: Date.parse("2026-06-12T00:00:00+08:00"),
+				rangeEndAt: Date.parse("2026-06-13T23:59:59.999+08:00"),
+			})
+			.mockImplementation(async (_ref: unknown, args: unknown) => args);
+		const listTool = itemTools.listItems as unknown as {
+			execute: (
+				this: {
+					ctx: {
+						threadId: string;
+						runQuery: typeof runQuery;
+					};
+				},
+				input: {
+					filters: Array<
+						| { field: "due"; value: "next_few_days" }
+						| { field: "assignee"; value: "me" }
+					>;
+				},
+				options: {
+					messages: Array<{ role: "user"; content: string }>;
+				},
+			) => Promise<unknown>;
+		};
+
+		const result = await listTool.execute.call(
+			{
+				ctx: {
+					threadId: "component-thread",
+					runQuery,
+				},
+			},
+			{
+				filters: [
+					{ field: "due", value: "next_few_days" },
+					{ field: "assignee", value: "me" },
+				],
+			},
+			{
+				messages: [
+					{
+						role: "user",
+						content: "What do I need to worry about before Sunday?",
+					},
+					{ role: "user", content: "And which bits are mine?" },
+				],
+			},
+		);
+
+		expect(result).toMatchObject({
+			componentThreadId: "component-thread",
+			assignee: "me",
+			dateFrom: Date.parse("2026-06-12T00:00:00+08:00"),
+			dateTo: Date.parse("2026-06-13T23:59:59.999+08:00"),
+			dateField: "primary",
+		});
+		expect(result).not.toHaveProperty("due");
+	});
+
 	test("normalizes clear-owner strings from tool inputs", () => {
 		expect(normalizeAssistantToolOwnerUserId("null")).toBeNull();
 		expect(normalizeAssistantToolOwnerUserId(" unassigned ")).toBeNull();
@@ -390,7 +587,7 @@ describe("assistant tool input normalization", () => {
 		});
 	});
 
-	test("normalizes string null before the assign proposal mutation", async () => {
+	test("resolves an explicit unassigned selector before the assign mutation", async () => {
 		const runMutation = vi.fn(async (_ref: unknown, args: unknown) => args);
 		const assignTool = itemTools.assignItem as unknown as {
 			execute: (
@@ -401,7 +598,7 @@ describe("assistant tool input normalization", () => {
 						runMutation: typeof runMutation;
 					};
 				},
-				input: { itemId: string; ownerUserId: string | null },
+				input: { itemId: string; owner: { mode: "unassigned" } },
 				options: { toolCallId: string },
 			) => Promise<unknown>;
 		};
@@ -414,7 +611,7 @@ describe("assistant tool input normalization", () => {
 					runMutation,
 				},
 			},
-			{ itemId: "item_123", ownerUserId: "null" },
+			{ itemId: "item_123", owner: { mode: "unassigned" } },
 			{ toolCallId: "tool-unassign" },
 		);
 
@@ -431,13 +628,22 @@ describe("assistant tool input normalization", () => {
 		expect(result).toMatchObject({ ownerUserId: null });
 	});
 
-	test("defaults ownerless create drafts to the current Ask user", async () => {
-		const runQuery = vi.fn(async () => ({
-			threadId: "assistant-thread",
-			componentThreadId: "component-thread",
-			userId: "current-user",
-			householdId: "household-123",
-		}));
+	test("assigns unqualified create drafts to the current Ask user", async () => {
+		const runQuery = vi
+			.fn()
+			.mockResolvedValueOnce({
+				threadId: "assistant-thread",
+				componentThreadId: "component-thread",
+				userId: "current-user",
+				householdId: "household-123",
+			})
+			.mockResolvedValueOnce([
+				{
+					userId: "current-user",
+					userName: "Planner",
+					isCurrentUser: true,
+				},
+			]);
 		const runAction = vi.fn(async () => ({
 			status: "ok",
 			drafts: [
@@ -474,7 +680,10 @@ describe("assistant tool input normalization", () => {
 						runMutation: typeof runMutation;
 					};
 				},
-				input: { text: string; ownerUserId?: string | null },
+				input: {
+					text: string;
+					assignment: { mode: "current_user" };
+				},
 				options: { toolCallId: string },
 			) => Promise<unknown>;
 		};
@@ -489,7 +698,10 @@ describe("assistant tool input normalization", () => {
 					runMutation,
 				},
 			},
-			{ text: "Add book Maya dentist next Tuesday after school" },
+			{
+				text: "Add book Maya dentist next Tuesday after school",
+				assignment: { mode: "current_user" },
+			},
 			{ toolCallId: "tool-create" },
 		);
 
@@ -507,6 +719,120 @@ describe("assistant tool input normalization", () => {
 		expect(result).toMatchObject({
 			status: "proposal",
 			assignment: "current_user",
+		});
+	});
+
+	test("maps only requested pending-proposal changes", async () => {
+		const runQuery = vi.fn(async () => [
+			{
+				userId: "current-user",
+				userName: "Planner",
+				isCurrentUser: true,
+			},
+		]);
+		const runMutation = vi.fn(async (_ref: unknown, args: unknown) => args);
+		const reviseTool = itemTools.revisePendingProposal as unknown as {
+			execute: (
+				this: {
+					ctx: {
+						threadId: string;
+						promptMessageId: string;
+						runQuery: typeof runQuery;
+						runMutation: typeof runMutation;
+					};
+				},
+				input: {
+					proposalId: string;
+					changes: Array<{
+						field: "owner";
+						value: { mode: "current_user" };
+					}>;
+					draftIndexes: null;
+				},
+				options: { toolCallId: string },
+			) => Promise<unknown>;
+		};
+
+		const result = await reviseTool.execute.call(
+			{
+				ctx: {
+					threadId: "component-thread",
+					promptMessageId: "prompt-message",
+					runQuery,
+					runMutation,
+				},
+			},
+			{
+				proposalId: "proposal-123",
+				changes: [{ field: "owner", value: { mode: "current_user" } }],
+				draftIndexes: null,
+			},
+			{ toolCallId: "tool-revise" },
+		);
+
+		expect(result).toMatchObject({
+			componentThreadId: "component-thread",
+			componentMessageId: "prompt-message",
+			toolCallId: "tool-revise",
+			proposalId: "proposal-123",
+			ownerUserId: "current-user",
+			fields: undefined,
+			timingText: undefined,
+			draftIndexes: undefined,
+		});
+	});
+
+	test("keeps a time-only revision on the pending proposal date", async () => {
+		const runMutation = vi.fn(async (_ref: unknown, args: unknown) => args);
+		const reviseTool = itemTools.revisePendingProposal as unknown as {
+			execute: (
+				this: {
+					ctx: {
+						threadId: string;
+						promptMessageId: string;
+						runMutation: typeof runMutation;
+					};
+				},
+				input: {
+					proposalId: string;
+					changes: Array<{ field: "timingText"; value: string }>;
+					draftIndexes: number[];
+				},
+				options: {
+					toolCallId: string;
+					messages: Array<{ role: "user"; content: string }>;
+				},
+			) => Promise<unknown>;
+		};
+
+		const result = await reviseTool.execute.call(
+			{
+				ctx: {
+					threadId: "component-thread",
+					promptMessageId: "prompt-message",
+					runMutation,
+				},
+			},
+			{
+				proposalId: "proposal-123",
+				changes: [{ field: "timingText", value: "Friday at 5pm" }],
+				draftIndexes: [0],
+			},
+			{
+				toolCallId: "tool-revise-time",
+				messages: [
+					{
+						role: "user",
+						content: "Make it 5pm and assign it to Jordan.",
+					},
+				],
+			},
+		);
+
+		expect(result).toMatchObject({
+			proposalId: "proposal-123",
+			timingText: "5pm",
+			draftIndexes: [0],
 		});
 	});
 });
@@ -689,6 +1015,75 @@ describe("assistant proposals", () => {
 			});
 			expect(item?.allDay).toBeUndefined();
 		});
+	});
+
+	test("keeps a time-only update revision on the pending proposal date", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-12T02:00:00+08:00");
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const itemId = await seedItem(t, {
+			householdId,
+			title: "Dentist appointment",
+			type: "event",
+			startAt: Date.parse("2026-06-12T12:00:00+08:00"),
+			endAt: Date.parse("2026-06-12T13:00:00+08:00"),
+			allDay: false,
+			now,
+		});
+
+		const original = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createRescheduleItemProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-next-friday",
+				toolCallId: "tool-next-friday",
+				itemId,
+				timingText: "next Friday at 2pm",
+			});
+		if (original.status !== "proposal") {
+			throw new Error("Expected a reschedule proposal");
+		}
+
+		const revised = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.revisePendingProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-change-time",
+				toolCallId: "tool-change-time",
+				proposalId: original.proposalId,
+				timingText: "3:30pm",
+			});
+		const revisedProposalId = requireProposalId(revised);
+
+		expect(revised).toMatchObject({
+			status: "proposal",
+			resolvedTimingText:
+				"Starts Friday, June 19, 2026 at 3:30 PM; ends Friday, June 19, 2026 at 4:30 PM",
+			responseInstruction: expect.stringContaining(
+				"Starts Friday, June 19, 2026 at 3:30 PM",
+			),
+		});
+		const pending = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listPendingProposalsForTool, {
+				componentThreadId,
+			});
+		expect(pending).toMatchObject([
+			{
+				proposalId: revisedProposalId,
+				targetTitle: "Dentist appointment",
+				timingText:
+					"Starts Friday, June 19, 2026 at 3:30 PM; ends Friday, June 19, 2026 at 4:30 PM",
+				fields: {
+					startAt: Date.parse("2026-06-19T15:30:00+08:00"),
+					endAt: Date.parse("2026-06-19T16:30:00+08:00"),
+					allDay: false,
+				},
+			},
+		]);
 	});
 
 	test("persists applied create confirmations as assistant messages", async () => {
@@ -970,6 +1365,7 @@ describe("assistant proposals", () => {
 						title: "Pay school fees",
 						summary: null,
 						location: null,
+						ownerUserId: null,
 						dueAt: null,
 						startAt: null,
 						endAt: null,
@@ -1000,7 +1396,8 @@ describe("assistant proposals", () => {
 				proposalId: original.proposalId,
 				ownerUserId: userId,
 			});
-		expect(revised.proposalId).not.toBe(original.proposalId);
+		const revisedProposalId = requireProposalId(revised);
+		expect(revisedProposalId).not.toBe(original.proposalId);
 
 		// The original is superseded (drops out of pending) and the fresh proposal
 		// carries the owner on its draft.
@@ -1015,7 +1412,7 @@ describe("assistant proposals", () => {
 			});
 		expect(pending).toMatchObject([
 			{
-				proposalId: revised.proposalId,
+				proposalId: revisedProposalId,
 				kind: "createItems",
 				drafts: [{ title: "Pay school fees", ownerUserId: userId }],
 			},
@@ -1025,7 +1422,7 @@ describe("assistant proposals", () => {
 		const applied = await t
 			.withIdentity(asUserIdentity(userId))
 			.mutation(api.assistant.confirmProposal, {
-				proposalId: revised.proposalId,
+				proposalId: revisedProposalId,
 			});
 		expect(applied.status).toBe("applied");
 		const [createdItemId] = applied.resultItemIds ?? [];
@@ -1059,6 +1456,7 @@ describe("assistant proposals", () => {
 				itemId,
 				ownerUserId: userId,
 			});
+		const originalProposalId = requireProposalId(original);
 
 		const beforeRevise = await t
 			.withIdentity(asUserIdentity(userId))
@@ -1067,7 +1465,7 @@ describe("assistant proposals", () => {
 			});
 		expect(beforeRevise).toMatchObject([
 			{
-				proposalId: original.proposalId,
+				proposalId: originalProposalId,
 				kind: "assign",
 				targetItemId: itemId,
 				targetTitle: "Electricity bill",
@@ -1081,12 +1479,13 @@ describe("assistant proposals", () => {
 				componentThreadId,
 				componentMessageId: "msg-assign-jordan",
 				toolCallId: "tool-assign-jordan",
-				proposalId: original.proposalId,
+				proposalId: originalProposalId,
 				ownerUserId: jordanUserId,
 			});
+		const revisedProposalId = requireProposalId(revised);
 
 		const originalDoc = await t.run(async (ctx) =>
-			ctx.db.get(original.proposalId),
+			ctx.db.get(originalProposalId),
 		);
 		expect(originalDoc?.status).toBe("superseded");
 		const pending = await t
@@ -1096,13 +1495,210 @@ describe("assistant proposals", () => {
 			});
 		expect(pending).toMatchObject([
 			{
-				proposalId: revised.proposalId,
+				proposalId: revisedProposalId,
 				kind: "assign",
 				targetItemId: itemId,
 				targetTitle: "Electricity bill",
 				ownerUserId: jordanUserId,
 			},
 		]);
+	});
+
+	test("does not create an assignment proposal when the requested owner already matches", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-12T02:00:00+08:00");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const jordanUserId = await seedHouseholdMember(t, {
+			householdId,
+			now,
+			name: "Jordan",
+		});
+		const itemId = await seedItem(t, {
+			householdId,
+			title: "Pay electricity bill",
+			now,
+			ownerUserId: jordanUserId,
+		});
+		const { threadId, componentThreadId } = await createAssistantThread(
+			t,
+			userId,
+		);
+
+		const result = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createAssignProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-no-op-assign",
+				toolCallId: "tool-no-op-assign",
+				itemId,
+				ownerUserId: jordanUserId,
+			});
+
+		expect(result).toMatchObject({
+			status: "already_satisfied",
+			message: expect.stringContaining("already assigned"),
+		});
+		await t.run(async (ctx) => {
+			const proposals = await ctx.db
+				.query("assistantProposals")
+				.withIndex("by_threadId", (q) => q.eq("threadId", threadId))
+				.take(10);
+			expect(proposals).toHaveLength(0);
+		});
+	});
+
+	test("removes an outdated pending assignment when name-based assignment already matches stored state", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-12T02:00:00+08:00");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const jordanUserId = await seedHouseholdMember(t, {
+			householdId,
+			now,
+			name: "Jordan",
+		});
+		const itemId = await seedItem(t, {
+			householdId,
+			title: "Pay school library fees",
+			now,
+			ownerUserId: userId,
+		});
+		const { threadId, componentThreadId } = await createAssistantThread(
+			t,
+			userId,
+		);
+		await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createAssignProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-assign-jordan",
+				toolCallId: "tool-assign-jordan",
+				itemId,
+				ownerUserId: jordanUserId,
+			});
+
+		const result = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createAssignProposalByNameFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-leave-with-me",
+				toolCallId: "tool-leave-with-me",
+				itemQuery: "Pay school library fees",
+				ownerName: "me",
+			});
+
+		expect(result).toMatchObject({
+			status: "already_satisfied",
+			message: expect.stringContaining("removed the outdated pending"),
+		});
+		await t.run(async (ctx) => {
+			const proposals = await ctx.db
+				.query("assistantProposals")
+				.withIndex("by_threadId", (q) => q.eq("threadId", threadId))
+				.collect();
+			expect(proposals).toHaveLength(1);
+			expect(proposals[0]?.status).toBe("superseded");
+		});
+	});
+
+	test("resolves pending create timing revisions from natural language in household time", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-12T02:00:00+08:00"); // Friday
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		const { userId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const original = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createCreateItemsProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-create-dentist",
+				toolCallId: "tool-create-dentist",
+				text: "book Maya dentist next tues after school",
+				drafts: [
+					{
+						actionability: "action",
+						type: "task",
+						title: "Book Maya's dentist appointment",
+						summary: "After school",
+						location: null,
+						ownerUserId: userId,
+						dueAt: null,
+						startAt: null,
+						endAt: null,
+						allDay: null,
+						confidenceScore: 0.95,
+						requiresReview: true,
+						ambiguousTimingText: "next tues",
+						evidenceText: "book Maya dentist next tues after school",
+					},
+				],
+			});
+
+		const revised = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.revisePendingProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "msg-set-time",
+				toolCallId: "tool-set-time",
+				proposalId: original.proposalId,
+				timingText: "4pm",
+			});
+		const revisedProposalId = requireProposalId(revised);
+		expect(revised).toMatchObject({
+			status: "proposal",
+			resolvedTimingText: "Due Tuesday, June 16, 2026 at 4:00 PM",
+		});
+
+		const pending = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listPendingProposalsForTool, {
+				componentThreadId,
+			});
+		expect(pending).toMatchObject([
+			{
+				proposalId: revisedProposalId,
+				drafts: [
+					{
+						dueAt: Date.parse("2026-06-16T16:00:00+08:00"),
+						allDay: false,
+						timingText: "Due Tuesday, June 16, 2026 at 4:00 PM",
+					},
+				],
+			},
+		]);
+		const proposal = await t.run(async (ctx) => ctx.db.get(revisedProposalId));
+		expect(proposal?.payload).toMatchObject({
+			drafts: [
+				{
+					requiresReview: false,
+					ambiguousTimingText: null,
+				},
+			],
+		});
+	});
+
+	test("rejects raw model timing fields on generic update tools", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-12T02:00:00+08:00");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const itemId = await seedItem(t, {
+			householdId,
+			title: "Dentist",
+			now,
+		});
+		const { componentThreadId } = await createAssistantThread(t, userId);
+
+		await expect(
+			t
+				.withIdentity(asUserIdentity(userId))
+				.mutation(internal.assistant.createUpdateItemProposalFromTool, {
+					componentThreadId,
+					componentMessageId: "msg-raw-time",
+					toolCallId: "tool-raw-time",
+					itemId,
+					fields: { dueAt: Date.parse("2026-06-16T16:00:00+08:00") },
+				}),
+		).rejects.toThrow(/timingText/);
 	});
 
 	test("reads a pending proposal title from its snapshot without the target item", async () => {
@@ -1357,6 +1953,7 @@ describe("assistant proposals", () => {
 				operation: "assign",
 				ownerUserId: assigneeId,
 			});
+		const proposalId = requireProposalId(proposal);
 		const pending = await t
 			.withIdentity(asUserIdentity(userId))
 			.query(internal.assistant.listPendingProposalsForTool, {
@@ -1364,7 +1961,7 @@ describe("assistant proposals", () => {
 			});
 		expect(pending).toMatchObject([
 			{
-				proposalId: proposal.proposalId,
+				proposalId,
 				kind: "bulkItemAction",
 				operation: "assign",
 				itemCount: 2,
@@ -1376,7 +1973,7 @@ describe("assistant proposals", () => {
 			.withIdentity(asUserIdentity(userId))
 			.mutation(internal.assistant.confirmPendingProposalFromTool, {
 				componentThreadId,
-				proposalId: proposal.proposalId,
+				proposalId,
 			});
 		expect(confirmed).toEqual({
 			status: "applied",
@@ -1451,11 +2048,12 @@ describe("assistant proposals", () => {
 				operation: "assign",
 				ownerUserId: assigneeId,
 			});
+		const proposalId = requireProposalId(proposal);
 
 		const confirmed = await t
 			.withIdentity(asUserIdentity(userId))
 			.mutation(api.assistant.confirmProposal, {
-				proposalId: proposal.proposalId,
+				proposalId,
 				editedPayload: {
 					operation: "dismiss",
 					itemIds: [unrelatedItemId],
@@ -2124,6 +2722,73 @@ describe("assistant listItems tool", () => {
 		expect(result.truncated).toBe(false);
 	});
 
+	test("applies owner and overdue filters before limiting results", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-12T02:00:00+08:00");
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		const { userId, householdId } = await seedHousehold(t, now);
+		const jordanUserId = await seedHouseholdMember(t, {
+			householdId,
+			now,
+			name: "Jordan",
+		});
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		await seedDatedItem(t, {
+			householdId,
+			now,
+			title: "Mine but older",
+			dueAt: now - 3 * DAY,
+			ownerUserId: userId,
+		});
+		await seedDatedItem(t, {
+			householdId,
+			now: now + 1,
+			title: "Jordan and more recent",
+			dueAt: now - DAY,
+			ownerUserId: jordanUserId,
+		});
+
+		const result = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listItemsForTool, {
+				componentThreadId,
+				due: "overdue",
+				assignee: "me",
+				limit: 1,
+			});
+
+		expect(result.items.map((item) => item.title)).toEqual(["Mine but older"]);
+		expect(result.returnedCount).toBe(1);
+	});
+
+	test("labels current-user ownership on single-item reads", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-12T02:00:00+08:00");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const itemId = await seedItem(t, {
+			householdId,
+			title: "Pay school fees",
+			now,
+			ownerUserId: userId,
+		});
+
+		const item = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.getItemForTool, {
+				componentThreadId,
+				itemId,
+			});
+
+		expect(item).toMatchObject({
+			_id: itemId,
+			title: "Pay school fees",
+			ownerName: "Household member",
+			ownerIsCurrentUser: true,
+		});
+	});
+
 	test("filters next-few-days due items server-side for due-soon prompts", async () => {
 		const t = createTest();
 		const now = Date.parse("2026-06-03T00:00:00Z");
@@ -2202,6 +2867,32 @@ describe("assistant listItems tool", () => {
 			timingText: "Due Thursday, June 4, 2026 at 8:00 AM",
 			isDueSoon: true,
 		});
+	});
+
+	test("formats all-day item timing without a clock time", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+
+		await seedItem(t, {
+			householdId,
+			now,
+			title: "Pay school fees",
+			dueAt: Date.parse("2026-06-04T12:00:00+08:00"),
+			allDay: true,
+		});
+
+		const result = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listItemsForTool, {
+				componentThreadId,
+				query: "Pay school fees",
+			});
+
+		expect(result.items[0]?.timingText).toBe("Due Thursday, June 4, 2026");
 	});
 
 	test("searches non-title item text fields in the bounded query source", async () => {

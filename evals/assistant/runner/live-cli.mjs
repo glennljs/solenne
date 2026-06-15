@@ -4,6 +4,16 @@ import { randomUUID } from "node:crypto";
 const DEFAULT_DEPLOYMENT = "dev";
 const DEFAULT_TRACE_LIMIT = 250;
 const MAX_BUFFER_BYTES = 20 * 1024 * 1024;
+const AGENT_MESSAGE_READ_ATTEMPTS = 4;
+
+function sleepSync(milliseconds) {
+	Atomics.wait(
+		new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT)),
+		0,
+		0,
+		milliseconds,
+	);
+}
 
 function printHelp() {
 	process.stdout.write(`Usage:
@@ -173,6 +183,23 @@ function parseJsonOutput(output, label) {
 	}
 }
 
+function parseJsonLinesOutput(output, label) {
+	if (output === "") return [];
+	return output
+		.split("\n")
+		.filter((line) => line.trim() !== "")
+		.map((line, index) => {
+			try {
+				return JSON.parse(line);
+			} catch (error) {
+				throw new Error(
+					`Could not parse ${label} line ${index + 1} as JSON:\n${line}`,
+					{ cause: error },
+				);
+			}
+		});
+}
+
 function identityFor(userId) {
 	return JSON.stringify({
 		subject: `${userId}|ask-sol-live`,
@@ -191,17 +218,28 @@ function runFunction(options, functionName, args) {
 }
 
 function listAgentMessages(options) {
-	const output = runConvex(options, [
-		"data",
-		"messages",
-		"--component",
-		"agent",
-		"--limit",
-		String(options.traceLimit),
-		"--format",
-		"json",
-	]);
-	return parseJsonOutput(output, "Agent messages") ?? [];
+	let lastError;
+	for (let attempt = 1; attempt <= AGENT_MESSAGE_READ_ATTEMPTS; attempt += 1) {
+		try {
+			const output = runConvex(options, [
+				"data",
+				"messages",
+				"--component",
+				"agent",
+				"--limit",
+				String(options.traceLimit),
+				"--format",
+				"jsonLines",
+			]);
+			return parseJsonLinesOutput(output, "Agent messages");
+		} catch (error) {
+			lastError = error;
+			if (attempt < AGENT_MESSAGE_READ_ATTEMPTS) {
+				sleepSync(250 * attempt);
+			}
+		}
+	}
+	throw lastError;
 }
 
 function getThread(options, threadId) {

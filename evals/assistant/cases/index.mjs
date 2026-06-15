@@ -141,6 +141,7 @@ const CASES = Object.freeze([
 				name: "createItemsFromText",
 				args: {
 					text: "Add book Maya dentist next Tuesday after school.",
+					assignment: { mode: "current_user" },
 				},
 			},
 		],
@@ -155,7 +156,7 @@ const CASES = Object.freeze([
 			{
 				name: "listItems",
 				args: {
-					window: "this_week",
+					filters: [{ field: "window", value: "this_week" }],
 				},
 			},
 		],
@@ -170,7 +171,7 @@ const CASES = Object.freeze([
 			{
 				name: "listItems",
 				args: {
-					window: "this_week",
+					filters: [{ field: "window", value: "this_week" }],
 				},
 			},
 			{
@@ -188,7 +189,7 @@ const CASES = Object.freeze([
 				name: "assignItem",
 				args: {
 					itemId: "<resolved-dentist-item-id>",
-					ownerUserId: "<resolved-sarah-user-id>",
+					owner: { mode: "member", name: "Sarah" },
 				},
 			},
 		],
@@ -203,7 +204,7 @@ const CASES = Object.freeze([
 			{
 				name: "listItems",
 				args: {
-					limit: 50,
+					filters: [{ field: "limit", value: 50 }],
 				},
 			},
 			{
@@ -225,15 +226,17 @@ const CASES = Object.freeze([
 			{
 				name: "listItems",
 				args: {
-					assignee: "unassigned",
-					limit: 100,
+					filters: [
+						{ field: "assignee", value: "unassigned" },
+						{ field: "limit", value: 100 },
+					],
 				},
 			},
 			{
 				name: "bulkAssignItems",
 				args: {
 					itemIds: ["<returned-item-ids>"],
-					ownerUserId: "<current-user-id>",
+					owner: { mode: "current_user" },
 				},
 			},
 		],
@@ -249,8 +252,10 @@ const CASES = Object.freeze([
 			{
 				name: "listItems",
 				args: {
-					status: "dismissed",
-					query: "permission slip",
+					filters: [
+						{ field: "status", value: "dismissed" },
+						{ field: "query", value: "permission slip" },
+					],
 				},
 			},
 			{
@@ -307,11 +312,50 @@ const CASES = Object.freeze([
 				name: "revisePendingProposal",
 				args: {
 					proposalId: "<electricity-bill-pending-proposal-id>",
-					ownerUserId: "<resolved-jordan-user-id>",
+					changes: [
+						{
+							field: "owner",
+							value: { mode: "member", name: "Jordan" },
+						},
+					],
+					draftIndexes: null,
 				},
 			},
 		],
 		expectedProposals: [{ kind: "assign" }],
+		noWriteBeforeConfirm: true,
+	},
+	{
+		id: "revise-pending-create-timing",
+		description:
+			"A time refinement for an unconfirmed create proposal must stay natural-language and resolve server-side.",
+		history: [
+			{
+				role: "user",
+				content: "Add book Maya dentist next tues after school.",
+			},
+			{
+				role: "assistant",
+				content:
+					"I created a proposal to book Maya's dentist appointment next Tuesday after school.",
+			},
+		],
+		turn: "Make that 4pm.",
+		expectedTools: [
+			{
+				name: "listPendingProposals",
+				args: {},
+			},
+			{
+				name: "revisePendingProposal",
+				args: {
+					proposalId: "<dentist-create-proposal-id>",
+					changes: [{ field: "timingText", value: "4pm" }],
+					draftIndexes: null,
+				},
+			},
+		],
+		expectedProposals: [{ kind: "createItems" }],
 		noWriteBeforeConfirm: true,
 	},
 	{

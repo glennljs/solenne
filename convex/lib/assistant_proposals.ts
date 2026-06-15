@@ -23,6 +23,7 @@ import {
 	type RestoreItemsPayload,
 } from "./assistant_shared";
 import { requireAssignableOwner, requireHouseholdMember } from "./helpers";
+import { getAssistantTimingText } from "./item_read_model";
 
 export function itemToEditableFields(item: Doc<"items">): EditableItemFields {
 	return {
@@ -671,7 +672,34 @@ function proposalTargetTitleFromDiff(
 		: undefined;
 }
 
-export function describePendingProposalForTool(proposal: AssistantProposal) {
+type PendingProposalToolContext = {
+	timezone?: string;
+	currentUserId?: Id<"users">;
+	ownerNames?: ReadonlyMap<string, string>;
+};
+
+function describeProposalOwner(
+	ownerUserId: Id<"users"> | null | undefined,
+	context: PendingProposalToolContext,
+) {
+	return {
+		ownerUserId: ownerUserId ?? null,
+		ownerName:
+			ownerUserId === undefined || ownerUserId === null
+				? null
+				: (context.ownerNames?.get(ownerUserId) ?? null),
+		ownerIsCurrentUser:
+			ownerUserId !== undefined &&
+			ownerUserId !== null &&
+			ownerUserId === context.currentUserId,
+	};
+}
+
+export function describePendingProposalForTool(
+	proposal: AssistantProposal,
+	context: PendingProposalToolContext = {},
+) {
+	const timezone = context.timezone ?? "UTC";
 	const targetTitle = proposalTargetTitleFromDiff(proposal) ?? null;
 	const base = {
 		proposalId: proposal._id,
@@ -690,11 +718,12 @@ export function describePendingProposalForTool(proposal: AssistantProposal) {
 				location: draft.location,
 				type: draft.type,
 				actionability: draft.actionability,
-				ownerUserId: draft.ownerUserId ?? null,
+				...describeProposalOwner(draft.ownerUserId, context),
 				dueAt: draft.dueAt,
 				startAt: draft.startAt,
 				endAt: draft.endAt,
 				allDay: draft.allDay,
+				timingText: getAssistantTimingText(draft, timezone),
 			})),
 		};
 	}
@@ -708,6 +737,7 @@ export function describePendingProposalForTool(proposal: AssistantProposal) {
 			targetItemId: payload.itemId ?? null,
 			targetTitle,
 			fields: payload.fields ?? {},
+			timingText: getAssistantTimingText(payload.fields ?? {}, timezone),
 		};
 	}
 	if (proposal.kind === "assign") {
@@ -716,7 +746,7 @@ export function describePendingProposalForTool(proposal: AssistantProposal) {
 			...base,
 			targetItemId: payload.itemId,
 			targetTitle,
-			ownerUserId: payload.ownerUserId,
+			...describeProposalOwner(payload.ownerUserId, context),
 		};
 	}
 	if (proposal.kind === "setStatus") {
@@ -735,7 +765,7 @@ export function describePendingProposalForTool(proposal: AssistantProposal) {
 			operation: payload.operation,
 			itemIds: payload.itemIds,
 			itemCount: payload.itemIds.length,
-			ownerUserId: payload.ownerUserId ?? null,
+			...describeProposalOwner(payload.ownerUserId, context),
 			status: payload.status ?? null,
 			fields: payload.fields ?? {},
 			preview: payload.preview,

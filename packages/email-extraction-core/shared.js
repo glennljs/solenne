@@ -76,6 +76,13 @@ function cleanInline(value) {
 	return collapsed.length > 0 ? collapsed : undefined;
 }
 
+function normalizeWeekdayAliases(text) {
+	return text
+		.replace(/\btues\b/gi, "tue")
+		.replace(/\bweds\b/gi, "wed")
+		.replace(/\bthurs\b/gi, "thu");
+}
+
 function normalizeDateFormatPreference(value) {
 	return DATE_FORMAT_PREFERENCE_VALUES.includes(value) ? value : undefined;
 }
@@ -458,11 +465,18 @@ function parseTimingPhrase({
 	if (!cleaned) {
 		return { kind: "empty" };
 	}
-	if (hasAmbiguousTimingText(cleaned, allowTimeOnly, trustRelativeDates)) {
+	const normalizedWeekdays = normalizeWeekdayAliases(cleaned);
+	if (
+		hasAmbiguousTimingText(
+			normalizedWeekdays,
+			allowTimeOnly,
+			trustRelativeDates,
+		)
+	) {
 		return { kind: "ambiguous" };
 	}
 	const numericDateNormalization = normalizeNumericDates(
-		cleaned,
+		normalizedWeekdays,
 		dateFormatPreference,
 	);
 	if (
@@ -505,6 +519,12 @@ function parseTimingPhrase({
 	);
 	const primary = results[0];
 	if (!primary) return { kind: "unparsed" };
+	if (
+		hasExplicitDayReference(parseText) &&
+		!hasExplicitDayReference(primary.text)
+	) {
+		return { kind: "unparsed" };
+	}
 
 	const primaryZone = toComponentZone(primary.start, zoneConfig.zone);
 	const dateOnly = !hasExplicitTime(parseText);
@@ -799,6 +819,7 @@ const RANGE_COUNT_WORDS = {
 
 const RANGE_UNIT_AFTER_NEXT_PATTERN =
 	/\b(weekend|week|month|quarter|year)\s+after\s+next\b/;
+const RANGE_BEFORE_PATTERN = /^before\s+(.+)$/;
 const RANGE_REST_OF_PATTERN =
 	/\b(?:rest|remainder)\s+of\s+(?:the\s+|this\s+)?(day|weekend|week|month|quarter|year)\b/;
 const RANGE_NEXT_COUNT_PATTERN =
@@ -864,6 +885,23 @@ export function resolveTimingRange({
 	const zoneConfig = getZoneConfig(timezone, anchorMs);
 	const anchor = DateTime.fromMillis(anchorMs, { zone: zoneConfig.zone });
 	const normalized = cleaned.toLowerCase();
+
+	const before = normalized.match(RANGE_BEFORE_PATTERN);
+	if (before) {
+		const boundary = parseTimingPhrase({
+			text: before[1],
+			anchorMs,
+			timezone,
+			dateFormatPreference,
+			trustRelativeDates: true,
+		});
+		if (boundary.kind === "parsed") {
+			return toTimingRange(
+				anchor.startOf("day"),
+				boundary.start.startOf("day").minus({ milliseconds: 1 }),
+			);
+		}
+	}
 
 	const afterNext = normalized.match(RANGE_UNIT_AFTER_NEXT_PATTERN);
 	if (afterNext) {

@@ -17,6 +17,7 @@ import {
 	parseExtractionResponse,
 	resolveCandidateTiming,
 	resolveRescheduledTiming,
+	resolveTimingRange,
 } from "../index.js";
 
 test("buildExtractionText keeps forwarded content and strips quoted replies", () => {
@@ -355,6 +356,44 @@ test("resolveCandidateTiming resolves relative weekdays when trustRelativeDates 
 	assert.equal(resolved.dueAt, Date.parse("2026-06-08T19:00:00+08:00"));
 	assert.equal(resolved.allDay, false);
 	assert.equal(resolved.requiresReviewOverride, undefined);
+});
+
+test("resolveCandidateTiming normalizes common weekday aliases without dropping the date", () => {
+	const anchor = Date.parse("2026-06-12T02:00:00+08:00"); // Friday
+	const tuesday = resolveCandidateTiming({
+		itemType: "task",
+		dueText: "next tues at 4pm",
+		receivedAt: anchor,
+		timezone: "Asia/Singapore",
+		trustRelativeDates: true,
+	});
+	const wednesday = resolveCandidateTiming({
+		itemType: "task",
+		dueText: "next weds at 5pm",
+		receivedAt: anchor,
+		timezone: "Asia/Singapore",
+		trustRelativeDates: true,
+	});
+
+	assert.equal(tuesday.dueAt, Date.parse("2026-06-16T16:00:00+08:00"));
+	assert.equal(wednesday.dueAt, Date.parse("2026-06-17T17:00:00+08:00"));
+	assert.equal(tuesday.requiresReviewOverride, undefined);
+	assert.equal(wednesday.requiresReviewOverride, undefined);
+});
+
+test("resolveTimingRange handles before a weekday in the household timezone", () => {
+	const range = resolveTimingRange({
+		text: "before Sunday",
+		anchorMs: Date.parse("2026-06-12T02:00:00+08:00"),
+		timezone: "Asia/Singapore",
+		dateFormatPreference: "day_month",
+	});
+
+	assert.deepEqual(range, {
+		rangeStartAt: Date.parse("2026-06-12T00:00:00+08:00"),
+		rangeEndAt: Date.parse("2026-06-13T23:59:59.999+08:00"),
+		rangeLabel: "2026-06-12 to 2026-06-13",
+	});
 });
 
 test("resolveCandidateTiming uses household date format for ambiguous numeric dates", () => {

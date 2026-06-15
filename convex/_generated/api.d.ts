@@ -9,6 +9,7 @@
  */
 
 import type * as ai_usage from "../ai_usage.js";
+import type * as app_version_policy from "../app_version_policy.js";
 import type * as assistant from "../assistant.js";
 import type * as attachment_actions from "../attachment_actions.js";
 import type * as attachment_extractions from "../attachment_extractions.js";
@@ -31,6 +32,7 @@ import type * as items from "../items.js";
 import type * as lib_account_deletion from "../lib/account_deletion.js";
 import type * as lib_actionability from "../lib/actionability.js";
 import type * as lib_ai_provider from "../lib/ai_provider.js";
+import type * as lib_app_version_policy from "../lib/app_version_policy.js";
 import type * as lib_appleAuth from "../lib/appleAuth.js";
 import type * as lib_appleNativeAuth from "../lib/appleNativeAuth.js";
 import type * as lib_assistant_agent from "../lib/assistant_agent.js";
@@ -78,6 +80,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   ai_usage: typeof ai_usage;
+  app_version_policy: typeof app_version_policy;
   assistant: typeof assistant;
   attachment_actions: typeof attachment_actions;
   attachment_extractions: typeof attachment_extractions;
@@ -100,6 +103,7 @@ declare const fullApi: ApiFromModules<{
   "lib/account_deletion": typeof lib_account_deletion;
   "lib/actionability": typeof lib_actionability;
   "lib/ai_provider": typeof lib_ai_provider;
+  "lib/app_version_policy": typeof lib_app_version_policy;
   "lib/appleAuth": typeof lib_appleAuth;
   "lib/appleNativeAuth": typeof lib_appleNativeAuth;
   "lib/assistant_agent": typeof lib_assistant_agent;

@@ -17,7 +17,10 @@ import { api } from "@/convex/api";
 import { fontFamilies, useSolenneFonts } from "@/design/fonts";
 import { solenneColors } from "@/design/tokens";
 import { getMobileEnv } from "@/env";
+import { useAppVersionPolicy } from "@/lib/appVersionPolicy";
 import { AppErrorBoundary } from "@/navigation/AppErrorBoundary";
+import { ForceUpdateScreen } from "@/navigation/ForceUpdateScreen";
+import { FullScreenStatus } from "@/navigation/FullScreenStatus";
 import { HeaderBackButton } from "@/navigation/HeaderBackButton";
 import { LoadingFonts } from "@/navigation/LoadingFonts";
 import { MissingConfig } from "@/navigation/MissingConfig";
@@ -79,12 +82,23 @@ export default function RootLayout() {
 				: null,
 		[convexUrl],
 	);
+	const appVersionPolicy = useAppVersionPolicy(convex);
+
+	const isCheckingAppVersion =
+		env.status === "ready" && appVersionPolicy.status === "loading";
+	const forcedUpdatePolicy =
+		appVersionPolicy.status === "ready" &&
+		appVersionPolicy.policy.update.required
+			? appVersionPolicy.policy
+			: null;
+	const showsConfigError =
+		env.status === "missing" ||
+		isCheckingAppVersion ||
+		Boolean(forcedUpdatePolicy) ||
+		((fonts.loaded || Boolean(fonts.error)) && !convex);
 
 	// The MissingConfig / no-client branches render outside ConvexAuthProvider, so
 	// SplashGate never mounts there — hide the splash directly so it can't hang.
-	const showsConfigError =
-		env.status === "missing" ||
-		((fonts.loaded || Boolean(fonts.error)) && !convex);
 	useEffect(() => {
 		if (showsConfigError) {
 			void SplashScreen.hideAsync().catch(() => {});
@@ -105,6 +119,10 @@ export default function RootLayout() {
 							<SafeAreaView className="flex-1 bg-cream">
 								<LoadingFonts />
 							</SafeAreaView>
+						) : isCheckingAppVersion ? (
+							<FullScreenStatus message="Checking for updates" />
+						) : forcedUpdatePolicy ? (
+							<ForceUpdateScreen policy={forcedUpdatePolicy} />
 						) : convex ? (
 							<MobilePostHogProvider
 								apiKey={env.posthogKey}

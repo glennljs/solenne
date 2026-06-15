@@ -66,7 +66,7 @@ Useful local SEO verification commands:
 
 - `pnpm --filter @solenne/marketing typecheck`
 - `pnpm --filter @solenne/marketing build`
-- `rg "Turn school emails" apps/marketing/dist`
+- `rg "Forward the school email" apps/marketing/dist`
 - `rg "application/ld\\+json|FAQPage|SoftwareApplication" apps/marketing/dist`
 - `rg "<details|<summary" apps/marketing/dist/index.html`
 - `rg "<title|description|canonical|og:image|twitter:image" apps/marketing/dist`

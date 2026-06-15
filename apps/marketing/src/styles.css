@@ -48,6 +48,7 @@
   --animate-fade-in: fade-in 0.6s var(--ease-out) both;
   --animate-slide-up: slide-up 0.7s var(--ease-out) both;
   --animate-slide-in-right: slide-in-right 0.5s var(--ease-out) both;
+  --animate-marquee: marquee 48s linear infinite;
 }
 
 @keyframes fade-in {
@@ -65,34 +66,47 @@
   to { opacity: 1; transform: translateX(0); }
 }
 
-/* ===== BASE STYLES ===== */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+/* Seamless loop: the marquee row renders its content twice and slides by
+   exactly half its own width. */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
 
-html {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
-}
+/* ===== BASE STYLES =====
+   Kept in @layer base so Tailwind utilities (which live in @layer utilities)
+   can override them. Unlayered rules would beat every utility regardless of
+   specificity — e.g. a `text-*` color class on a heading would lose to the
+   h1-h6 rule below. */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 
-body {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: 1rem;
-  line-height: 1.6;
-  color: var(--color-espresso);
-  background-color: var(--color-cream);
-}
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
 
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-display);
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  color: var(--color-espresso);
+  body {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--color-espresso);
+    background-color: var(--color-cream);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--color-espresso);
+  }
 }
 
 /* ===== SCROLLBAR ===== */

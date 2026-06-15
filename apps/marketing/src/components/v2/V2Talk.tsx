@@ -1,5 +1,7 @@
-import { IconAsk, IconTell } from "./icons";
-import { revealDelay } from "./styleUtils";
+/**
+ * The core promise, as two typographic columns in the home page's idiom:
+ * hairline rules, serif headings, and example utterances as mono chat rows.
+ */
 
 const askExamples = [
 	"What's due this week?",
@@ -15,63 +17,81 @@ const tellExamples = [
 	"Mark the permission slip done",
 ];
 
+type Panel = {
+	tag: string;
+	title: string;
+	body: string;
+	prefix: string;
+	examples: string[];
+};
+
+const panels: Panel[] = [
+	{
+		tag: "Ask",
+		title: "A straight answer about your week",
+		body: "Pulled from the calendar, tasks, and people you already share. Nothing changes — it just tells you.",
+		prefix: "›",
+		examples: askExamples,
+	},
+	{
+		tag: "Tell",
+		title: "Plain words become real changes",
+		body: "Add, move, assign, finish — say it once and Sol drafts the exact change for you to confirm.",
+		prefix: "+",
+		examples: tellExamples,
+	},
+];
+
 export function V2Talk() {
 	return (
-		<section className="band" id="talk">
-			<div className="wrap">
-				<div className="band__head reveal">
-					<p className="eyebrow">Two ways to talk to it</p>
-					<h2>Ask Sol a question. Or tell Sol what to do.</h2>
-					<p className="lead">
-						No menus, no forms. Sol understands plain language — the way you'd
-						text your partner. It answers what it can see, and acts on what you
-						ask.
+		<section id="talk" className="scroll-mt-16">
+			<div className="mx-auto w-full max-w-[1180px] px-6 py-20 md:px-8 md:py-28">
+				<div className="max-w-2xl">
+					<p className="m-0 text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-sage">
+						Two ways to talk to it
+					</p>
+					<h2 className="mb-0 mt-4 text-[clamp(1.9rem,3.6vw,2.8rem)] font-medium leading-[1.1] tracking-[-0.02em] text-espresso">
+						Ask it anything.{" "}
+						<em className="font-normal italic text-sage-dark">
+							Tell it everything.
+						</em>
+					</h2>
+					<p className="mb-0 mt-4 max-w-[52ch] text-base leading-relaxed text-espresso-50">
+						No menus, no forms. Sol understands the way you&rsquo;d text your
+						partner.
 					</p>
 				</div>
 
-				<div className="talk">
-					<div className="panel reveal">
-						<span className="panel__tag">
-							<span className="ic">
-								<IconAsk />
-							</span>{" "}
-							Ask
-						</span>
-						<h3>Answers from your shared plan</h3>
-						<p>
-							Get a straight answer about your family's week — pulled from the
-							calendar, tasks, and people you already share. Nothing changes; it
-							just tells you.
-						</p>
-						<div className="examples">
-							{askExamples.map((ex) => (
-								<div key={ex} className="ex">
-									<span className="q">›</span> {ex}
-								</div>
-							))}
+				<div className="mt-12 grid gap-10 md:mt-16 md:grid-cols-2 md:gap-8">
+					{panels.map((panel) => (
+						<div key={panel.tag} className="border-t border-oat pt-6">
+							<span className="inline-flex rounded-full bg-sage-light px-2.5 py-0.5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-sage-dark">
+								{panel.tag}
+							</span>
+							<h3 className="mb-0 mt-4 font-display text-xl font-medium tracking-tight text-espresso md:text-2xl">
+								{panel.title}
+							</h3>
+							<p className="mb-0 mt-2.5 max-w-[44ch] text-[0.95rem] leading-relaxed text-espresso-50">
+								{panel.body}
+							</p>
+							<div className="mt-5 flex flex-col gap-2">
+								{panel.examples.map((example) => (
+									<div
+										key={example}
+										className="flex items-baseline gap-2.5 rounded-lg border border-oat-light bg-surface px-3.5 py-2 font-mono text-[0.82rem] text-espresso-75 shadow-sm"
+									>
+										<span
+											className="shrink-0 font-semibold text-sage"
+											aria-hidden="true"
+										>
+											{panel.prefix}
+										</span>
+										{example}
+									</div>
+								))}
+							</div>
 						</div>
-					</div>
-
-					<div className="panel panel--tell reveal" style={revealDelay(120)}>
-						<span className="panel__tag">
-							<span className="ic">
-								<IconTell />
-							</span>{" "}
-							Tell
-						</span>
-						<h3>Plain words become real changes</h3>
-						<p>
-							Add, move, assign, finish, or delete — say it once and Sol
-							drafts the exact change for you to confirm.
-						</p>
-						<div className="examples">
-							{tellExamples.map((ex) => (
-								<div key={ex} className="ex ex--tell">
-									<span className="q">+</span> {ex}
-								</div>
-							))}
-						</div>
-					</div>
+					))}
 				</div>
 			</div>
 		</section>

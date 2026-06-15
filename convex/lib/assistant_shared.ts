@@ -2,6 +2,7 @@ import type { ContextOptions } from "@convex-dev/agent";
 import { v } from "convex/values";
 import { z } from "zod/v4";
 import type { Doc, Id } from "../_generated/dataModel";
+import { env } from "../_generated/server";
 import { DAY_MS, DEFAULT_DUE_SOON_DAYS } from "./item_read_model";
 
 export const DEFAULT_ASSISTANT_MODEL = "openai/gpt-4.1-mini";
@@ -187,35 +188,33 @@ export const zEditableItemPatch = z.object({
 });
 export const zReadableStatus = z.enum(["new", "active", "done", "dismissed"]);
 
-export function getPositiveIntEnv(name: string, fallback: number): number {
-	const raw = process.env[name];
+export function getPositiveIntEnv(
+	raw: string | undefined,
+	fallback: number,
+): number {
 	if (!raw) return fallback;
 	const parsed = Number(raw);
 	return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
 export function getAssistantModelName() {
-	return (
-		process.env.ASSISTANT_MODEL ??
-		process.env.OPENROUTER_MODEL ??
-		DEFAULT_ASSISTANT_MODEL
-	);
+	return env.ASSISTANT_MODEL ?? env.OPENROUTER_MODEL ?? DEFAULT_ASSISTANT_MODEL;
 }
 
 export function getAssistantMaxSteps() {
-	return getPositiveIntEnv("ASSISTANT_MAX_STEPS", DEFAULT_ASSISTANT_MAX_STEPS);
+	return getPositiveIntEnv(env.ASSISTANT_MAX_STEPS, DEFAULT_ASSISTANT_MAX_STEPS);
 }
 
 export function getAssistantMaxOutputTokens() {
 	return getPositiveIntEnv(
-		"ASSISTANT_MAX_OUTPUT_TOKENS",
+		env.ASSISTANT_MAX_OUTPUT_TOKENS,
 		DEFAULT_ASSISTANT_MAX_OUTPUT_TOKENS,
 	);
 }
 
 export function getAssistantProposalTtlMs() {
 	return getPositiveIntEnv(
-		"ASSISTANT_PROPOSAL_TTL_MS",
+		env.ASSISTANT_PROPOSAL_TTL_MS,
 		DEFAULT_ASSISTANT_PROPOSAL_TTL_MS,
 	);
 }
@@ -223,7 +222,7 @@ export function getAssistantProposalTtlMs() {
 export function getAssistantContextOptions(): ContextOptions {
 	return {
 		recentMessages: getPositiveIntEnv(
-			"ASSISTANT_RECENT_MESSAGES",
+			env.ASSISTANT_RECENT_MESSAGES,
 			DEFAULT_ASSISTANT_RECENT_MESSAGES,
 		),
 		// Tool results describe state at the time of the earlier turn. Keeping them

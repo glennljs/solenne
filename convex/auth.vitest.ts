@@ -370,11 +370,15 @@ describe("auth.signIn", () => {
 	});
 
 	test("omits apple oauth provider when env vars are absent", async () => {
+		process.env.AUTH_GOOGLE_CLIENT_ID = "google-client-id";
+		process.env.AUTH_GOOGLE_CLIENT_SECRET = "google-client-secret";
+		delete process.env.GOOGLE_CLIENT_ID;
+		delete process.env.GOOGLE_CLIENT_SECRET;
+		delete process.env.AUTH_APPLE_CLIENT_ID;
+		delete process.env.AUTH_APPLE_CLIENT_SECRET;
+		delete process.env.AUTH_APPLE_IOS_BUNDLE_ID;
 		const { buildOptionalOAuthProviders } = await import("./auth");
-		const providers = buildOptionalOAuthProviders({
-			AUTH_GOOGLE_CLIENT_ID: "google-client-id",
-			AUTH_GOOGLE_CLIENT_SECRET: "google-client-secret",
-		});
+		const providers = buildOptionalOAuthProviders();
 
 		expect(providers.map((provider) => provider.id)).toEqual(["google"]);
 	});

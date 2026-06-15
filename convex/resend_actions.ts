@@ -1,9 +1,9 @@
 "use node";
 
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internalAction } from "./_generated/server";
+import { env, internalAction } from "./_generated/server";
 import { normalizeEmailAddress } from "./lib/email_addresses";
 import { isSolenneOriginatedInboundEmail } from "./lib/inbound_recursion_guard";
 import { resendInboundEmailEventValidator } from "./lib/resend_inbound_payload";
@@ -66,14 +66,6 @@ type NormalizedEmail = {
 	receivedAt: number;
 	receivedAtOffsetMinutes?: number;
 };
-
-function requireEnv(name: string): string {
-	const value = process.env[name];
-	if (!value) {
-		throw new ConvexError(`Missing required environment variable: ${name}`);
-	}
-	return value;
-}
 
 function normalizeEmailList(values: unknown): string[] | undefined {
 	if (!Array.isArray(values)) return undefined;
@@ -212,7 +204,7 @@ async function fetchReceivedEmail(
 		{
 			method: "GET",
 			headers: {
-				Authorization: `Bearer ${requireEnv("RESEND_API_KEY")}`,
+				Authorization: `Bearer ${env.RESEND_API_KEY}`,
 			},
 		},
 	);

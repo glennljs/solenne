@@ -4,6 +4,7 @@ import { components, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
 	type ActionCtx,
+	env,
 	internalAction,
 	internalMutation,
 	type MutationCtx,
@@ -104,7 +105,7 @@ type EnqueueArgs = {
 };
 
 function getSiteUrl() {
-	return process.env.SITE_URL ?? "https://app.solenne.life";
+	return env.SITE_URL ?? "https://app.solenne.life";
 }
 
 function getAppUrl(path = "/") {
@@ -343,7 +344,7 @@ export function buildPushContent(
 }
 
 function isNonTransactionalPaused() {
-	return process.env.NON_TRANSACTIONAL_EMAILS_DISABLED === "true";
+	return env.NON_TRANSACTIONAL_EMAILS_DISABLED === "true";
 }
 
 function uniqueStrings(
@@ -790,7 +791,7 @@ async function sendEvent(ctx: MutationCtx, eventId: Id<"notificationEvents">) {
 		if (emailAllowed) {
 			const preferencesUrl = `${getAppUrl("/settings")}?tab=notifications`;
 			const privacyUrl =
-				process.env.PRIVACY_URL ?? "https://solenne.life/privacy";
+				env.PRIVACY_URL ?? "https://solenne.life/privacy";
 			const itemRows = await buildItemRows(ctx, event);
 			const rendered = renderNotificationEmail({
 				event: {

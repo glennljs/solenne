@@ -8,7 +8,7 @@ import {
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { internalAction } from "./_generated/server";
+import { env, internalAction } from "./_generated/server";
 import {
 	getJsonChatProvider,
 	type JsonChatCompletionResult,
@@ -38,7 +38,7 @@ function hashString(value: string): string {
 }
 
 function shouldLogRawResponse(): boolean {
-	return process.env.EMAIL_EXTRACTION_LOG_RAW_RESPONSE === "true";
+	return env.EMAIL_EXTRACTION_LOG_RAW_RESPONSE === "true";
 }
 
 export const processMessageExtraction = internalAction({

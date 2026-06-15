@@ -1,3 +1,5 @@
+import { env } from "../_generated/server";
+
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 const DEFAULT_PROVIDER = "openrouter";
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
@@ -34,12 +36,6 @@ export class JsonResponseParseError extends Error {
 	}
 }
 
-type JsonChatProviderOptions = {
-	providerEnvName?: string;
-	modelEnvName?: string;
-	timeoutEnvName?: string;
-};
-
 type JsonChatCompletionArgs = {
 	systemPrompt: string;
 	userPrompt: string;
@@ -62,14 +58,6 @@ export type JsonChatProvider = {
 	) => Promise<JsonChatCompletionResult>;
 };
 
-function requireEnv(name: string): string {
-	const value = process.env[name];
-	if (!value) {
-		throw new Error(`Missing required environment variable: ${name}`);
-	}
-	return value;
-}
-
 function getMessageContent(response: ChatCompletionResponse): string {
 	const content = response.choices?.[0]?.message?.content;
 	if (typeof content === "string") return content;
@@ -82,8 +70,8 @@ function getMessageContent(response: ChatCompletionResponse): string {
 	throw new Error("Provider response is missing message content");
 }
 
-function getRequestTimeoutMs(timeoutEnvName: string): number {
-	const raw = process.env[timeoutEnvName];
+function getRequestTimeoutMs(): number {
+	const raw = env.EMAIL_EXTRACTION_TIMEOUT_MS;
 	if (!raw) return DEFAULT_REQUEST_TIMEOUT_MS;
 	const parsed = Number(raw);
 	return Number.isFinite(parsed) && parsed > 0
@@ -91,15 +79,13 @@ function getRequestTimeoutMs(timeoutEnvName: string): number {
 		: DEFAULT_REQUEST_TIMEOUT_MS;
 }
 
-function getOpenRouterJsonProvider({
-	modelEnvName,
-	timeoutEnvName,
-}: Required<
-	Pick<JsonChatProviderOptions, "modelEnvName" | "timeoutEnvName">
->): JsonChatProvider {
-	const apiKey = requireEnv("OPENROUTER_API_KEY");
-	const model = requireEnv(modelEnvName);
-	const baseUrl = process.env.OPENROUTER_BASE_URL ?? OPENROUTER_BASE_URL;
+function getOpenRouterJsonProvider(): JsonChatProvider {
+	const apiKey = env.OPENROUTER_API_KEY;
+	const model = env.OPENROUTER_MODEL;
+	if (!model) {
+		throw new Error("Missing required environment variable: OPENROUTER_MODEL");
+	}
+	const baseUrl = env.OPENROUTER_BASE_URL ?? OPENROUTER_BASE_URL;
 
 	return {
 		provider: "openrouter",
@@ -113,7 +99,7 @@ function getOpenRouterJsonProvider({
 			const controller = new AbortController();
 			const timeout = setTimeout(
 				() => controller.abort(),
-				getRequestTimeoutMs(timeoutEnvName),
+				getRequestTimeoutMs(),
 			);
 			let response: Response;
 			try {
@@ -180,14 +166,10 @@ function getOpenRouterJsonProvider({
 	};
 }
 
-export function getJsonChatProvider({
-	providerEnvName = "EMAIL_EXTRACTION_PROVIDER",
-	modelEnvName = "OPENROUTER_MODEL",
-	timeoutEnvName = "EMAIL_EXTRACTION_TIMEOUT_MS",
-}: JsonChatProviderOptions = {}): JsonChatProvider {
-	const provider = process.env[providerEnvName] ?? DEFAULT_PROVIDER;
+export function getJsonChatProvider(): JsonChatProvider {
+	const provider = env.EMAIL_EXTRACTION_PROVIDER ?? DEFAULT_PROVIDER;
 	if (provider === "openrouter") {
-		return getOpenRouterJsonProvider({ modelEnvName, timeoutEnvName });
+		return getOpenRouterJsonProvider();
 	}
 	throw new Error(`Unsupported AI provider: ${provider}`);
 }

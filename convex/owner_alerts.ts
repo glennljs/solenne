@@ -1,11 +1,10 @@
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { internalAction } from "./_generated/server";
+import { env, internalAction } from "./_generated/server";
 
 const TELEGRAM_API_BASE_URL = "https://api.telegram.org";
 const TELEGRAM_BOT_TOKEN_ENV = "TELEGRAM_BOT_TOKEN";
 const TELEGRAM_ALERT_CHAT_ID_ENV = "TELEGRAM_ALERT_CHAT_ID";
-const OWNER_ALERTS_DISABLED_ENV = "OWNER_ALERTS_DISABLED";
 
 type SignupAlert = {
 	userId: Id<"users">;
@@ -42,12 +41,12 @@ export const sendSignupAlert = internalAction({
 	},
 	returns: v.null(),
 	handler: async (_ctx, args) => {
-		if (process.env[OWNER_ALERTS_DISABLED_ENV] === "true") {
+		if (env.OWNER_ALERTS_DISABLED === "true") {
 			return null;
 		}
 
-		const botToken = process.env[TELEGRAM_BOT_TOKEN_ENV]?.trim();
-		const chatId = process.env[TELEGRAM_ALERT_CHAT_ID_ENV]?.trim();
+		const botToken = env.TELEGRAM_BOT_TOKEN?.trim();
+		const chatId = env.TELEGRAM_ALERT_CHAT_ID?.trim();
 
 		if (!botToken || !chatId) {
 			console.warn(

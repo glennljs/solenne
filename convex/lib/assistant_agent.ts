@@ -2,6 +2,7 @@ import { Agent, type ContextHandler, stepCountIs } from "@convex-dev/agent";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import type { ModelMessage, ToolSet } from "ai";
 import { components, internal } from "../_generated/api";
+import { env } from "../_generated/server";
 import {
 	ASSISTANT_NAME,
 	DEFAULT_ASSISTANT_BASE_URL,
@@ -56,10 +57,10 @@ const assistantContextHandler: ContextHandler = async (_ctx, args) =>
 
 function getOpenRouterLanguageModel() {
 	const openrouter = createOpenRouter({
-		apiKey: process.env.OPENROUTER_API_KEY,
-		baseURL: process.env.OPENROUTER_BASE_URL ?? DEFAULT_ASSISTANT_BASE_URL,
+		apiKey: env.OPENROUTER_API_KEY,
+		baseURL: env.OPENROUTER_BASE_URL ?? DEFAULT_ASSISTANT_BASE_URL,
 		appName: "Solenne",
-		appUrl: process.env.SITE_URL,
+		appUrl: env.SITE_URL,
 	});
 	return openrouter.chat(getAssistantModelName());
 }

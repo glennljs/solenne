@@ -1,3 +1,11 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# Pin all Convex packages to a single version. 1.41.0 split the mutation vs
+# action `runMutation` signature (added a `transactionLimits` option to the
+# mutation flavor only), which breaks @convex-dev/resend's `RunMutationCtx`
+# typing when `sendEmail` is called from an action ctx. 1.39.1 predates that
+# split and still supports typed env vars. Re-bump once resend fixes its types.
+overrides:
+  convex: "1.39.1"

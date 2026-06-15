@@ -1,10 +1,12 @@
+import { env } from "../_generated/server";
+
 const DEFAULT_GLENN_EMAIL = "glenn@solenne.life";
 const DEFAULT_NOREPLY_EMAIL = "noreply@solenne.life";
 const DEFAULT_SUPPORT_EMAIL = "support@solenne.life";
 
-function envAddress(key: string, fallback: string) {
-	const value = process.env[key]?.trim();
-	return value && value.length > 0 ? value : fallback;
+function envAddress(value: string | undefined, fallback: string) {
+	const trimmed = value?.trim();
+	return trimmed && trimmed.length > 0 ? trimmed : fallback;
 }
 
 function formatAddress(name: string, email: string) {
@@ -12,15 +14,15 @@ function formatAddress(name: string, email: string) {
 }
 
 export function getGlennEmail() {
-	return envAddress("GLENN_EMAIL", DEFAULT_GLENN_EMAIL);
+	return envAddress(env.GLENN_EMAIL, DEFAULT_GLENN_EMAIL);
 }
 
 export function getNoreplyEmail() {
-	return envAddress("NOREPLY_EMAIL", DEFAULT_NOREPLY_EMAIL);
+	return envAddress(env.NOREPLY_EMAIL, DEFAULT_NOREPLY_EMAIL);
 }
 
 export function getSupportEmail() {
-	return envAddress("SUPPORT_EMAIL", DEFAULT_SUPPORT_EMAIL);
+	return envAddress(env.SUPPORT_EMAIL, DEFAULT_SUPPORT_EMAIL);
 }
 
 export function getGlennFromAddress() {

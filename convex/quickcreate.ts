@@ -14,6 +14,7 @@ import type { Id } from "./_generated/dataModel";
 import type { ActionCtx } from "./_generated/server";
 import {
 	action,
+	env,
 	internalAction,
 	internalMutation,
 	internalQuery,
@@ -137,8 +138,7 @@ type AssignmentMember = {
 	isCurrentUser: boolean;
 };
 
-function getPositiveIntEnv(name: string, fallback: number): number {
-	const raw = process.env[name];
+function getPositiveIntEnv(raw: string | undefined, fallback: number): number {
 	if (!raw) return fallback;
 	const parsed = Number(raw);
 	return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
@@ -146,17 +146,17 @@ function getPositiveIntEnv(name: string, fallback: number): number {
 
 function getMaxInputLength(): number {
 	return Math.min(
-		getPositiveIntEnv("NL_MAX_INPUT_LENGTH", DEFAULT_NL_MAX_INPUT_LENGTH),
+		getPositiveIntEnv(env.NL_MAX_INPUT_LENGTH, DEFAULT_NL_MAX_INPUT_LENGTH),
 		HARD_MAX_INPUT_LENGTH,
 	);
 }
 
 function getMaxDrafts(): number {
-	return getPositiveIntEnv("NL_MAX_DRAFTS", DEFAULT_NL_MAX_DRAFTS);
+	return getPositiveIntEnv(env.NL_MAX_DRAFTS, DEFAULT_NL_MAX_DRAFTS);
 }
 
 function shouldLogRawResponse(): boolean {
-	return process.env.NL_QUICKCREATE_LOG_RAW_RESPONSE === "true";
+	return env.NL_QUICKCREATE_LOG_RAW_RESPONSE === "true";
 }
 
 async function hashString(value: string): Promise<string> {

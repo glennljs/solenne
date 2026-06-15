@@ -10,7 +10,7 @@ import {
 import { Resend } from "@convex-dev/resend";
 import { components, internal } from "./_generated/api";
 import type { DataModel, Id } from "./_generated/dataModel";
-import type { MutationCtx } from "./_generated/server";
+import { env, type MutationCtx } from "./_generated/server";
 import { buildAppleAuthProfile } from "./lib/appleAuth";
 import {
 	type AppleNativeProviderOptions,
@@ -26,7 +26,7 @@ const isTestEnv =
 	process.env.VITEST === "true" || process.env.NODE_ENV === "test";
 
 const resend = new Resend(components.resend, {
-	testMode: process.env.RESEND_API_KEY === undefined,
+	testMode: !env.RESEND_API_KEY,
 });
 
 const PASSWORD_VERIFICATION_MAX_AGE_SECONDS = 15 * 60;
@@ -148,7 +148,6 @@ const passwordVerificationEmail = Email({
 });
 
 export function buildOptionalOAuthProviders(
-	env = process.env,
 	options: { appleNative?: AppleNativeProviderOptions } = {},
 ) {
 	const googleAuthClientId = env.AUTH_GOOGLE_CLIENT_ID ?? env.GOOGLE_CLIENT_ID;
@@ -188,11 +187,10 @@ export function buildOptionalOAuthProviders(
 	];
 }
 
-const mobileAuthRedirectScheme =
-	process.env.AUTH_MOBILE_REDIRECT_SCHEME ?? "solenne";
+const mobileAuthRedirectScheme = env.AUTH_MOBILE_REDIRECT_SCHEME ?? "solenne";
 
 async function redirect({ redirectTo }: { redirectTo: string }) {
-	const siteUrl = process.env.SITE_URL;
+	const siteUrl = env.SITE_URL;
 
 	try {
 		const url = new URL(redirectTo);

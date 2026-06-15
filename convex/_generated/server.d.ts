@@ -22,6 +22,60 @@ import {
 import type { DataModel } from "./dataModel.js";
 
 /**
+ * Typesafe environment variables declared in `convex.config.ts`.
+ */
+type Env = {
+  readonly ASSISTANT_MAX_OUTPUT_TOKENS: string | undefined;
+  readonly ASSISTANT_MAX_STEPS: string | undefined;
+  readonly ASSISTANT_MODEL: string | undefined;
+  readonly ASSISTANT_PROPOSAL_TTL_MS: string | undefined;
+  readonly ASSISTANT_RECENT_MESSAGES: string | undefined;
+  readonly AUTH_APPLE_CLIENT_ID: string | undefined;
+  readonly AUTH_APPLE_CLIENT_SECRET: string | undefined;
+  readonly AUTH_APPLE_IOS_BUNDLE_ID: string | undefined;
+  readonly AUTH_APPLE_LOCAL_JWKS: string | undefined;
+  readonly AUTH_GOOGLE_CLIENT_ID: string | undefined;
+  readonly AUTH_GOOGLE_CLIENT_SECRET: string | undefined;
+  readonly AUTH_MOBILE_REDIRECT_SCHEME: string | undefined;
+  readonly EMAIL_EXTRACTION_LOG_RAW_RESPONSE: string | undefined;
+  readonly EMAIL_EXTRACTION_PROVIDER: string | undefined;
+  readonly EMAIL_EXTRACTION_TIMEOUT_MS: string | undefined;
+  readonly GEMINI_IMAGE_PROCESSING_TIMEOUT_MS: string | undefined;
+  readonly GLENN_EMAIL: string | undefined;
+  readonly GOOGLE_CLIENT_ID: string | undefined;
+  readonly GOOGLE_CLIENT_SECRET: string | undefined;
+  readonly INBOUND_EMAIL_DOMAIN: string | undefined;
+  readonly META_CONVERSIONS_API_ACCESS_TOKEN: string | undefined;
+  readonly META_CONVERSION_START_AT_MS: string | undefined;
+  readonly META_GRAPH_API_VERSION: string | undefined;
+  readonly META_PIXEL_ID: string | undefined;
+  readonly META_TEST_EVENT_CODE: string | undefined;
+  readonly NL_MAX_DRAFTS: string | undefined;
+  readonly NL_MAX_INPUT_LENGTH: string | undefined;
+  readonly NL_QUICKCREATE_LOG_RAW_RESPONSE: string | undefined;
+  readonly NON_TRANSACTIONAL_EMAILS_DISABLED: string | undefined;
+  readonly NOREPLY_EMAIL: string | undefined;
+  readonly OPENROUTER_API_KEY: string;
+  readonly OPENROUTER_ATTACHMENT_MODEL: string | undefined;
+  readonly OPENROUTER_BASE_URL: string | undefined;
+  readonly OPENROUTER_MODEL: string;
+  readonly OPENROUTER_PDF_ENGINE: string | undefined;
+  readonly OWNER_ALERTS_DISABLED: string | undefined;
+  readonly POSTHOG_HOST: string | undefined;
+  readonly POSTHOG_KEY: string | undefined;
+  readonly PRIVACY_URL: string | undefined;
+  readonly RESEND_API_KEY: string;
+  readonly RESEND_WEBHOOK_SECRET: string | undefined;
+  readonly SITE_URL: string | undefined;
+  readonly SOLENNE_ANDROID_PLAY_STORE_URL: string | undefined;
+  readonly SOLENNE_IOS_APP_STORE_URL: string | undefined;
+  readonly SOLENNE_MIN_SUPPORTED_VERSION: string | undefined;
+  readonly SUPPORT_EMAIL: string | undefined;
+  readonly TELEGRAM_ALERT_CHAT_ID: string | undefined;
+  readonly TELEGRAM_BOT_TOKEN: string | undefined;
+};
+
+/**
  * Define a query in this Convex app's public API.
  *
  * This function will be allowed to read your Convex database and will be accessible from the client.
@@ -94,6 +148,11 @@ export declare const internalAction: ActionBuilder<DataModel, "internal">;
  * @returns The wrapped function. Import this function from `convex/http.js` and route it to hook it up.
  */
 export declare const httpAction: HttpActionBuilder;
+
+/**
+ * Typesafe environment variables declared in `convex.config.ts`.
+ */
+export declare const env: Env;
 
 /**
  * A set of services for use within Convex query functions.

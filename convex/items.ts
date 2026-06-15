@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
-import { mutation, query } from "./_generated/server";
+import { env, mutation, query } from "./_generated/server";
 import { normalizeActionability } from "./lib/actionability";
 import {
 	normalizeEditablePlanningRecordFields,
@@ -403,7 +403,7 @@ export async function applyAssign(
 			metadata: {
 				householdName: household?.name,
 				itemTitle: args.item.title,
-				appUrl: `${process.env.SITE_URL ?? "https://app.solenne.life"}/inbox`,
+				appUrl: `${env.SITE_URL ?? "https://app.solenne.life"}/inbox`,
 			},
 		});
 		await ctx.runMutation(internal.notifications.flushEmailQueue, {

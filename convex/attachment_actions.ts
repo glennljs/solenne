@@ -2,10 +2,10 @@
 
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { type ActionCtx, internalAction } from "./_generated/server";
+import { type ActionCtx, env, internalAction } from "./_generated/server";
 import { captureAiGeneration } from "./lib/llm_analytics";
 
 const RESEND_API_BASE_URL = "https://api.resend.com";
@@ -101,14 +101,6 @@ type OpenRouterChatCompletionResponse = {
 	};
 };
 
-function requireEnv(name: string): string {
-	const value = process.env[name];
-	if (!value) {
-		throw new ConvexError(`Missing required environment variable: ${name}`);
-	}
-	return value;
-}
-
 function hashBytes(bytes: ArrayBuffer, prefix: string): string {
 	return createHash("sha256")
 		.update(prefix)
@@ -136,7 +128,7 @@ function normalizeConfidence(value: unknown): number | undefined {
 }
 
 function getRequestTimeoutMs(): number {
-	const raw = process.env.GEMINI_IMAGE_PROCESSING_TIMEOUT_MS;
+	const raw = env.GEMINI_IMAGE_PROCESSING_TIMEOUT_MS;
 	if (!raw) return DEFAULT_REQUEST_TIMEOUT_MS;
 	const parsed = Number(raw);
 	return Number.isFinite(parsed) && parsed > 0
@@ -146,8 +138,7 @@ function getRequestTimeoutMs(): number {
 
 function getOpenRouterAttachmentModel(): string {
 	return (
-		process.env.OPENROUTER_ATTACHMENT_MODEL ??
-		DEFAULT_OPENROUTER_ATTACHMENT_MODEL
+		env.OPENROUTER_ATTACHMENT_MODEL ?? DEFAULT_OPENROUTER_ATTACHMENT_MODEL
 	);
 }
 
@@ -231,7 +222,7 @@ async function listResendAttachments(
 		{
 			method: "GET",
 			headers: {
-				Authorization: `Bearer ${requireEnv("RESEND_API_KEY")}`,
+				Authorization: `Bearer ${env.RESEND_API_KEY}`,
 			},
 		},
 	);
@@ -367,9 +358,9 @@ function getAttachmentResponseSchema() {
 }
 
 function getAttachmentProvider(): AttachmentExtractionProvider {
-	const apiKey = requireEnv("OPENROUTER_API_KEY");
+	const apiKey = env.OPENROUTER_API_KEY;
 	const model = getOpenRouterAttachmentModel();
-	const baseUrl = process.env.OPENROUTER_BASE_URL ?? OPENROUTER_API_BASE_URL;
+	const baseUrl = env.OPENROUTER_BASE_URL ?? OPENROUTER_API_BASE_URL;
 
 	return {
 		provider: "openrouter",
@@ -412,7 +403,7 @@ function getAttachmentProvider(): AttachmentExtractionProvider {
 											id: "file-parser",
 											pdf: {
 												engine:
-													process.env.OPENROUTER_PDF_ENGINE ??
+													env.OPENROUTER_PDF_ENGINE ??
 													DEFAULT_OPENROUTER_PDF_ENGINE,
 											},
 										},

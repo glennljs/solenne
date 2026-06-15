@@ -1,5 +1,5 @@
 import { internal } from "./_generated/api";
-import { httpAction } from "./_generated/server";
+import { env, httpAction } from "./_generated/server";
 import { parseResendInboundWebhookEvent } from "./lib/resend_inbound_payload";
 
 const WEBHOOK_TOLERANCE_SECONDS = 5 * 60;
@@ -66,7 +66,7 @@ async function verifyInboundWebhook(
 		return false;
 	}
 
-	const secret = process.env.RESEND_WEBHOOK_SECRET;
+	const secret = env.RESEND_WEBHOOK_SECRET;
 	if (!secret) return false;
 
 	const signingSecret = secret.startsWith("whsec_")

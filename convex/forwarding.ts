@@ -1,7 +1,12 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
-import { internalMutation, internalQuery, query } from "./_generated/server";
+import {
+	env,
+	internalMutation,
+	internalQuery,
+	query,
+} from "./_generated/server";
 import { requireHouseholdMember } from "./lib/helpers";
 
 const sourceStatus = v.union(
@@ -83,7 +88,7 @@ function randomSuffix(length = 6): string {
 }
 
 function getInboundEmailDomain(): string {
-	return process.env.INBOUND_EMAIL_DOMAIN ?? "inbox.solenne.life";
+	return env.INBOUND_EMAIL_DOMAIN ?? "inbox.solenne.life";
 }
 
 export function generateForwardingAddress(householdName: string): string {

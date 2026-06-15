@@ -11,6 +11,8 @@
 // Privacy: we send metadata only. We deliberately do NOT send `$ai_input` /
 // `$ai_output_choices` because prompts contain email bodies and household PII.
 
+import { env } from "../_generated/server";
+
 const POSTHOG_CAPTURE_PATH = "/i/v0/e/";
 
 export type AiGenerationEvent = {
@@ -56,8 +58,8 @@ export async function captureAiGeneration(
 	event: AiGenerationEvent,
 ): Promise<void> {
 	try {
-		const apiKey = process.env.POSTHOG_KEY?.trim();
-		const host = process.env.POSTHOG_HOST?.trim();
+		const apiKey = env.POSTHOG_KEY?.trim();
+		const host = env.POSTHOG_HOST?.trim();
 		if (!apiKey || !host) return;
 
 		const properties: Record<string, unknown> = {

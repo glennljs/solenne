@@ -8,6 +8,7 @@ import {
 	jwtVerify,
 } from "jose";
 import type { DataModel } from "../_generated/dataModel";
+import { env } from "../_generated/server";
 import { normalizeEmailAddress } from "./email_addresses";
 
 const APPLE_ISSUER = "https://appleid.apple.com";
@@ -26,7 +27,7 @@ type AppleClaims = {
 
 const remoteAppleJwks = createRemoteJWKSet(new URL(APPLE_JWKS_URL));
 
-function getJwksForEnv(env: NodeJS.ProcessEnv) {
+function getAppleJwks() {
 	const localJwks = env.AUTH_APPLE_LOCAL_JWKS;
 	if (!localJwks) return remoteAppleJwks;
 	const parsed = JSON.parse(localJwks) as JSONWebKeySet;
@@ -34,7 +35,7 @@ function getJwksForEnv(env: NodeJS.ProcessEnv) {
 }
 
 async function verifyWithRemoteJwks(idToken: string, audiences: string[]) {
-	const jwks = getJwksForEnv(process.env);
+	const jwks = getAppleJwks();
 	const { payload } = await jwtVerify(idToken, jwks, {
 		issuer: APPLE_ISSUER,
 		audience: audiences,
@@ -55,7 +56,7 @@ function buildName(
 	return full || fallback;
 }
 
-function getAppleAudiences(env: NodeJS.ProcessEnv) {
+function getAppleAudiences() {
 	const audiences = new Set<string>();
 	if (env.AUTH_APPLE_CLIENT_ID) audiences.add(env.AUTH_APPLE_CLIENT_ID);
 	if (env.AUTH_APPLE_IOS_BUNDLE_ID) audiences.add(env.AUTH_APPLE_IOS_BUNDLE_ID);
@@ -78,7 +79,7 @@ export function appleNativeCredentialsProvider(
 				throw new Error("apple-native sign-in requires an idToken");
 			}
 
-			const audiences = getAppleAudiences(process.env);
+			const audiences = getAppleAudiences();
 			if (audiences.length === 0) {
 				throw new Error(
 					"apple-native sign-in requires AUTH_APPLE_CLIENT_ID or AUTH_APPLE_IOS_BUNDLE_ID",

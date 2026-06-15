@@ -2,7 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { action, mutation } from "./_generated/server";
+import { action, env, mutation } from "./_generated/server";
 
 const COMPLETE_REGISTRATION = "CompleteRegistration";
 const DEFAULT_GRAPH_API_VERSION = "v25.0";
@@ -96,14 +96,14 @@ function cleanOptional(value: string | undefined) {
 }
 
 function getGraphApiVersion() {
-	const configured = cleanOptional(process.env.META_GRAPH_API_VERSION);
+	const configured = cleanOptional(env.META_GRAPH_API_VERSION);
 	return configured && /^v\d+\.\d+$/.test(configured)
 		? configured
 		: DEFAULT_GRAPH_API_VERSION;
 }
 
 function getConversionStartAtMs() {
-	const raw = cleanOptional(process.env.META_CONVERSION_START_AT_MS);
+	const raw = cleanOptional(env.META_CONVERSION_START_AT_MS);
 	if (!raw) return { ok: false as const, reason: "start_gate_missing" as const };
 	const value = Number(raw);
 	if (!Number.isFinite(value) || value < 0) {
@@ -269,10 +269,8 @@ export const sendCompleteRegistration = action({
 			return sendFailed(prepared.reason);
 		}
 
-		const pixelId = cleanOptional(process.env.META_PIXEL_ID);
-		const accessToken = cleanOptional(
-			process.env.META_CONVERSIONS_API_ACCESS_TOKEN,
-		);
+		const pixelId = cleanOptional(env.META_PIXEL_ID);
+		const accessToken = cleanOptional(env.META_CONVERSIONS_API_ACCESS_TOKEN);
 		if (!pixelId || !accessToken) {
 			await ctx.runMutation(
 				internal.meta_conversions_internal.markCompleteRegistrationFailed,
@@ -294,7 +292,7 @@ export const sendCompleteRegistration = action({
 			userAgent: args.userAgent,
 			email: prepared.email,
 			userId: prepared.userId,
-			testEventCode: process.env.META_TEST_EVENT_CODE,
+			testEventCode: env.META_TEST_EVENT_CODE,
 		});
 
 		const url = new URL(

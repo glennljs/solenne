@@ -50,7 +50,7 @@
 		"@openrouter/ai-sdk-provider": "^2.9.0",
 		"@solenne/email-extraction-core": "workspace:*",
 		"ai": "^6.0.195",
-		"convex": "^1.36.0",
+		"convex": "^1.39.0",
 		"email-forward-parser": "^1.7.2",
 		"email-reply-parser": "^2.3.5",
 		"jose": "^6.2.2",

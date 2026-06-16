@@ -36,6 +36,7 @@ import type * as lib_app_version_policy from "../lib/app_version_policy.js";
 import type * as lib_appleAuth from "../lib/appleAuth.js";
 import type * as lib_appleNativeAuth from "../lib/appleNativeAuth.js";
 import type * as lib_assistant_agent from "../lib/assistant_agent.js";
+import type * as lib_assistant_member_resolution from "../lib/assistant_member_resolution.js";
 import type * as lib_assistant_proposals from "../lib/assistant_proposals.js";
 import type * as lib_assistant_shared from "../lib/assistant_shared.js";
 import type * as lib_assistant_tools from "../lib/assistant_tools.js";
@@ -107,6 +108,7 @@ declare const fullApi: ApiFromModules<{
   "lib/appleAuth": typeof lib_appleAuth;
   "lib/appleNativeAuth": typeof lib_appleNativeAuth;
   "lib/assistant_agent": typeof lib_assistant_agent;
+  "lib/assistant_member_resolution": typeof lib_assistant_member_resolution;
   "lib/assistant_proposals": typeof lib_assistant_proposals;
   "lib/assistant_shared": typeof lib_assistant_shared;
   "lib/assistant_tools": typeof lib_assistant_tools;

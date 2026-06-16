@@ -42,6 +42,7 @@ const STEP_IDS = [
 	"forwarding",
 	"candidates",
 	"sections",
+	"ask",
 	"calendar",
 	"settings",
 ] as const;
@@ -194,6 +195,15 @@ export function ProductTourProvider({ children }: ProductTourProviderProps) {
 			},
 			{
 				id: STEP_IDS[4],
+				target: () => findVariantElement("tour-nav-ask"),
+				title: "Meet Ask Sol",
+				content:
+					"Sol helps you make sense of the week. Ask about deadlines, events, or tasks, and get a quick answer from your household plan.",
+				placement: isMobile ? "right-start" : "right",
+				before: openMobileDrawerForStep,
+			},
+			{
+				id: STEP_IDS[5],
 				target: () => findVariantElement("tour-nav-calendar"),
 				title: "Calendar view",
 				content:
@@ -202,7 +212,7 @@ export function ProductTourProvider({ children }: ProductTourProviderProps) {
 				before: openMobileDrawerForStep,
 			},
 			{
-				id: STEP_IDS[5],
+				id: STEP_IDS[6],
 				target: () => findVariantElement("tour-household-settings"),
 				title: "Invite your household",
 				content:

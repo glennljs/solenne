@@ -48,6 +48,18 @@ export const editableItemFields = {
 	endAt: editableOptionalNumber,
 	allDay: editableOptionalBoolean,
 } as const;
+export const editableItemPatchValidator = v.object({
+	actionability: v.optional(actionabilityValidator),
+	type: v.optional(itemTypeValidator),
+	title: v.optional(v.string()),
+	summary: v.optional(editableOptionalString),
+	location: v.optional(editableOptionalString),
+	ownerUserId: v.optional(editableOptionalUserId),
+	dueAt: v.optional(editableOptionalNumber),
+	startAt: v.optional(editableOptionalNumber),
+	endAt: v.optional(editableOptionalNumber),
+	allDay: v.optional(editableOptionalBoolean),
+});
 export const draftItemValidator = v.object({
 	...editableItemFields,
 	confidenceScore: v.union(v.number(), v.null()),
@@ -202,7 +214,10 @@ export function getAssistantModelName() {
 }
 
 export function getAssistantMaxSteps() {
-	return getPositiveIntEnv(env.ASSISTANT_MAX_STEPS, DEFAULT_ASSISTANT_MAX_STEPS);
+	return getPositiveIntEnv(
+		env.ASSISTANT_MAX_STEPS,
+		DEFAULT_ASSISTANT_MAX_STEPS,
+	);
 }
 
 export function getAssistantMaxOutputTokens() {

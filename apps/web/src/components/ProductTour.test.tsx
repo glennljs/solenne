@@ -146,7 +146,7 @@ describe("ProductTourProvider", () => {
 		vi.useRealTimers();
 	});
 
-	test("auto-starts the six-step product tour for eligible users on the inbox", async () => {
+	test("auto-starts the seven-step product tour for eligible users on the inbox", async () => {
 		render(
 			<ProductTourProvider>
 				<div>Inbox</div>
@@ -164,10 +164,10 @@ describe("ProductTourProvider", () => {
 			"0",
 		);
 		expect(screen.getByTestId("product-tour-step-ids")).toHaveTextContent(
-			"welcome|forwarding|candidates|sections|calendar|settings",
+			"welcome|forwarding|candidates|sections|ask|calendar|settings",
 		);
 		expect(screen.getByTestId("product-tour-targets")).toHaveTextContent(
-			'body|[data-tour-id="tour-forwarding"]|[data-tour-id="tour-candidate-queue"]|[data-tour-id="tour-inbox-sections"]|variant-target|variant-target',
+			'body|[data-tour-id="tour-forwarding"]|[data-tour-id="tour-candidate-queue"]|[data-tour-id="tour-inbox-sections"]|variant-target|variant-target|variant-target',
 		);
 		expect(tourState.trackEvent).toHaveBeenCalledWith("product_tour_started", {
 			trigger: "auto",
@@ -211,7 +211,7 @@ describe("ProductTourProvider", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Start tour" }));
 
 		expect(screen.getByTestId("product-tour-step-ids")).toHaveTextContent(
-			"welcome|forwarding|candidates|sections|calendar|settings",
+			"welcome|forwarding|candidates|sections|ask|calendar|settings",
 		);
 		expect(tourState.trackEvent).toHaveBeenCalledWith("product_tour_started", {
 			trigger: "manual",

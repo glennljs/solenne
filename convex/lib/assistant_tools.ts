@@ -3,6 +3,7 @@ import type { ModelMessage, ToolSet } from "ai";
 import { z } from "zod/v4";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
+import { resolveAssistantMemberName } from "./assistant_member_resolution";
 import {
 	ASSISTANT_BULK_ITEM_LIMIT,
 	type DraftItem,
@@ -197,36 +198,31 @@ async function resolveAssistantToolOwner(
 			ownerName: currentUser.userName ?? currentUser.userEmail ?? "you",
 		};
 	}
-	const requestedName = selection.name.trim().toLowerCase();
-	const exactMatches = members.filter((member) =>
-		[member.userName, member.userEmail]
-			.filter((value): value is string => typeof value === "string")
-			.some((value) => value.trim().toLowerCase() === requestedName),
+	const currentUser = members.find((member) => member.isCurrentUser);
+	if (!currentUser) {
+		return {
+			status: "needs_clarification",
+			message: "I couldn't resolve the current household member.",
+		};
+	}
+	const resolved = resolveAssistantMemberName(
+		members,
+		currentUser.userId,
+		selection.name,
 	);
-	const partialMatches =
-		exactMatches.length > 0
-			? exactMatches
-			: members.filter((member) =>
-					[member.userName, member.userEmail]
-						.filter((value): value is string => typeof value === "string")
-						.some((value) =>
-							value.trim().toLowerCase().includes(requestedName),
-						),
-				);
-	if (partialMatches.length !== 1) {
+	if (resolved.kind !== "one") {
 		return {
 			status: "needs_clarification",
 			message:
-				partialMatches.length === 0
+				resolved.kind === "none"
 					? `I couldn't find an active household member named "${selection.name.trim()}".`
 					: `I found multiple household members matching "${selection.name.trim()}". Which one do you mean?`,
 		};
 	}
-	const owner = partialMatches[0];
 	return {
 		status: "ok",
-		ownerUserId: owner.userId,
-		ownerName: owner.userName ?? owner.userEmail ?? selection.name.trim(),
+		ownerUserId: resolved.userId,
+		ownerName: resolved.displayName,
 	};
 }
 
@@ -258,13 +254,12 @@ export function normalizeAssistantToolEditableFields(
 export const itemTools: ToolSet = {
 	listItems: createTool({
 		description:
-			"List confirmed household items with server-side filters. Every call must set ownership: household for all visible items, mine for the current user's items, or unassigned. Set only other fields required by the request. Use due for overdue/due-soon, window for today/this-week, query for item text, and dateRange for other natural-language date ranges. Never calculate epochs. For a referential follow-up, preserve the prior list scope in this call. Returned items include timingText and owner labels. For bulk writes, pass only explicit returned item ids and stop if hasMore/truncated is true.",
+			"List confirmed household items with server-side filters. Every call must set ownership: household for all visible items, mine for the current user's items, or unassigned. Set only other fields required by the request. Use due for overdue/due-soon, window for today/this-week, query for item text, and dateRange for other natural-language date ranges. Never calculate epochs. For a referential follow-up, preserve the prior list scope in this call. Returned items include timingText and owner labels. For bulk writes, pass only explicit returned item ids and stop unless canBulkAct is true.",
 		inputSchema: z.object({
 			ownership: zListItemsOwnership,
 			status: zReadableStatus.optional(),
 			due: z.enum(["overdue", "next_few_days"]).optional(),
 			window: z.enum(["today", "this_week"]).optional(),
-			ownerUserId: z.string().optional(),
 			type: zItemType.optional(),
 			actionability: zActionability.optional(),
 			query: z.string().optional(),
@@ -301,8 +296,6 @@ export const itemTools: ToolSet = {
 						: input.ownership === "unassigned"
 							? "unassigned"
 							: undefined,
-				ownerUserId:
-					normalizeAssistantToolOwnerUserId(input.ownerUserId) ?? undefined,
 				type: input.type,
 				actionability: input.actionability,
 				query: input.query?.trim() || undefined,
@@ -617,7 +610,7 @@ export const itemTools: ToolSet = {
 	}),
 	bulkAssignItems: createTool({
 		description:
-			"Create one pending proposal to assign or unassign multiple confirmed items. First call listItems with narrow filters, make sure hasMore/truncated is false, and pass only explicit returned item ids. Use owner.mode='current_user' for me/myself, 'unassigned' to clear, or 'member' with a household member name.",
+			"Create one pending proposal to assign or unassign multiple confirmed items. First call listItems with narrow filters, make sure canBulkAct is true, and pass only explicit returned item ids. Use owner.mode='current_user' for me/myself, 'unassigned' to clear, or 'member' with a household member name.",
 		inputSchema: z.object({
 			itemIds: z.array(z.string()).min(1).max(ASSISTANT_BULK_ITEM_LIMIT),
 			owner: zAssistantOwnerSelection,
@@ -645,7 +638,7 @@ export const itemTools: ToolSet = {
 	}),
 	bulkSetItemStatus: createTool({
 		description:
-			"Create one pending proposal to set multiple confirmed items to new, active, or done. First call listItems with narrow filters, make sure hasMore/truncated is false, and pass only explicit returned item ids.",
+			"Create one pending proposal to set multiple confirmed items to new, active, or done. First call listItems with narrow filters, make sure canBulkAct is true, and pass only explicit returned item ids.",
 		inputSchema: z.object({
 			itemIds: z.array(z.string()).min(1).max(ASSISTANT_BULK_ITEM_LIMIT),
 			status: z.enum(["new", "active", "done"]),
@@ -667,7 +660,7 @@ export const itemTools: ToolSet = {
 	}),
 	bulkDismissItems: createTool({
 		description:
-			"Create one pending proposal to dismiss multiple confirmed items. Treat delete/remove as dismiss/remove from active views, not permanent deletion. First call listItems with narrow filters, make sure hasMore/truncated is false, and pass only explicit returned item ids.",
+			"Create one pending proposal to dismiss multiple confirmed items. Treat delete/remove as dismiss/remove from active views, not permanent deletion. First call listItems with narrow filters, make sure canBulkAct is true, and pass only explicit returned item ids.",
 		inputSchema: z.object({
 			itemIds: z.array(z.string()).min(1).max(ASSISTANT_BULK_ITEM_LIMIT),
 		}),
@@ -687,7 +680,7 @@ export const itemTools: ToolSet = {
 	}),
 	bulkUpdateItems: createTool({
 		description:
-			"Create one pending proposal to apply the same edit to multiple confirmed items. Pass ONLY requested edits as entries in `changes`. For a shared due/start change, use a timingText change containing the user's exact natural-language phrase; the server resolves it in the household timezone. Never calculate epoch timestamps. Use bulkAssignItems for owner changes and listItems first with narrow filters; do not use this if listItems returned hasMore/truncated.",
+			"Create one pending proposal to apply the same edit to multiple confirmed items. Pass ONLY requested edits as entries in `changes`. For a shared due/start change, use a timingText change containing the user's exact natural-language phrase; the server resolves it in the household timezone. Never calculate epoch timestamps. Use bulkAssignItems for owner changes and listItems first with narrow filters; do not use this unless listItems returned canBulkAct=true.",
 		inputSchema: z.object({
 			itemIds: z.array(z.string()).min(1).max(ASSISTANT_BULK_ITEM_LIMIT),
 			changes: z

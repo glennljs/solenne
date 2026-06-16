@@ -360,6 +360,13 @@ describe("signed-in shell routes", () => {
 		expect(screen.getAllByText("7")).toHaveLength(2);
 		expect(
 			screen
+				.getAllByRole("link", { name: /Ask Sol/ })
+				.some(
+					(link) => link.getAttribute("data-tour-id") === "tour-nav-ask-mobile",
+				),
+		).toBe(true);
+		expect(
+			screen
 				.getAllByRole("link", { name: "Calendar" })
 				.some(
 					(link) =>

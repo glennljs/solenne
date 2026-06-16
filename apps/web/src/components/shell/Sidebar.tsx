@@ -30,6 +30,12 @@ const getInboxBadgeLabel = (count: number | undefined) => {
 	return count > 99 ? "99+" : String(count);
 };
 
+const getShellNavTourId = (id: string, variant: ShellNavVariant) => {
+	if (id === "ask") return `tour-nav-ask-${variant}`;
+	if (id === "calendar") return `tour-nav-calendar-${variant}`;
+	return undefined;
+};
+
 const ShellNav = ({
 	currentPath,
 	inboxBadgeLabel,
@@ -50,11 +56,7 @@ const ShellNav = ({
 							to={item.to}
 							preload="intent"
 							onClick={onSelect}
-							data-tour-id={
-								item.id === "calendar"
-									? `tour-nav-calendar-${variant}`
-									: undefined
-							}
+							data-tour-id={getShellNavTourId(item.id, variant)}
 							className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium no-underline transition-colors ${
 								isActive
 									? "bg-sage-light text-sage-dark"

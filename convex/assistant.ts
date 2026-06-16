@@ -9,7 +9,7 @@ import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { components, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { ActionCtx, MutationCtx, QueryCtx } from "./_generated/server";
 import {
 	action,
 	internalMutation,
@@ -19,6 +19,10 @@ import {
 } from "./_generated/server";
 import { normalizeActionability } from "./lib/actionability";
 import { getAssistantAgent } from "./lib/assistant_agent";
+import {
+	normalizeAssistantLookupText,
+	resolveAssistantMemberName,
+} from "./lib/assistant_member_resolution";
 import {
 	cleanSummaryText,
 	confirmProposalForUser,
@@ -43,6 +47,7 @@ import {
 	bulkItemOperationValidator,
 	draftItemValidator,
 	type EditableItemPatch,
+	editableItemPatchValidator,
 	getAssistantMaxOutputTokens,
 	getAssistantMaxSteps,
 	getAssistantModelName,
@@ -89,6 +94,11 @@ import {
 	listPendingReviewCandidatesByHousehold,
 	serializeReviewCandidateForTool,
 } from "./lib/review_queue";
+
+const PENDING_PROPOSAL_LIMIT = 256;
+const ASSISTANT_TURN_LOCK_TIMEOUT_MS = 2 * 60 * 1_000;
+const ASSISTANT_TURN_WAIT_MS = 10_000;
+const ASSISTANT_TURN_POLL_MS = 500;
 
 function serializeProposal(proposal: AssistantProposal) {
 	return {
@@ -414,13 +424,11 @@ async function listPendingProposalDocs(
 ) {
 	const proposals = await ctx.db
 		.query("assistantProposals")
-		.withIndex("by_threadId", (q) => q.eq("threadId", threadId))
-		.take(100);
-	return proposals
-		.filter(
-			(proposal) => proposal.status === "pending" && proposal.expiresAt > now,
+		.withIndex("by_threadId_and_status_and_expiresAt", (q) =>
+			q.eq("threadId", threadId).eq("status", "pending").gt("expiresAt", now),
 		)
-		.map(serializeProposal);
+		.take(PENDING_PROPOSAL_LIMIT);
+	return proposals.map(serializeProposal);
 }
 
 async function supersedePendingAssignmentProposals(
@@ -430,18 +438,81 @@ async function supersedePendingAssignmentProposals(
 ) {
 	const proposals = await ctx.db
 		.query("assistantProposals")
-		.withIndex("by_threadId", (q) => q.eq("threadId", threadId))
-		.take(100);
+		.withIndex("by_threadId_and_status_and_expiresAt", (q) =>
+			q
+				.eq("threadId", threadId)
+				.eq("status", "pending")
+				.gt("expiresAt", Date.now()),
+		)
+		.take(PENDING_PROPOSAL_LIMIT);
 	const pendingAssignments = proposals.filter(
 		(proposal) =>
-			proposal.status === "pending" &&
-			proposal.kind === "assign" &&
-			proposal.targetItemId === itemId,
+			proposal.kind === "assign" && proposal.targetItemId === itemId,
 	);
 	for (const proposal of pendingAssignments) {
 		await ctx.db.patch(proposal._id, { status: "superseded" });
 	}
 	return pendingAssignments.length;
+}
+
+async function insertPendingProposal(
+	ctx: MutationCtx,
+	args: {
+		thread: Doc<"assistantThreads">;
+		componentMessageId: string;
+		toolCallId: string;
+		kind: AssistantProposal["kind"];
+		payload: unknown;
+		diff?: unknown;
+		targetItemId?: Id<"items">;
+		count?: number;
+		now?: number;
+	},
+) {
+	const now = args.now ?? Date.now();
+	const proposalId = await ctx.db.insert("assistantProposals", {
+		threadId: args.thread._id,
+		componentThreadId: args.thread.componentThreadId,
+		componentMessageId: args.componentMessageId,
+		toolCallId: args.toolCallId,
+		householdId: args.thread.householdId,
+		actorUserId: args.thread.userId,
+		kind: args.kind,
+		payload: args.payload,
+		diff: args.diff,
+		targetItemId: args.targetItemId,
+		status: "pending",
+		expiresAt: getProposalExpiry(now),
+		createdAt: now,
+	});
+	return {
+		status: "proposal" as const,
+		proposalId,
+		summary: proposalSummary(args.kind, args.count ?? 1),
+	};
+}
+
+async function deleteThreadScopedRowsBatch(
+	ctx: MutationCtx,
+	threadId: Id<"assistantThreads">,
+) {
+	const [proposals, turns] = await Promise.all([
+		ctx.db
+			.query("assistantProposals")
+			.withIndex("by_threadId", (q) => q.eq("threadId", threadId))
+			.take(128),
+		ctx.db
+			.query("assistantTurns")
+			.withIndex("by_threadId_and_requestId", (q) => q.eq("threadId", threadId))
+			.take(128),
+	]);
+	for (const proposal of proposals) {
+		await ctx.db.delete(proposal._id);
+	}
+	for (const turn of turns) {
+		await ctx.db.delete(turn._id);
+	}
+	return proposals.length === 128 || turns.length === 128;
 }
 
 export const createThread = mutation({
@@ -780,29 +851,35 @@ function quoteOptions(values: string[]) {
 	return values.map((value) => `"${value}"`).join(", ");
 }
 
-function normalizeToolLookupText(value: string) {
-	return value
-		.trim()
-		.toLowerCase()
-		.replace(/^["'`]+|["'`]+$/g, "")
-		.replace(/[^a-z0-9@._+\-\s]/g, " ")
-		.replace(/\s+/g, " ")
-		.trim();
-}
-
 type AssignmentItemResolution =
 	| { kind: "one"; item: Doc<"items"> }
 	| { kind: "none" }
 	| { kind: "ambiguous"; titles: string[] };
 
+type ProposalCreationResult = {
+	status: "proposal";
+	proposalId: Id<"assistantProposals">;
+	summary: string;
+};
+
+type AlreadySatisfiedToolResult = {
+	status: "already_satisfied";
+	message: string;
+	proposalId?: Id<"assistantProposals">;
+};
+
+type AssignmentProposalMutationResult =
+	| ProposalCreationResult
+	| AlreadySatisfiedToolResult;
+
 function resolveAssignmentItemByQuery(
 	items: Doc<"items">[],
 	itemQuery: string,
 ): AssignmentItemResolution {
-	const normalizedQuery = normalizeToolLookupText(itemQuery);
+	const normalizedQuery = normalizeAssistantLookupText(itemQuery);
 	if (!normalizedQuery) return { kind: "none" };
 	const exactTitleMatches = items.filter(
-		(item) => normalizeToolLookupText(item.title) === normalizedQuery,
+		(item) => normalizeAssistantLookupText(item.title) === normalizedQuery,
 	);
 	if (exactTitleMatches.length === 1) {
 		return { kind: "one", item: exactTitleMatches[0] };
@@ -815,7 +892,7 @@ function resolveAssignmentItemByQuery(
 	}
 
 	const titleMatches = items.filter((item) =>
-		normalizeToolLookupText(item.title).includes(normalizedQuery),
+		normalizeAssistantLookupText(item.title).includes(normalizedQuery),
 	);
 	if (titleMatches.length === 1) return { kind: "one", item: titleMatches[0] };
 	if (titleMatches.length > 1) {
@@ -864,82 +941,25 @@ async function listAssignmentItemCandidates(
 	return [...byId.values()].filter((item) => item.status !== "dismissed");
 }
 
-type AssignmentOwnerResolution =
-	| { kind: "one"; userId: Id<"users"> }
-	| { kind: "none" }
-	| { kind: "ambiguous"; names: string[] };
-
-function memberDisplayName(
-	member: Doc<"householdMembers">,
-	user: Doc<"users"> | undefined,
-) {
-	return (
-		member.userName?.trim() ||
-		user?.name?.trim() ||
-		user?.email?.trim() ||
-		"Unnamed member"
-	);
+function sleep(ms: number) {
+	return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function memberSearchNames(
-	member: Doc<"householdMembers">,
-	user: Doc<"users"> | undefined,
+async function waitForCompletedAssistantTurn(
+	ctx: ActionCtx,
+	args: {
+		threadId: Id<"assistantThreads">;
+		requestId: string;
+	},
 ) {
-	return [member.userName, user?.name, user?.email]
-		.filter((value): value is string => typeof value === "string")
-		.map(normalizeToolLookupText)
-		.filter((value) => value.length > 0);
-}
-
-function resolveAssignmentOwnerByName(
-	members: Doc<"householdMembers">[],
-	usersById: Map<Id<"users">, Doc<"users">>,
-	currentUserId: Id<"users">,
-	ownerName: string,
-): AssignmentOwnerResolution {
-	const normalizedOwner = normalizeToolLookupText(ownerName);
-	if (!normalizedOwner) return { kind: "none" };
-	if (normalizedOwner === "me" || normalizedOwner === "myself") {
-		return { kind: "one", userId: currentUserId };
+	const deadline = Date.now() + ASSISTANT_TURN_WAIT_MS;
+	while (Date.now() < deadline) {
+		await sleep(ASSISTANT_TURN_POLL_MS);
+		const completedTurn: { text: string; messageId: string | null } | null =
+			await ctx.runQuery(internal.assistant.getCompletedTurn, args);
+		if (completedTurn) return completedTurn;
 	}
-
-	const memberRows = members.map((member) => ({
-		member,
-		user: usersById.get(member.userId),
-	}));
-	const exactMatches = memberRows.filter(({ member, user }) =>
-		memberSearchNames(member, user).some((name) => name === normalizedOwner),
-	);
-	if (exactMatches.length === 1) {
-		return { kind: "one", userId: exactMatches[0].member.userId };
-	}
-	if (exactMatches.length > 1) {
-		return {
-			kind: "ambiguous",
-			names: exactMatches
-				.slice(0, 5)
-				.map(({ member, user }) => memberDisplayName(member, user)),
-		};
-	}
-
-	const firstNameMatches = memberRows.filter(({ member, user }) =>
-		memberSearchNames(member, user).some(
-			(name) => name.split(" ")[0] === normalizedOwner,
-		),
-	);
-	if (firstNameMatches.length === 1) {
-		return { kind: "one", userId: firstNameMatches[0].member.userId };
-	}
-	if (firstNameMatches.length > 1) {
-		return {
-			kind: "ambiguous",
-			names: firstNameMatches
-				.slice(0, 5)
-				.map(({ member, user }) => memberDisplayName(member, user)),
-		};
-	}
-
-	return { kind: "none" };
+	return null;
 }
 
 export const sendMessage = action({
@@ -998,6 +1018,52 @@ export const sendMessage = action({
 			};
 		}
 
+		const turnStart = await ctx.runMutation(
+			internal.assistant.startAssistantTurn,
+			{
+				threadId: args.threadId,
+				userId: thread.userId,
+				householdId: thread.householdId,
+				requestId: args.requestId,
+				nowTs: Date.now(),
+			},
+		);
+		if (turnStart.status === "completed") {
+			const pendingProposals: unknown[] = await ctx.runQuery(
+				internal.assistant.listPendingProposalsForAction,
+				{ threadId: args.threadId },
+			);
+			return {
+				status: "ok",
+				message: {
+					text: turnStart.text,
+					messageId: turnStart.messageId,
+				},
+				pendingProposals,
+			};
+		}
+		if (turnStart.status === "in_progress") {
+			const finishedTurn = await waitForCompletedAssistantTurn(ctx, {
+				threadId: args.threadId,
+				requestId: args.requestId,
+			});
+			if (finishedTurn) {
+				const pendingProposals: unknown[] = await ctx.runQuery(
+					internal.assistant.listPendingProposalsForAction,
+					{ threadId: args.threadId },
+				);
+				return {
+					status: "ok",
+					message: {
+						text: finishedTurn.text,
+						messageId: finishedTurn.messageId,
+					},
+					pendingProposals,
+				};
+			}
+			return { status: "error", code: "provider_failed" };
+		}
+
 		const opKey = `chatTurn:${args.threadId}:${args.requestId}`;
 		const reservation: { reserved: boolean; meter: Meter } =
 			await ctx.runMutation(internal.ai_usage.reserve, {
@@ -1012,6 +1078,11 @@ export const sendMessage = action({
 				internal.assistant.listPendingProposalsForAction,
 				{ threadId: args.threadId },
 			);
+			await ctx.runMutation(internal.assistant.recordFailedTurn, {
+				threadId: args.threadId,
+				requestId: args.requestId,
+				code: "capped",
+			});
 			return {
 				status: "capped",
 				meter: reservation.meter,
@@ -1118,6 +1189,11 @@ export const sendMessage = action({
 				threadId: args.threadId,
 				error,
 			});
+			await ctx.runMutation(internal.assistant.recordFailedTurn, {
+				threadId: args.threadId,
+				requestId: args.requestId,
+				code: "provider_failed",
+			});
 			await ctx.runMutation(internal.ai_usage.release, {
 				opKey,
 				nowTs: Date.now(),
@@ -1185,16 +1261,8 @@ export const createAssignProposalByNameFromTool = internalMutation({
 					q.eq("householdId", thread.householdId).eq("status", "active"),
 				)
 				.take(50);
-			const usersById = new Map<Id<"users">, Doc<"users">>();
-			await Promise.all(
-				members.map(async (member) => {
-					const user = await ctx.db.get(member.userId);
-					if (user) usersById.set(member.userId, user);
-				}),
-			);
-			const ownerResolution = resolveAssignmentOwnerByName(
+			const ownerResolution = resolveAssistantMemberName(
 				members,
-				usersById,
 				thread.userId,
 				ownerName,
 			);
@@ -1229,14 +1297,10 @@ export const createAssignProposalByNameFromTool = internalMutation({
 			};
 		}
 
-		const now = Date.now();
-		const proposalId = await ctx.db.insert("assistantProposals", {
-			threadId: thread._id,
-			componentThreadId: thread.componentThreadId,
+		const proposal = await insertPendingProposal(ctx, {
+			thread,
 			componentMessageId: args.componentMessageId,
 			toolCallId: args.toolCallId,
-			householdId: thread.householdId,
-			actorUserId: thread.userId,
 			kind: "assign",
 			targetItemId: item._id,
 			payload: { itemId: item._id, ownerUserId },
@@ -1244,14 +1308,11 @@ export const createAssignProposalByNameFromTool = internalMutation({
 				before: { title: item.title, ownerUserId: item.ownerUserId ?? null },
 				after: { title: item.title, ownerUserId },
 			},
-			status: "pending",
-			expiresAt: getProposalExpiry(now),
-			createdAt: now,
 		});
 		return {
 			status: "proposal",
-			proposalId,
-			summary: proposalSummary("assign"),
+			proposalId: proposal.proposalId,
+			summary: proposal.summary,
 		};
 	},
 });
@@ -1305,23 +1366,33 @@ export const deleteThread = mutation({
 		await ctx.runMutation(components.agent.threads.deleteAllForThreadIdAsync, {
 			threadId: thread.componentThreadId,
 		});
-		const proposals = await ctx.db
-			.query("assistantProposals")
-			.withIndex("by_threadId", (q) => q.eq("threadId", args.threadId))
-			.collect();
-		for (const proposal of proposals) {
-			await ctx.db.delete(proposal._id);
-		}
-		const turns = await ctx.db
-			.query("assistantTurns")
-			.withIndex("by_threadId_and_requestId", (q) =>
-				q.eq("threadId", args.threadId),
-			)
-			.collect();
-		for (const turn of turns) {
-			await ctx.db.delete(turn._id);
+		const hasMoreRows = await deleteThreadScopedRowsBatch(ctx, args.threadId);
+		if (hasMoreRows) {
+			await ctx.scheduler.runAfter(
+				0,
+				internal.assistant.continueDeleteThreadRows,
+				{ threadId: args.threadId },
+			);
 		}
 		await ctx.db.delete(thread._id);
+		return null;
+	},
+});
+
+export const continueDeleteThreadRows = internalMutation({
+	args: {
+		threadId: v.id("assistantThreads"),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const hasMoreRows = await deleteThreadScopedRowsBatch(ctx, args.threadId);
+		if (hasMoreRows) {
+			await ctx.scheduler.runAfter(
+				0,
+				internal.assistant.continueDeleteThreadRows,
+				{ threadId: args.threadId },
+			);
+		}
 		return null;
 	},
 });
@@ -1361,13 +1432,15 @@ export const listPendingProposalsForTool = internalQuery({
 			args.componentThreadId,
 		);
 		const now = Date.now();
-		const proposals = await ctx.db
+		const pending = await ctx.db
 			.query("assistantProposals")
-			.withIndex("by_threadId", (q) => q.eq("threadId", thread._id))
-			.take(100);
-		const pending = proposals.filter(
-			(proposal) => proposal.status === "pending" && proposal.expiresAt > now,
-		);
+			.withIndex("by_threadId_and_status_and_expiresAt", (q) =>
+				q
+					.eq("threadId", thread._id)
+					.eq("status", "pending")
+					.gt("expiresAt", now),
+			)
+			.take(PENDING_PROPOSAL_LIMIT);
 		const [household, members] = await Promise.all([
 			ctx.db.get(thread.householdId),
 			ctx.db
@@ -1410,6 +1483,73 @@ export const getCompletedTurn = internalQuery({
 	},
 });
 
+export const startAssistantTurn = internalMutation({
+	args: {
+		threadId: v.id("assistantThreads"),
+		userId: v.id("users"),
+		householdId: v.id("households"),
+		requestId: v.string(),
+		nowTs: v.number(),
+	},
+	returns: v.union(
+		v.object({ status: v.literal("started") }),
+		v.object({ status: v.literal("in_progress") }),
+		v.object({
+			status: v.literal("completed"),
+			text: v.string(),
+			messageId: v.union(v.string(), v.null()),
+		}),
+	),
+	handler: async (ctx, args) => {
+		const existing = await ctx.db
+			.query("assistantTurns")
+			.withIndex("by_threadId_and_requestId", (q) =>
+				q.eq("threadId", args.threadId).eq("requestId", args.requestId),
+			)
+			.unique();
+		if (existing) {
+			const status = existing.status ?? "completed";
+			if (status === "completed" && typeof existing.text === "string") {
+				return {
+					status: "completed" as const,
+					text: existing.text,
+					messageId: existing.messageId ?? null,
+				};
+			}
+			const lastTouched = existing.updatedAt ?? existing.createdAt;
+			if (
+				status === "in_progress" &&
+				lastTouched > args.nowTs - ASSISTANT_TURN_LOCK_TIMEOUT_MS
+			) {
+				return { status: "in_progress" as const };
+			}
+			await ctx.db.patch(existing._id, {
+				status: "in_progress",
+				userId: args.userId,
+				householdId: args.householdId,
+				text: undefined,
+				messageId: undefined,
+				failureCode: undefined,
+				failedAt: undefined,
+				completedAt: undefined,
+				updatedAt: args.nowTs,
+			});
+			return { status: "started" as const };
+		}
+
+		await ctx.db.insert("assistantTurns", {
+			threadId: args.threadId,
+			userId: args.userId,
+			householdId: args.householdId,
+			requestId: args.requestId,
+			status: "in_progress",
+			createdAt: args.nowTs,
+			updatedAt: args.nowTs,
+		});
+		return { status: "started" as const };
+	},
+});
+
 async function getCompletedTurnDoc(
 	ctx: QueryCtx | MutationCtx,
 	args: {
@@ -1424,7 +1564,9 @@ async function getCompletedTurnDoc(
 		)
 		.unique();
 	if (!turn) return null;
-	return { text: turn.text, messageId: turn.messageId };
+	const status = turn.status ?? "completed";
+	if (status !== "completed" || typeof turn.text !== "string") return null;
+	return { text: turn.text, messageId: turn.messageId ?? null };
 }
 
 async function recordCompletedTurnDoc(
@@ -1444,15 +1586,31 @@ async function recordCompletedTurnDoc(
 			q.eq("threadId", args.threadId).eq("requestId", args.requestId),
 		)
 		.unique();
-	if (existing) return null;
+	const now = Date.now();
+	if (existing) {
+		await ctx.db.patch(existing._id, {
+			userId: args.userId,
+			householdId: args.householdId,
+			status: "completed",
+			text: args.text,
+			messageId: args.messageId,
+			failureCode: undefined,
+			completedAt: now,
+			updatedAt: now,
+		});
+		return null;
+	}
 	await ctx.db.insert("assistantTurns", {
 		threadId: args.threadId,
 		userId: args.userId,
 		householdId: args.householdId,
 		requestId: args.requestId,
+		status: "completed",
 		text: args.text,
 		messageId: args.messageId,
-		createdAt: Date.now(),
+		createdAt: now,
+		updatedAt: now,
+		completedAt: now,
 	});
 	return null;
 }
@@ -1469,6 +1627,32 @@ export const recordCompletedTurn = internalMutation({
 	returns: v.null(),
 	handler: async (ctx, args) => {
 		return await recordCompletedTurnDoc(ctx, args);
+	},
+});
+
+export const recordFailedTurn = internalMutation({
+	args: {
+		threadId: v.id("assistantThreads"),
+		requestId: v.string(),
+		code: v.string(),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const turn = await ctx.db
+			.query("assistantTurns")
+			.withIndex("by_threadId_and_requestId", (q) =>
+				q.eq("threadId", args.threadId).eq("requestId", args.requestId),
+			)
+			.unique();
+		if (!turn || (turn.status ?? "completed") === "completed") return null;
+		const now = Date.now();
+		await ctx.db.patch(turn._id, {
+			status: "failed",
+			failureCode: args.code,
+			failedAt: now,
+			updatedAt: now,
+		});
+		return null;
 	},
 });
 
@@ -1785,6 +1969,8 @@ export const listItemsForTool = internalQuery({
 			matchedCount: filtered.length,
 			limit,
 			hasMore,
+			exhaustive: !hasMore,
+			canBulkAct: !hasMore,
 			truncated: hasMore,
 			truncationReason: sourceMayHaveMore
 				? "The assistant read a bounded slice; narrow the request before applying a bulk action to all matches."
@@ -2049,14 +2235,10 @@ export const createCreateItemsProposalFromTool = internalMutation({
 				draft.ownerUserId ?? undefined,
 			);
 		}
-		const now = Date.now();
-		const proposalId = await ctx.db.insert("assistantProposals", {
-			threadId: thread._id,
-			componentThreadId: thread.componentThreadId,
+		return await insertPendingProposal(ctx, {
+			thread,
 			componentMessageId: args.componentMessageId,
 			toolCallId: args.toolCallId,
-			householdId: thread.householdId,
-			actorUserId: thread.userId,
 			kind: "createItems",
 			payload: {
 				text: args.text,
@@ -2070,14 +2252,8 @@ export const createCreateItemsProposalFromTool = internalMutation({
 					startAt: draft.startAt,
 				})),
 			},
-			status: "pending",
-			expiresAt: getProposalExpiry(now),
-			createdAt: now,
+			count: drafts.length,
 		});
-		return {
-			proposalId,
-			summary: proposalSummary("createItems", drafts.length),
-		};
 	},
 });
 
@@ -2093,23 +2269,15 @@ async function insertUpdateItemProposal(
 ) {
 	const before = itemToEditableFields(args.item);
 	const after = mergeEditableFields(before, args.fields);
-	const now = Date.now();
-	const proposalId = await ctx.db.insert("assistantProposals", {
-		threadId: args.thread._id,
-		componentThreadId: args.thread.componentThreadId,
+	return await insertPendingProposal(ctx, {
+		thread: args.thread,
 		componentMessageId: args.componentMessageId,
 		toolCallId: args.toolCallId,
-		householdId: args.thread.householdId,
-		actorUserId: args.thread.userId,
 		kind: "updateItem",
 		targetItemId: args.item._id,
 		payload: { itemId: args.item._id, fields: args.fields },
 		diff: { before, after },
-		status: "pending",
-		expiresAt: getProposalExpiry(now),
-		createdAt: now,
 	});
-	return { proposalId, summary: proposalSummary("updateItem") };
 }
 
 export const createUpdateItemProposalFromTool = internalMutation({
@@ -2118,7 +2286,7 @@ export const createUpdateItemProposalFromTool = internalMutation({
 		componentMessageId: v.string(),
 		toolCallId: v.string(),
 		itemId: v.id("items"),
-		fields: v.any(),
+		fields: editableItemPatchValidator,
 	},
 	handler: async (ctx, args) => {
 		const thread = await requireAssistantThreadByComponentThreadId(
@@ -2129,7 +2297,7 @@ export const createUpdateItemProposalFromTool = internalMutation({
 		if (!item || item.householdId !== thread.householdId) {
 			throw new ConvexError("Item not found");
 		}
-		const fields = args.fields as EditableItemPatch;
+		const fields = args.fields;
 		assertNoModelGeneratedTimingFields(fields);
 		return await insertUpdateItemProposal(ctx, {
 			thread,
@@ -2202,7 +2370,6 @@ export const createRescheduleItemProposalFromTool = internalMutation({
 			fields,
 		});
 		return {
-			status: "proposal" as const,
 			...proposal,
 			preservedTime: resolved.preservedTime,
 		};
@@ -2217,7 +2384,7 @@ export const createSetStatusProposalFromTool = internalMutation({
 		itemId: v.id("items"),
 		status: settableStatusValidator,
 	},
-	handler: async (ctx, args) => {
+	handler: async (ctx, args): Promise<AssignmentProposalMutationResult> => {
 		const thread = await requireAssistantThreadByComponentThreadId(
 			ctx,
 			args.componentThreadId,
@@ -2226,14 +2393,10 @@ export const createSetStatusProposalFromTool = internalMutation({
 		if (!item || item.householdId !== thread.householdId) {
 			throw new ConvexError("Item not found");
 		}
-		const now = Date.now();
-		const proposalId = await ctx.db.insert("assistantProposals", {
-			threadId: thread._id,
-			componentThreadId: thread.componentThreadId,
+		return await insertPendingProposal(ctx, {
+			thread,
 			componentMessageId: args.componentMessageId,
 			toolCallId: args.toolCallId,
-			householdId: thread.householdId,
-			actorUserId: thread.userId,
 			kind: "setStatus",
 			targetItemId: args.itemId,
 			payload: { itemId: args.itemId, status: args.status },
@@ -2241,11 +2404,7 @@ export const createSetStatusProposalFromTool = internalMutation({
 				before: { title: item.title, status: item.status },
 				after: { title: item.title, status: args.status },
 			},
-			status: "pending",
-			expiresAt: getProposalExpiry(now),
-			createdAt: now,
 		});
-		return { proposalId, summary: proposalSummary("setStatus") };
 	},
 });
 
@@ -2287,14 +2446,10 @@ export const createAssignProposalFromTool = internalMutation({
 							: `"${item.title}" is already unassigned.`,
 			};
 		}
-		const now = Date.now();
-		const proposalId = await ctx.db.insert("assistantProposals", {
-			threadId: thread._id,
-			componentThreadId: thread.componentThreadId,
+		return await insertPendingProposal(ctx, {
+			thread,
 			componentMessageId: args.componentMessageId,
 			toolCallId: args.toolCallId,
-			householdId: thread.householdId,
-			actorUserId: thread.userId,
 			kind: "assign",
 			targetItemId: args.itemId,
 			payload: { itemId: args.itemId, ownerUserId: args.ownerUserId },
@@ -2302,11 +2457,7 @@ export const createAssignProposalFromTool = internalMutation({
 				before: { title: item.title, ownerUserId: item.ownerUserId ?? null },
 				after: { title: item.title, ownerUserId: args.ownerUserId },
 			},
-			status: "pending",
-			expiresAt: getProposalExpiry(now),
-			createdAt: now,
 		});
-		return { proposalId, summary: proposalSummary("assign") };
 	},
 });
 
@@ -2326,14 +2477,10 @@ export const createDismissProposalFromTool = internalMutation({
 		if (!item || item.householdId !== thread.householdId) {
 			throw new ConvexError("Item not found");
 		}
-		const now = Date.now();
-		const proposalId = await ctx.db.insert("assistantProposals", {
-			threadId: thread._id,
-			componentThreadId: thread.componentThreadId,
+		return await insertPendingProposal(ctx, {
+			thread,
 			componentMessageId: args.componentMessageId,
 			toolCallId: args.toolCallId,
-			householdId: thread.householdId,
-			actorUserId: thread.userId,
 			kind: "dismiss",
 			targetItemId: args.itemId,
 			payload: { itemId: args.itemId },
@@ -2341,11 +2488,7 @@ export const createDismissProposalFromTool = internalMutation({
 				before: { title: item.title, status: item.status },
 				after: { title: item.title, status: "dismissed" },
 			},
-			status: "pending",
-			expiresAt: getProposalExpiry(now),
-			createdAt: now,
 		});
-		return { proposalId, summary: proposalSummary("dismiss") };
 	},
 });
 
@@ -2358,7 +2501,7 @@ export const createBulkItemActionProposalFromTool = internalMutation({
 		operation: bulkItemOperationValidator,
 		ownerUserId: v.optional(v.union(v.id("users"), v.null())),
 		status: v.optional(settableStatusValidator),
-		fields: v.optional(v.any()),
+		fields: v.optional(editableItemPatchValidator),
 		timingText: v.optional(v.string()),
 	},
 	handler: async (ctx, args) => {
@@ -2381,7 +2524,7 @@ export const createBulkItemActionProposalFromTool = internalMutation({
 		if (args.operation === "setStatus" && !args.status) {
 			throw new ConvexError("Bulk status proposals require a status");
 		}
-		let fields = (args.fields ?? {}) as EditableItemPatch;
+		let fields: EditableItemPatch = args.fields ?? {};
 		assertNoModelGeneratedTimingFields(fields);
 		let resolvedTimingText: string | null = null;
 		if (args.operation === "updateFields" && args.timingText?.trim()) {
@@ -2458,7 +2601,6 @@ export const createBulkItemActionProposalFromTool = internalMutation({
 			}
 		}
 		const preview = itemPreview(items);
-		const now = Date.now();
 		const payload: BulkItemPayload = {
 			operation: args.operation,
 			itemIds: items.map((item) => item._id),
@@ -2467,13 +2609,10 @@ export const createBulkItemActionProposalFromTool = internalMutation({
 			fields,
 			preview,
 		};
-		const proposalId = await ctx.db.insert("assistantProposals", {
-			threadId: thread._id,
-			componentThreadId: thread.componentThreadId,
+		const proposal = await insertPendingProposal(ctx, {
+			thread,
 			componentMessageId: args.componentMessageId,
 			toolCallId: args.toolCallId,
-			householdId: thread.householdId,
-			actorUserId: thread.userId,
 			kind: "bulkItemAction",
 			payload,
 			diff: {
@@ -2487,14 +2626,12 @@ export const createBulkItemActionProposalFromTool = internalMutation({
 					fields,
 				},
 			},
-			status: "pending",
-			expiresAt: getProposalExpiry(now),
-			createdAt: now,
+			count: items.length,
 		});
 		return {
 			status: "proposal" as const,
-			proposalId,
-			summary: proposalSummary("bulkItemAction", items.length),
+			proposalId: proposal.proposalId,
+			summary: proposal.summary,
 			resolvedTimingText,
 		};
 	},
@@ -2524,33 +2661,23 @@ export const createRestoreItemsProposalFromTool = internalMutation({
 		}
 		const restoreStatus = args.status ?? "new";
 		const preview = itemPreview(items);
-		const now = Date.now();
 		const payload: RestoreItemsPayload = {
 			itemIds: args.itemIds,
 			status: restoreStatus,
 			preview,
 		};
-		const proposalId = await ctx.db.insert("assistantProposals", {
-			threadId: thread._id,
-			componentThreadId: thread.componentThreadId,
+		return await insertPendingProposal(ctx, {
+			thread,
 			componentMessageId: args.componentMessageId,
 			toolCallId: args.toolCallId,
-			householdId: thread.householdId,
-			actorUserId: thread.userId,
 			kind: "restoreItems",
 			payload,
 			diff: {
 				before: { items: preview, status: "dismissed" },
 				after: { status: restoreStatus },
 			},
-			status: "pending",
-			expiresAt: getProposalExpiry(now),
-			createdAt: now,
+			count: args.itemIds.length,
 		});
-		return {
-			proposalId,
-			summary: proposalSummary("restoreItems", args.itemIds.length),
-		};
 	},
 });
 
@@ -2565,7 +2692,7 @@ export const revisePendingProposalFromTool = internalMutation({
 		toolCallId: v.string(),
 		proposalId: v.id("assistantProposals"),
 		ownerUserId: v.optional(v.union(v.id("users"), v.null())),
-		fields: v.optional(v.any()),
+		fields: v.optional(editableItemPatchValidator),
 		timingText: v.optional(v.string()),
 		draftIndexes: v.optional(v.array(v.number())),
 	},
@@ -2593,7 +2720,7 @@ export const revisePendingProposalFromTool = internalMutation({
 				"Specify ownerUserId, fields, and/or timingText to revise.",
 			);
 		}
-		const patch = (args.fields ?? {}) as EditableItemPatch;
+		const patch: EditableItemPatch = args.fields ?? {};
 		assertNoModelGeneratedTimingFields(patch);
 		// Explicit ownerUserId wins; otherwise honor an ownerUserId inside fields.
 		const ownerInPatch = Object.hasOwn(patch, "ownerUserId");
@@ -2777,25 +2904,21 @@ export const revisePendingProposalFromTool = internalMutation({
 		}
 
 		await ctx.db.patch(proposal._id, { status: "superseded" });
-		const newProposalId = await ctx.db.insert("assistantProposals", {
-			threadId: thread._id,
-			componentThreadId: thread.componentThreadId,
+		const newProposal = await insertPendingProposal(ctx, {
+			thread,
 			componentMessageId: args.componentMessageId,
 			toolCallId: args.toolCallId,
-			householdId: thread.householdId,
-			actorUserId: thread.userId,
 			kind: proposal.kind,
 			payload: newPayload,
 			diff: newDiff,
 			targetItemId,
-			status: "pending",
-			expiresAt: getProposalExpiry(now),
-			createdAt: now,
+			count: summaryCount,
+			now,
 		});
 		return {
 			status: "proposal" as const,
-			proposalId: newProposalId,
-			summary: proposalSummary(proposal.kind, summaryCount),
+			proposalId: newProposal.proposalId,
+			summary: newProposal.summary,
 			resolvedTimingText,
 			responseInstruction: resolvedTimingText
 				? `Tell the user the revised proposal timing is exactly: ${resolvedTimingText}. Do not use a date or time from the tool arguments, an earlier proposal, or the stored item.`

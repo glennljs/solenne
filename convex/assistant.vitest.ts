@@ -95,9 +95,15 @@ function createTest() {
 	return t;
 }
 
-function requireProposalId(result: { proposalId?: Id<"assistantProposals"> }) {
-	if (!result.proposalId) throw new Error("Expected proposal result");
-	return result.proposalId;
+function requireProposalId(result: unknown): Id<"assistantProposals"> {
+	if (
+		typeof result !== "object" ||
+		result === null ||
+		typeof (result as { proposalId?: unknown }).proposalId !== "string"
+	) {
+		throw new Error("Expected proposal result");
+	}
+	return (result as { proposalId: Id<"assistantProposals"> }).proposalId;
 }
 
 const seedHousehold = async (
@@ -1624,6 +1630,7 @@ describe("assistant proposals", () => {
 				itemId,
 				ownerUserId: userId,
 			});
+		const proposalId = requireProposalId(proposal);
 
 		await t.run(async (ctx) => ctx.db.delete(itemId));
 
@@ -1634,11 +1641,70 @@ describe("assistant proposals", () => {
 			});
 		expect(pending).toMatchObject([
 			{
-				proposalId: proposal.proposalId,
+				proposalId,
 				targetItemId: itemId,
 				targetTitle: "Electricity bill",
 			},
 		]);
+	});
+
+	test("lists pending proposals even after many settled thread proposals", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const itemId = await seedItem(t, {
+			householdId,
+			title: "Pay electricity bill",
+			now,
+		});
+		const { threadId, componentThreadId } = await createAssistantThread(
+			t,
+			userId,
+		);
+
+		await t.run(async (ctx) => {
+			for (let index = 0; index < 205; index += 1) {
+				await ctx.db.insert("assistantProposals", {
+					threadId,
+					componentThreadId,
+					componentMessageId: `settled-message-${index}`,
+					toolCallId: `settled-tool-${index}`,
+					householdId,
+					actorUserId: userId,
+					kind: "setStatus",
+					targetItemId: itemId,
+					payload: { itemId, status: "done" },
+					status: "applied",
+					expiresAt: now + 60_000,
+					createdAt: now + index,
+					appliedAt: now + index,
+				});
+			}
+		});
+
+		const proposal = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(internal.assistant.createSetStatusProposalFromTool, {
+				componentThreadId,
+				componentMessageId: "pending-message",
+				toolCallId: "pending-tool",
+				itemId,
+				status: "done",
+			});
+		const proposalId = requireProposalId(proposal);
+
+		const pending = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(internal.assistant.listPendingProposalsForTool, {
+				componentThreadId,
+			});
+
+		expect(pending).toHaveLength(1);
+		expect(pending[0]).toMatchObject({
+			proposalId,
+			kind: "setStatus",
+			targetItemId: itemId,
+		});
 	});
 
 	test("refuses to revise a pending proposal with a non-member owner", async () => {
@@ -1756,6 +1822,7 @@ describe("assistant proposals", () => {
 				itemId,
 				status: "done",
 			});
+		const proposalId = requireProposalId(proposal);
 
 		vi.setSystemTime(now + 25 * 60 * 60 * 1_000);
 		const expiredCount = await t.mutation(
@@ -1765,7 +1832,7 @@ describe("assistant proposals", () => {
 		const confirmed = await t
 			.withIdentity(asUserIdentity(userId))
 			.mutation(api.assistant.confirmProposal, {
-				proposalId: proposal.proposalId,
+				proposalId,
 			});
 
 		expect(expiredCount).toBe(1);
@@ -2102,20 +2169,19 @@ describe("assistant proposals", () => {
 				itemId,
 				status: "done",
 			});
+		const proposalId = requireProposalId(proposal);
 
 		const rejected = await t
 			.withIdentity(asUserIdentity(userId))
 			.mutation(internal.assistant.rejectPendingProposalFromTool, {
 				componentThreadId,
-				proposalId: proposal.proposalId,
+				proposalId,
 			});
 
 		expect(rejected).toEqual({ status: "rejected" });
 		await t.run(async (ctx) => {
 			const item = await ctx.db.get(itemId);
-			const storedProposal = await ctx.db.get(
-				proposal.proposalId as Id<"assistantProposals">,
-			);
+			const storedProposal = await ctx.db.get(proposalId);
 			expect(item?.status).toBe("new");
 			expect(storedProposal?.status).toBe("rejected");
 		});
@@ -2275,6 +2341,75 @@ describe("assistant review queue tool", () => {
 });
 
 describe("assistant chat metering", () => {
+	test("locks duplicate request ids while a turn is in progress", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { threadId } = await createAssistantThread(t, userId);
+
+		const first = await t.mutation(internal.assistant.startAssistantTurn, {
+			threadId,
+			userId,
+			householdId,
+			requestId: "chat-req-lock",
+			nowTs: now,
+		});
+		const duplicate = await t.mutation(internal.assistant.startAssistantTurn, {
+			threadId,
+			userId,
+			householdId,
+			requestId: "chat-req-lock",
+			nowTs: now + 1,
+		});
+
+		expect(first).toEqual({ status: "started" });
+		expect(duplicate).toEqual({ status: "in_progress" });
+
+		await t.mutation(internal.assistant.recordCompletedTurn, {
+			threadId,
+			userId,
+			householdId,
+			requestId: "chat-req-lock",
+			text: "Already done.",
+			messageId: "assistant-message-id",
+		});
+		const replay = await t.mutation(internal.assistant.startAssistantTurn, {
+			threadId,
+			userId,
+			householdId,
+			requestId: "chat-req-lock",
+			nowTs: now + 2,
+		});
+
+		expect(replay).toEqual({
+			status: "completed",
+			text: "Already done.",
+			messageId: "assistant-message-id",
+		});
+
+		await t.mutation(internal.assistant.startAssistantTurn, {
+			threadId,
+			userId,
+			householdId,
+			requestId: "chat-req-retry",
+			nowTs: now,
+		});
+		await t.mutation(internal.assistant.recordFailedTurn, {
+			threadId,
+			requestId: "chat-req-retry",
+			code: "provider_failed",
+		});
+		const retry = await t.mutation(internal.assistant.startAssistantTurn, {
+			threadId,
+			userId,
+			householdId,
+			requestId: "chat-req-retry",
+			nowTs: now + 3,
+		});
+
+		expect(retry).toEqual({ status: "started" });
+	});
+
 	test("streams assistant turns and counts the reserved chat unit", async () => {
 		const t = createTest();
 		const now = Date.parse("2026-06-03T00:00:00Z");
@@ -2368,7 +2503,11 @@ describe("assistant chat metering", () => {
 					q.eq("threadId", threadId).eq("requestId", "chat-req-empty-output"),
 				)
 				.take(10);
-			expect(turns).toHaveLength(0);
+			expect(turns).toHaveLength(1);
+			expect(turns[0]).toMatchObject({
+				status: "failed",
+				failureCode: "provider_failed",
+			});
 		});
 	});
 
@@ -2414,7 +2553,11 @@ describe("assistant chat metering", () => {
 						.eq("requestId", "chat-req-ungrounded-proposal"),
 				)
 				.take(10);
-			expect(turns).toHaveLength(0);
+			expect(turns).toHaveLength(1);
+			expect(turns[0]).toMatchObject({
+				status: "failed",
+				failureCode: "provider_failed",
+			});
 		});
 	});
 
@@ -2575,7 +2718,11 @@ describe("assistant chat metering", () => {
 						.eq("requestId", "chat-req-provider-failed"),
 				)
 				.take(10);
-			expect(turns).toHaveLength(0);
+			expect(turns).toHaveLength(1);
+			expect(turns[0]).toMatchObject({
+				status: "failed",
+				failureCode: "provider_failed",
+			});
 		});
 	});
 
@@ -2710,6 +2857,7 @@ describe("assistant listItems tool", () => {
 		]);
 		expect(items.every((item) => item.isOverdue)).toBe(true);
 		expect(result.truncated).toBe(false);
+		expect(result.canBulkAct).toBe(true);
 	});
 
 	test("applies owner and overdue filters before limiting results", async () => {

@@ -525,6 +525,11 @@ export default defineSchema({
 		resultItemIds: v.optional(v.array(v.id("items"))),
 	})
 		.index("by_threadId", ["threadId"])
+		.index("by_threadId_and_status_and_expiresAt", [
+			"threadId",
+			"status",
+			"expiresAt",
+		])
 		.index("by_householdId_and_status", ["householdId", "status"])
 		.index("by_actorUserId", ["actorUserId"])
 		.index("by_status_and_expiresAt", ["status", "expiresAt"]),
@@ -534,9 +539,20 @@ export default defineSchema({
 		userId: v.id("users"),
 		householdId: v.id("households"),
 		requestId: v.string(),
-		text: v.string(),
-		messageId: v.union(v.string(), v.null()),
+		status: v.optional(
+			v.union(
+				v.literal("in_progress"),
+				v.literal("completed"),
+				v.literal("failed"),
+			),
+		),
+		text: v.optional(v.string()),
+		messageId: v.optional(v.union(v.string(), v.null())),
+		failureCode: v.optional(v.string()),
 		createdAt: v.number(),
+		updatedAt: v.optional(v.number()),
+		completedAt: v.optional(v.number()),
+		failedAt: v.optional(v.number()),
 	})
 		.index("by_threadId_and_requestId", ["threadId", "requestId"])
 		.index("by_userId", ["userId"])

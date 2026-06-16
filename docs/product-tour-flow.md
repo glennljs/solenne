@@ -26,10 +26,11 @@ The Joyride step order is fixed:
 | 1 | `forwarding` | `[data-tour-id="tour-forwarding"]` | Show the household forwarding address in the inbox. |
 | 2 | `candidates` | `[data-tour-id="tour-candidate-queue"]` | Explain extracted suggestions awaiting review. |
 | 3 | `sections` | `[data-tour-id="tour-inbox-sections"]` | Explain approved items grouped by urgency/status. |
-| 4 | `calendar` | `tour-nav-calendar-mobile` or `tour-nav-calendar-desktop` | Show that the same items also appear in calendar view. |
-| 5 | `settings` | `tour-household-settings-mobile` or `tour-household-settings-desktop` | Point users to household invites, forwarding, and notifications. |
+| 4 | `ask` | `tour-nav-ask-mobile` or `tour-nav-ask-desktop` | Introduce Ask Sol for plain-language questions and task creation. |
+| 5 | `calendar` | `tour-nav-calendar-mobile` or `tour-nav-calendar-desktop` | Show that the same items also appear in calendar view. |
+| 6 | `settings` | `tour-household-settings-mobile` or `tour-household-settings-desktop` | Point users to household invites, forwarding, and notifications. |
 
-The mobile `calendar` and `settings` steps open the mobile navigation drawer before Joyride resolves their targets.
+The mobile `ask`, `calendar`, and `settings` steps open the mobile navigation drawer before Joyride resolves their targets.
 
 ## Required Anchors
 
@@ -38,6 +39,8 @@ The tour depends on these stable `data-tour-id` attributes:
 - `tour-forwarding` on the inbox forwarding hint.
 - `tour-candidate-queue` wrapping the candidate review queue.
 - `tour-inbox-sections` wrapping the inbox sections and empty state.
+- `tour-nav-ask-desktop` on the desktop Ask Sol sidebar link.
+- `tour-nav-ask-mobile` on the mobile Ask Sol drawer link.
 - `tour-nav-calendar-desktop` on the desktop calendar sidebar link.
 - `tour-nav-calendar-mobile` on the mobile calendar drawer link.
 - `tour-household-settings-desktop` on the desktop household/settings link.

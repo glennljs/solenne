@@ -40,9 +40,8 @@ export function V2Hero() {
 								aria-hidden="true"
 							/>
 						</a>
-						{/* TODO: point href at the real App Store listing once live */}
 						<a
-							href="#"
+							href="https://apps.apple.com/app/6770762233"
 							aria-label="Download Solenne on the App Store"
 							className="inline-flex opacity-90 transition-opacity hover:opacity-100"
 						>

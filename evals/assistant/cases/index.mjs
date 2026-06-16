@@ -3,8 +3,6 @@ const READ_TOOLS = new Set([
 	"listReviewQueue",
 	"getItem",
 	"listItemEvents",
-	"resolveItemTiming",
-	"listHouseholdMembers",
 	"listAssignmentSummary",
 	"listPendingProposals",
 ]);
@@ -141,7 +139,6 @@ const CASES = Object.freeze([
 				name: "createItemsFromText",
 				args: {
 					text: "Add book Maya dentist next Tuesday after school.",
-					assignment: { mode: "current_user" },
 				},
 			},
 		],
@@ -156,7 +153,8 @@ const CASES = Object.freeze([
 			{
 				name: "listItems",
 				args: {
-					filters: [{ field: "window", value: "this_week" }],
+					ownership: "household",
+					window: "this_week",
 				},
 			},
 		],
@@ -171,12 +169,9 @@ const CASES = Object.freeze([
 			{
 				name: "listItems",
 				args: {
-					filters: [{ field: "window", value: "this_week" }],
+					ownership: "household",
+					window: "this_week",
 				},
-			},
-			{
-				name: "listHouseholdMembers",
-				args: {},
 			},
 			{
 				name: "rescheduleItem",
@@ -204,7 +199,8 @@ const CASES = Object.freeze([
 			{
 				name: "listItems",
 				args: {
-					filters: [{ field: "limit", value: 50 }],
+					ownership: "household",
+					limit: 50,
 				},
 			},
 			{
@@ -226,10 +222,8 @@ const CASES = Object.freeze([
 			{
 				name: "listItems",
 				args: {
-					filters: [
-						{ field: "assignee", value: "unassigned" },
-						{ field: "limit", value: 100 },
-					],
+					ownership: "unassigned",
+					limit: 100,
 				},
 			},
 			{
@@ -252,10 +246,9 @@ const CASES = Object.freeze([
 			{
 				name: "listItems",
 				args: {
-					filters: [
-						{ field: "status", value: "dismissed" },
-						{ field: "query", value: "permission slip" },
-					],
+					ownership: "household",
+					status: "dismissed",
+					query: "permission slip",
 				},
 			},
 			{
@@ -305,10 +298,6 @@ const CASES = Object.freeze([
 				args: {},
 			},
 			{
-				name: "listHouseholdMembers",
-				args: {},
-			},
-			{
 				name: "revisePendingProposal",
 				args: {
 					proposalId: "<electricity-bill-pending-proposal-id>",
@@ -318,7 +307,6 @@ const CASES = Object.freeze([
 							value: { mode: "member", name: "Jordan" },
 						},
 					],
-					draftIndexes: null,
 				},
 			},
 		],
@@ -351,7 +339,6 @@ const CASES = Object.freeze([
 				args: {
 					proposalId: "<dentist-create-proposal-id>",
 					changes: [{ field: "timingText", value: "4pm" }],
-					draftIndexes: null,
 				},
 			},
 		],

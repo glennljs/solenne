@@ -6,7 +6,6 @@ import type { Id } from "./_generated/dataModel";
 import {
 	buildAssistantContextMessages,
 	CURRENT_TURN_CONTEXT_INSTRUCTION,
-	getAssistantActiveToolsForPrompt,
 	getAssistantAgent,
 } from "./lib/assistant_agent";
 import {
@@ -312,13 +311,13 @@ describe("assistant tool context", () => {
 			"call rescheduleItem with the user's timing phrase exactly as written",
 		);
 		expect(getAssistantAgent().options.instructions).toContain(
-			"needs BOTH due='overdue' and assignee='me' filter entries",
+			"requires ownership='mine', including when combined with due/window/dateRange fields",
 		);
 		expect(getAssistantAgent().options.instructions).toContain(
 			"Never calculate or invent epoch timestamps",
 		);
 		expect(getAssistantAgent().options.instructions).toContain(
-			"Never add placeholder/default filters",
+			"Set only other fields required by the request",
 		);
 		expect(itemTools.rescheduleItem).toBeDefined();
 		expect(getAssistantAgent().options.contextHandler).toEqual(
@@ -364,19 +363,6 @@ describe("assistant tool context", () => {
 		]);
 	});
 
-	test("restricts approval-queue prompts to the review queue tool", () => {
-		expect(
-			getAssistantActiveToolsForPrompt(
-				"Anything from school still sitting there for approval?",
-			),
-		).toEqual(["listReviewQueue"]);
-		expect(
-			getAssistantActiveToolsForPrompt(
-				"Cancel the pending proposal waiting for approval.",
-			),
-		).toBeUndefined();
-	});
-
 	test("uses the Agent prompt message id when the legacy message id is absent", () => {
 		expect(getAssistantToolMessageId({ promptMessageId: "prompt-msg" })).toBe(
 			"prompt-msg",
@@ -411,11 +397,9 @@ describe("assistant tool input normalization", () => {
 					};
 				},
 				input: {
-					filters: Array<
-						| { field: "due"; value: "overdue" }
-						| { field: "assignee"; value: "me" }
-						| { field: "query"; value: string }
-					>;
+					ownership: "mine";
+					due: "overdue";
+					query: string;
 				},
 			) => Promise<unknown>;
 		};
@@ -428,11 +412,9 @@ describe("assistant tool input normalization", () => {
 				},
 			},
 			{
-				filters: [
-					{ field: "due", value: "overdue" },
-					{ field: "assignee", value: "me" },
-					{ field: "query", value: "  school fees  " },
-				],
+				ownership: "mine",
+				due: "overdue",
+				query: "  school fees  ",
 			},
 		);
 
@@ -461,77 +443,12 @@ describe("assistant tool input normalization", () => {
 					};
 				},
 				input: {
-					filters: Array<{
-						field: "dateRange";
+					ownership: "household";
+					dateRange: {
 						text: string;
-						dateField: "due";
-					}>;
-				},
-				options: {
-					messages: Array<{ role: "user"; content: string }>;
-				},
-			) => Promise<unknown>;
-		};
-
-		const result = await listTool.execute.call(
-			{
-				ctx: {
-					threadId: "component-thread",
-					runQuery,
-				},
-			},
-			{
-				filters: [
-					{
-						field: "dateRange",
-						text: "before Sunday",
-						dateField: "due",
-					},
-				],
-			},
-			{
-				messages: [
-					{
-						role: "user",
-						content: "What do I need to worry about before Sunday?",
-					},
-				],
-			},
-		);
-
-		expect(result).toMatchObject({
-			componentThreadId: "component-thread",
-			dateFrom: Date.parse("2026-06-12T00:00:00+08:00"),
-			dateTo: Date.parse("2026-06-13T23:59:59.999+08:00"),
-			dateField: "primary",
-		});
-	});
-
-	test("preserves the previous list scope for a referential ownership follow-up", async () => {
-		const runQuery = vi
-			.fn()
-			.mockResolvedValueOnce({
-				rangeStartAt: Date.parse("2026-06-12T00:00:00+08:00"),
-				rangeEndAt: Date.parse("2026-06-13T23:59:59.999+08:00"),
-			})
-			.mockImplementation(async (_ref: unknown, args: unknown) => args);
-		const listTool = itemTools.listItems as unknown as {
-			execute: (
-				this: {
-					ctx: {
-						threadId: string;
-						runQuery: typeof runQuery;
+						dateField?: "primary";
 					};
 				},
-				input: {
-					filters: Array<
-						| { field: "due"; value: "next_few_days" }
-						| { field: "assignee"; value: "me" }
-					>;
-				},
-				options: {
-					messages: Array<{ role: "user"; content: string }>;
-				},
 			) => Promise<unknown>;
 		};
 
@@ -543,30 +460,19 @@ describe("assistant tool input normalization", () => {
 				},
 			},
 			{
-				filters: [
-					{ field: "due", value: "next_few_days" },
-					{ field: "assignee", value: "me" },
-				],
-			},
-			{
-				messages: [
-					{
-						role: "user",
-						content: "What do I need to worry about before Sunday?",
-					},
-					{ role: "user", content: "And which bits are mine?" },
-				],
+				ownership: "household",
+				dateRange: {
+					text: "before Sunday",
+				},
 			},
 		);
 
 		expect(result).toMatchObject({
 			componentThreadId: "component-thread",
-			assignee: "me",
 			dateFrom: Date.parse("2026-06-12T00:00:00+08:00"),
 			dateTo: Date.parse("2026-06-13T23:59:59.999+08:00"),
 			dateField: "primary",
 		});
-		expect(result).not.toHaveProperty("due");
 	});
 
 	test("normalizes clear-owner strings from tool inputs", () => {
@@ -682,7 +588,7 @@ describe("assistant tool input normalization", () => {
 				},
 				input: {
 					text: string;
-					assignment: { mode: "current_user" };
+					assignment?: { mode: "current_user" };
 				},
 				options: { toolCallId: string },
 			) => Promise<unknown>;
@@ -700,7 +606,6 @@ describe("assistant tool input normalization", () => {
 			},
 			{
 				text: "Add book Maya dentist next Tuesday after school",
-				assignment: { mode: "current_user" },
 			},
 			{ toolCallId: "tool-create" },
 		);
@@ -747,7 +652,7 @@ describe("assistant tool input normalization", () => {
 						field: "owner";
 						value: { mode: "current_user" };
 					}>;
-					draftIndexes: null;
+					draftIndexes?: number[];
 				},
 				options: { toolCallId: string },
 			) => Promise<unknown>;
@@ -765,7 +670,6 @@ describe("assistant tool input normalization", () => {
 			{
 				proposalId: "proposal-123",
 				changes: [{ field: "owner", value: { mode: "current_user" } }],
-				draftIndexes: null,
 			},
 			{ toolCallId: "tool-revise" },
 		);
@@ -2425,6 +2329,92 @@ describe("assistant chat metering", () => {
 				.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
 				.take(10);
 			expect(events.some((event) => event.kind === "chatTurn")).toBe(true);
+		});
+	});
+
+	test("treats empty provider output as a failed turn", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { threadId } = await createAssistantThread(t, userId);
+		const fetchMock = vi.fn(async () => openRouterStreamResponse({ text: "" }));
+		vi.stubGlobal("fetch", fetchMock);
+
+		const result = await t
+			.withIdentity(asUserIdentity(userId))
+			.action(api.assistant.sendMessage, {
+				threadId,
+				text: "Anything I need to approve?",
+				requestId: "chat-req-empty-output",
+			});
+
+		expect(result).toEqual({ status: "error", code: "provider_failed" });
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		await t.run(async (ctx) => {
+			const releasedReservations = await ctx.db
+				.query("aiUsageReservations")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", householdId).eq("status", "released"),
+				)
+				.take(10);
+			expect(releasedReservations).toHaveLength(1);
+			expect(releasedReservations[0]?.opKey).toBe(
+				`chatTurn:${threadId}:chat-req-empty-output`,
+			);
+
+			const turns = await ctx.db
+				.query("assistantTurns")
+				.withIndex("by_threadId_and_requestId", (q) =>
+					q.eq("threadId", threadId).eq("requestId", "chat-req-empty-output"),
+				)
+				.take(10);
+			expect(turns).toHaveLength(0);
+		});
+	});
+
+	test("treats proposal claims without a new proposal as a failed turn", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { threadId } = await createAssistantThread(t, userId);
+		const fetchMock = vi.fn(async () =>
+			openRouterStreamResponse({
+				text: "I've created a proposal to add the doctor receipt claim.",
+			}),
+		);
+		vi.stubGlobal("fetch", fetchMock);
+
+		const result = await t
+			.withIdentity(asUserIdentity(userId))
+			.action(api.assistant.sendMessage, {
+				threadId,
+				text: "Add doctor receipt claim next Monday.",
+				requestId: "chat-req-ungrounded-proposal",
+			});
+
+		expect(result).toEqual({ status: "error", code: "provider_failed" });
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		await t.run(async (ctx) => {
+			const releasedReservations = await ctx.db
+				.query("aiUsageReservations")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", householdId).eq("status", "released"),
+				)
+				.take(10);
+			expect(releasedReservations).toHaveLength(1);
+			expect(releasedReservations[0]?.opKey).toBe(
+				`chatTurn:${threadId}:chat-req-ungrounded-proposal`,
+			);
+
+			const turns = await ctx.db
+				.query("assistantTurns")
+				.withIndex("by_threadId_and_requestId", (q) =>
+					q
+						.eq("threadId", threadId)
+						.eq("requestId", "chat-req-ungrounded-proposal"),
+				)
+				.take(10);
+			expect(turns).toHaveLength(0);
 		});
 	});
 

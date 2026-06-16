@@ -70,64 +70,6 @@ const zAssistantItemChange = z.discriminatedUnion("field", [
 	}),
 ]);
 
-const zListItemsFilter = z.discriminatedUnion("field", [
-	z.object({
-		field: z.literal("status"),
-		value: zReadableStatus,
-	}),
-	z.object({
-		field: z.literal("due"),
-		value: z.enum(["overdue", "next_few_days"]),
-	}),
-	z.object({
-		field: z.literal("window"),
-		value: z.enum(["today", "this_week"]),
-	}),
-	z.object({
-		field: z.literal("assignee"),
-		value: z.enum(["unassigned", "me"]),
-	}),
-	z.object({
-		field: z.literal("ownerUserId"),
-		value: z.string(),
-	}),
-	z.object({
-		field: z.literal("type"),
-		value: zItemType,
-	}),
-	z.object({
-		field: z.literal("actionability"),
-		value: zActionability,
-	}),
-	z.object({
-		field: z.literal("query"),
-		value: z.string(),
-	}),
-	z.object({
-		field: z.literal("dateRange"),
-		text: z.string(),
-		dateField: z.enum(["primary", "due", "start"]),
-	}),
-	z.object({
-		field: z.literal("sort"),
-		value: z.enum([
-			"date_asc",
-			"date_desc",
-			"created_desc",
-			"created_asc",
-			"title_asc",
-		]),
-	}),
-	z.object({
-		field: z.literal("includeDismissed"),
-		value: z.boolean(),
-	}),
-	z.object({
-		field: z.literal("limit"),
-		value: z.number().int().positive().max(100),
-	}),
-]);
-
 type ListItemsArgs = {
 	status?: z.infer<typeof zReadableStatus>;
 	due?: "overdue" | "next_few_days";
@@ -150,65 +92,7 @@ type ListItemsArgs = {
 	limit?: number;
 };
 
-function listItemsArgsFromFilters(
-	filters: z.infer<typeof zListItemsFilter>[],
-): {
-	args: ListItemsArgs;
-	dateRange?: { text: string; dateField: "primary" | "due" | "start" };
-} {
-	const args: ListItemsArgs = {};
-	let dateRange:
-		| { text: string; dateField: "primary" | "due" | "start" }
-		| undefined;
-	for (const filter of filters) {
-		switch (filter.field) {
-			case "status":
-				args.status = filter.value;
-				break;
-			case "due":
-				args.due = filter.value;
-				break;
-			case "window":
-				args.window = filter.value;
-				break;
-			case "assignee":
-				args.assignee = filter.value;
-				break;
-			case "ownerUserId": {
-				const ownerUserId = normalizeAssistantToolOwnerUserId(filter.value);
-				if (ownerUserId) args.ownerUserId = ownerUserId;
-				break;
-			}
-			case "type":
-				args.type = filter.value;
-				break;
-			case "actionability":
-				args.actionability = filter.value;
-				break;
-			case "query": {
-				const query = filter.value.trim();
-				if (query) args.query = query;
-				break;
-			}
-			case "dateRange":
-				dateRange = {
-					text: filter.text.trim(),
-					dateField: filter.dateField,
-				};
-				break;
-			case "sort":
-				args.sort = filter.value;
-				break;
-			case "includeDismissed":
-				args.includeDismissed = filter.value;
-				break;
-			case "limit":
-				args.limit = filter.value;
-				break;
-		}
-	}
-	return { args, dateRange };
-}
+const zListItemsOwnership = z.enum(["household", "mine", "unassigned"]);
 
 function editableArgsFromChanges(
 	changes: z.infer<typeof zAssistantItemChange>[],
@@ -282,57 +166,6 @@ function exactTimeOnlyPhrase(messages: ModelMessage[]) {
 	const text = latestUserText(messages);
 	if (!text || EXPLICIT_DAY_REFERENCE_PATTERN.test(text)) return null;
 	return text.match(EXPLICIT_TIME_PATTERN)?.[0] ?? null;
-}
-
-function dateFieldForLatestUser(
-	messages: ModelMessage[],
-	fallback: "primary" | "due" | "start",
-) {
-	const text = latestUserText(messages)?.toLowerCase();
-	if (!text) return fallback;
-	if (/\b(due|deadline|overdue)\b/.test(text)) return "due";
-	if (/\b(start|starts|starting|begin|begins|beginning)\b/.test(text)) {
-		return "start";
-	}
-	return "primary";
-}
-
-function inheritedListScope(messages: ModelMessage[]):
-	| { due: "overdue" | "next_few_days" }
-	| { window: "today" | "this_week" }
-	| {
-			dateRange: {
-				text: string;
-				dateField: "primary";
-			};
-	  }
-	| null {
-	const texts = userTexts(messages);
-	const latest = texts.at(-1)?.toLowerCase() ?? "";
-	if (
-		!/\b(which|those|them|ones|bits)\b/.test(latest) ||
-		!/\b(mine|my|me)\b/.test(latest)
-	) {
-		return null;
-	}
-	const previous = texts.at(-2)?.toLowerCase();
-	if (!previous) return null;
-	const before = previous.match(/\bbefore\s+([a-z]+)\b/);
-	if (before) {
-		return {
-			dateRange: {
-				text: `before ${before[1]}`,
-				dateField: "primary",
-			},
-		};
-	}
-	if (/\bthis week\b/.test(previous)) return { window: "this_week" };
-	if (/\btoday\b/.test(previous)) return { window: "today" };
-	if (/\boverdue\b/.test(previous)) return { due: "overdue" };
-	if (/\b(due soon|coming up|next few days)\b/.test(previous)) {
-		return { due: "next_few_days" };
-	}
-	return null;
 }
 
 async function resolveAssistantToolOwner(
@@ -425,44 +258,65 @@ export function normalizeAssistantToolEditableFields(
 export const itemTools: ToolSet = {
 	listItems: createTool({
 		description:
-			"List household items with server-side filters. Pass ONLY filters required by the user's request in the filters array; use an empty array to list without filters. Examples: overdue items => [{field:'due',value:'overdue'}]; my overdue items => [{field:'due',value:'overdue'},{field:'assignee',value:'me'}]; this week => [{field:'window',value:'this_week'}]; before Sunday => [{field:'dateRange',text:'before Sunday',dateField:'primary'}]; search school fees => [{field:'query',value:'school fees'}]. Date ranges accept natural-language text only; never supply epochs. Use this before answering questions about due dates, upcoming work, current tasks, item search, dismissed/restorable items, or who owns what. Returned items include timingText in the household timezone; for a single matching item, include that timingText plus useful status/summary/location/owner details in the answer. Any first-person ownership wording ('my', 'mine', 'for me', 'what do I have', 'what have I got') requires an assignee='me' filter. For bulk writes, call this with the narrowest matching filters and only pass explicit returned item ids to a bulk proposal; if hasMore/truncated is true, ask the user to narrow the request.",
+			"List confirmed household items with server-side filters. Every call must set ownership: household for all visible items, mine for the current user's items, or unassigned. Set only other fields required by the request. Use due for overdue/due-soon, window for today/this-week, query for item text, and dateRange for other natural-language date ranges. Never calculate epochs. For a referential follow-up, preserve the prior list scope in this call. Returned items include timingText and owner labels. For bulk writes, pass only explicit returned item ids and stop if hasMore/truncated is true.",
 		inputSchema: z.object({
-			filters: z
-				.array(zListItemsFilter)
-				.max(12)
+			ownership: zListItemsOwnership,
+			status: zReadableStatus.optional(),
+			due: z.enum(["overdue", "next_few_days"]).optional(),
+			window: z.enum(["today", "this_week"]).optional(),
+			ownerUserId: z.string().optional(),
+			type: zItemType.optional(),
+			actionability: zActionability.optional(),
+			query: z.string().optional(),
+			dateRange: z
+				.object({
+					text: z.string(),
+					dateField: z.enum(["primary", "due", "start"]).optional(),
+				})
+				.optional()
 				.describe(
-					"Only explicit filters needed for this request. Do not add placeholder or default filters.",
+					"Natural-language date range. Omit dateField for general item timing; use due/start only when the user explicitly names that field.",
 				),
+			sort: z
+				.enum([
+					"date_asc",
+					"date_desc",
+					"created_desc",
+					"created_asc",
+					"title_asc",
+				])
+				.optional(),
+			includeDismissed: z.boolean().optional(),
+			limit: z.number().int().positive().max(100).optional(),
 		}),
-		execute: async (ctx, input, options): Promise<unknown> => {
+		execute: async (ctx, input): Promise<unknown> => {
 			if (!ctx.threadId) throw new Error("Missing assistant thread context");
-			const parsed = listItemsArgsFromFilters(input.filters);
-			const { args } = parsed;
-			let dateRange = parsed.dateRange;
-			const inheritedScope = inheritedListScope(options?.messages ?? []);
-			if (inheritedScope) {
-				delete args.due;
-				delete args.window;
-				delete args.dateFrom;
-				delete args.dateTo;
-				delete args.dateField;
-				dateRange = undefined;
-				if ("due" in inheritedScope) args.due = inheritedScope.due;
-				if ("window" in inheritedScope) args.window = inheritedScope.window;
-				if ("dateRange" in inheritedScope) {
-					dateRange = inheritedScope.dateRange;
-				}
-			}
-			if (dateRange) {
-				const dateField = dateFieldForLatestUser(
-					options?.messages ?? [],
-					dateRange.dateField,
-				);
+			const args: ListItemsArgs = {
+				status: input.status,
+				due: input.due,
+				window: input.window,
+				assignee:
+					input.ownership === "mine"
+						? "me"
+						: input.ownership === "unassigned"
+							? "unassigned"
+							: undefined,
+				ownerUserId:
+					normalizeAssistantToolOwnerUserId(input.ownerUserId) ?? undefined,
+				type: input.type,
+				actionability: input.actionability,
+				query: input.query?.trim() || undefined,
+				sort: input.sort,
+				includeDismissed: input.includeDismissed,
+				limit: input.limit,
+			};
+			if (input.dateRange) {
+				const dateField = input.dateRange.dateField ?? "primary";
 				const resolved = await ctx.runQuery(
 					internal.assistant.resolveItemTimingForTool,
 					{
 						componentThreadId: ctx.threadId,
-						text: dateRange.text,
+						text: input.dateRange.text,
 						mode: dateField === "start" ? "start" : "due",
 					},
 				);
@@ -472,7 +326,7 @@ export const itemTools: ToolSet = {
 				) {
 					return {
 						status: "needs_clarification",
-						message: `I couldn't resolve "${dateRange.text}" to a date range. Ask the user to clarify.`,
+						message: `I couldn't resolve "${input.dateRange.text}" to a date range. Ask the user to clarify.`,
 					};
 				}
 				args.dateFrom = resolved.rangeStartAt;
@@ -540,44 +394,12 @@ export const itemTools: ToolSet = {
 			});
 		},
 	}),
-	resolveItemTiming: createTool({
-		description:
-			"Resolve natural-language timing text in the household timezone. Use this before listItems for relative date ranges other than built-in overdue/due-soon/today/this-week filters, and before bulkUpdate when one shared explicit timestamp is required. For a single confirmed item reschedule, use rescheduleItem instead so date-only moves preserve its existing time. The response always includes `now` (current epoch ms) and the household timezone. Point phrases return dueAt/startAt for scheduling. Range phrases ('next week', 'next month', 'this weekend', 'June', 'next 10 days') return rangeStartAt/rangeEndAt — pass those directly as listItems dateFrom/dateTo. requiresReviewOverride=true only means the phrase does not pin a single timestamp; a returned range is still valid for queries, but ask the user for a specific day before proposing a reschedule from it. If the response contains neither point timestamps nor a range, NEVER invent epoch milliseconds for dateFrom/dateTo — ask the user to clarify the dates instead.",
-		inputSchema: z.object({
-			text: z.string(),
-			itemType: zItemType.optional(),
-			mode: z.enum(["due", "start"]).optional(),
-		}),
-		execute: async (ctx, input): Promise<unknown> => {
-			if (!ctx.threadId) throw new Error("Missing assistant thread context");
-			return await ctx.runQuery(internal.assistant.resolveItemTimingForTool, {
-				componentThreadId: ctx.threadId,
-				text: input.text,
-				itemType: input.itemType,
-				mode: input.mode,
-			});
-		},
-	}),
-	listHouseholdMembers: createTool({
-		description:
-			"List active household members so assignment requests can resolve names to user ids. Each member has `userId`, `userName`, and `isCurrentUser` (true for the person you are talking to — use this to resolve 'me'/'I'/'my').",
-		inputSchema: z.object({}),
-		execute: async (ctx): Promise<unknown> => {
-			if (!ctx.threadId) throw new Error("Missing assistant thread context");
-			return await ctx.runQuery(
-				internal.assistant.listHouseholdMembersForTool,
-				{
-					componentThreadId: ctx.threadId,
-				},
-			);
-		},
-	}),
 	createItemsFromText: createTool({
 		description:
-			"Parse a natural-language instruction into item drafts, then create a pending create-items proposal. This never writes items directly. `assignment.mode` MUST be `current_user` when the user does not name an assignee; use `unassigned` only when they explicitly ask for no owner. To assign to another household member, use mode='member' with their name. If different items should go to different owners, make separate createItemsFromText calls.",
+			"Parse a natural-language instruction into item drafts, then create a pending create-items proposal. This never writes items directly. Omit assignment to default to the current user. Set assignment only when the user explicitly requests unassigned or names another household member. If different items should go to different owners, make separate calls.",
 		inputSchema: z.object({
 			text: z.string(),
-			assignment: zAssistantOwnerSelection,
+			assignment: zAssistantOwnerSelection.optional(),
 		}),
 		execute: async (ctx, input, options): Promise<unknown> => {
 			if (!ctx.threadId) throw new Error("Missing assistant thread context");
@@ -600,7 +422,7 @@ export const itemTools: ToolSet = {
 			const owner = await resolveAssistantToolOwner(
 				ctx,
 				ctx.threadId,
-				input.assignment,
+				input.assignment ?? { mode: "current_user" },
 			);
 			if (owner.status !== "ok") return owner;
 			const explicitOwnerUserId = owner.ownerUserId;
@@ -945,11 +767,11 @@ export const itemTools: ToolSet = {
 	}),
 	revisePendingProposal: createTool({
 		description:
-			"Revise a still-PENDING (unconfirmed) proposal before the user confirms it. Use this INSTEAD of assignItem/updateItem when the target is a proposal that hasn't been confirmed yet. Call listPendingProposals first. Pass ONLY requested edits as entries in `changes`. For owner changes, use owner mode='current_user', 'unassigned', or 'member' with a name; never copy raw ids from the proposal. For timing, use a timingText change containing the user's exact phrase; never calculate epochs. Set draftIndexes=null to edit every draft, or pass selected indexes. This never writes directly. When the result includes resolvedTimingText/responseInstruction, use that exact result in your response and ignore dates inferred in your tool arguments.",
+			"Revise a still-PENDING (unconfirmed) proposal before the user confirms it. Use this INSTEAD of assignItem/updateItem when the target is a proposal that hasn't been confirmed yet. Call listPendingProposals first. Pass ONLY requested edits as entries in `changes`. For owner changes, use owner mode='current_user', 'unassigned', or 'member' with a name; never copy raw ids from the proposal. For timing, use a timingText change containing the user's exact phrase; never calculate epochs. Omit draftIndexes to edit every draft, or pass selected indexes. This never writes directly. When the result includes resolvedTimingText/responseInstruction, use that exact result in your response and ignore dates inferred in your tool arguments.",
 		inputSchema: z.object({
 			proposalId: z.string(),
 			changes: z.array(zAssistantItemChange).min(1),
-			draftIndexes: z.array(z.number().int().nonnegative()).nullable(),
+			draftIndexes: z.array(z.number().int().nonnegative()).optional(),
 		}),
 		execute: async (ctx, input, options): Promise<unknown> => {
 			if (!ctx.threadId) throw new Error("Missing assistant thread context");
@@ -972,7 +794,7 @@ export const itemTools: ToolSet = {
 					ownerUserId: owner?.ownerUserId,
 					fields: changes.fields,
 					timingText: changes.timingText,
-					draftIndexes: input.draftIndexes ?? undefined,
+					draftIndexes: input.draftIndexes,
 				},
 			);
 		},

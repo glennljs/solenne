@@ -18,10 +18,7 @@ import {
 	query,
 } from "./_generated/server";
 import { normalizeActionability } from "./lib/actionability";
-import {
-	getAssistantActiveToolsForPrompt,
-	getAssistantAgent,
-} from "./lib/assistant_agent";
+import { getAssistantAgent } from "./lib/assistant_agent";
 import {
 	cleanSummaryText,
 	confirmProposalForUser,
@@ -264,6 +261,82 @@ function resolveProposalTimingRevision(args: {
 
 function getAssistantThreadTitle(household: Doc<"households"> | null) {
 	return household ? `Sol - ${household.name}` : "Sol";
+}
+
+const PROPOSAL_MUTATION_CLAIM_PHRASES = [
+	"created a proposal",
+	"created a pending proposal",
+	"created one proposal",
+	"created two proposals",
+	"created 2 proposals",
+	"created the proposal",
+	"updated that proposal",
+	"updated the proposal",
+	"updated your proposal",
+	"revised that proposal",
+	"revised the proposal",
+] as const;
+
+const PENDING_CONFIRMATION_PHRASES = [
+	"shall i confirm",
+	"should i confirm",
+	"would you like me to confirm",
+	"would you like to confirm",
+	"want me to confirm",
+] as const;
+
+function normalizeAssistantResponseText(text: string) {
+	return text.toLowerCase().replaceAll("\n", " ");
+}
+
+function assistantClaimsProposalMutation(text: string) {
+	const normalized = normalizeAssistantResponseText(text);
+	return PROPOSAL_MUTATION_CLAIM_PHRASES.some((phrase) =>
+		normalized.includes(phrase),
+	);
+}
+
+function assistantOffersPendingConfirmation(text: string) {
+	const normalized = normalizeAssistantResponseText(text);
+	return PENDING_CONFIRMATION_PHRASES.some((phrase) =>
+		normalized.includes(phrase),
+	);
+}
+
+function pendingProposalId(value: unknown) {
+	if (typeof value !== "object" || value === null) return null;
+	const id = (value as { _id?: unknown })._id;
+	return typeof id === "string" ? id : null;
+}
+
+function pendingProposalIdSet(proposals: unknown[]) {
+	return new Set(
+		proposals.flatMap((proposal) => pendingProposalId(proposal) ?? []),
+	);
+}
+
+function hasNewPendingProposal(
+	proposals: unknown[],
+	previousProposalIds: Set<string>,
+) {
+	return proposals.some((proposal) => {
+		const id = pendingProposalId(proposal);
+		return id !== null && !previousProposalIds.has(id);
+	});
+}
+
+function shouldRejectUngroundedProposalResponse(
+	text: string,
+	pendingProposals: unknown[],
+	previousProposalIds: Set<string>,
+) {
+	if (hasNewPendingProposal(pendingProposals, previousProposalIds)) {
+		return false;
+	}
+	if (assistantClaimsProposalMutation(text)) return true;
+	return (
+		pendingProposals.length === 0 && assistantOffersPendingConfirmation(text)
+	);
 }
 
 async function getActiveHouseholdForUser(
@@ -949,7 +1022,11 @@ export const sendMessage = action({
 		const generationStartedAt = Date.now();
 		try {
 			const agent = getAssistantAgent();
-			const activeTools = getAssistantActiveToolsForPrompt(text);
+			const previousPendingProposalIds = pendingProposalIdSet(
+				await ctx.runQuery(internal.assistant.listPendingProposalsForAction, {
+					threadId: args.threadId,
+				}),
+			);
 			const result = await agent.streamText(
 				ctx,
 				{
@@ -964,7 +1041,6 @@ export const sendMessage = action({
 					// mid-conversation system message on purpose; opt in so the AI SDK
 					// doesn't warn about system roles in `messages`.
 					allowSystemInMessages: true,
-					prepareStep: activeTools ? async () => ({ activeTools }) : undefined,
 				},
 				{ saveStreamDeltas: true },
 			);
@@ -972,6 +1048,34 @@ export const sendMessage = action({
 				result.text,
 				result.totalUsage,
 			]);
+			if (finalText.trim() === "") {
+				throw new Error("Assistant provider returned an empty response.");
+			}
+			const pendingProposals: unknown[] = await ctx.runQuery(
+				internal.assistant.listPendingProposalsForAction,
+				{ threadId: args.threadId },
+			);
+			if (
+				shouldRejectUngroundedProposalResponse(
+					finalText,
+					pendingProposals,
+					previousPendingProposalIds,
+				)
+			) {
+				const savedMessageIds = [
+					result.promptMessageId,
+					...(result.savedMessages?.map((message) => message._id) ?? []),
+				].filter(
+					(messageId): messageId is string => typeof messageId === "string",
+				);
+				const uniqueMessageIds = [...new Set(savedMessageIds)];
+				if (uniqueMessageIds.length > 0) {
+					await agent.deleteMessages(ctx, { messageIds: uniqueMessageIds });
+				}
+				throw new Error(
+					"Assistant response claimed a proposal without creating one.",
+				);
+			}
 			await ctx.runMutation(internal.ai_usage.complete, {
 				opKey,
 				nowTs: Date.now(),
@@ -993,10 +1097,6 @@ export const sendMessage = action({
 				) ?? [];
 			const assistantMessage = assistantMessages.at(-1);
 			const messageId = assistantMessage?._id ?? null;
-			const pendingProposals: unknown[] = await ctx.runQuery(
-				internal.assistant.listPendingProposalsForAction,
-				{ threadId: args.threadId },
-			);
 			await ctx.runMutation(internal.assistant.recordCompletedTurn, {
 				threadId: args.threadId,
 				userId: thread.userId,

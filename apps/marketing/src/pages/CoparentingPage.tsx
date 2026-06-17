@@ -66,7 +66,7 @@ export function CoparentingPage() {
       <FinalCTA
         page={PAGE}
         heading="Stop playing telephone with your coparent."
-        subhead="One inbox, one list, both phones. Free for early households."
+        subhead="One inbox, one list, both phones. Start with a 14-day free trial."
         ctaLabel="Get on the same page"
         background="tint"
       />

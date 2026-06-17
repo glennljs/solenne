@@ -15,8 +15,8 @@ type FinalCTAProps = {
 export function FinalCTA({
   page = 'home',
   heading = 'Ready to stop manually copying dates to your calendar?',
-  subhead = 'Solenne is free for early households. Set up takes a few minutes.',
-  ctaLabel = 'Get started free',
+  subhead = 'Start with a 14-day free trial. Setup takes a few minutes.',
+  ctaLabel = 'Start free trial',
   background = 'cream',
 }: FinalCTAProps = {}) {
   return (
@@ -46,7 +46,9 @@ export function FinalCTA({
           {ctaLabel}
           <ArrowRight className="w-4 h-4" />
         </a>
-        <p className="text-xs text-espresso-50 mt-3 m-0">No credit card required</p>
+        <p className="text-xs text-espresso-50 mt-3 m-0">
+          No charge today. Then $9/month unless you cancel.
+        </p>
       </div>
     </section>
   );

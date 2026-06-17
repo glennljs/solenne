@@ -84,9 +84,9 @@ export const seoByPath: Record<StaticMarketingRoutePath, SeoMetadata> = {
 	"/pricing": {
 		canonicalPath: "/pricing",
 		description:
-			"Solenne is free for early households. See what's included while in early access and how pricing will work when paid plans launch.",
+			"Start Solenne with a 14-day free trial. Full Household access during trial, then $9/month unless you cancel before renewal.",
 		imagePath: DEFAULT_OG_IMAGE_PATH,
-		title: "Pricing — Free for Early Households | Solenne",
+		title: "Pricing - 14-Day Free Trial, Then $9/month | Solenne",
 		type: "website",
 	},
 	"/privacy": {
@@ -151,7 +151,7 @@ export const seoByPath: Record<StaticMarketingRoutePath, SeoMetadata> = {
 	"/v2": {
 		canonicalPath: "/v2",
 		description:
-			"Meet Sol, the AI assistant inside Solenne for family life. Ask Sol what's due, tell it what to add, hand off who does what — it drafts every change and waits for your okay. Your inbox feeds it automatically. Free during early beta.",
+			"Meet Sol, the AI assistant inside Solenne for family life. Ask Sol what's due, tell it what to add, hand off who does what, and start with a 14-day free trial.",
 		imagePath: DEFAULT_OG_IMAGE_PATH,
 		noindex: true,
 		title: "Solenne — The family assistant you can just talk to",
@@ -345,9 +345,9 @@ export function getStructuredData(pathname: string) {
 			image: absoluteUrl(DEFAULT_OG_IMAGE_PATH),
 			offers: {
 				"@type": "Offer",
-				price: "0",
+				price: "9",
 				priceCurrency: "USD",
-				description: "Free for early households.",
+				description: "14-day free trial, then $9/month.",
 			},
 		},
 		{

@@ -70,7 +70,7 @@ export function ForgotPermissionSlipPage() {
       <FinalCTA
         page={PAGE}
         heading="Stop finding out when it's already late."
-        subhead="Free for early households. Setup takes a few minutes."
+        subhead="Start with a 14-day free trial. Setup takes a few minutes."
         ctaLabel="Catch my next deadline"
         background="tint"
       />

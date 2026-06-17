@@ -73,7 +73,7 @@ A "Copy link" button in the article header (and optionally Twitter/LinkedIn shar
 - Sidebar TOC replaces the old "Keep reading" + "More articles" stack; `internalLinks` kept as a secondary list under the TOC.
 - `← Blog` back link uses `ArrowLeft` from lucide.
 - FAQ open-state tints (`bg-oat-light/40` + `border-stone`).
-- BlogCTA reground to oat-light + sage button so it stops competing with the nav's "Get started free" button.
+- BlogCTA reground to oat-light + sage button so it stops competing with the nav trial button.
 - Paragraph leading 1.8 → 1.7.
 - End-of-article module headings ("Keep building the system", "Questions parents ask") demoted to `text-lg md:text-xl` so article H2s remain primary.
 - ArticleChecklist circle bumped to `h-5 w-5`, check icon to size 12.

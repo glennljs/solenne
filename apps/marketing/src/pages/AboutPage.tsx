@@ -90,13 +90,13 @@ export function AboutPage() {
 							Ready to clear your family inbox?
 						</h2>
 						<p className="mt-3 text-base leading-relaxed text-espresso-50">
-							Solenne is free for early households.
+							Start with a 14-day free trial, then $9/month.
 						</p>
 						<a
 							href={appSignUpUrl()}
 							className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-sage px-6 py-3 text-base font-medium text-white no-underline shadow-md transition-colors hover:bg-sage-dark hover:shadow-lg"
 						>
-							Get started free
+							Start free trial
 							<ArrowRight aria-hidden="true" className="h-4 w-4" />
 						</a>
 					</div>

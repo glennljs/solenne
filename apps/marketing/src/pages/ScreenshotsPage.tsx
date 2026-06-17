@@ -181,9 +181,9 @@ const SHOTS: Shot[] = [
 		order: 8,
 		eyebrow: "Two-minute setup",
 		headline: "Setup is one step:\n*forward an email.*",
-		sub: "No rules, no portals, no credit card. Just one address.",
+		sub: "No rules, no portals. Just one address.",
 		captionVariants: [
-			"Two-minute setup. No credit card.",
+			"Two-minute setup. No charge today.",
 			"Forward one email. Get a family calendar.",
 			"Onboarding shorter than the newsletter.",
 		],
@@ -232,11 +232,11 @@ It all lands on one calendar your whole family shares.
 • Turns a wall of text into clean, tagged items: events, forms, fees, pickups
 • Built for two phones — assign who signs, who pays, who picks up, synced live
 • Reminds you the night before, not at 7:43am
-• Two-minute setup: forward one email. No rules, no portals, no credit card.
+• Two-minute setup: forward one email. No rules, no portals.
 
 Picture day, permission slips, field trips, that $12 museum fee — caught before they turn into "yesterday."
 
-Free for early households.`,
+Start with a 14-day free trial, then $9/month unless you cancel before renewal.`,
 	},
 ];
 

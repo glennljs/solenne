@@ -191,10 +191,9 @@ export function TermsPage() {
 
 			<LegalSection title="10. Fees and future paid features">
 				<p>
-					Solenne is currently offered for free or in early access without
-					charge. We may introduce paid features, subscriptions, usage limits,
-					billing providers, or pricing later. If we do, we will present the
-					applicable payment terms before charging you.
+					Solenne may offer free trials, paid subscriptions, usage limits,
+					billing providers, or plan changes. We will present the applicable
+					payment terms before charging you.
 				</p>
 			</LegalSection>
 

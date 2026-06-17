@@ -6,7 +6,7 @@ export function PictureDay_Square() {
 			<div className="flex items-center justify-between">
 				<Wordmark size="md" />
 				<span className="rounded-full bg-sage-light px-3.5 py-1.5 text-xs font-medium uppercase tracking-wider text-sage-dark">
-					Free for early households
+					14-day free trial
 				</span>
 			</div>
 			<div className="mt-6 inline-flex w-fit items-center gap-3 rounded-2xl border border-oat bg-surface px-5 py-3 shadow-sm">
@@ -53,7 +53,7 @@ export function PictureDay_Vertical() {
 			<div className="flex items-center justify-between">
 				<Wordmark size="md" />
 				<span className="rounded-full bg-sage-light px-3.5 py-1.5 text-xs font-medium uppercase tracking-wider text-sage-dark">
-					Free for early households
+					14-day free trial
 				</span>
 			</div>
 			<div className="mt-16 inline-flex w-fit items-center gap-3 rounded-2xl border border-oat bg-surface px-5 py-3 shadow-sm">

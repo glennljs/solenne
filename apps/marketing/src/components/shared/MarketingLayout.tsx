@@ -97,13 +97,13 @@ export function MarketingLayout({
 							href={appSignUpUrl()}
 							className="hidden items-center rounded-lg bg-sage px-4 py-2 text-sm font-medium text-white no-underline transition-colors hover:bg-sage-dark md:inline-flex"
 						>
-							Get started free
+							Start free trial
 						</a>
 						<a
 							href={appSignUpUrl()}
 							className="inline-flex items-center rounded-lg bg-sage px-3 py-1.5 text-sm font-medium text-white no-underline transition-colors hover:bg-sage-dark md:hidden"
 						>
-							Start free
+							Start trial
 						</a>
 						<button
 							type="button"
@@ -179,7 +179,7 @@ export function MarketingLayout({
 									onClick={closeMobileMenu}
 									className="rounded-lg bg-sage py-3 text-center text-sm font-medium text-white no-underline"
 								>
-									Get started free
+									Start free trial
 								</a>
 							</div>
 						</nav>

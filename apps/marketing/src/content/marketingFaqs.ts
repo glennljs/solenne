@@ -47,7 +47,7 @@ export const marketingFaqs = [
 		id: "pricing",
 		question: "How much does Solenne cost?",
 		answer:
-			"Solenne is currently free for early households. See the pricing page for what's included and how billing will work when paid plans launch.",
+			"Solenne starts with a 14-day free trial. There is no charge today; after the trial it is $9/month unless you cancel before renewal. One free trial is available per household.",
 		link: { href: "/pricing", label: "See pricing" },
 	},
 ] as const;

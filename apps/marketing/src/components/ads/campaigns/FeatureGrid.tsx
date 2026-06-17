@@ -34,7 +34,7 @@ export function FeatureGrid_Square() {
 			<div className="flex items-center justify-between">
 				<Wordmark size="md" />
 				<span className="rounded-full bg-sage-light px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-sage-dark">
-					Free for early households
+					14-day free trial
 				</span>
 			</div>
 			<div className="mt-5">
@@ -97,7 +97,7 @@ export function FeatureGrid_Vertical() {
 			<div className="flex items-center justify-between">
 				<Wordmark size="md" />
 				<span className="rounded-full bg-sage-light px-3.5 py-1.5 text-xs font-medium uppercase tracking-wider text-sage-dark">
-					Free for early households
+					14-day free trial
 				</span>
 			</div>
 			<div className="mt-12">

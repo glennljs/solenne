@@ -31,7 +31,7 @@ export function ThreeSteps_Square() {
 			<div className="flex items-center justify-between">
 				<Wordmark size="md" />
 				<span className="rounded-full bg-sage-light px-3.5 py-1.5 text-xs font-medium uppercase tracking-wider text-sage-dark">
-					Free for early households
+					14-day free trial
 				</span>
 			</div>
 			<div className="mt-6">
@@ -75,7 +75,7 @@ export function ThreeSteps_Square() {
 					</div>
 					<div className="flex items-center gap-1.5 rounded-full bg-oat-light px-3 py-1.5 text-xs font-medium text-espresso-75">
 						<CheckCircle2 className="h-3.5 w-3.5" />
-						No credit card
+						No charge today
 					</div>
 				</div>
 				<CtaButton />
@@ -90,7 +90,7 @@ export function ThreeSteps_Vertical() {
 			<div className="flex items-center justify-between">
 				<Wordmark size="md" />
 				<span className="rounded-full bg-sage-light px-3.5 py-1.5 text-xs font-medium uppercase tracking-wider text-sage-dark">
-					Free for early households
+					14-day free trial
 				</span>
 			</div>
 			<div className="mt-12">
@@ -143,7 +143,7 @@ export function ThreeSteps_Vertical() {
 					</div>
 					<div className="inline-flex w-fit items-center gap-2 rounded-full bg-oat-light px-3 py-1.5 text-sm font-medium text-espresso-75">
 						<CheckCircle2 className="h-4 w-4" />
-						No credit card
+						No charge today
 					</div>
 				</div>
 				<CtaButton />

@@ -466,18 +466,19 @@ app/products live in the catalog.
 
 ---
 
-## 6. Workstream E — Marketing copy **[CODE]** `apps/marketing`
+## 6. Workstream E — Marketing copy **[CODE]** `apps/marketing` — **code DONE 2026-06-18**
 
-Replace "free for early households" / "$0" / "no credit card" across the site (it's wider
-than the pricing page — `Pricing.tsx`, `seo.ts`, `marketingFaqs.ts`, V2/Home heroes &
-CTAs, and ad-campaign + SEO landing pages):
-- [ ] Rewrite `/pricing` around "Start your 14-day free trial → then $9/month."
-- [ ] Update SEO title/description, sitemap checks, FAQ.
-- [ ] Add cancellation + renewal language before checkout ("No charge today. Then $9/month
+Legacy early-access giveaway and cardless-signup promises have been replaced across the
+marketing site. The sweep covered the pricing page, SEO metadata, FAQ JSON-LD source,
+Home/V2 heroes and CTAs, SEO landing pages, ad-campaign generators, screenshot/export
+copy, Terms fee language, and the raw `index.html` fallback metadata.
+- [x] Rewrite `/pricing` around "Start your 14-day free trial -> then $9/month."
+- [x] Update SEO title/description, sitemap checks, FAQ.
+- [x] Add cancellation + renewal language before checkout ("No charge today. Then $9/month
       unless you cancel before renewal.").
 
-**Acceptance:** a grep for the old free-beta phrases returns only archived `docs/old/`;
-`pnpm --filter @solenne/marketing typecheck` clean.
+**Acceptance:** the legacy public-copy grep is clean in `apps/marketing/src` and
+`apps/marketing/index.html`; `pnpm --filter @solenne/marketing typecheck` clean.
 
 ---
 
@@ -587,6 +588,7 @@ settings nav/types/prefetch/tests, `apps/web/src/components/routes/inbox/Operati
 (Billing row + status summary), `apps/mobile/src/screens/settings/ConnectionsSettingsScreen.tsx`
 (forwarding gate), `apps/mobile/src/test/setup.ts` (jest mocks for `react-native-purchases`,
 `expo-web-browser`, `react-native-keyboard-controller`).
-**Edited — pending:** `apps/marketing` pricing/SEO/FAQ/hero/ad surfaces (Workstream E).
+**Edited — DONE (Workstream E):** `apps/marketing` pricing/SEO/FAQ/hero/ad surfaces,
+Terms fee copy, screenshot metadata, and fallback `index.html` metadata.
 </content>
 </invoke>

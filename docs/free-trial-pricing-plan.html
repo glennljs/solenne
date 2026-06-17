@@ -649,7 +649,7 @@
 				<div class="flow-step">
 					<span class="step-num">1</span>
 					<h3>Marketing</h3>
-					<p>Pricing page says "Start your 14-day free trial" and removes broad "free for early households" promises from primary conversion copy.</p>
+					<p>Pricing page says "Start your 14-day free trial" and removes broad early-access giveaway promises from primary conversion copy.</p>
 				</div>
 				<div class="flow-step">
 					<span class="step-num">2</span>
@@ -734,17 +734,17 @@
 		<section class="section">
 			<div class="section-head">
 				<h2>Copy And Surface Updates</h2>
-				<p>The free-trial switch is not only a pricing-page edit. Current marketing copy repeatedly promises broad free early access.</p>
+				<p>The free-trial switch is not only a pricing-page edit. Workstream E has swept the public marketing surfaces to keep acquisition copy on the trial terms below.</p>
 			</div>
 			<div class="split">
 				<div class="card accent-clay">
-					<span class="badge warn">Replace</span>
-					<h3>Free beta language</h3>
+					<span class="badge warn">Done</span>
+					<h3>Legacy marketing sweep</h3>
 					<ul class="list">
-						<li><span class="code">apps/marketing/src/components/marketing/Pricing.tsx</span>: replace "$0", "Get started free", and "No credit card required".</li>
-						<li><span class="code">apps/marketing/src/seo.ts</span>: update pricing metadata and any early-beta descriptions.</li>
-						<li>Home, landing pages, ad pages, screenshots, and FAQ copy that says "Free for early households" or "Free during early beta".</li>
-						<li>Terms copy that currently frames paid features as future-only.</li>
+						<li><span class="code">apps/marketing/src/components/marketing/Pricing.tsx</span>: now leads with the 14-day trial and monthly renewal terms.</li>
+						<li><span class="code">apps/marketing/src/seo.ts</span>: pricing metadata, V2 metadata, and SoftwareApplication offer JSON-LD now use the trial offer.</li>
+						<li>Home, landing pages, ad pages, screenshots, FAQ copy, Terms copy, and fallback metadata now avoid old early-access giveaway promises.</li>
+						<li>The public-copy grep is clean in <span class="code">apps/marketing/src</span> and <span class="code">apps/marketing/index.html</span>.</li>
 					</ul>
 				</div>
 				<div class="card accent-sage">
@@ -1423,9 +1423,9 @@
 					<div class="card accent-gold">
 						<h3>Marketing · <span class="code">apps/marketing</span></h3>
 						<ul class="list">
-							<li>Rewrite <span class="code">/pricing</span> around the 14-day trial → $9/mo.</li>
-							<li>Sweep "free for early households" across <span class="code">Pricing.tsx</span>, <span class="code">seo.ts</span>, <span class="code">marketingFaqs.ts</span>, heroes, CTAs, ad + SEO pages.</li>
-							<li>Add cancellation + renewal language before checkout.</li>
+							<li><strong>Done:</strong> rewrite <span class="code">/pricing</span> around the 14-day trial → $9/mo.</li>
+							<li><strong>Done:</strong> sweep legacy giveaway copy across <span class="code">Pricing.tsx</span>, <span class="code">seo.ts</span>, <span class="code">marketingFaqs.ts</span>, heroes, CTAs, ad + SEO pages.</li>
+							<li><strong>Done:</strong> add cancellation + renewal language before checkout.</li>
 						</ul>
 					</div>
 				</div>

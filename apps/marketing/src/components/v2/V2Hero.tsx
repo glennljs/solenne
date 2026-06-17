@@ -34,7 +34,7 @@ export function V2Hero() {
 							}
 							className="group inline-flex items-center gap-2 rounded-xl bg-sage px-6 py-3 text-base font-medium text-white no-underline shadow-md transition-all hover:bg-sage-dark hover:shadow-lg"
 						>
-							Get started free
+							Start free trial
 							<ArrowRight
 								className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
 								aria-hidden="true"
@@ -55,7 +55,7 @@ export function V2Hero() {
 					</div>
 					<p className="mb-0 mt-4 inline-flex items-center gap-1.5 text-xs text-espresso-50">
 						<Lock className="h-3 w-3" aria-hidden="true" />
-						Free while we&rsquo;re in early beta &middot; No credit card
+						14-day free trial &middot; then $9/month
 					</p>
 				</div>
 

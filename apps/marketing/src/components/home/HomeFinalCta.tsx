@@ -27,7 +27,7 @@ export function HomeFinalCta() {
 						}
 						className="group inline-flex items-center gap-2 rounded-xl bg-sage px-7 py-3.5 text-base font-medium text-white no-underline shadow-md transition-all hover:bg-sage-dark hover:shadow-lg"
 					>
-						Get started free
+						Start free trial
 						<ArrowRight
 							className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
 							aria-hidden="true"
@@ -35,7 +35,7 @@ export function HomeFinalCta() {
 					</a>
 				</div>
 				<p className="mb-0 mt-4 text-xs text-espresso-50">
-					Free for early households &middot; No credit card
+					No charge today. Then $9/month unless you cancel.
 				</p>
 			</div>
 		</section>

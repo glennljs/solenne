@@ -51,7 +51,7 @@ export const ads: AdMeta[] = [
 				"She wore the wrong shirt",
 				"School emails, finally caught",
 			],
-			description: "Free for early households",
+			description: "14-day free trial",
 			cta: "Sign Up",
 		},
 	},
@@ -157,16 +157,16 @@ export const ads: AdMeta[] = [
 				"Setup is one step: forward an email. That's it. Solenne pulls every date and deadline, then puts them on a family calendar your partner can see too.",
 				"No rules to write. No templates to pick. No 'connect your school portal.' Just forward the school email — Solenne does the reading and the calendar work.",
 				"Step 1: forward. Step 2: there is no step 2. (Okay, technically Solenne extracts the dates and puts them on your shared family calendar. But you only do one thing.)",
-				"We built Solenne so the onboarding is shorter than reading the school newsletter. Forward an email. Get a family calendar. No credit card.",
+				"We built Solenne so the onboarding is shorter than reading the school newsletter. Forward an email. Get a family calendar. No charge today.",
 			],
 			headline: [
 				"School emails → family calendar",
 				"Setup is one step: forward",
-				"Two minutes. No credit card.",
+				"Two minutes. No charge today.",
 				"Three steps. That's it.",
 				"From email to calendar, automatically",
 			],
-			description: "2-minute setup. No credit card.",
+			description: "2-minute setup. No charge today.",
 			cta: "Try Now",
 		},
 	},
@@ -201,7 +201,7 @@ export const ads: AdMeta[] = [
 			primaryText: [
 				"Built for parents who are over it. Reads PDFs and flyers (not just email bodies). Made for two phones — assign tasks to Mom, Dad, or both. Reminders before things are late. Zero setup, zero rules.",
 				"Four things Solenne does that your calendar app doesn't: reads PDFs, reads flyers, splits tasks between coparents, reminds you the night before. All from forwarding a school email.",
-				"If your current system is 'screenshot the email and hope,' Solenne is the upgrade. Reads attachments. Assigns tasks. Sends reminders. Free while we're early.",
+				"If your current system is 'screenshot the email and hope,' Solenne is the upgrade. Reads attachments. Assigns tasks. Sends reminders. Start with a 14-day trial.",
 				"Solenne reads PDFs and flyers. Splits tasks between coparents. Reminds you before deadlines. And takes two minutes to set up. Welcome to family inbox sanity.",
 				"School communication is broken. Solenne is the fix: AI that reads every email, every PDF, every flyer — and turns them into a shared family calendar with reminders before things are late.",
 			],
@@ -212,7 +212,7 @@ export const ads: AdMeta[] = [
 				"Family inbox sanity, finally",
 				"The school-email upgrade",
 			],
-			description: "Free for early households",
+			description: "14-day free trial",
 			cta: "Learn More",
 		},
 	},
@@ -427,7 +427,7 @@ export function Wordmark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
 }
 
 export function CtaButton({
-	label = "Try Solenne — free",
+	label = "Start free trial",
 	size = "lg",
 }: {
 	label?: string;

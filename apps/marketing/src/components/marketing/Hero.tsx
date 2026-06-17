@@ -56,14 +56,14 @@ type HeroProps = {
 
 export function Hero({
   page = 'home',
-  eyebrow = 'Free for early households',
+  eyebrow = '14-day free trial',
   headline = (
     <>
       Turn school emails into your <span className="text-sage">family calendar</span>
     </>
   ),
   subhead = 'Solenne reads school emails, newsletters, PDFs, and image attachments — then extracts every date, deadline, form, fee, and to-do into one shared family calendar.',
-  primaryCtaLabel = 'Get started free',
+  primaryCtaLabel = 'Start free trial',
   secondaryCtaLabel = 'See how it works',
   previewVariant = 'default',
 }: HeroProps = {}) {
@@ -131,7 +131,9 @@ export function Hero({
               {secondaryCtaLabel}
             </a>
           </div>
-          <p className="text-xs text-espresso-50 m-0">No credit card required</p>
+          <p className="text-xs text-espresso-50 m-0">
+            No charge today. Then $9/month unless you cancel.
+          </p>
         </div>
 
         {/* Product preview — email → extracted items visual */}

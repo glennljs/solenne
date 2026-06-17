@@ -34,7 +34,7 @@ export function BuriedInParagraph6Page() {
           </>
         }
         subhead="School newsletters bury the one thing that matters between nine paragraphs that don't. Solenne reads every line — and surfaces only the dates, forms, and fees onto your shared family calendar."
-        primaryCtaLabel="Try it free"
+        primaryCtaLabel="Start free trial"
         secondaryCtaLabel="See how it works"
         previewVariant="default"
       />
@@ -70,8 +70,8 @@ export function BuriedInParagraph6Page() {
       <FinalCTA
         page={PAGE}
         heading="Stop skimming. Start signing on time."
-        subhead="Free for early households. Setup takes a few minutes."
-        ctaLabel="Try it free"
+        subhead="Start with a 14-day free trial. Setup takes a few minutes."
+        ctaLabel="Start free trial"
         background="tint"
       />
     </MarketingLayout>

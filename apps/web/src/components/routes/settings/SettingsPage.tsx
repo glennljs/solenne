@@ -1,5 +1,6 @@
 import { ChevronLeft } from "lucide-react";
 import { AccountSettingsSection } from "./AccountSettingsSection";
+import { BillingSettingsSection } from "./BillingSettingsSection";
 import { ConnectionsSettingsSection } from "./ConnectionsSettingsSection";
 import { HelpSettingsSection } from "./HelpSettingsSection";
 import { HouseholdSettingsSection } from "./HouseholdSettingsSection";
@@ -12,6 +13,8 @@ const renderSettingsSection = (activeTab: SettingsTab) => {
 	switch (activeTab) {
 		case "account":
 			return <AccountSettingsSection />;
+		case "billing":
+			return <BillingSettingsSection />;
 		case "notifications":
 			return <NotificationSettingsSection />;
 		case "connected":

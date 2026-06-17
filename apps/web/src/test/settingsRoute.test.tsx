@@ -12,12 +12,17 @@ const queryRefs = {
 	pendingInvites: { name: "pendingInvites" },
 	notificationPrefs: { name: "notificationPrefs" },
 	betaFeedbackPrompt: { name: "betaFeedbackPrompt" },
+	forwardingInbox: { name: "forwardingInbox" },
+	billingAccess: { name: "billingAccess" },
 	emailUsage: { name: "emailUsage" },
 	imageUsage: { name: "imageUsage" },
 	aiUsage: { name: "aiUsage" },
 };
 
 const mutationMock = vi.fn();
+const preparePurchaseMock = vi.fn();
+const syncBillingStateMock = vi.fn();
+const purchaseMock = vi.fn();
 const reserveCompleteRegistrationMock = vi.fn(async () => ({
 	eligible: false,
 	reason: "start_gate_missing",
@@ -29,6 +34,45 @@ const sendCompleteRegistrationMock = vi.fn(async () => ({
 const authState = {
 	isLoading: false,
 	isAuthenticated: true,
+};
+let currentMemberRole: "owner" | "member" = "owner";
+let forwardingInboxState: {
+	status: "active" | "error";
+	sourceId: string;
+	forwardingAddress: string;
+	lastReceivedAt?: number;
+} | null = null;
+type BillingAccessState = {
+	planVersion: number;
+	plan: "household" | "comp" | "none";
+	status: "trialing" | "active" | "in_grace" | "expired" | "canceled" | "none";
+	source: "revenuecat" | "manual_comp";
+	entitlementActive: boolean;
+	caps: {
+		email: "unlimited" | number;
+		image: "unlimited" | number;
+		ai: "unlimited" | number;
+	};
+	partnerInvite: boolean;
+	canActivateForwarding: boolean;
+	canIngestEmail: boolean;
+	canProcessLlm: boolean;
+	trialEndsAt?: number;
+	currentPeriodEnd?: number;
+	willRenew?: boolean;
+	managementUrl?: string;
+};
+let billingAccessState: BillingAccessState = {
+	planVersion: 1,
+	plan: "none",
+	status: "none",
+	source: "revenuecat",
+	entitlementActive: false,
+	caps: { email: 250, image: 75, ai: 250 },
+	partnerInvite: false,
+	canActivateForwarding: false,
+	canIngestEmail: false,
+	canProcessLlm: false,
 };
 
 vi.mock("@convex/_generated/api", () => ({
@@ -55,7 +99,12 @@ vi.mock("@convex/_generated/api", () => ({
 			revokePendingInvite: { name: "revokePendingInvite" },
 		},
 		forwarding: {
-			getCurrentHouseholdForwardingInbox: { name: "forwardingInbox" },
+			getCurrentHouseholdForwardingInbox: queryRefs.forwardingInbox,
+		},
+		billing: {
+			getAccess: queryRefs.billingAccess,
+			preparePurchase: { name: "preparePurchase" },
+			syncCurrentUserBillingState: { name: "syncBillingState" },
 		},
 		notifications: {
 			getCurrentPreferences: queryRefs.notificationPrefs,
@@ -85,10 +134,36 @@ vi.mock("@convex/_generated/api", () => ({
 vi.mock("convex/react", () => ({
 	useConvexAuth: () => authState,
 	useMutation: (reference: { name?: string }) =>
-		reference?.name === "reserveCompleteRegistration"
-			? reserveCompleteRegistrationMock
-			: mutationMock,
-	useAction: () => sendCompleteRegistrationMock,
+		reference?.name === "preparePurchase"
+			? preparePurchaseMock
+			: reference?.name === "reserveCompleteRegistration"
+				? reserveCompleteRegistrationMock
+				: mutationMock,
+	useAction: (reference: { name?: string }) =>
+		reference?.name === "syncBillingState"
+			? syncBillingStateMock
+			: sendCompleteRegistrationMock,
+}));
+
+vi.mock("../lib/revenueCatWeb", () => ({
+	ensureRevenueCatPurchases: vi.fn(() => ({
+		getOfferings: vi.fn(async () => ({
+			all: {
+				default: {
+					monthly: { identifier: "$rc_monthly" },
+					availablePackages: [{ identifier: "$rc_monthly" }],
+				},
+			},
+			current: null,
+		})),
+		purchase: purchaseMock,
+		preload: vi.fn(async () => undefined),
+		close: vi.fn(),
+	})),
+	getMonthlyPackage: vi.fn(async () => ({ identifier: "$rc_monthly" })),
+	getRevenueCatErrorMessage: (error: unknown) =>
+		error instanceof Error ? error.message : "Billing failed.",
+	getRevenueCatWebBillingKey: () => "web_test_key",
 }));
 
 vi.mock("@/lib/convexQuery", () => ({
@@ -117,7 +192,7 @@ vi.mock("@/lib/convexQuery", () => ({
 						member: {
 							_id: "member_1",
 							userId: "user_1",
-							role: "owner",
+							role: currentMemberRole,
 						},
 						user: {
 							_id: "user_1",
@@ -155,6 +230,14 @@ vi.mock("@/lib/convexQuery", () => ({
 
 			if (reference === queryRefs.betaFeedbackPrompt) {
 				return { shouldShow: false };
+			}
+
+			if (reference === queryRefs.forwardingInbox) {
+				return forwardingInboxState;
+			}
+
+			if (reference === queryRefs.billingAccess) {
+				return billingAccessState;
 			}
 
 			if (reference === queryRefs.emailUsage) {
@@ -212,7 +295,7 @@ vi.mock("@/lib/convexQuery", () => ({
 					member: {
 						_id: "member_1",
 						userId: "user_1",
-						role: "owner",
+						role: currentMemberRole,
 					},
 					user: {
 						_id: "user_1",
@@ -250,6 +333,14 @@ vi.mock("@/lib/convexQuery", () => ({
 
 		if (reference === queryRefs.betaFeedbackPrompt) {
 			return { shouldShow: false };
+		}
+
+		if (reference === queryRefs.forwardingInbox) {
+			return forwardingInboxState;
+		}
+
+		if (reference === queryRefs.billingAccess) {
+			return billingAccessState;
 		}
 
 		if (reference === queryRefs.emailUsage) {
@@ -341,7 +432,30 @@ describe("settings route", () => {
 	beforeEach(() => {
 		authState.isLoading = false;
 		authState.isAuthenticated = true;
+		currentMemberRole = "owner";
+		forwardingInboxState = null;
+		billingAccessState = {
+			planVersion: 1,
+			plan: "none",
+			status: "none",
+			source: "revenuecat",
+			entitlementActive: false,
+			caps: { email: 250, image: 75, ai: 250 },
+			partnerInvite: false,
+			canActivateForwarding: false,
+			canIngestEmail: false,
+			canProcessLlm: false,
+		};
 		mutationMock.mockReset();
+		preparePurchaseMock.mockReset();
+		preparePurchaseMock.mockResolvedValue({
+			appUserId: "user_1",
+			offeringId: "default",
+		});
+		syncBillingStateMock.mockReset();
+		syncBillingStateMock.mockResolvedValue(billingAccessState);
+		purchaseMock.mockReset();
+		purchaseMock.mockResolvedValue({ customerInfo: {} });
 		reserveCompleteRegistrationMock.mockClear();
 		sendCompleteRegistrationMock.mockClear();
 	});
@@ -375,5 +489,147 @@ describe("settings route", () => {
 		expect(await screen.findByText("Email notifications")).toBeInTheDocument();
 		expect(screen.getByText("Processing receipts")).toBeInTheDocument();
 		expect(screen.getByText("Assignment alerts")).toBeInTheDocument();
+	});
+
+	test("shows unpaid billing gates in the billing tab", async () => {
+		renderRoute("/settings?tab=billing");
+
+		expect(await screen.findAllByText("No active plan")).not.toHaveLength(0);
+		expect(
+			screen.getByText(
+				"Start a 14-day trial to activate forwarding, email processing, and AI assistance.",
+			),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				"Forwarding is locked until this household has trial, paid, or comp access.",
+			),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: /start 14-day trial/i }),
+		).toBeInTheDocument();
+	});
+
+	test("shows owner-only billing copy to members", async () => {
+		currentMemberRole = "member";
+		renderRoute("/settings?tab=billing");
+
+		expect(
+			await screen.findByText(/Only a household owner can manage billing/i),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /start 14-day trial/i }),
+		).not.toBeInTheDocument();
+	});
+
+	test("hides annual plan switching during trialing", async () => {
+		billingAccessState = {
+			...billingAccessState,
+			plan: "household",
+			status: "trialing",
+			entitlementActive: true,
+			partnerInvite: true,
+			canActivateForwarding: true,
+			canIngestEmail: true,
+			canProcessLlm: true,
+			trialEndsAt: Date.UTC(2026, 5, 15),
+		};
+		renderRoute("/settings?tab=billing");
+
+		expect(await screen.findAllByText("Trialing")).not.toHaveLength(0);
+		expect(
+			screen.getByText(
+				"Annual switching is hidden during trial. Monthly conversion happens first.",
+			),
+		).toBeInTheDocument();
+		expect(screen.getByText("Hidden")).toBeInTheDocument();
+	});
+
+	test.each(["expired", "canceled"] as const)(
+		"hides trial checkout for %s access",
+		async (status) => {
+			billingAccessState = {
+				...billingAccessState,
+				status,
+				managementUrl: "https://pay.example.test/manage",
+				currentPeriodEnd: Date.UTC(2026, 5, 15),
+			};
+			renderRoute("/settings?tab=billing");
+
+			expect(
+				await screen.findByRole("button", { name: /manage subscription/i }),
+			).toBeInTheDocument();
+			expect(
+				screen.queryByRole("button", { name: /start 14-day trial/i }),
+			).not.toBeInTheDocument();
+		},
+	);
+
+	test("starts checkout only after prepare purchase succeeds", async () => {
+		const order: string[] = [];
+		preparePurchaseMock.mockImplementation(async () => {
+			order.push("prepare");
+			return { appUserId: "user_1", offeringId: "default" };
+		});
+		purchaseMock.mockImplementation(async () => {
+			order.push("purchase");
+			return { customerInfo: {} };
+		});
+		syncBillingStateMock.mockImplementation(async () => {
+			order.push("sync");
+			return billingAccessState;
+		});
+		renderRoute("/settings?tab=billing");
+
+		fireEvent.click(
+			await screen.findByRole("button", { name: /start 14-day trial/i }),
+		);
+
+		await waitFor(() => {
+			expect(purchaseMock).toHaveBeenCalledTimes(1);
+		});
+		expect(preparePurchaseMock).toHaveBeenCalledWith({
+			householdId: "household_1",
+		});
+		expect(syncBillingStateMock).toHaveBeenCalledWith({
+			householdId: "household_1",
+		});
+		expect(order).toEqual(["prepare", "purchase", "sync"]);
+	});
+
+	test("refreshes billing after returning from Customer Center without a window handle", async () => {
+		billingAccessState = {
+			...billingAccessState,
+			plan: "household",
+			status: "active",
+			entitlementActive: true,
+			partnerInvite: true,
+			canActivateForwarding: true,
+			canIngestEmail: true,
+			canProcessLlm: true,
+			currentPeriodEnd: Date.UTC(2026, 5, 15),
+			managementUrl: "https://pay.example.test/manage",
+		};
+		const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
+		renderRoute("/settings?tab=billing");
+
+		fireEvent.click(
+			await screen.findByRole("button", { name: /manage subscription/i }),
+		);
+		expect(openSpy).toHaveBeenCalledWith(
+			"https://pay.example.test/manage",
+			"_blank",
+			"noopener,noreferrer",
+		);
+		expect(syncBillingStateMock).not.toHaveBeenCalled();
+
+		window.dispatchEvent(new Event("focus"));
+
+		await waitFor(() => {
+			expect(syncBillingStateMock).toHaveBeenCalledWith({
+				householdId: "household_1",
+			});
+		});
+		openSpy.mockRestore();
 	});
 });

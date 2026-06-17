@@ -594,6 +594,40 @@ export const grantComp = internalMutation({
 	},
 });
 
+// One-time migration: the old `createHousehold` set `*Cap="unlimited"` on every
+// household. Since the override beats plan-config, those auto-set values would keep
+// legacy households unlimited even after they subscribe. Null the `"unlimited"`
+// overrides so they fall through to plan-config; preserve deliberate numeric limits.
+// Run with `npx convex run billing:clearLegacyUnlimitedCaps` (pass `{dryRun:true}` to preview).
+export const clearLegacyUnlimitedCaps = internalMutation({
+	args: { dryRun: v.optional(v.boolean()) },
+	returns: v.object({ scanned: v.number(), cleared: v.number() }),
+	handler: async (ctx, args) => {
+		const households = await ctx.db.query("households").collect();
+		let cleared = 0;
+		for (const household of households) {
+			const patch: {
+				emailProcessingCap?: undefined;
+				imageProcessingCap?: undefined;
+				aiUsageCap?: undefined;
+			} = {};
+			if (household.emailProcessingCap === "unlimited") {
+				patch.emailProcessingCap = undefined;
+			}
+			if (household.imageProcessingCap === "unlimited") {
+				patch.imageProcessingCap = undefined;
+			}
+			if (household.aiUsageCap === "unlimited") {
+				patch.aiUsageCap = undefined;
+			}
+			if (Object.keys(patch).length === 0) continue;
+			cleared += 1;
+			if (!args.dryRun) await ctx.db.patch(household._id, patch);
+		}
+		return { scanned: households.length, cleared };
+	},
+});
+
 export const preparePurchase = mutation({
 	args: {
 		householdId: v.optional(v.id("households")),

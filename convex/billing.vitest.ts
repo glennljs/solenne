@@ -206,6 +206,54 @@ describe("billing access", () => {
 		).rejects.toThrow("Owner access required");
 	});
 
+	test("clearLegacyUnlimitedCaps drops auto-set unlimited overrides but keeps numeric ones", async () => {
+		const { t, seeded } = await seedHousehold();
+		await t.run(async (ctx) => {
+			await ctx.db.patch(seeded.householdId, {
+				emailProcessingCap: "unlimited",
+				imageProcessingCap: 7,
+				aiUsageCap: "unlimited",
+			});
+		});
+
+		const result = await t.mutation(
+			internal.billing.clearLegacyUnlimitedCaps,
+			{},
+		);
+		expect(result).toEqual({ scanned: 1, cleared: 1 });
+
+		await t.run(async (ctx) => {
+			const household = await ctx.db.get(seeded.householdId);
+			expect(household?.emailProcessingCap).toBeUndefined();
+			expect(household?.aiUsageCap).toBeUndefined();
+			expect(household?.imageProcessingCap).toBe(7);
+		});
+
+		// Under enforcement the cleared buckets now fall to plan-config while the
+		// deliberate numeric override survives.
+		vi.stubEnv("ENFORCE_BILLING", "true");
+		await t.run(async (ctx) => {
+			await ctx.db.insert("householdBillingAccess", {
+				householdId: seeded.householdId,
+				plan: "household",
+				status: "active",
+				source: "revenuecat",
+				entitlementActive: true,
+				currentPeriodEnd: seeded.now + 60_000,
+				lastSyncedAt: seeded.now,
+				lastKnownGoodActive: true,
+				lastKnownGoodAt: seeded.now,
+			});
+		});
+		const access = await t
+			.withIdentity(asUserIdentity(seeded.ownerId))
+			.query(api.billing.getAccess, {
+				householdId: seeded.householdId,
+				nowTs: seeded.now,
+			});
+		expect(access.caps).toEqual({ email: 250, image: 7, ai: 250 });
+	});
+
 	test("manual comp grants open all gates", async () => {
 		const { t, seeded } = await seedHousehold();
 

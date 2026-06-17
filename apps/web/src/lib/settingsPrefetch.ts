@@ -25,6 +25,11 @@ export const prefetchSettingsQueries = async (queryClient: QueryClient) => {
 				}),
 			),
 			queryClient.prefetchQuery(
+				convexQuery(api.billing.getAccess, {
+					householdId: household._id,
+				}),
+			),
+			queryClient.prefetchQuery(
 				convexQuery(api.invites.listPendingInvites, {
 					householdId: household._id,
 				}),

@@ -3,6 +3,7 @@ import type { ElementType } from "react";
 
 export type SettingsTab =
 	| "account"
+	| "billing"
 	| "notifications"
 	| "connected"
 	| "household"

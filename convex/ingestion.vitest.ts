@@ -817,6 +817,53 @@ describe("email usage caps", () => {
 			expect(reservation).toBeNull();
 		});
 	});
+
+	test("surfaces capped emails for the period via the cap notice", async () => {
+		const t = convexTest(schema, modules);
+		const now = Date.UTC(2026, 4, 13);
+		const { userId, householdId, messageId } = await seedMessageOnly(
+			t,
+			now,
+			"received",
+		);
+		await t.run(async (ctx) => {
+			await ctx.db.patch(householdId, { emailProcessingCap: 1 });
+			await ctx.db.insert("householdAiUsage", {
+				householdId,
+				period: "2026-05",
+				completedUnits: 1,
+				reservedUnits: 0,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		await t.mutation(internal.ingestion.onMessageIngested, { messageId });
+
+		await t.run(async (ctx) => {
+			const message = await ctx.db.get(messageId);
+			expect(message?.status).toBe("capped");
+			// The cap path stamps the period so the notice can scope its count.
+			expect(message?.usagePeriod).toBe("2026-05");
+		});
+
+		const notice = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.email_usage.getHouseholdCappedEmailNotice, {
+				householdId,
+				nowTs: now,
+			});
+		expect(notice).toEqual({ period: "2026-05", cap: 1, cappedCount: 1 });
+
+		// A different period reports nothing, so the notice clears next month.
+		const nextMonth = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.email_usage.getHouseholdCappedEmailNotice, {
+				householdId,
+				nowTs: Date.UTC(2026, 5, 1),
+			});
+		expect(nextMonth.cappedCount).toBe(0);
+	});
 });
 
 describe("image usage caps", () => {

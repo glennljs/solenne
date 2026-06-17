@@ -8,6 +8,7 @@ import { prefetchSettingsQueries } from "../../../lib/settingsPrefetch";
 const getSettingsTab = (value: unknown): SettingsTab | undefined => {
 	if (
 		value === "account" ||
+		value === "billing" ||
 		value === "notifications" ||
 		value === "connected" ||
 		value === "household" ||

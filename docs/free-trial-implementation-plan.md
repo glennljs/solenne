@@ -65,18 +65,24 @@ Apple paperwork immediately; it is the longest pole.
 - [ ] Statement descriptor: `SOLENNE.LIFE` (shortened prefix `SOLENNE` if prompted).
 - [ ] Do **not** build a direct Stripe integration — RevenueCat's **Stripe Billing** integration owns the connection.
 
-### 1.3 RevenueCat **[MANUAL]** (detail in §3 — depends on Apple/Stripe above)
-- [ ] Create project. Add an **iOS app** (upload the App Store In-App Purchase Key) and a
-      **Stripe Billing app with Managed Payments** (connect your Stripe account).
-- [ ] Collect API keys (see §1.4).
+### 1.3 RevenueCat **[MANUAL]** (detail in §3 — depends on Apple/Stripe above) — **DONE**
+- [x] Create project (`projf066c15c`). Add an **iOS app** (`app55996f7963`, App Store Connect
+      key + subscription key configured) and a **Stripe app** (`appf6e36d44b9`, connected to the
+      user's own Stripe account `acct_1TjMhaGaitY0A4PC`). A **Test Store** app
+      (`appa1f73f31e7`) also exists for sandbox QA. *(Deviation: the user connected their own
+      Stripe — Stripe is MoR with the user's Stripe Tax — rather than RevenueCat Managed
+      Payments; see §3.)*
+- [x] Collect API keys (see §1.4).
 
 ### 1.4 Secrets / env vars **[OPS]**
 Set Convex env in **dev**, **preview** (if used), and **prod** via `npx convex env set`:
-- [ ] `REVENUECAT_SECRET_API_KEY` — server REST key, used by Convex to fetch authoritative
-      customer state. **Server-side only; never ship to clients.**
-- [ ] `REVENUECAT_WEBHOOK_SECRET` — the Authorization-header value you set on the RC webhook.
+- [x] `REVENUECAT_SECRET_API_KEY` — server REST key, used by Convex to fetch authoritative
+      customer state. **Server-side only; never ship to clients.** *(User confirms set.)*
+- [x] `REVENUECAT_WEBHOOK_SECRET` — the Authorization-header value you set on the RC webhook.
+      *(User confirms set; dev webhook auth is live.)*
 
-Client public SDK keys live in the app build configs, **not** Convex:
+Client public SDK keys live in the app build configs, **not** Convex (fetch via
+`list-app-public-api-keys` when starting the client work):
 - [ ] `apps/web`: `VITE_REVENUECAT_WEB_BILLING_KEY` (RevenueCat Web SDK public key).
 - [ ] `apps/mobile`: `EXPO_PUBLIC_REVENUECAT_IOS_KEY` (RC iOS public SDK key).
 
@@ -92,13 +98,16 @@ webhook → gates. The first release is **additive and enforcement-free** (gates
 
 > **STATUS — Workstream A is implemented and shipped dark (as of 2026-06-18).** All of
 > A1–A10 are in the working tree in `convex/`; `pnpm exec convex codegen` and
-> `tsc -p convex/tsconfig.json` are clean and `convex/billing.vitest.ts` has **16 passing
-> tests**. `ENFORCE_BILLING` is unset (dark), so behavior is identical to pre-billing today.
+> `tsc -p convex/tsconfig.json` are clean and `convex/billing.vitest.ts` has **17 passing
+> tests** (full Convex suite: 284). `ENFORCE_BILLING` is unset (dark), so behavior is
+> identical to pre-billing today.
 > Per-task status and the deviations from the original spec are recorded inline below.
-> **Outstanding before any enforcement flip:** (a) the legacy `*Cap="unlimited"` data
-> migration (see A8 note); (b) comp the real **prod** household (A4 was run in **dev** only);
-> (c) set `REVENUECAT_*` secrets + RC webhook config (§1.4/§3); (d) decide the comp-vs-numeric-
-> override edge case (A4 note). Workstreams B–F not started.
+> **Outstanding before any enforcement flip:** (a) ~~legacy `*Cap` migration~~ **done in dev
+> (6 scanned / 4 cleared); still to run in prod** (A8 note); (b) comp the real **prod**
+> household (A4 was run in **dev** only); (c) ~~set `REVENUECAT_*` secrets + RC webhook config~~
+> **DONE — catalog + dev webhook + secrets configured 2026-06-18 (§3); prod webhook awaits prod
+> deploy + custom domain**; (d) decide the comp-vs-numeric-override edge case (A4 note).
+> **Workstream B DONE** (§3); C–F not started.
 
 ### A1 — Schema **[CODE]** `convex/schema.ts`
 Add (do not narrow any existing table):
@@ -262,12 +271,16 @@ households see no behavior change.
 > `getHouseholdBillingAccess(...).caps.*`; `households.*Cap` is honored as an override (see
 > A3 enforcement-aware logic).
 >
-> **PENDING DATA MIGRATION (before enforcement):** the old `createHousehold` set
-> `*Cap="unlimited"` on every existing household. Because the override **beats** plan-config,
-> a legacy household that later subscribes would keep unlimited caps instead of 250/75/250 —
-> a margin leak once `ENFORCE_BILLING` is on. A one-time `internalMutation` should null the
-> auto-set `"unlimited"` overrides while preserving deliberate numeric overrides. Comp is now
-> handled by `billingManualGrants`, so the cap fields should hold only intentional limits.
+> **DATA MIGRATION — DONE in dev, pending in prod.** `internalMutation
+> clearLegacyUnlimitedCaps` (in `convex/billing.ts`) nulls the auto-set `"unlimited"`
+> overrides while preserving deliberate numeric ones (supports `{dryRun:true}`). **Run in dev:
+> 6 scanned, 4 cleared** — the one deliberate `email:100` override survived; comped Bennett
+> was untouched. Rationale: the old `createHousehold` set `*Cap="unlimited"` on every
+> household, and since the override beats plan-config, a legacy household that later subscribed
+> would keep unlimited caps instead of 250/75/250 (margin leak under `ENFORCE_BILLING=on`).
+> Comp is now handled by `billingManualGrants`, so the cap fields hold only intentional limits.
+> **Still to do: `npx convex run billing:clearLegacyUnlimitedCaps` against prod** (dry-run
+> first) as part of go-live.
 
 ### A9 — Enforcement gates (ship **dark** first; flip later) **[CODE]**
 - `convex/forwarding.ts` → in the mutation that calls `ensureForwardingSourceForHousehold`,
@@ -301,9 +314,10 @@ in_grace/expired/none access; fail-open within TTL vs fail-closed unknown; trial
 reservation expiry; duplicate-household trial denial; inbound skip-before-body-fetch;
 forwarding-activation gating. Run `pnpm exec convex codegen` then `pnpm test:convex`.
 
-> **DONE** — `convex/billing.vitest.ts`, **16 passing**. Covers: member-read vs owner-only
+> **DONE** — `convex/billing.vitest.ts`, **17 passing**. Covers: member-read vs owner-only
 > prepare; comp gates; paid/in_grace/expired/canceled access; enforcement-aware caps (dark
-> grandfather vs enforced plan-config); fail-open-within-TTL vs fail-closed; owner-only
+> grandfather vs enforced plan-config); `clearLegacyUnlimitedCaps` drops auto-set unlimited
+> overrides but keeps numeric ones; fail-open-within-TTL vs fail-closed; owner-only
 > prepare + duplicate-household trial denial; abandoned-reservation deletion (no permanent
 > block); sync recording consumption for a swept reservation; provider-state recompute;
 > webhook idempotency (processed-aware); forwarding placeholder→active; inbound
@@ -313,46 +327,104 @@ forwarding-activation gating. Run `pnpm exec convex codegen` then `pnpm test:con
 
 ## 3. Workstream B — RevenueCat configuration **[MANUAL]** (parallel with §2; needed before §4/§5)
 
-Do all of this in **sandbox/test** first; create live-priced products only after Phase-0
-price/COGS signoff.
+> **STATUS — catalog DONE 2026-06-18, configured via the RevenueCat MCP.** Project
+> `projf066c15c` ("Solenne: Family Calendar"). Apps: App Store `app55996f7963`, Stripe
+> `appf6e36d44b9` (acct `acct_1TjMhaGaitY0A4PC`), Test Store `appa1f73f31e7`. Identifiers match
+> the Convex code (`HOUSEHOLD_ENTITLEMENT_ID="household"`, `DEFAULT_OFFERING_ID="default"`,
+> product prefix `life.solenne.household.` — all in `convex/billing.ts`). Structure verified via
+> `list-offerings`:
+>
+> ```
+> entitlement  household  (entlab5f11b42b)
+> offering     default  [current]  (ofrng7adc6d267d)
+>  ├─ $rc_monthly → life.solenne.household.monthly ($9.99/mo, App Store)
+>  │              + prod_UirmAevjFMCNod            ($9.99/mo, Stripe)
+>  └─ $rc_annual  → life.solenne.household.annual  ($79.99/yr + $6.99/mo 12-mo-commit, App Store)
+>                 + prod_UirnbOsL9uiygB            ($79.99/yr, Stripe)
+> ```
+>
+> All four products are attached to the `household` entitlement and to their package with
+> eligibility `all`, so RC serves the right product per platform automatically.
+>
+> **Deviation from §1.2/§3 — web is NOT RevenueCat Managed Payments.** The user connected their
+> **own Stripe account** and configured Stripe Tax / compliance themselves, so **Stripe (via the
+> user's account) is merchant of record**, not RevenueCat. The plan's "Let us handle it /
+> Managed Payments, we do not run Stripe Tax" assumption no longer holds — §1.2 and the §10
+> MoR/tax line should be read with that correction.
 
-- [ ] **Entitlement:** `household` (the only entitlement). No founders entitlement.
-- [ ] **Products:** import `life.solenne.household.monthly` / `.annual` from App Store
-      Connect (iOS) and create the matching **Stripe Billing products via Managed Payments**.
-      Attach the 14-day intro offer to monthly on both platforms.
-- [ ] **Offering `default`:** packages = monthly (primary) + annual. Keep annual out of the
-      trial-checkout path (client hides it while `trialing`).
-- [ ] **Offering `test`:** for sandbox QA.
-- [ ] **Customer Center:** enable hosted manage/cancel/restore.
-- [ ] **Webhook:** point to `https://<your-convex-deployment>/webhooks/revenuecat`, set the
-      Authorization header to `REVENUECAT_WEBHOOK_SECRET`.
+- [x] **Entitlement:** `household` (`entlab5f11b42b`), the only entitlement. No founders entitlement.
+- [x] **Products:** App Store `life.solenne.household.monthly` / `.annual` registered on the iOS
+      app, and matching products created on the connected **Stripe** app (`prod_UirmAevjFMCNod`
+      monthly, `prod_UirnbOsL9uiygB` annual). *(Prices read from each store: $9.99/mo, $79.99/yr.
+      The $6.99/mo 12-month-commitment is an Apple-side availability on the annual product.)*
+- [ ] **14-day intro offer on monthly (both platforms)** — **NOT YET VERIFIED.** Confirm the
+      App Store intro offer and a matching Stripe trial exist; they drive the `trialing` state.
+- [x] **Offering `default`** (`ofrng7adc6d267d`, current): packages `$rc_monthly` (pos 1) +
+      `$rc_annual`. Annual is kept out of the trial-checkout path by the **client** (hides it
+      while `trialing`).
+- [ ] **Offering `test`:** for sandbox QA — not created (the Test Store app exists; add if needed).
+- [ ] **Customer Center:** enable hosted manage/cancel/restore — **not done.**
+- [x] **Webhook:** Convex Dev → `coordinated-vulture-325.convex.site/webhooks/revenuecat`
+      (sandbox, **live**); Convex Prod → `api.solenne.life/webhooks/revenuecat` (production,
+      created but **down until prod is deployed AND `api.solenne.life` is mapped as a Convex
+      HTTP-actions custom domain**). Authorization header set to `REVENUECAT_WEBHOOK_SECRET`.
 - [ ] **Intro eligibility:** restrict to new customers / no prior subscription in project
-      (Convex trial-claims enforce the household-level rule RC can't).
-- [ ] **Keys:** copy server secret → `REVENUECAT_SECRET_API_KEY`; web public → web build;
-      iOS public → mobile build.
+      (Convex trial-claims enforce the household-level rule RC can't) — **not yet verified.**
+- [x] **Keys:** server secret `REVENUECAT_SECRET_API_KEY` set (user confirmed). Web/iOS **public**
+      SDK keys still need wiring into the app builds (§1.4 / Workstreams C & D).
 
 **Acceptance:** a sandbox purchase on web and on iOS both grant the `household` entitlement;
 the RC webhook reaches the Convex route and produces a `billingWebhookEvents` row.
+*(Catalog + dev webhook are in place; end-to-end sandbox purchase still to be exercised — verify
+via a dashboard "Send test event" to the dev webhook and a sandbox purchase once clients exist.)*
 
 ---
 
 ## 4. Workstream C — Web client **[CODE]** `apps/web`
 
-- [ ] Add the **RevenueCat Web SDK** (Stripe Billing + Managed Payments engine); init with
+- [x] Add the **RevenueCat Web SDK** (Stripe Billing + Managed Payments engine); init with
       `VITE_REVENUECAT_WEB_BILLING_KEY`, logging in with the Convex `users._id` as the app
       user id **after** auth.
-- [ ] New `BillingSettingsSection.tsx` under `apps/web/src/components/routes/settings/`
+- [x] New `BillingSettingsSection.tsx` under `apps/web/src/components/routes/settings/`
       (sibling of `AccountSettingsSection.tsx`), linked from
       `apps/web/src/routes/_auth/_layout/settings.tsx`.
-- [ ] Show: plan, trial status + trial-end date, renewal date, current usage, forwarding
+- [x] Show: plan, trial status + trial-end date, renewal date, current usage, forwarding
       activation state, owner-only manage actions, support affordance.
-- [ ] Start the **Stripe Checkout** flow (via RevenueCat) **only after** `billing.preparePurchase` succeeds.
-- [ ] **Hide annual switching while status is `trialing`.** Offer annual only post-conversion
+- [x] Start the **Stripe Checkout** flow (via RevenueCat) **only after** `billing.preparePurchase` succeeds.
+- [x] **Hide annual switching while status is `trialing`.** Offer annual only post-conversion
       with explicit pay-today-or-next-renewal copy.
-- [ ] After checkout / Customer Center return, call `billing.syncCurrentUserBillingState`.
+- [x] After checkout / Customer Center return, call `billing.syncCurrentUserBillingState`.
 
 **Acceptance:** `pnpm --filter @solenne/web test` covers billing-tab states, owner vs
 non-owner copy, checkout-after-prepare, and unpaid gating copy.
+
+> **DONE in code** — `@revenuecat/purchases-js` is installed in `apps/web`; `RevenueCatBillingBridge`
+> configures the SDK after auth with `users._id`; the Billing settings tab is wired into
+> desktop/mobile settings nav, prefetches `billing.getAccess`, and shows plan/status dates,
+> usage, forwarding access, owner-only checkout/manage actions, annual-switching copy, and
+> support. Checkout calls `billing.preparePurchase` before fetching the monthly package and
+> opening RevenueCat purchase UI, then syncs `billing.syncCurrentUserBillingState`; manage
+> opens the RevenueCat management URL and refreshes Convex. `pnpm --filter @solenne/web
+> typecheck` and `pnpm --filter @solenne/web test` are clean (**118 passing tests**). Still
+> pending outside code: set `VITE_REVENUECAT_WEB_BILLING_KEY` in the relevant web build envs.
+
+### 4.1 Issues surfaced by review (2026-06-18) — **all FIXED and test-covered**
+- **Lapsed-user checkout dead-end (P2).** `canStartCheckout` is now `status === "none"` only;
+  `expired`/`canceled` route to Restore/Manage instead of a "Start 14-day trial" CTA that
+  `preparePurchase` would reject. Covered by `settingsRoute` tests "hides trial checkout for
+  expired/canceled access".
+- **Customer-Center sync-on-return (P2).** `handleManage` registers the `focus` listener +
+  fallback timer **before** `window.open`, so the resync no longer depends on the `noopener`
+  null handle. Covered by `settingsRoute` test "refreshes billing after returning from
+  Customer Center without a window handle".
+- **Cap-exhaustion silent drop.** When a household hits its numeric email cap,
+  `ingestion.onMessageIngested` now stamps the capped message's `usagePeriod` (keeping it
+  distinct from the entitlement-block path, which leaves it unset), and a new
+  `email_usage.getHouseholdCappedEmailNotice` query feeds an **`InboxCapNotice`** banner on the
+  operational inbox ("You've reached this month's email limit — N forwarded emails weren't
+  processed… manage your plan"); it clears next period. Mobile still has no equivalent — add
+  one when Workstream D builds the mobile inbox. Covered by `ingestion.vitest` "surfaces capped
+  emails for the period via the cap notice" and `InboxCapNotice.test.tsx`.
 
 ---
 
@@ -401,8 +473,8 @@ margin clear your approved threshold.**
 | Phase | Gate to enter | Work | Exit criteria |
 |---|---|---|---|
 | **0 Decisions** | — | Confirm countries, tax, refund policy, gross-margin threshold (§1, §7) | Price/COGS signoff; Apple paperwork submitted |
-| **1 Provider setup** | Phase 0 | §1 + §3 in **sandbox/test only** | Sandbox purchase grants `household`; webhook hits Convex |
-| **2 Mirror (dark)** | Phase 1 | §2 A1–A10 with `ENFORCE_BILLING=off`; comp the existing household | Mirror matches RC for test customers in prod; comp verified — **code DONE dark + dev comp; pending: prod deploy/secrets, prod comp, legacy `*Cap` migration** |
+| **1 Provider setup** | Phase 0 | §1 + §3 in **sandbox/test only** | Sandbox purchase grants `household`; webhook hits Convex — **catalog/entitlement/offering/products + dev webhook + secrets DONE 2026-06-18; end-to-end sandbox purchase still to exercise once a client exists** |
+| **2 Mirror (dark)** | Phase 1 | §2 A1–A10 with `ENFORCE_BILLING=off`; comp the existing household | Mirror matches RC for test customers in prod; comp verified — **code DONE dark + dev comp + RC catalog DONE; pending: prod deploy/prod webhook domain, prod comp, legacy `*Cap` migration** |
 | **3 Surfaces** | Phase 2 | §4 + §5 + §6 behind a launch flag / unreleased branch | Web & mobile billing UIs work against sandbox |
 | **4 Soft launch** | Phase 3 | Route test users through real checkout; watch webhooks/syncs/metrics | Lifecycle + support drills pass; metrics dashboards live |
 | **5a Enforce — web** | Phase 4 + margin gate | Flip `ENFORCE_BILLING` for web; publish marketing copy | New web households gated; comp household unaffected |
@@ -433,28 +505,56 @@ refund request, comped-household access, lapse → read-only grace (reminders st
 
 ## 10. Go-live checklist (all must be true before `ENFORCE_BILLING=on`)
 - [ ] Apple Paid Apps agreement + banking/tax green; live products created with versioned IDs.
-- [ ] Stripe live (Managed Payments enabled, Stripe as MoR); RC **Stripe Billing** integration connected.
+- [ ] Stripe live (Stripe as MoR via the **user's own Stripe account** + Stripe Tax); RC Stripe
+      app connected. *(Note: web is the user's Stripe, not RC Managed Payments — see §3 deviation.)*
 - [ ] `REVENUECAT_SECRET_API_KEY` + `REVENUECAT_WEBHOOK_SECRET` set in **prod**.
+- [ ] Prod deployed + `api.solenne.life` mapped as a Convex HTTP-actions custom domain so the
+      **prod RC webhook** (`api.solenne.life/webhooks/revenuecat`) delivers; confirm a dashboard
+      "Send test event" returns 2xx and triggers a `syncByAppUserId` run.
 - [ ] Mirror has run in prod for a soak period; matches RC for real test customers.
-- [ ] Single existing household comped and verified open.
 - [ ] Fail-open TTL + last-known-good cache verified via a simulated provider outage.
 - [ ] Unit-economics dashboard shows paid + worst-case-trial margin above threshold.
 - [ ] Refund policy + support macros published.
 - [ ] Marketing copy change staged behind the same flag.
+
+### 10.1 Prod migrations / one-time data runs (run in order, against the **prod** deployment)
+These are the data operations that have only been run in **dev** so far. Run each with
+`npx convex run` against prod; dry-run first where supported.
+- [ ] **Clear legacy `"unlimited"` cap overrides** (A8) —
+      `npx convex run billing:clearLegacyUnlimitedCaps '{"dryRun":true}'`, eyeball the
+      `{scanned, cleared}` counts, then `npx convex run billing:clearLegacyUnlimitedCaps '{}'`.
+      Drops the auto-set `households.*Cap="unlimited"` left by the old `createHousehold`;
+      preserves deliberate numeric overrides. Without this, a legacy household that subscribes
+      keeps unlimited caps instead of 250/75/250 once enforcement is on (margin leak).
+      *(Dev result: 6 scanned / 4 cleared.)*
+- [ ] **Comp the real prod household** (A4) — `npx convex run billing:grantComp '{"householdId":"<PROD_ID>","reason":"<...>"}'`,
+      then verify `getHouseholdBillingAccess` returns `plan:"comp"` / gates open for it.
+      *(A4 was run in dev only, for "The Bennett Family"; pick the real prod household.)*
+      Decide the comp-vs-numeric-override edge first (A4 note): if comp must always mean
+      unlimited, make the manual-grant branch skip any `households.*Cap` override.
+- [ ] No schema migration/backfill is required — the five billing tables are additive and start
+      empty; `households.*Cap` is retained (not narrowed). Only the two runs above are needed.
 
 ---
 
 ### File-creation summary
 **New — DONE:** `convex/lib/billing_plans.ts`, `convex/billing.ts`, `convex/billing.vitest.ts`,
 `convex/revenuecat_http.ts`.
-**New — pending (Workstreams C/D):** `apps/web/src/components/routes/settings/BillingSettingsSection.tsx`,
-mobile paywall/restore screens under `apps/mobile/src/screens/settings/`.
+**New — DONE (Workstream C):** `apps/web/src/components/routes/settings/BillingSettingsSection.tsx`,
+`apps/web/src/components/RevenueCatBillingBridge.tsx`, `apps/web/src/lib/revenueCatWeb.ts`,
+`apps/web/src/components/routes/inbox/InboxCapNotice.tsx` (+ test) — cap-exhaustion notice (§4.1).
+**New — pending (Workstream D):** mobile paywall/restore screens under
+`apps/mobile/src/screens/settings/`.
 **Edited — DONE:** `convex/schema.ts`, `convex/http.ts`, `convex/forwarding.ts`,
 `convex/resend_actions.ts`, `convex/ingestion_actions.ts`, `convex/attachment_actions.ts`
-(4th gate), `convex/email_usage.ts`, `convex/image_usage.ts`, `convex/ai_usage.ts`,
-`convex/ingestion.ts` (`markMessageBillingBlocked`), `convex/households.ts` (drop `"unlimited"`
+(4th gate), `convex/email_usage.ts` (cap reads + `getHouseholdCappedEmailNotice` query),
+`convex/image_usage.ts`, `convex/ai_usage.ts`, `convex/ingestion.ts` (`markMessageBillingBlocked`
++ cap path stamps `usagePeriod` for the §4.1 notice), `convex/households.ts` (drop `"unlimited"`
 default), `convex/convex.config.ts` (`REVENUECAT_*` + `ENFORCE_BILLING` env).
-**Edited — pending:** `apps/web/src/routes/_auth/_layout/settings.tsx`, `apps/mobile` package +
-settings, `apps/marketing` pricing/SEO/FAQ/hero/ad surfaces.
+**Edited — DONE (Workstream C):** `apps/web/src/routes/_auth/_layout/settings.tsx`,
+settings nav/types/prefetch/tests, `apps/web/src/components/routes/inbox/OperationalInboxPage.tsx`
+(renders `InboxCapNotice`), `apps/web/package.json`, `pnpm-lock.yaml`, and
+`packages/analytics/src/index.ts` for the new `settings_viewed` tab value.
+**Edited — pending:** `apps/mobile` package + settings, `apps/marketing` pricing/SEO/FAQ/hero/ad surfaces.
 </content>
 </invoke>

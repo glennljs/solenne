@@ -224,3 +224,34 @@ export const getHouseholdEmailUsage = query({
 		};
 	},
 });
+
+// Counts forwarded emails that were dropped this period because the household hit
+// its numeric email cap (status "capped" + a current-period usagePeriod stamp, set
+// only by the cap path in ingestion.onMessageIngested — not by entitlement blocks).
+// Drives the inbox notice so a cap is never a silent drop.
+export const getHouseholdCappedEmailNotice = query({
+	args: {
+		householdId: v.id("households"),
+		nowTs: v.optional(v.number()),
+	},
+	returns: v.object({
+		period: v.string(),
+		cap: usageCapValidator,
+		cappedCount: v.number(),
+	}),
+	handler: async (ctx, args) => {
+		await requireHouseholdMember(ctx, args.householdId);
+		const period = getUsagePeriod(args.nowTs ?? Date.now());
+		const cap = await getHouseholdCap(ctx, args.householdId);
+		const cappedMessages = await ctx.db
+			.query("messages")
+			.withIndex("by_householdId_and_status", (q) =>
+				q.eq("householdId", args.householdId).eq("status", "capped"),
+			)
+			.collect();
+		const cappedCount = cappedMessages.filter(
+			(message) => message.usagePeriod === period,
+		).length;
+		return { period, cap, cappedCount };
+	},
+});

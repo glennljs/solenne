@@ -230,8 +230,13 @@ export const onMessageIngested = internalMutation({
 			},
 		);
 		if (!reservation.reserved) {
+			// The household hit its numeric email cap for the period. Stamp the
+			// period so it can be counted and surfaced (the silent-drop is the
+			// worst trust outcome); the entitlement-block path leaves usagePeriod
+			// unset so the two cases stay distinguishable.
 			await ctx.db.patch(message._id, {
 				status: "capped",
+				usagePeriod: reservation.period,
 				processedAt: nowTs,
 			});
 			return null;

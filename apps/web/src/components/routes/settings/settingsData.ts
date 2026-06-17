@@ -1,4 +1,4 @@
-import { Bell, HelpCircle, Mail, User, Users } from "lucide-react";
+import { Bell, CreditCard, HelpCircle, Mail, User, Users } from "lucide-react";
 
 export { formatTimezoneLabel, TIMEZONES } from "@solenne/timezones";
 
@@ -6,6 +6,7 @@ import type { SettingsTabOption } from "./settingsTypes";
 
 export const SETTINGS_TABS: SettingsTabOption[] = [
 	{ id: "account", label: "Account", icon: User },
+	{ id: "billing", label: "Billing", icon: CreditCard },
 	{ id: "notifications", label: "Notifications", icon: Bell },
 	{ id: "connected", label: "Connections", icon: Mail },
 	{ id: "household", label: "Household", icon: Users },

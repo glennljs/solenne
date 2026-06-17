@@ -391,6 +391,7 @@ describe("PlanningItemDrawer", () => {
 				type: "task",
 				actionability: "action",
 				ownerUserId: null,
+				allowUnassigned: false,
 				allDay: null,
 				startAt: null,
 				endAt: null,

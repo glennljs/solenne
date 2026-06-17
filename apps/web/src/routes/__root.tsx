@@ -7,6 +7,7 @@ import { LoadingScreen } from "../components/LoadingScreen";
 import { MetaAttributionCapture } from "../components/MetaAttributionCapture";
 import { MetaSignupConversionBridge } from "../components/MetaSignupConversionBridge";
 import { NotFoundPage } from "../components/NotFoundPage";
+import { RevenueCatBillingBridge } from "../components/RevenueCatBillingBridge";
 import { TelemetryBridge } from "../components/TelemetryBridge";
 import {
 	type AuthSessionPersistence,
@@ -56,6 +57,7 @@ function RootLayout() {
 				<PostHogProvider client={posthog}>
 					<MetaAttributionCapture />
 					<TelemetryBridge />
+					<RevenueCatBillingBridge />
 					<MetaSignupConversionBridge />
 					<ErrorBoundary>
 						<Suspense fallback={<LoadingScreen />}>

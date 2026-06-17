@@ -5,6 +5,7 @@ import { LoadingScreen } from "../../LoadingScreen";
 import { ActivationChecklist } from "./ActivationChecklist";
 import { CandidateQueue } from "./CandidateQueue";
 import { FirstCandidateBanner } from "./FirstCandidateBanner";
+import { InboxCapNotice } from "./InboxCapNotice";
 import { InboxEmptyState } from "./InboxEmptyState";
 import { InboxForwardingHint } from "./InboxForwardingHint";
 import { InboxPlanningDrawerHost } from "./InboxPlanningDrawerHost";
@@ -57,6 +58,8 @@ export const OperationalInboxPage = () => {
 				householdId={household._id}
 				onCreateItem={openCreateDrawer}
 			/>
+
+			<InboxCapNotice householdId={household._id} />
 
 			{loadedState.showActivationChecklist ? (
 				<ActivationChecklist

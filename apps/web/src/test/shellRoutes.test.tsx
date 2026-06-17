@@ -16,6 +16,7 @@ const queryRefs = {
 	itemsByDateRange: { name: "itemsByDateRange" },
 	notificationPrefs: { name: "notificationPrefs" },
 	betaFeedbackPrompt: { name: "betaFeedbackPrompt" },
+	billingAccess: { name: "billingAccess" },
 	emailUsage: { name: "emailUsage" },
 	imageUsage: { name: "imageUsage" },
 	aiUsage: { name: "aiUsage" },
@@ -51,6 +52,9 @@ vi.mock("@convex/_generated/api", () => ({
 		},
 		forwarding: {
 			getCurrentHouseholdForwardingInbox: queryRefs.forwardingInbox,
+		},
+		billing: {
+			getAccess: queryRefs.billingAccess,
 		},
 		inbox: {
 			getActionableBadgeCount: queryRefs.inboxBadge,
@@ -175,6 +179,21 @@ vi.mock("@/lib/convexQuery", () => ({
 
 			if (reference === queryRefs.betaFeedbackPrompt) {
 				return { shouldShow: false };
+			}
+
+			if (reference === queryRefs.billingAccess) {
+				return {
+					planVersion: 1,
+					plan: "none",
+					status: "none",
+					source: "revenuecat",
+					entitlementActive: false,
+					caps: { email: 250, image: 75, ai: 250 },
+					partnerInvite: false,
+					canActivateForwarding: false,
+					canIngestEmail: false,
+					canProcessLlm: false,
+				};
 			}
 
 			if (
@@ -390,6 +409,7 @@ describe("signed-in shell routes", () => {
 					"currentHousehold",
 					"householdMembers",
 					"forwardingInbox",
+					"billingAccess",
 					"pendingInvites",
 					"emailUsage",
 					"imageUsage",

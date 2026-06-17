@@ -20,8 +20,21 @@ import { MastersDegree_Square, MastersDegree_Vertical, MastersDegree_Horizontal 
 import { Words1247_Square, Words1247_Vertical, Words1247_Horizontal } from "@/components/ads/campaigns/Words1247";
 import { StatisticallySpiritually_Square, StatisticallySpiritually_Vertical, StatisticallySpiritually_Horizontal } from "@/components/ads/campaigns/StatisticallySpiritually";
 import { FieldTripDay_Square, FieldTripDay_Vertical, FieldTripDay_Horizontal } from "@/components/ads/campaigns/FieldTripDay";
+import { AskAnything_Square, AskAnything_Vertical, AskAnything_Horizontal } from "@/components/ads/campaigns/AskAnything";
+import { ShowsBeforeSaves_Square, ShowsBeforeSaves_Vertical, ShowsBeforeSaves_Horizontal } from "@/components/ads/campaigns/ShowsBeforeSaves";
+import { TellItDone_Square, TellItDone_Vertical, TellItDone_Horizontal } from "@/components/ads/campaigns/TellItDone";
 
 type AdRenderers = Record<FormatId, () => ReactNode>;
+
+// Ads that stay in the primary "Active" rail. Everything else is archived —
+// kept around for reference but tucked below. buried-paragraph is the
+// best-performing creative by a wide margin, so it leads the active set.
+const ACTIVE_AD_IDS = new Set<string>([
+	"buried-paragraph",
+	"ask-anything",
+	"shows-before-saves",
+	"tell-it-done",
+]);
 
 const adRenderers: Record<string, AdRenderers> = {
 	"picture-day": {
@@ -84,12 +97,54 @@ const adRenderers: Record<string, AdRenderers> = {
 		"9x16": FieldTripDay_Vertical,
 		"1.91x1": FieldTripDay_Horizontal,
 	},
+	"ask-anything": {
+		"1x1": AskAnything_Square,
+		"9x16": AskAnything_Vertical,
+		"1.91x1": AskAnything_Horizontal,
+	},
+	"shows-before-saves": {
+		"1x1": ShowsBeforeSaves_Square,
+		"9x16": ShowsBeforeSaves_Vertical,
+		"1.91x1": ShowsBeforeSaves_Horizontal,
+	},
+	"tell-it-done": {
+		"1x1": TellItDone_Square,
+		"9x16": TellItDone_Vertical,
+		"1.91x1": TellItDone_Horizontal,
+	},
 };
 
 export function AdsPage() {
-	const [activeId, setActiveId] = useState<string>(ads[0].id);
+	const activeAds = ads.filter((a) => ACTIVE_AD_IDS.has(a.id));
+	const archivedAds = ads.filter((a) => !ACTIVE_AD_IDS.has(a.id));
+	const [activeId, setActiveId] = useState<string>(
+		(activeAds[0] ?? ads[0]).id,
+	);
 	const activeAd = ads.find((a) => a.id === activeId) ?? ads[0];
 	const renderers = adRenderers[activeAd.id];
+
+	const renderNavButton = (ad: (typeof ads)[number]) => {
+		const isActive = ad.id === activeId;
+		return (
+			<button
+				key={ad.id}
+				type="button"
+				onClick={() => setActiveId(ad.id)}
+				className={`flex flex-col items-start rounded-lg border px-3 py-2 text-left transition-colors ${
+					isActive
+						? "border-sage/40 bg-sage-light text-sage-dark"
+						: "border-transparent bg-transparent text-espresso hover:bg-oat-light"
+				}`}
+			>
+				<span className="text-[11px] font-mono font-semibold uppercase tracking-wider opacity-70">
+					{ad.label}
+				</span>
+				<span className="mt-0.5 text-sm font-medium leading-snug">
+					{ad.angle}
+				</span>
+			</button>
+		);
+	};
 
 	return (
 		<div className="min-h-screen bg-[#F0EDE7]">
@@ -108,28 +163,18 @@ export function AdsPage() {
 						</p>
 					</div>
 					<nav className="mt-6 flex flex-1 flex-col gap-1 overflow-y-auto">
-						{ads.map((ad) => {
-							const isActive = ad.id === activeId;
-							return (
-								<button
-									key={ad.id}
-									type="button"
-									onClick={() => setActiveId(ad.id)}
-									className={`flex flex-col items-start rounded-lg border px-3 py-2 text-left transition-colors ${
-										isActive
-											? "border-sage/40 bg-sage-light text-sage-dark"
-											: "border-transparent bg-transparent text-espresso hover:bg-oat-light"
-									}`}
-								>
-									<span className="text-[11px] font-mono font-semibold uppercase tracking-wider opacity-70">
-										{ad.label}
-									</span>
-									<span className="mt-0.5 text-sm font-medium leading-snug">
-										{ad.angle}
-									</span>
-								</button>
-							);
-						})}
+						<p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-sage">
+							Active
+						</p>
+						{activeAds.map(renderNavButton)}
+						{archivedAds.length > 0 && (
+							<>
+								<p className="mt-5 px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-espresso-50">
+									Archived
+								</p>
+								{archivedAds.map(renderNavButton)}
+							</>
+						)}
 					</nav>
 					<p className="mt-6 text-[11px] leading-snug text-espresso-50">
 						Tip: in DevTools, right-click a framed element → "Capture node screenshot" for an upload-ready PNG.

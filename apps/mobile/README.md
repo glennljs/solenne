@@ -46,5 +46,6 @@ The `build:dev:*` scripts create EAS development-client builds using
 `apps/mobile/eas.json`. The default iOS profile targets the simulator and the
 default Android profile emits an internal APK.
 
-Release readiness, internal testing metadata, smoke coverage, and rollback
-procedures are documented in [`../../docs/mobile-release.md`](../../docs/mobile-release.md).
+Archived release readiness, internal testing metadata, smoke coverage, and
+rollback procedures are available in
+[`../../docs/old/mobile-release.md`](../../docs/old/mobile-release.md).

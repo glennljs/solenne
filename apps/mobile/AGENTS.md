@@ -34,7 +34,7 @@
 - Keep every component in its own file with only colocated types/helpers. Do not define secondary screen-local, reusable, or styled wrapper components in the same file as another component.
 - When a styled native element pattern is reused (for example the same `View` row, slot, pill, or action group), extract it as a named component in its own file instead of reusing the raw style object across component files.
 - Mobile primitives should mirror `@solenne/ui` behavior and tokens where possible while using native affordances for sheets, dialogs, pickers, safe areas, and keyboard behavior.
-- Before changing signed-in UI that touches inbox, settings, onboarding completion, or shell navigation, read `docs/product-tour-flow.md` and preserve tour anchors or document a deliberate native equivalent.
+- The historical product tour contract is archived at `docs/old/product-tour-flow.md`. Treat it as reference-only unless product direction reinstates a current tour spec.
 
 ## When To Read
 

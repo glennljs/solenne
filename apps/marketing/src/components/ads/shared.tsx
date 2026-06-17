@@ -308,6 +308,75 @@ export const ads: AdMeta[] = [
 			cta: "Sign Up",
 		},
 	},
+	{
+		id: "ask-anything",
+		label: "Ad 13",
+		angle: "Ask Sol · What am I forgetting?",
+		copy: {
+			primaryText: [
+				"What's due this week? Who's got pickup Wednesday? Did we pay the field trip fee? Now you just ask. Sol reads your whole family plan and answers in a sentence — no scrolling, no digging.",
+				"The mental load has an off switch, and it's a text box. Ask Sol \"what am I forgetting this week?\" and get a straight answer pulled from your family's real calendar, deadlines, and to-dos.",
+				"You already know how to use it: you type a question. \"What's due Friday?\" \"What's assigned to me?\" Sol answers from your household plan — instantly, in plain English.",
+				"Stop scrolling three apps to piece together your week. Ask Sol once. It reads every deadline, event, and to-do your family has and tells you what actually matters today.",
+				"Most calendars make you go find the answer. Sol just tells you. Ask anything about your family's week and get a clear reply — like asking a partner who actually remembers everything.",
+			],
+			headline: [
+				"What am I forgetting this week?",
+				"Just ask Sol",
+				"Your week, answered in a sentence",
+				"Ask your calendar a question",
+				"The mental load has an off switch",
+			],
+			description: "Ask anything about your family's week",
+			cta: "Try Now",
+		},
+	},
+	{
+		id: "shows-before-saves",
+		label: "Ad 14",
+		angle: "Ask Sol · An AI that asks first",
+		copy: {
+			primaryText: [
+				"An AI that touches your family calendar should ask first. Sol does. Every change — adding a deadline, moving the dentist, assigning a task — shows up as a card you Confirm, Edit, or Reject. Nothing is saved until you say so.",
+				"\"Move dentist to Friday.\" Sol shows you exactly what will change — before → after — and waits. You tap Confirm. That's the whole point: an assistant that never edits your family's plan behind your back.",
+				"The fear with AI near your calendar: what if it gets it wrong? Sol can't. It proposes every change as a before-and-after you approve. Wrong? Tap Reject. It only ever does what you confirmed.",
+				"Sol does the work. You keep control. Every add, edit, and reschedule is a proposal you see first — with a clear before→after — so an AI managing your family's week never feels like a leap of faith.",
+				"Tell Sol what you need and it shows you the change before it happens. No silent edits, no surprises on the shared calendar. Confirm, tweak, or reject — every single time.",
+			],
+			headline: [
+				"An AI that asks first",
+				"You'll see every change before it's saved",
+				"Sol proposes. You decide.",
+				"Never changes your plan without asking",
+				"Confirm before it's saved",
+			],
+			description: "Confirm, edit, or reject every change",
+			cta: "Learn More",
+		},
+	},
+	{
+		id: "tell-it-done",
+		label: "Ad 15",
+		angle: "Ask Sol · Tell it, it's done",
+		copy: {
+			primaryText: [
+				"\"Add: pay school fees Friday.\" Done. No form, no fields, no five taps. Just tell Sol in plain words and it lands on your family calendar — dated, assigned, and reminded.",
+				"The thought hits you at a red light: school fees are due Friday. Tell Sol — \"add pay school fees Friday\" — and it's captured before the light turns green. No app-fiddling required.",
+				"You don't have time to fill out a task form every time something pops into your head. So don't. Tell Sol in one sentence and it does the structuring — date, type, who's responsible — for you.",
+				"Capturing a to-do should take less time than forgetting it. Tell Sol \"add: pay school fees Friday\" and it's on the shared calendar with a reminder before you've put your phone down.",
+				"Type it the way you'd say it. \"Move dentist to Friday.\" \"Add picture day next Tuesday.\" \"Assign the permission slip to Dad.\" Sol turns plain sentences into a family plan that's actually up to date.",
+			],
+			headline: [
+				"Tell it. It's done.",
+				"Add a to-do in one sentence",
+				"Talk to your family calendar",
+				"No forms. Just say it.",
+				"Captured before the light turns green",
+			],
+			description: "Plain words in. Family plan out.",
+			cta: "Sign Up",
+		},
+	},
 ];
 
 export function AdFrame({
@@ -377,6 +446,60 @@ export function CtaButton({
 		>
 			{label}
 			<ArrowRight className={iconSize} strokeWidth={2.25} />
+		</div>
+	);
+}
+
+/**
+ * Stand-in for a real app screenshot. Renders a phone-shaped, dashed frame that
+ * spells out exactly what belongs on the screen so a real capture can be dropped
+ * in later. Sized by the parent via `className`.
+ */
+export function PhoneMockupPlaceholder({
+	title,
+	screen,
+	size = "md",
+	className = "",
+}: {
+	title: string;
+	screen: string[];
+	size?: "md" | "lg";
+	className?: string;
+}) {
+	const s =
+		size === "lg"
+			? { pad: "px-8 py-7", title: "text-2xl", line: "text-lg", gap: "space-y-3.5", label: "text-xs", dot: "h-2 w-2 mt-2" }
+			: { pad: "px-5 py-4", title: "text-base", line: "text-[13px]", gap: "space-y-2.5", label: "text-[10px]", dot: "h-1.5 w-1.5 mt-1.5" };
+	return (
+		<div
+			className={`relative flex flex-col overflow-hidden rounded-[2.25rem] border-2 border-dashed border-sage/45 bg-surface ${className}`}
+		>
+			<div className="flex items-center justify-between border-b border-dashed border-sage/25 px-5 py-3">
+				<span
+					className={`font-mono font-semibold uppercase tracking-[0.2em] text-sage ${s.label}`}
+				>
+					Phone mockup
+				</span>
+				<span className={`font-medium text-espresso-50 ${s.label}`}>
+					drop screenshot
+				</span>
+			</div>
+			<div className={`flex flex-1 flex-col ${s.pad}`}>
+				<p className={`m-0 font-display font-medium text-espresso ${s.title}`}>
+					{title}
+				</p>
+				<ul className={`m-0 mt-4 list-none p-0 ${s.gap}`}>
+					{screen.map((line, i) => (
+						<li
+							key={i}
+							className={`flex items-start gap-2.5 leading-snug text-espresso-75 ${s.line}`}
+						>
+							<span className={`shrink-0 rounded-full bg-sage/60 ${s.dot}`} />
+							<span>{line}</span>
+						</li>
+					))}
+				</ul>
+			</div>
 		</div>
 	);
 }

@@ -196,7 +196,7 @@ export function ProductTourProvider({ children }: ProductTourProviderProps) {
 			{
 				id: STEP_IDS[4],
 				target: () => findVariantElement("tour-nav-ask"),
-				title: "Meet Ask Sol",
+				title: "Meet Sol",
 				content:
 					"Sol helps you make sense of the week. Ask about deadlines, events, or tasks, and get a quick answer from your household plan.",
 				placement: isMobile ? "right-start" : "right",

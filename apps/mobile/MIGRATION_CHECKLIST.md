@@ -339,7 +339,7 @@ Acceptance criteria:
 Deferred: 2026-05-12 - Product tour implementation is paused because current native-tour approaches are not working well enough to ship. Do not treat native tour overlay, auto-start, manual replay, complete/skip handling, or empty-inbox demo rows as blockers for the current mobile migration slice unless product direction changes.
 
 - [ ] Replace Joyride with a native tour implementation or custom overlay.
-- [ ] Preserve the documented tour sequence from `docs/product-tour-flow.md`.
+- [ ] If product direction reinstates native tours, use `docs/old/product-tour-flow.md` as historical reference before defining the current mobile contract.
 - [ ] Preserve auto-start eligibility.
 - [ ] Preserve manual replay from Settings.
 - [ ] Preserve complete, skip, and reset mutations.
@@ -427,7 +427,7 @@ Acceptance criteria:
 Progress: 2026-05-13 - Added Expo-facing mobile icon/adaptive icon/splash assets from the Solenne brand mark, set native version/build identifiers, configured EAS development/preview/production build profiles, documented internal store metadata, release, smoke, and rollback procedures, and added a sanitized app-level render error boundary that reports through the existing PostHog exception path. Kept OTA updates out of scope for the first internal release. Verified with `pnpm --filter @solenne/mobile typecheck`, `pnpm --filter @solenne/mobile lint`, `pnpm check:react-singleton`, and `pnpm --filter @solenne/mobile exec expo config --type public`.
 Progress: 2026-05-21 - Added EAS Update support with `expo-updates`, fingerprint runtime versions, preview/production update channels, checked-in iOS updates config, and the release-runbook OTA publish/rollback procedure.
 Left out: Internal iOS/Android build installation and physical-device parity smoke testing still need to run before M15 acceptance criteria are complete.
-Follow-up: Run preview EAS builds for iOS and Android, install them on internal test devices, and execute the documented smoke flow in `docs/mobile-release.md`.
+Follow-up: Run preview EAS builds for iOS and Android, install them on internal test devices, and execute the archived smoke flow in `docs/old/mobile-release.md`.
 
 Acceptance criteria:
 

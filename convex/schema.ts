@@ -65,6 +65,30 @@ const aiUsageReservationStatus = v.union(
 	v.literal("counted"),
 	v.literal("released"),
 );
+const billingPlan = v.union(
+	v.literal("household"),
+	v.literal("comp"),
+	v.literal("none"),
+);
+const billingStatus = v.union(
+	v.literal("trialing"),
+	v.literal("active"),
+	v.literal("in_grace"),
+	v.literal("expired"),
+	v.literal("canceled"),
+	v.literal("none"),
+);
+const billingSource = v.union(
+	v.literal("revenuecat"),
+	v.literal("manual_comp"),
+);
+const billingTrialClaimState = v.union(
+	v.literal("reserved"),
+	v.literal("started"),
+	v.literal("converted"),
+	v.literal("expired"),
+	v.literal("canceled"),
+);
 const assistantProposalKind = v.union(
 	v.literal("createItems"),
 	v.literal("updateItem"),
@@ -206,7 +230,10 @@ const pushDevicePlatform = v.union(
 	v.literal("android"),
 	v.literal("unknown"),
 );
-const inboundEmailSkipReason = v.union(v.literal("solenne_sender"));
+const inboundEmailSkipReason = v.union(
+	v.literal("solenne_sender"),
+	v.literal("billing_blocked"),
+);
 
 const notificationMetadata = v.object({
 	acceptUrl: v.optional(v.string()),
@@ -326,6 +353,66 @@ export default defineSchema({
 		.index("by_userId", ["userId"])
 		.index("by_householdId_and_userId", ["householdId", "userId"])
 		.index("by_householdId_and_status", ["householdId", "status"]),
+
+	billingCustomers: defineTable({
+		userId: v.id("users"),
+		revenueCatAppUserId: v.string(),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	})
+		.index("by_userId", ["userId"])
+		.index("by_revenueCatAppUserId", ["revenueCatAppUserId"]),
+
+	householdBillingAccess: defineTable({
+		householdId: v.id("households"),
+		plan: billingPlan,
+		status: billingStatus,
+		source: billingSource,
+		entitlementActive: v.boolean(),
+		ownerUserId: v.optional(v.id("users")),
+		revenueCatAppUserId: v.optional(v.string()),
+		trialEndsAt: v.optional(v.number()),
+		currentPeriodEnd: v.optional(v.number()),
+		willRenew: v.optional(v.boolean()),
+		managementUrl: v.optional(v.string()),
+		lastSyncedAt: v.number(),
+		lastKnownGoodActive: v.boolean(),
+		lastKnownGoodAt: v.optional(v.number()),
+		lastProviderSyncFailedAt: v.optional(v.number()),
+		lastProviderSyncError: v.optional(v.string()),
+	})
+		.index("by_householdId", ["householdId"])
+		.index("by_revenueCatAppUserId", ["revenueCatAppUserId"]),
+
+	billingWebhookEvents: defineTable({
+		eventId: v.string(),
+		type: v.string(),
+		appUserId: v.optional(v.string()),
+		receivedAt: v.number(),
+		processedAt: v.optional(v.number()),
+	})
+		.index("by_eventId", ["eventId"])
+		.index("by_appUserId", ["appUserId"]),
+
+	billingTrialClaims: defineTable({
+		householdId: v.id("households"),
+		ownerUserId: v.id("users"),
+		revenueCatAppUserId: v.optional(v.string()),
+		state: billingTrialClaimState,
+		reservedAt: v.number(),
+		expiresAt: v.optional(v.number()),
+		updatedAt: v.optional(v.number()),
+	})
+		.index("by_householdId", ["householdId"])
+		.index("by_ownerUserId", ["ownerUserId"])
+		.index("by_revenueCatAppUserId", ["revenueCatAppUserId"]),
+
+	billingManualGrants: defineTable({
+		householdId: v.id("households"),
+		grantedByUserId: v.id("users"),
+		reason: v.string(),
+		createdAt: v.number(),
+	}).index("by_householdId", ["householdId"]),
 
 	sources: defineTable({
 		householdId: v.id("households"),

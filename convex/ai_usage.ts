@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internalMutation, query } from "./_generated/server";
+import { getHouseholdBillingAccess } from "./billing";
 import { requireHouseholdMember } from "./lib/helpers";
 
 const usageCapValidator = v.union(v.literal("unlimited"), v.number());
@@ -96,11 +97,8 @@ async function getHouseholdCap(
 	householdId: Id<"households">,
 	bucket: UsageBucket,
 ): Promise<"unlimited" | number> {
-	const household = await ctx.db.get(householdId);
-	if (bucket === "emailExtraction") {
-		return household?.emailProcessingCap ?? "unlimited";
-	}
-	return household?.aiUsageCap ?? "unlimited";
+	const access = await getHouseholdBillingAccess(ctx, householdId);
+	return bucket === "emailExtraction" ? access.caps.email : access.caps.ai;
 }
 
 async function getUsageForPeriod(

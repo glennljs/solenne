@@ -6,6 +6,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { type ActionCtx, env, internalAction } from "./_generated/server";
+import { isBillingEnforcementEnabled } from "./billing";
 import { captureAiGeneration } from "./lib/llm_analytics";
 
 const RESEND_API_BASE_URL = "https://api.resend.com";
@@ -137,9 +138,7 @@ function getRequestTimeoutMs(): number {
 }
 
 function getOpenRouterAttachmentModel(): string {
-	return (
-		env.OPENROUTER_ATTACHMENT_MODEL ?? DEFAULT_OPENROUTER_ATTACHMENT_MODEL
-	);
+	return env.OPENROUTER_ATTACHMENT_MODEL ?? DEFAULT_OPENROUTER_ATTACHMENT_MODEL;
 }
 
 function isSupportedImageContentType(
@@ -667,6 +666,24 @@ export const processMessageAttachments = internalAction({
 					status: message?.status,
 				});
 				return null;
+			}
+			if (isBillingEnforcementEnabled()) {
+				const access = await ctx.runQuery(
+					internal.billing.getAccessForHousehold,
+					{
+						householdId: message.householdId,
+					},
+				);
+				if (!access.canProcessLlm) {
+					await ctx.runMutation(internal.ingestion.markMessageBillingBlocked, {
+						messageId: args.messageId,
+						nowTs: Date.now(),
+					});
+					console.log("[attachment-extraction] skipped billing blocked", {
+						messageId: args.messageId,
+					});
+					return null;
+				}
 			}
 			shouldScheduleExtraction = true;
 			if (!message.hasAttachments || !message.externalMessageId) {

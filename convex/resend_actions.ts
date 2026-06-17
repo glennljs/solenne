@@ -4,6 +4,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { env, internalAction } from "./_generated/server";
+import { isBillingEnforcementEnabled } from "./billing";
 import { normalizeEmailAddress } from "./lib/email_addresses";
 import { isSolenneOriginatedInboundEmail } from "./lib/inbound_recursion_guard";
 import { resendInboundEmailEventValidator } from "./lib/resend_inbound_payload";
@@ -247,6 +248,27 @@ export const processInboundEmailEvent = internalAction({
 		}
 		if (!source) {
 			return { status: "ignored" as const };
+		}
+
+		if (isBillingEnforcementEnabled()) {
+			const access = await ctx.runQuery(
+				internal.billing.getAccessForHousehold,
+				{
+					householdId: source.householdId,
+					nowTs,
+				},
+			);
+			if (!access.canIngestEmail) {
+				await ctx.runMutation(internal.forwarding.recordInboundEmailSkip, {
+					householdId: source.householdId,
+					sourceId: source._id,
+					externalMessageId: emailId,
+					reason: "billing_blocked",
+					subject: event.data.subject ?? undefined,
+					receivedAt: nowTs,
+				});
+				return { status: "ignored" as const };
+			}
 		}
 
 		try {

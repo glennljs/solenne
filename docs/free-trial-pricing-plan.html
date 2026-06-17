@@ -1,0 +1,1577 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Solenne Free Trial Pricing Plan</title>
+	<style>
+		:root {
+			color-scheme: light;
+			--ink: #241914;
+			--ink-soft: #604f45;
+			--muted: #88796f;
+			--paper: #fbf7f0;
+			--surface: #fffdf8;
+			--line: #e4d7ca;
+			--line-strong: #c9b8a8;
+			--sage: #5e7c66;
+			--sage-dark: #345441;
+			--sage-soft: #dfeadd;
+			--clay: #a9593f;
+			--clay-soft: #f4dfd6;
+			--blue: #526f8d;
+			--blue-soft: #dce7ef;
+			--gold: #b7832f;
+			--gold-soft: #f5e9ce;
+			--shadow: 0 20px 60px rgba(48, 36, 28, 0.12);
+			--radius: 8px;
+			font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+		}
+
+		* {
+			box-sizing: border-box;
+		}
+
+		body {
+			margin: 0;
+			background:
+				linear-gradient(120deg, rgba(94, 124, 102, 0.13), transparent 34%),
+				linear-gradient(180deg, #fffaf2 0%, var(--paper) 48%, #f4ede3 100%);
+			color: var(--ink);
+			line-height: 1.55;
+		}
+
+		a {
+			color: var(--sage-dark);
+			text-decoration-thickness: 1px;
+			text-underline-offset: 3px;
+		}
+
+		.page {
+			max-width: 1180px;
+			margin: 0 auto;
+			padding: 40px 22px 72px;
+		}
+
+		.hero {
+			display: grid;
+			grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+			gap: 28px;
+			align-items: stretch;
+			padding: 34px;
+			border: 1px solid var(--line);
+			border-radius: var(--radius);
+			background: rgba(255, 253, 248, 0.88);
+			box-shadow: var(--shadow);
+		}
+
+		.eyebrow {
+			margin: 0 0 12px;
+			color: var(--sage-dark);
+			font-size: 12px;
+			font-weight: 700;
+			letter-spacing: 0;
+			text-transform: uppercase;
+		}
+
+		h1,
+		h2,
+		h3 {
+			margin: 0;
+			line-height: 1.1;
+			letter-spacing: 0;
+		}
+
+		h1 {
+			max-width: 760px;
+			font-family: Georgia, "Times New Roman", serif;
+			font-size: clamp(38px, 6vw, 72px);
+			font-weight: 500;
+		}
+
+		h2 {
+			font-family: Georgia, "Times New Roman", serif;
+			font-size: clamp(28px, 4vw, 44px);
+			font-weight: 500;
+		}
+
+		h3 {
+			font-size: 16px;
+			font-weight: 700;
+		}
+
+		p {
+			margin: 0;
+		}
+
+		.lede {
+			max-width: 780px;
+			margin-top: 18px;
+			color: var(--ink-soft);
+			font-size: 18px;
+		}
+
+		.hero-card {
+			display: flex;
+			flex-direction: column;
+			justify-content: space-between;
+			gap: 24px;
+			padding: 22px;
+			border: 1px solid var(--line);
+			border-radius: var(--radius);
+			background: var(--surface);
+		}
+
+		.price-lockup {
+			display: grid;
+			gap: 8px;
+		}
+
+		.price {
+			display: flex;
+			align-items: baseline;
+			gap: 8px;
+			font-family: Georgia, "Times New Roman", serif;
+		}
+
+		.price strong {
+			font-size: 58px;
+			font-weight: 500;
+			line-height: 0.95;
+		}
+
+		.price span {
+			color: var(--muted);
+			font-size: 15px;
+		}
+
+		.pill-row {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+		}
+
+		.pill {
+			display: inline-flex;
+			align-items: center;
+			min-height: 30px;
+			padding: 6px 10px;
+			border: 1px solid var(--line);
+			border-radius: 999px;
+			background: #fff;
+			color: var(--ink-soft);
+			font-size: 12px;
+			font-weight: 700;
+			white-space: nowrap;
+		}
+
+		.pill.green {
+			border-color: #bfd1bf;
+			background: var(--sage-soft);
+			color: var(--sage-dark);
+		}
+
+		.grid {
+			display: grid;
+			gap: 18px;
+		}
+
+		.grid.two {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.grid.three {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+
+		.grid.four {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+
+		.section {
+			margin-top: 46px;
+		}
+
+		.section-head {
+			display: flex;
+			align-items: end;
+			justify-content: space-between;
+			gap: 20px;
+			margin-bottom: 18px;
+		}
+
+		.section-head p {
+			max-width: 560px;
+			color: var(--muted);
+		}
+
+		.card {
+			min-width: 0;
+			padding: 20px;
+			border: 1px solid var(--line);
+			border-radius: var(--radius);
+			background: rgba(255, 253, 248, 0.9);
+		}
+
+		.card.accent-sage {
+			border-top: 5px solid var(--sage);
+		}
+
+		.card.accent-clay {
+			border-top: 5px solid var(--clay);
+		}
+
+		.card.accent-blue {
+			border-top: 5px solid var(--blue);
+		}
+
+		.card.accent-gold {
+			border-top: 5px solid var(--gold);
+		}
+
+		.card p {
+			margin-top: 10px;
+			color: var(--ink-soft);
+			font-size: 14px;
+		}
+
+		.callout {
+			padding: 18px;
+			border: 1px solid var(--line-strong);
+			border-radius: var(--radius);
+			background: #fff8e8;
+		}
+
+		.callout strong {
+			display: block;
+			margin-bottom: 6px;
+		}
+
+		.flow {
+			display: grid;
+			grid-template-columns: repeat(5, minmax(0, 1fr));
+			gap: 10px;
+		}
+
+		.flow-step {
+			position: relative;
+			min-height: 132px;
+			padding: 16px;
+			border: 1px solid var(--line);
+			border-radius: var(--radius);
+			background: var(--surface);
+		}
+
+		.flow-step:not(:last-child)::after {
+			content: "";
+			position: absolute;
+			top: 50%;
+			right: -10px;
+			width: 10px;
+			border-top: 2px solid var(--line-strong);
+		}
+
+		.step-num {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 26px;
+			height: 26px;
+			margin-bottom: 12px;
+			border-radius: 999px;
+			background: var(--sage-dark);
+			color: #fff;
+			font-size: 12px;
+			font-weight: 800;
+		}
+
+		.flow-step p,
+		.timeline-item p,
+		.phase p {
+			margin-top: 8px;
+			color: var(--ink-soft);
+			font-size: 13px;
+		}
+
+		table {
+			width: 100%;
+			border-collapse: collapse;
+			overflow: hidden;
+			border: 1px solid var(--line);
+			border-radius: var(--radius);
+			background: var(--surface);
+			font-size: 14px;
+		}
+
+		th,
+		td {
+			padding: 13px 14px;
+			border-bottom: 1px solid var(--line);
+			text-align: left;
+			vertical-align: top;
+		}
+
+		th {
+			background: #f3eadf;
+			color: var(--ink);
+			font-size: 12px;
+			text-transform: uppercase;
+			letter-spacing: 0;
+		}
+
+		tr:last-child td {
+			border-bottom: 0;
+		}
+
+		td:first-child {
+			font-weight: 700;
+		}
+
+		.timeline {
+			display: grid;
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+			gap: 10px;
+		}
+
+		.timeline-item {
+			padding: 16px;
+			border: 1px solid var(--line);
+			border-radius: var(--radius);
+			background: var(--surface);
+		}
+
+		.timeline-item strong {
+			display: block;
+			margin-bottom: 8px;
+			color: var(--sage-dark);
+			font-size: 13px;
+			text-transform: uppercase;
+		}
+
+		.phase {
+			padding: 18px;
+			border-left: 4px solid var(--sage);
+			background: rgba(255, 253, 248, 0.92);
+		}
+
+		.list {
+			display: grid;
+			gap: 10px;
+			margin: 12px 0 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.list li {
+			position: relative;
+			padding-left: 20px;
+			color: var(--ink-soft);
+			font-size: 14px;
+		}
+
+		.list li::before {
+			content: "";
+			position: absolute;
+			top: 0.68em;
+			left: 0;
+			width: 8px;
+			height: 8px;
+			border-radius: 99px;
+			background: var(--sage);
+		}
+
+		.split {
+			display: grid;
+			grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+			gap: 18px;
+			align-items: start;
+		}
+
+		.swimlane {
+			display: grid;
+			gap: 12px;
+		}
+
+		.lane {
+			display: grid;
+			grid-template-columns: 150px minmax(0, 1fr);
+			gap: 12px;
+			align-items: stretch;
+		}
+
+		.lane-label {
+			display: flex;
+			align-items: center;
+			padding: 12px;
+			border-radius: var(--radius);
+			background: var(--ink);
+			color: #fff;
+			font-size: 13px;
+			font-weight: 800;
+		}
+
+		.lane-body {
+			padding: 14px;
+			border: 1px solid var(--line);
+			border-radius: var(--radius);
+			background: var(--surface);
+			color: var(--ink-soft);
+			font-size: 14px;
+		}
+
+		.badge {
+			display: inline-block;
+			margin-bottom: 8px;
+			padding: 4px 8px;
+			border-radius: 999px;
+			background: var(--blue-soft);
+			color: #294766;
+			font-size: 11px;
+			font-weight: 800;
+			text-transform: uppercase;
+		}
+
+		.badge.warn {
+			background: var(--clay-soft);
+			color: #7b3827;
+		}
+
+		.badge.keep {
+			background: var(--sage-soft);
+			color: var(--sage-dark);
+		}
+
+		.code {
+			font-family: "SFMono-Regular", Consolas, monospace;
+			font-size: 13px;
+			color: #513b31;
+			background: #f7eee5;
+			border: 1px solid var(--line);
+			border-radius: 6px;
+			padding: 2px 5px;
+			white-space: nowrap;
+		}
+
+		.footer {
+			margin-top: 42px;
+			padding-top: 18px;
+			border-top: 1px solid var(--line);
+			color: var(--muted);
+			font-size: 13px;
+		}
+
+		.tabs {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+			margin-bottom: 30px;
+			border-bottom: 1px solid var(--line);
+		}
+
+		.tab {
+			appearance: none;
+			cursor: pointer;
+			margin-bottom: -1px;
+			padding: 12px 20px;
+			border: 1px solid transparent;
+			border-bottom: none;
+			border-radius: var(--radius) var(--radius) 0 0;
+			background: transparent;
+			color: var(--muted);
+			font-family: inherit;
+			font-size: 14px;
+			font-weight: 700;
+		}
+
+		.tab:hover {
+			color: var(--ink);
+		}
+
+		.tab.active {
+			border-color: var(--line);
+			background: var(--surface);
+			color: var(--ink);
+		}
+
+		.tab-panel {
+			display: none;
+		}
+
+		.tab-panel.active {
+			display: block;
+		}
+
+		@media (max-width: 980px) {
+			.hero,
+			.split,
+			.grid.two,
+			.grid.three,
+			.grid.four {
+				grid-template-columns: 1fr;
+			}
+
+			.flow,
+			.timeline {
+				grid-template-columns: 1fr 1fr;
+			}
+
+			.flow-step:not(:last-child)::after {
+				display: none;
+			}
+		}
+
+		@media (max-width: 640px) {
+			.page {
+				padding: 24px 14px 48px;
+			}
+
+			.hero {
+				padding: 22px;
+			}
+
+			.section-head {
+				display: grid;
+			}
+
+			.flow,
+			.timeline {
+				grid-template-columns: 1fr;
+			}
+
+			.lane {
+				grid-template-columns: 1fr;
+			}
+
+			table {
+				display: block;
+				overflow-x: auto;
+			}
+		}
+	</style>
+</head>
+<body>
+	<main class="page">
+		<nav class="tabs" role="tablist">
+			<button type="button" class="tab active" data-panel="panel-strategy" role="tab">Strategy &amp; Decisions</button>
+			<button type="button" class="tab" data-panel="panel-implementation" role="tab">Implementation Plan</button>
+		</nav>
+		<div class="tab-panel active" id="panel-strategy" role="tabpanel">
+		<section class="hero">
+			<div>
+				<p class="eyebrow">Current canonical plan</p>
+				<h1>Free trial first, household subscription after.</h1>
+				<p class="lede">Use a card-backed free-trial funnel: new households start with no charge today, get the full Household experience, and then renew into the normal subscription unless they cancel. New households are monetized from day one; the single existing household is comped permanently with a manual Convex grant, so there is no migration program to run.</p>
+				<div class="pill-row" style="margin-top: 24px;">
+					<span class="pill green">RevenueCat remains source of record</span>
+					<span class="pill">Household-scoped access</span>
+					<span class="pill">No anonymous purchases</span>
+					<span class="pill">Mirror before enforcement</span>
+				</div>
+			</div>
+			<aside class="hero-card" aria-label="Recommended launch offer">
+				<div class="price-lockup">
+					<p class="eyebrow">Recommended offer</p>
+					<div class="price"><strong>$0</strong><span>for 14 days</span></div>
+					<p>Then $9/month for Household. Annual $79/year can stay available from Billing settings and Customer Center after the trial starts.</p>
+				</div>
+				<div class="callout">
+					<strong>Why this shape</strong>
+					It gives new households a low-friction start while still requiring an identified checkout, clear renewal terms, and one-trial-per-household protection.
+				</div>
+			</aside>
+		</section>
+
+		<section class="section">
+			<div class="section-head">
+				<h2>Decision Summary</h2>
+				<p>This supersedes the old freemium ladder and the previous implementation plan. The archived markdown docs are now reference-only in <span class="code">docs/old/</span>.</p>
+			</div>
+			<div class="grid four">
+				<div class="card accent-sage">
+					<h3>Launch plan</h3>
+					<p>Sell one real plan first: Household. The free trial is an introductory period on Household, not a separate limited feature set.</p>
+				</div>
+				<div class="card accent-blue">
+					<h3>Billing system</h3>
+					<p>Keep RevenueCat as the entitlement and lifecycle source of record across web and iOS. On web, Stripe is connected through RevenueCat's <strong>Stripe Billing integration with Managed Payments</strong>, so Stripe is the merchant of record and remits global tax.</p>
+				</div>
+				<div class="card accent-gold">
+					<h3>Access model</h3>
+					<p>Convex mirrors provider state into household billing records. Product code reads Convex access, never client RevenueCat state directly.</p>
+				</div>
+				<div class="card accent-clay">
+					<h3>Compatibility</h3>
+					<p>There is only one existing household. Comp it permanently with a manual Convex grant. No grace tier, notice window, or backfill program is needed; new households are simply gated from launch.</p>
+				</div>
+			</div>
+		</section>
+
+		<section class="section">
+			<div class="section-head">
+				<h2>Smallest Thing That Ships</h2>
+				<p>Everything else in this document is the mature end-state. This is the minimum to charge a first real customer; treat the rest as a backlog, not a prerequisite.</p>
+			</div>
+			<div class="split">
+				<div class="card accent-sage">
+					<span class="badge keep">Build first</span>
+					<h3>Minimum path to the first paid customer</h3>
+					<ul class="list">
+						<li>One RevenueCat product: <span class="code">life.solenne.household.monthly</span>, $9/month with a 14-day trial, configured once for both web and iOS.</li>
+						<li>Convex mirror: <span class="code">householdBillingAccess</span> + <span class="code">getHouseholdBillingAccess</span> (plan and status only; caps from config), the webhook <span class="code">httpAction</span>, and <span class="code">preparePurchase</span> to map the signed-in owner to a RevenueCat app user ID.</li>
+						<li>One gate: block forwarding activation and LLM processing when there is no active trial, paid, or comp access.</li>
+						<li>Two thin clients over one backend: a checkout button plus plan/status in web Settings, and the iOS paywall with restore/manage, both started only after <span class="code">preparePurchase</span>.</li>
+						<li>Comp the single existing household, and change <span class="code">/pricing</span> copy to "$0 for 14 days, then $9/month."</li>
+					</ul>
+				</div>
+				<div class="card accent-clay">
+					<span class="badge warn">Defer</span>
+					<h3>Safe to add after the first dollar</h3>
+					<ul class="list">
+						<li>Annual plan and monthly-to-annual switching.</li>
+						<li>Trial-claim abuse ledger: low volume tolerates manual review; add it when repeat-trial attempts actually appear.</li>
+						<li>Owner-leaves take-over flow and read-only lapse grace: nothing can lapse or change hands until you have paid subscriptions.</li>
+						<li>Reconciliation audit and backfill (no migration exists), the full metrics dashboard, and hosted Customer Center polish.</li>
+					</ul>
+				</div>
+			</div>
+			<div class="callout" style="margin-top: 18px;">
+				<strong>Ship both, but decouple the release gates</strong>
+				The mirror, access helper, gates, <span class="code">preparePurchase</span>, and webhook are platform-agnostic and built once, so developing web and iOS together is mostly incremental client work, not double the system. The real risk is external and Apple-shaped: App Store review, IAP product setup, and paid agreements. Do not let that hold web revenue hostage. Release web the moment it is ready and let iOS go live as soon as it clears review, rather than gating one combined launch on the slowest, least-controllable step.
+			</div>
+		</section>
+
+		<section class="section">
+			<div class="section-head">
+				<h2>Customer Funnel</h2>
+				<p>Use a simple path that requires identity before checkout, because the same RevenueCat app user ID must work across web and mobile.</p>
+			</div>
+			<div class="flow">
+				<div class="flow-step">
+					<span class="step-num">1</span>
+					<h3>Marketing</h3>
+					<p>Pricing page says "Start your 14-day free trial" and removes broad "free for early households" promises from primary conversion copy.</p>
+				</div>
+				<div class="flow-step">
+					<span class="step-num">2</span>
+					<h3>Account</h3>
+					<p>User signs in and creates or joins a household. No anonymous or unlinked purchases in v1.</p>
+				</div>
+				<div class="flow-step">
+					<span class="step-num">3</span>
+					<h3>Free Trial</h3>
+					<p>Household owner starts the free trial through RevenueCat (Stripe Billing on web, Apple IAP on iOS) with clear renewal terms.</p>
+				</div>
+				<div class="flow-step">
+					<span class="step-num">4</span>
+					<h3>Full Value</h3>
+					<p>Trial gets full Household features and standard usage caps so one real school-email cycle can prove value.</p>
+				</div>
+				<div class="flow-step">
+					<span class="step-num">5</span>
+					<h3>Renewal</h3>
+					<p>RevenueCat handles renewal, cancellation, refunds, grace, and billing issues. Convex mirrors the current result.</p>
+				</div>
+			</div>
+		</section>
+
+		<section class="section">
+			<div class="section-head">
+				<h2>Product Plan</h2>
+				<p>Launch only the promises that are already real or directly tied to the existing email-to-plan workflow.</p>
+			</div>
+			<table>
+				<thead>
+					<tr>
+						<th>Plan or state</th>
+						<th>Customer-facing price</th>
+						<th>Access</th>
+						<th>Use in product</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<td>Free Trial</td>
+						<td>$0 for 14 days, then $9/month</td>
+						<td>Same as Household</td>
+						<td>Primary acquisition offer for new households. One free trial per household owner, household, and RevenueCat customer, enforced by Convex before checkout starts and finalized only after provider state confirms an active trial.</td>
+					</tr>
+					<tr>
+						<td>Household</td>
+						<td>$9/month, $79/year</td>
+						<td>250 emails/month, 75 image attachments/month, partner invite, source-linked planning, reminders, usage visibility</td>
+						<td>Only public paid plan at launch. Monthly is the only first-checkout path. Annual stays hidden while the free trial is active and can be offered only after the customer is on paid monthly or through a clearly labeled separate annual checkout.</td>
+					</tr>
+					<tr>
+						<td>Comp (existing user)</td>
+						<td>$0, permanent</td>
+						<td>Current behavior preserved</td>
+						<td>One-off manual Convex grant for the single pre-launch household. That householdId is flagged comped so it never hits a gate. Not public pricing copy, no migration program, no founders or discounted SKU.</td>
+					</tr>
+					<tr>
+						<td>Family Plus</td>
+						<td>Deferred</td>
+						<td>Custom household context, coparent or dual-home workflows, higher caps</td>
+						<td>Do not sell until those product promises exist.</td>
+					</tr>
+					<tr>
+						<td>Concierge</td>
+						<td>Deferred</td>
+						<td>Founder-tuned onboarding or direct founder line</td>
+						<td>Keep as future anchor only. Do not add founder-service obligations for v1 paid launch.</td>
+					</tr>
+				</tbody>
+			</table>
+			<div class="callout" style="margin-top: 18px;">
+				<strong>Validate margin before enforcement</strong>
+				$9/month is provisional. The caps above run real LLM and email cost per household, and a card-backed free trial spends that cost for 14 days at $0. Model gross margin at full caps, and the worst-case cost of a fully-utilized trial, before flipping enforcement. Raise the price or tighten caps if $9 does not clear COGS with healthy margin.
+			</div>
+			<div class="callout" style="margin-top: 12px;">
+				<strong>Do not create live-priced products while price is provisional</strong>
+				Use sandbox-only products and test offerings until price, countries, tax posture, refund policy, and COGS are signed off. Once a live product price is saved, treat that product ID as immutable. If price changes later, create a new versioned product ID and move the offering pointer instead of editing code paths.
+			</div>
+		</section>
+
+		<section class="section">
+			<div class="section-head">
+				<h2>Copy And Surface Updates</h2>
+				<p>The free-trial switch is not only a pricing-page edit. Current marketing copy repeatedly promises broad free early access.</p>
+			</div>
+			<div class="split">
+				<div class="card accent-clay">
+					<span class="badge warn">Replace</span>
+					<h3>Free beta language</h3>
+					<ul class="list">
+						<li><span class="code">apps/marketing/src/components/marketing/Pricing.tsx</span>: replace "$0", "Get started free", and "No credit card required".</li>
+						<li><span class="code">apps/marketing/src/seo.ts</span>: update pricing metadata and any early-beta descriptions.</li>
+						<li>Home, landing pages, ad pages, screenshots, and FAQ copy that says "Free for early households" or "Free during early beta".</li>
+						<li>Terms copy that currently frames paid features as future-only.</li>
+					</ul>
+				</div>
+				<div class="card accent-sage">
+					<span class="badge keep">Use</span>
+					<h3>Free trial language</h3>
+					<ul class="list">
+						<li>"Start your 14-day free trial."</li>
+						<li>"No charge today. Then $9/month unless you cancel before renewal."</li>
+						<li>"One free trial per household."</li>
+						<li>"Early households get 30 days' notice and a 14-day free trial before any charge — no surprise bills."</li>
+						<li>"Full Household access during the trial: forwarding, extraction, shared plan, partner invite, reminders, and source links."</li>
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<section class="section">
+			<div class="section-head">
+				<h2>Technical Architecture</h2>
+				<p>Reuse the current metering foundation, but stop reading caps directly from <span class="code">households</span> as the long-term access source.</p>
+			</div>
+			<div class="swimlane">
+				<div class="lane">
+					<div class="lane-label">RevenueCat</div>
+					<div class="lane-body">Owns trial lifecycle, subscription status, renewals, refunds, grace periods, restores, Customer Center, and webhook events. Offerings: <span class="code">default</span> and <span class="code">test</span>.</div>
+				</div>
+				<div class="lane">
+					<div class="lane-label">Convex</div>
+					<div class="lane-body">Maps <span class="code">users._id</span> to RevenueCat app user IDs, mirrors household access records, deduplicates webhooks, owns manual legacy grants and trial-claim reservations, and exposes one access helper for forwarding activation, ingestion gates, LLM gates, and usage caps.</div>
+				</div>
+				<div class="lane">
+					<div class="lane-label">Web</div>
+					<div class="lane-body">Adds Billing to Settings, starts RevenueCat Stripe Checkout only after sign-in and owner authorization, shows current plan, usage, renewal, annual switch, cancellation/manage link, and support states.</div>
+				</div>
+				<div class="lane">
+					<div class="lane-label">Mobile</div>
+					<div class="lane-body">Uses RevenueCat React Native SDK for iOS IAP, presents paywall and restore/manage paths, never routes iOS users to external web checkout for digital access, and syncs provider state back to Convex.</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section">
+			<div class="section-head">
+				<h2>Provider Configuration</h2>
+				<p>Prefer provider-native free-trial periods on the Household subscription over a custom one-off trial product.</p>
+			</div>
+			<div class="grid three">
+				<div class="card accent-sage">
+					<h3>Entitlements</h3>
+					<ul class="list">
+						<li><span class="code">household</span>: active paid access and free-trial access. This is the only entitlement at launch.</li>
+						<li>Do not create a separate free-trial entitlement unless RevenueCat cannot expose trial status cleanly enough for analytics.</li>
+						<li>No founders entitlement: there is no permanent discounted SKU.</li>
+					</ul>
+				</div>
+				<div class="card accent-blue">
+					<h3>Products</h3>
+					<ul class="list">
+						<li><span class="code">life.solenne.household.monthly.v1</span>: $9/month with a 14-day free trial, created in production only after COGS and price signoff.</li>
+						<li><span class="code">life.solenne.household.annual.v1</span>: $79/year, created in production only after annual copy and switching rules are final.</li>
+						<li>Keep canonical plan names separate from provider product IDs: code reads a versioned product mapping, so a future price change creates <span class="code">v2</span> products and updates configuration instead of renaming plans.</li>
+						<li>No founders products: early users convert to standard Household pricing after their notice window.</li>
+					</ul>
+				</div>
+				<div class="card accent-gold">
+					<h3>Eligibility</h3>
+					<ul class="list">
+						<li>Require identified customers; pass the Convex user ID into RevenueCat.</li>
+						<li>Set provider trial eligibility to users who have not held a subscription in the project, but do not rely on provider eligibility as the only guard.</li>
+						<li>Use Convex <span class="code">billingTrialClaims</span> as the stricter product ledger: block a new trial when the household, owner user, or RevenueCat app user ID has an active, completed, expired, or canceled prior trial claim unless an admin override exists.</li>
+						<li>Configure and test RevenueCat restore behavior before launch. For strict account-bound subscriptions, prefer a setting that does not silently transfer an active receipt away from the original Solenne user; document the resulting support flow before production enforcement.</li>
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<section class="section">
+			<div class="section-head">
+				<h2>Convex Implementation</h2>
+				<p>The first backend release should be wide, additive, and enforcement-free.</p>
+			</div>
+			<table>
+				<thead>
+					<tr>
+						<th>Area</th>
+						<th>Plan</th>
+						<th>Acceptance bar</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<td>Schema</td>
+						<td>Add <span class="code">billingCustomers</span>, <span class="code">householdBillingAccess</span>, <span class="code">billingWebhookEvents</span>, <span class="code">billingTrialClaims</span>, <span class="code">billingManualGrants</span>, and any needed source activation fields without narrowing existing records.</td>
+						<td>No existing table is narrowed. Existing households continue to read and write normally. New billing indexes support lookup by household, owner user, RevenueCat app user ID, event ID, and active source activation state.</td>
+					</tr>
+					<tr>
+						<td>Access helper</td>
+						<td>Add <span class="code">getHouseholdBillingAccess(ctx, householdId)</span> that returns plan, status, source, renewal/end dates, <span class="code">canActivateForwarding</span>, <span class="code">canIngestEmail</span>, <span class="code">canProcessLlm</span>, and outage-safe authorization hints. Caps and feature flags are derived at read time from a versioned plan-config map keyed by plan, never stored per household.</td>
+						<td>Email, image, AI usage, source activation, and inbound email handling read from one helper instead of duplicating plan logic. Changing a cap is a config edit, not a data migration of every household record.</td>
+					</tr>
+					<tr>
+						<td>Purchase prep</td>
+						<td>Add <span class="code">billing.preparePurchase</span> requiring signed-in household owner, current household, and no conflicting household, owner-user, or RevenueCat-app-user trial claim. Create a short-lived <span class="code">reserved</span> trial claim before checkout to prevent concurrent starts; expire it if checkout is abandoned.</td>
+						<td>Creates or updates the user-to-household RevenueCat mapping before checkout starts, and prevents repeated trials even if the user creates a second household or switches devices.</td>
+					</tr>
+					<tr>
+						<td>Sync</td>
+						<td>Add <span class="code">billing.syncCurrentUserBillingState</span> and a server-side RevenueCat fetch after purchase, restore, Customer Center return, and webhook invalidation. When provider state confirms an active trial, mark the reserved claim <span class="code">started</span>; when the trial ends, mark it <span class="code">converted</span>, <span class="code">expired</span>, or <span class="code">canceled</span>.</td>
+						<td>Convex recomputes household access from current provider state, not from client claims, while the claim ledger remains durable enough to block future trial abuse.</td>
+					</tr>
+					<tr>
+						<td>Webhook</td>
+						<td>Add a Convex <span class="code">httpAction</span> route that verifies the RevenueCat Authorization secret, deduplicates event IDs, fetches current customer state, then updates the mirror.</td>
+						<td>Webhook event types are treated as invalidation signals, not as direct business rules.</td>
+					</tr>
+					<tr>
+						<td>Existing user</td>
+						<td>Add a single <span class="code">billingManualGrants</span> record (or comp flag) for the one pre-launch household so it always reads as entitled. No backfill job, notice scheduler, or reconciliation audit.</td>
+						<td>The one existing household never hits a billing gate. Everyone else, now and future, is treated as a new household.</td>
+					</tr>
+					<tr>
+						<td>Enforcement</td>
+						<td>Gate forwarding activation, inbound body storage, attachment extraction, and LLM processing for any household without active trial, paid, or comp access, as soon as the mirror is stable.</td>
+						<td>Known paid and comped households fail open during short provider outages via a last-known-good entitlement cache with a TTL; unpaid households fail closed only after a clear no-access state.</td>
+					</tr>
+					<tr>
+						<td>Forwarding activation</td>
+						<td>Keep account creation and household creation open, but do not expose a usable forwarding address or send setup instructions until <span class="code">canActivateForwarding</span> is true. If a source row is created before billing, keep it internally inactive and hide/copy-disable the address in clients.</td>
+						<td>A new user can understand the setup checklist before checkout, but cannot start unpaid email ingestion. The welcome email, onboarding screen, web Settings, and mobile Connections screen must all use the same activation state.</td>
+					</tr>
+					<tr>
+						<td>Inbound unpaid email</td>
+						<td>Check <span class="code">canIngestEmail</span> immediately after resolving the forwarding source and before fetching or storing the full email body, normalized HTML/text, or attachment descriptors. If access is missing, record only a minimal billing-blocked skip event and do not call the extraction pipeline.</td>
+						<td>No unpaid household creates LLM cost, attachment cost, or durable storage of full email content. Support can still see that an email arrived while billing was inactive without exposing sensitive body data.</td>
+					</tr>
+				</tbody>
+			</table>
+		</section>
+
+		<section class="section">
+			<div class="section-head">
+				<h2>Lifecycle Rules</h2>
+				<p>Billing changes affect families who depend on Solenne for real kid logistics, so lapse and ownership behavior are explicit, not implicit.</p>
+			</div>
+			<div class="grid three">
+				<div class="card accent-clay">
+					<h3>Trial or subscription lapses</h3>
+					<p>Degrade to read-only grace, never hard-lock. Existing reminders and extracted plans stay visible, and already-scheduled reminders keep firing through a short grace window so no household misses a real-world event the day billing lapses. Only new ingestion and LLM processing stop until payment resumes.</p>
+				</div>
+				<div class="card accent-blue">
+					<h3>Subscription owner leaves household</h3>
+					<p>Access persists until the end of the current paid period. The remaining household owner is prompted to start their own subscription to continue. RevenueCat subscriptions are per-user, so this is a take-over (a new subscription), not an in-place transfer of the original one.</p>
+				</div>
+				<div class="card accent-sage">
+					<h3>The one existing household</h3>
+					<p>There is a single pre-launch household. It is comped with a manual Convex grant and never gated. Every other household, now and future, is just a new household on the standard 14-day trial. No migration program exists.</p>
+				</div>
+				<div class="card accent-gold">
+					<h3>Monthly to annual</h3>
+					<p>Do not define or expose monthly-to-annual subscription-change paths while the customer is trialing. Annual switching can launch after the trial has converted to paid monthly, with copy that states whether the customer pays the annual amount immediately or at the next renewal.</p>
+				</div>
+				<div class="card accent-blue">
+					<h3>Trial claims</h3>
+					<p>Trial eligibility is denied if the household, owner user, or RevenueCat app user ID has already reserved or started a trial. Abandoned reservations expire automatically; support-only overrides require an audit note and should not be available from client code.</p>
+				</div>
+			</div>
+		</section>
+
+		<section class="section">
+			<div class="section-head">
+				<h2>Client Work</h2>
+				<p>The UI should make billing status operationally obvious without turning the app into a marketing funnel.</p>
+			</div>
+			<div class="grid three">
+				<div class="card accent-blue">
+					<h3>Marketing site</h3>
+					<ul class="list">
+						<li>Rewrite <span class="code">/pricing</span> around the 14-day free trial and $9/month renewal.</li>
+						<li>Update SEO title, description, sitemap output checks, FAQ text, and "free early beta" claims across landing pages and ad surfaces.</li>
+						<li>Add clear cancellation and renewal language before checkout.</li>
+					</ul>
+				</div>
+				<div class="card accent-sage">
+					<h3>Web app</h3>
+					<ul class="list">
+						<li>Add a Billing tab to <span class="code">Settings</span>.</li>
+						<li>Show plan, free-trial status, trial end date, renewal date, current usage, forwarding activation state, owner-only manage actions, and support contact affordance.</li>
+						<li>Hide annual switching while status is <span class="code">trialing</span>. If annual is offered later, use explicit pay-today or next-renewal copy, not a generic "save with annual" link.</li>
+						<li>Start RevenueCat Stripe Checkout only after <span class="code">preparePurchase</span> succeeds.</li>
+					</ul>
+				</div>
+				<div class="card accent-gold">
+					<h3>Mobile app</h3>
+					<ul class="list">
+						<li>Add RevenueCat React Native SDK configuration and iOS paywall entrypoint.</li>
+						<li>Add restore purchases and Customer Center/manage route.</li>
+						<li>Disable copy/share forwarding-address actions until the backend reports active trial, paid, legacy, or grace access.</li>
+						<li>Keep iOS compliant: no in-app steering to web checkout for digital subscription access.</li>
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<section class="section">
+			<div class="section-head">
+				<h2>Rollout Plan</h2>
+				<p>Do not flip marketing or enforcement before provider setup and billing-state mirroring are proven.</p>
+			</div>
+			<div class="timeline">
+				<div class="timeline-item">
+					<strong>Phase 0</strong>
+					<h3>Decisions</h3>
+					<p>Confirm countries, tax handling, payment-method requirement, refund policy after renewal, annual visibility, and gross-margin threshold. Trial length (14 days), founders (none), lapse behavior, and gating point are already decided below.</p>
+				</div>
+				<div class="timeline-item">
+					<strong>Phase 1</strong>
+					<h3>Provider setup</h3>
+					<p>Create RevenueCat project/apps, sandbox Stripe Billing products (Managed Payments), Apple sandbox/test IAP products, intro offers, test offering, paywall, Customer Center, and sandbox testers. Do not create production live-priced products until Phase 0 signoff is complete.</p>
+				</div>
+				<div class="timeline-item">
+					<strong>Phase 2</strong>
+					<h3>Mirror only</h3>
+					<p>Add Convex billing schema, prepare/sync APIs, webhook route, admin/debug sync, and the single comp grant, without enforcement.</p>
+				</div>
+				<div class="timeline-item">
+					<strong>Phase 3</strong>
+					<h3>Surfaces</h3>
+					<p>Add web Billing settings, mobile paywall/restore/manage paths, and marketing copy behind a launch flag or unreleased branch.</p>
+				</div>
+				<div class="timeline-item">
+					<strong>Phase 4</strong>
+					<h3>Soft launch</h3>
+					<p>Show plan and usage, route test users through checkout, monitor webhooks and syncs, and keep the one existing household on its comp grant.</p>
+				</div>
+				<div class="timeline-item">
+					<strong>Phase 5</strong>
+					<h3>Enforcement</h3>
+					<p>Require an active free trial or paid subscription for forwarding activation and processing as soon as the mirror is stable. The one comped household is exempt; there is no existing-user migration to run.</p>
+				</div>
+			</div>
+		</section>
+
+		<section class="section">
+			<div class="section-head">
+				<h2>Testing And Launch Checks</h2>
+				<p>Green typechecks are necessary but not sufficient; billing needs lifecycle and support-case testing.</p>
+			</div>
+			<div class="grid two">
+				<div class="phase">
+					<h3>Automated checks</h3>
+					<ul class="list">
+						<li>Convex tests for owner-only purchase prep, webhook dedupe, provider-state recompute, comp grant, paid access, no-access denial, and outage fail-open behavior.</li>
+						<li>Focused tests for usage cap derivation through the billing-access helper.</li>
+						<li>Convex tests for forwarding activation gating, unpaid inbound skip-before-body-fetch behavior, trial-claim reservation expiry, duplicate household trial denial, and admin override audit notes.</li>
+						<li>Web tests for Billing tab states, checkout start, manage link, non-owner copy, and unpaid gating copy.</li>
+						<li>Mobile Jest tests for purchase state rendering and restore/manage routes; use <span class="code">--watchman=false</span> in this environment.</li>
+						<li>After Convex public contract changes, run <span class="code">pnpm exec convex codegen</span>, then relevant typechecks.</li>
+					</ul>
+				</div>
+				<div class="phase">
+					<h3>Manual provider QA</h3>
+					<ul class="list">
+						<li>Web sandbox: free trial start, cancel before renewal, failed payment at conversion, successful renewal, annual switch, Customer Center, receipt email, and refund path after renewal.</li>
+						<li>Annual QA: confirm annual is unavailable during trial, then confirm the post-trial annual path states the exact charge timing before the customer commits.</li>
+						<li>iOS sandbox/TestFlight: IAP purchase, restore, reinstall, account switching, cancellation, billing retry/grace, duplicate trial attempt, and web-purchased access restored through sign-in.</li>
+						<li>RevenueCat dashboard: customer state, active entitlements, intro eligibility, restore behavior, webhook delivery, and event replay behavior.</li>
+						<li>Support drills: duplicate account, paid but capped, canceled but still active until period end, refund request, and comped-household access.</li>
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<section class="section">
+			<div class="section-head">
+				<h2>Success Metrics</h2>
+				<p>Instrument the paid launch before traffic is sent to it. Trial enforcement should be reversible unless the funnel, support load, and unit economics are visible.</p>
+			</div>
+			<table>
+				<thead>
+					<tr>
+						<th>Metric group</th>
+						<th>Events and measures</th>
+						<th>Launch gate</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<td>Acquisition funnel</td>
+						<td>Pricing page view, signup click, account created, household created, checkout opened, trial started, checkout canceled, checkout failed.</td>
+						<td>Daily dashboard shows counts and drop-off by web/iOS, marketing page, and campaign source before the public copy flips.</td>
+					</tr>
+					<tr>
+						<td>Activation</td>
+						<td>Forwarding activated, first email received, first email processed, first suggestion accepted, first reminder scheduled, partner invited.</td>
+						<td>Trial success is judged by first useful processed email, not only by trial start. Alert if trial starts rise without first-email activation.</td>
+					</tr>
+					<tr>
+						<td>Conversion and churn</td>
+						<td>Trial canceled before renewal, trial converted to paid, renewal succeeded, renewal failed, billing recovered, subscription canceled, refund requested.</td>
+						<td>Track cohort conversion by trial-start week and by first-email activation status. Do not optimize pricing from blended totals alone.</td>
+					</tr>
+					<tr>
+						<td>Unit economics</td>
+						<td>Email usage, image usage, AI request usage, provider USD cost, gross margin per trialing household, gross margin per paid household.</td>
+						<td>Enforcement waits until worst-case trial utilization and paid Household margins clear the owner-approved threshold.</td>
+					</tr>
+					<tr>
+						<td>Support and trust</td>
+						<td>Paid-but-capped reports, duplicate account reports, restore failures, refund requests, surprise-renewal complaints, unpaid inbound skip count.</td>
+						<td>Support categories and owner alerting exist before launch. Any spike in surprise-renewal or restore complaints pauses paid-copy expansion.</td>
+					</tr>
+				</tbody>
+			</table>
+		</section>
+
+		<section class="section">
+			<div class="section-head">
+				<h2>Owner/Admin Setup</h2>
+				<p>These are not engineering tasks, but production enforcement should wait until they are complete.</p>
+			</div>
+			<div class="grid three">
+				<div class="card accent-blue">
+					<h3>Accounts</h3>
+					<ul class="list">
+						<li>RevenueCat production and sandbox/test project access.</li>
+						<li>Stripe account with identity verification (individual or business), bank account, and <strong>Managed Payments</strong> enabled (Stripe = merchant of record; it collects and remits tax).</li>
+						<li>Apple Developer and App Store Connect paid agreements, tax, banking, IAP access, and sandbox testers.</li>
+					</ul>
+				</div>
+				<div class="card accent-gold">
+					<h3>Offer setup</h3>
+					<ul class="list">
+						<li>RevenueCat free-trial period (Stripe Billing intro offer) on monthly Household, first in sandbox/test only.</li>
+						<li>Apple free-trial introductory offer for the monthly Household subscription, first in sandbox/TestFlight only.</li>
+						<li>Production product creation is blocked until price, countries, refund policy, tax handling, and COGS are signed off. Use versioned product IDs for live products.</li>
+						<li>One-time manual comp grant for the single existing household. No grace program, no founders products.</li>
+					</ul>
+				</div>
+				<div class="card accent-sage">
+					<h3>Operations</h3>
+					<ul class="list">
+						<li>Refund policy and support macros.</li>
+						<li>Comp the single existing household before enforcement (no migration comms needed).</li>
+						<li>Convex env vars for RevenueCat SDK keys, server key, and webhook secret in dev, staging/preview if used, and production.</li>
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<section class="section">
+			<div class="section-head">
+				<h2>Resolved Decisions</h2>
+				<p>These are now decided defaults, captured explicitly because the app is launched and billing changes affect existing customers. Revisit only with cause.</p>
+			</div>
+			<table>
+				<thead>
+					<tr>
+						<th>Decision</th>
+						<th>Recommended default</th>
+						<th>Why it matters</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<td>Free trial length and payment method</td>
+						<td>14-day card-backed free trial.</td>
+						<td>Short enough to limit variable-cost exposure, long enough to process a real school-email cycle, and clear enough for App Store and web checkout terms.</td>
+					</tr>
+					<tr>
+						<td>Existing user</td>
+						<td>Comp the single pre-launch household permanently with a manual Convex grant. No grace tier, notice window, backfill, or reconciliation audit. Everyone else is a new household.</td>
+						<td>With one existing user, a migration program is pure overhead. A manual comp removes an entire pillar of complexity at near-zero risk.</td>
+					</tr>
+					<tr>
+						<td>Lapse / expiry behavior</td>
+						<td>Read-only grace: existing reminders keep firing for a grace window; only new ingestion and LLM processing stop.</td>
+						<td>Silently dropping a reminder could cause a real missed pickup. Degrading gently protects trust in a logistics app while still pressuring conversion.</td>
+					</tr>
+					<tr>
+						<td>Subscription owner leaves household</td>
+						<td>Access persists to the end of the paid period; the remaining owner is prompted to take over billing with a new subscription.</td>
+						<td>Co-parent separations are a real, recurring scenario, and RevenueCat subscriptions are per-user, so an in-place transfer is not possible.</td>
+					</tr>
+					<tr>
+						<td>Price and unit economics</td>
+						<td>Keep $9/month and $79/year provisionally, but model COGS at full caps and for a fully-utilized trial before enforcement; adjust price or caps if margin is thin.</td>
+						<td>Caps run real LLM and email cost. $9 must clear COGS with healthy margin, including the free-trial period that is spent at $0.</td>
+					</tr>
+					<tr>
+						<td>Annual plan at first checkout</td>
+						<td>Start with monthly free trial as the primary checkout; do not expose annual switching while the subscription is trialing. Add annual only after trial conversion or through a separate clearly labeled annual checkout.</td>
+						<td>Provider subscription changes can end a free trial immediately and charge the new product immediately. Hiding annual during trial prevents surprise charges and confused support cases.</td>
+					</tr>
+					<tr>
+						<td>Where to gate unpaid users</td>
+						<td>Gate forwarding activation, inbound body storage, attachment extraction, and LLM processing, not account creation or household creation.</td>
+						<td>Lets users understand setup before payment while avoiding unpaid variable-cost work and avoiding durable storage of full email content for unpaid households.</td>
+					</tr>
+					<tr>
+						<td>Forwarding activation</td>
+						<td>Do not show or email a usable forwarding address until the household has active trial, paid, legacy, or grace access.</td>
+						<td>Prevents a confusing state where users can forward mail but Solenne refuses to process it, and keeps billing gates aligned across onboarding, Settings, and inbound email handling.</td>
+					</tr>
+					<tr>
+						<td>Trial abuse prevention</td>
+						<td>Use provider eligibility plus Convex trial claims keyed by household, owner user, and RevenueCat app user ID. Abandoned checkout reservations expire; support overrides are audited.</td>
+						<td>RevenueCat and Apple eligibility are not naturally household-scoped, so Solenne must enforce household-level and owner-level trial policy itself.</td>
+					</tr>
+					<tr>
+						<td>Production product safety</td>
+						<td>Use sandbox products until price and COGS are final. Live products use versioned IDs and are mapped from canonical plans through config.</td>
+						<td>Prevents provisional prices from becoming hard-coded, hard-to-migrate production products.</td>
+					</tr>
+					<tr>
+						<td>Refund policy</td>
+						<td>For web, offer a 7-day refund window after the first paid renewal; for iOS, route through Apple's refund flow.</td>
+						<td>A free trial lowers buyer risk, but renewal complaints still need a clear support policy.</td>
+					</tr>
+					<tr>
+						<td>Family Plus and Concierge</td>
+						<td>Keep out of public pricing until the differentiating features are real.</td>
+						<td>A paid launch should sell trust, not roadmap promises.</td>
+					</tr>
+				</tbody>
+			</table>
+		</section>
+
+		<section class="section">
+			<div class="section-head">
+				<h2>References</h2>
+				<p>Provider details should be rechecked before implementation because billing products, store rules, and SDK behavior change over time.</p>
+			</div>
+			<div class="grid two">
+				<div class="card">
+					<h3>RevenueCat</h3>
+					<ul class="list">
+						<li><a href="https://www.revenuecat.com/docs/web/integrations/stripe/stripe-managed-payments">Stripe Managed Payments with RevenueCat</a></li>
+						<li><a href="https://www.revenuecat.com/docs/web/integrations/stripe">RevenueCat Stripe Billing integration</a></li>
+						<li><a href="https://www.revenuecat.com/docs/projects/restore-behavior">RevenueCat restore behavior</a></li>
+						<li><a href="https://www.revenuecat.com/docs/customers/identifying-customers">RevenueCat customer identity</a></li>
+						<li><a href="https://www.revenuecat.com/docs/subscription-guidance/subscription-offers/ios-subscription-offers">iOS subscription offers with RevenueCat</a></li>
+					</ul>
+				</div>
+				<div class="card">
+					<h3>Store and processor</h3>
+					<ul class="list">
+						<li><a href="https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-introductory-offers-for-auto-renewable-subscriptions">Apple App Store Connect introductory offers</a></li>
+						<li><a href="https://docs.stripe.com/billing/subscriptions/trials">Stripe trial offer API reference</a> for background only; v1 should not bypass RevenueCat.</li>
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<p class="footer">Updated 2026-06-17. Decisions captured: fixed 14-day trial, full trial caps, no founders SKU, the single existing household comped manually (no migration program), read-only lapse grace, owner-leaves take-over, caps derived from versioned plan-config, forwarding activation gated before address exposure, inbound unpaid mail skipped before body storage, annual switching hidden during trial, versioned live product IDs after signoff, Convex trial-claim abuse prevention, launch metrics, and web/iOS shipped concurrently off a shared core with decoupled release gates. This document is an implementation plan, not a deployed billing change. Do not enforce trial or paid access until provider configuration, the comp grant, sandbox QA, metrics instrumentation, and production mirror monitoring are complete.</p>
+		</div>
+
+		<div class="tab-panel" id="panel-implementation" role="tabpanel">
+			<section class="hero">
+				<div>
+					<p class="eyebrow">Engineering runbook</p>
+					<h1>Implementation plan, in build order.</h1>
+					<p class="lede">The how, not the why. This sequences the manual provider setup and the code work so each step lands on the one before it. Decisions are locked in the Strategy tab; this tab assumes them.</p>
+					<div class="pill-row" style="margin-top: 24px;">
+						<span class="pill green">Shared core, decoupled web/iOS release</span>
+						<span class="pill">Mirror ships dark first</span>
+						<span class="pill">Comp the one existing household</span>
+					</div>
+				</div>
+				<aside class="hero-card">
+					<div class="price-lockup">
+						<p class="eyebrow">Legend</p>
+						<div class="pill-row">
+							<span class="badge warn">Manual</span>
+							<span class="badge keep">Code</span>
+							<span class="badge">Ops</span>
+						</div>
+						<p style="margin-top: 10px;"><strong>Manual</strong> is you in a provider dashboard. <strong>Code</strong> is this repo. <strong>Ops</strong> is config, secrets, or CLI. Every task names files and an acceptance bar.</p>
+					</div>
+					<div class="callout">
+						<strong>Two inputs to confirm first</strong>
+						The <span class="code">aiUsageCap</span> default is a placeholder, and the comped household's <span class="code">_id</span> must be identified before A4.
+					</div>
+				</aside>
+			</section>
+
+			<section class="section">
+				<div class="section-head">
+					<h2>Current-State Anchors</h2>
+					<p>The build attaches to code that already exists. These are the real call sites.</p>
+				</div>
+				<div class="grid two">
+					<div class="card accent-blue">
+						<h3>What exists</h3>
+						<ul class="list">
+							<li>Caps already on <span class="code">households</span> (<span class="code">emailProcessingCap</span>, <span class="code">imageProcessingCap</span>, <span class="code">aiUsageCap</span>) but defaulted to <span class="code">"unlimited"</span>; read via <span class="code">getHouseholdCap</span> in <span class="code">email_usage.ts</span>, <span class="code">image_usage.ts</span>, <span class="code">ai_usage.ts</span>.</li>
+							<li>Webhook + secret pattern to copy: <span class="code">convex/resend_http.ts</span> (HMAC + <span class="code">env</span>) and the router in <span class="code">convex/http.ts</span>.</li>
+							<li>Identity: Convex Auth; <span class="code">users._id</span> is the stable key handed to RevenueCat.</li>
+							<li>No billing/RevenueCat/Stripe code yet — greenfield.</li>
+						</ul>
+					</div>
+					<div class="card accent-clay">
+						<h3>The three enforcement gates</h3>
+						<ul class="list">
+							<li><span class="code">ensureForwardingSourceForHousehold</span> (<span class="code">convex/forwarding.ts</span>) — forwarding activation.</li>
+							<li><span class="code">resend_actions.processInboundEmailEvent</span> — gate <span class="code">canIngestEmail</span> before storing the body.</li>
+							<li><span class="code">ingestion_actions.processMessageExtraction</span> — gate <span class="code">canProcessLlm</span> before the LLM call.</li>
+						</ul>
+					</div>
+				</div>
+			</section>
+
+			<section class="section">
+				<div class="section-head">
+					<h2>1 · Manual Prerequisites</h2>
+					<p>Gate production, not development. Start the Apple paperwork on day one; it is the longest pole.</p>
+				</div>
+				<div class="grid four">
+					<div class="card accent-clay">
+						<span class="badge warn">Manual</span>
+						<h3>Apple</h3>
+						<ul class="list">
+							<li>Sign Paid Apps agreement; complete tax + banking.</li>
+							<li>Auto-renewable subscription group + monthly/annual products.</li>
+							<li>14-day intro offer on monthly.</li>
+							<li>In-App Purchase Key for RevenueCat; sandbox testers.</li>
+						</ul>
+					</div>
+					<div class="card accent-clay">
+						<span class="badge warn">Manual</span>
+						<h3>Stripe</h3>
+						<ul class="list">
+							<li>Identity (individual or business), bank, verification.</li>
+							<li>Managed Payments → Stripe is MoR, remits VAT/GST.</li>
+							<li>No direct Stripe code — RC Stripe Billing owns it.</li>
+						</ul>
+					</div>
+					<div class="card accent-clay">
+						<span class="badge warn">Manual</span>
+						<h3>RevenueCat</h3>
+						<ul class="list">
+							<li>Project + iOS app (IAP key) + Stripe Billing app (Managed Payments).</li>
+							<li>Full config in section 3.</li>
+						</ul>
+					</div>
+					<div class="card accent-gold">
+						<span class="badge">Ops</span>
+						<h3>Secrets</h3>
+						<ul class="list">
+							<li>Convex: <span class="code">REVENUECAT_SECRET_API_KEY</span>, <span class="code">REVENUECAT_WEBHOOK_SECRET</span> (dev/preview/prod).</li>
+							<li>Web build: <span class="code">VITE_REVENUECAT_WEB_BILLING_KEY</span>.</li>
+							<li>Mobile build: <span class="code">EXPO_PUBLIC_REVENUECAT_IOS_KEY</span>.</li>
+							<li>Public keys never in Convex; secret keys never in clients.</li>
+						</ul>
+					</div>
+				</div>
+			</section>
+
+			<section class="section">
+				<div class="section-head">
+					<h2>2 · Convex Backend (the shared core)</h2>
+					<p>Build order: schema → plan-config → access helper → comp → prepare/sync → webhook → gates. First release is additive and enforcement-free; gates ship dark behind <span class="code">ENFORCE_BILLING</span>.</p>
+				</div>
+				<table>
+					<thead>
+						<tr>
+							<th>Step</th>
+							<th>Work and files</th>
+							<th>Acceptance</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td>A1 Schema</td>
+							<td>Add <span class="code">billingCustomers</span>, <span class="code">householdBillingAccess</span> (mirror, incl. <span class="code">lastKnownGoodActive/At</span> for fail-open), <span class="code">billingWebhookEvents</span>, <span class="code">billingTrialClaims</span>, <span class="code">billingManualGrants</span> to <span class="code">convex/schema.ts</span>.</td>
+							<td>Codegen clean; no existing table narrowed; indexes by household, owner, RC app user id, event id.</td>
+						</tr>
+						<tr>
+							<td>A2 Plan-config</td>
+							<td>New <span class="code">convex/lib/billing_plans.ts</span> mapping plan → caps + flags (household 250/75, comp unlimited, none 0). Trial uses the household plan.</td>
+							<td>A cap change is a one-line edit, no data migration.</td>
+						</tr>
+						<tr>
+							<td>A3 Access helper</td>
+							<td>New <span class="code">convex/billing.ts</span>: <span class="code">getHouseholdBillingAccess(ctx, householdId)</span> → plan/status/caps/<span class="code">canActivateForwarding</span>/<span class="code">canIngestEmail</span>/<span class="code">canProcessLlm</span>. Comp = all open. Grace = reminders fire, new ingestion stops. Fail-open within TTL on provider error.</td>
+							<td>Every gate and usage path reads this one helper; states unit-tested incl. fail-open vs fail-closed.</td>
+						</tr>
+						<tr>
+							<td>A4 Comp grant</td>
+							<td>Internal <span class="code">grantComp({ householdId, reason })</span> inserts a <span class="code">billingManualGrants</span> row; run once for the existing household via <span class="code">npx convex run</span>.</td>
+							<td>That household reads <span class="code">plan:"comp"</span>, all gates open, before any enforcement.</td>
+						</tr>
+						<tr>
+							<td>A5 Purchase prep</td>
+							<td><span class="code">billing.preparePurchase</span>: require signed-in owner of current household; ensure <span class="code">billingCustomers</span> mapping (<span class="code">appUserId = users._id</span>); reject conflicting trial claim; create short-lived <span class="code">reserved</span> claim. Returns <span class="code">{ appUserId, offeringId }</span>.</td>
+							<td>Non-owners rejected; a second household can't start a second trial; abandoned reservations expire.</td>
+						</tr>
+						<tr>
+							<td>A6 Sync</td>
+							<td><span class="code">billing.syncCurrentUserBillingState</span> + internal <span class="code">syncByAppUserId</span>: fetch authoritative RC state via REST, recompute the mirror (set last-known-good), advance claim state.</td>
+							<td>Access recomputed from provider, never client claims; mirror matches RC across the lifecycle.</td>
+						</tr>
+						<tr>
+							<td>A7 Webhook</td>
+							<td>New <span class="code">convex/revenuecat_http.ts</span> <span class="code">httpAction</span> at <span class="code">/webhooks/revenuecat</span>: verify Authorization secret, dedupe by <span class="code">event.id</span>, then call sync. Register in <span class="code">convex/http.ts</span>.</td>
+							<td>Duplicates are no-ops; events are invalidation signals only; bad signature → 401.</td>
+						</tr>
+						<tr>
+							<td>A8 Caps → config</td>
+							<td>Point <span class="code">getHouseholdCap</span> in <span class="code">email_usage.ts</span>/<span class="code">image_usage.ts</span>/<span class="code">ai_usage.ts</span> at the access helper's plan-config caps.</td>
+							<td>Cap-derivation tests pass through the helper; unlimited/comp households unchanged.</td>
+						</tr>
+						<tr>
+							<td>A9 Gates (dark)</td>
+							<td>Gate the three call sites on <span class="code">canActivateForwarding</span>/<span class="code">canIngestEmail</span> (before body storage)/<span class="code">canProcessLlm</span>, all behind <span class="code">ENFORCE_BILLING</span>.</td>
+							<td>Flag off = identical to today; flag on = unpaid new household can't expose an address, store bodies, or trigger LLM cost.</td>
+						</tr>
+						<tr>
+							<td>A10 Tests</td>
+							<td><span class="code">convex/billing.vitest.ts</span> + touch usage tests. Then <span class="code">pnpm exec convex codegen</span> → <span class="code">pnpm test:convex</span>.</td>
+							<td>Owner-only prep, dedupe, recompute, comp, all access states, fail-open, claim expiry, inbound skip-before-fetch covered.</td>
+						</tr>
+					</tbody>
+				</table>
+			</section>
+
+			<section class="section">
+				<div class="section-head">
+					<h2>3 · RevenueCat Configuration</h2>
+					<p><span class="badge warn">Manual</span> Parallel with section 2. Sandbox/test first; live-priced products only after price/COGS signoff.</p>
+				</div>
+				<div class="grid two">
+					<div class="card accent-sage">
+						<h3>Products and offerings</h3>
+						<ul class="list">
+							<li>Entitlement <span class="code">household</span> only. No founders entitlement.</li>
+							<li>Import iOS products + create Stripe Billing products (Managed Payments); attach the 14-day intro to monthly on both.</li>
+							<li>Offering <span class="code">default</span> (monthly primary + annual); client hides annual during trial. Offering <span class="code">test</span> for QA.</li>
+							<li>Enable hosted Customer Center.</li>
+						</ul>
+					</div>
+					<div class="card accent-sage">
+						<h3>Wiring and eligibility</h3>
+						<ul class="list">
+							<li>Webhook → <span class="code">/webhooks/revenuecat</span> with the Authorization header = <span class="code">REVENUECAT_WEBHOOK_SECRET</span>.</li>
+							<li>Intro eligibility = new customers; Convex trial-claims enforce the household-level rule RC can't.</li>
+							<li>Distribute keys: server secret → Convex; public keys → web and mobile builds.</li>
+						</ul>
+					</div>
+				</div>
+			</section>
+
+			<section class="section">
+				<div class="section-head">
+					<h2>4 · Clients and Marketing</h2>
+					<p><span class="badge keep">Code</span> Two thin clients over the one backend, plus the copy sweep.</p>
+				</div>
+				<div class="grid three">
+					<div class="card accent-blue">
+						<h3>Web · <span class="code">apps/web</span></h3>
+						<ul class="list">
+							<li>RevenueCat Web SDK; <span class="code">logIn(users._id)</span> after auth.</li>
+							<li>New <span class="code">BillingSettingsSection.tsx</span> under <span class="code">components/routes/settings/</span>, linked from <span class="code">routes/_auth/_layout/settings.tsx</span>.</li>
+							<li>Show plan, trial/renewal dates, usage, owner-only manage; checkout only after <span class="code">preparePurchase</span>.</li>
+							<li>Hide annual switching while <span class="code">trialing</span>.</li>
+						</ul>
+					</div>
+					<div class="card accent-blue">
+						<h3>Mobile · <span class="code">apps/mobile</span></h3>
+						<ul class="list">
+							<li>Add <span class="code">react-native-purchases</span> (dev/prod build, not Expo Go); <span class="code">logIn(users._id)</span>.</li>
+							<li>Paywall + restore + Customer Center near <span class="code">screens/settings/</span>.</li>
+							<li>Disable forwarding-address copy until access is active.</li>
+							<li>No in-app steering to web checkout.</li>
+						</ul>
+					</div>
+					<div class="card accent-gold">
+						<h3>Marketing · <span class="code">apps/marketing</span></h3>
+						<ul class="list">
+							<li>Rewrite <span class="code">/pricing</span> around the 14-day trial → $9/mo.</li>
+							<li>Sweep "free for early households" across <span class="code">Pricing.tsx</span>, <span class="code">seo.ts</span>, <span class="code">marketingFaqs.ts</span>, heroes, CTAs, ad + SEO pages.</li>
+							<li>Add cancellation + renewal language before checkout.</li>
+						</ul>
+					</div>
+				</div>
+			</section>
+
+			<section class="section">
+				<div class="section-head">
+					<h2>5 · Metrics</h2>
+					<p><span class="badge keep">Code</span> / <span class="badge">Ops</span> Instrument before traffic; these are the enforcement gates.</p>
+				</div>
+				<div class="callout">
+					<strong>Enforcement waits on margin</strong>
+					Track the acquisition funnel, activation (first useful processed email), conversion/churn cohorts, unit economics (provider USD cost + gross margin per trialing and per paid household), and support/trust signals. Do not flip enforcement until worst-case trial utilization and paid margin clear your approved threshold.
+				</div>
+			</section>
+
+			<section class="section">
+				<div class="section-head">
+					<h2>6 · Sequenced Rollout</h2>
+					<p>Web and iOS share the core but release independently, so App Store review never blocks web revenue.</p>
+				</div>
+				<table>
+					<thead>
+						<tr>
+							<th>Phase</th>
+							<th>Work</th>
+							<th>Exit criteria</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td>0 Decisions</td>
+							<td>Confirm countries, tax, refund policy, margin threshold.</td>
+							<td>Price/COGS signoff; Apple paperwork submitted.</td>
+						</tr>
+						<tr>
+							<td>1 Provider setup</td>
+							<td>Sections 1 + 3 in sandbox/test only.</td>
+							<td>Sandbox purchase grants <span class="code">household</span>; webhook reaches Convex.</td>
+						</tr>
+						<tr>
+							<td>2 Mirror (dark)</td>
+							<td>A1–A10 with <span class="code">ENFORCE_BILLING</span> off; comp the existing household.</td>
+							<td>Mirror matches RC in prod; comp verified.</td>
+						</tr>
+						<tr>
+							<td>3 Surfaces</td>
+							<td>Sections 4 behind a launch flag / unreleased branch.</td>
+							<td>Web + mobile billing UIs work against sandbox.</td>
+						</tr>
+						<tr>
+							<td>4 Soft launch</td>
+							<td>Route test users through real checkout; watch webhooks/syncs/metrics.</td>
+							<td>Lifecycle + support drills pass; dashboards live.</td>
+						</tr>
+						<tr>
+							<td>5a Enforce — web</td>
+							<td>Flip <span class="code">ENFORCE_BILLING</span> for web; publish marketing copy.</td>
+							<td>New web households gated; comp unaffected.</td>
+						</tr>
+						<tr>
+							<td>5b Enforce — iOS</td>
+							<td>iOS build live once it clears App Store review.</td>
+							<td>iOS purchase + restore verified in prod.</td>
+						</tr>
+					</tbody>
+				</table>
+			</section>
+
+			<section class="section">
+				<div class="section-head">
+					<h2>7 · QA and Go-Live</h2>
+					<p>Green typechecks are necessary, not sufficient; billing needs lifecycle and support testing.</p>
+				</div>
+				<div class="grid two">
+					<div class="phase">
+						<h3>Test matrix</h3>
+						<ul class="list">
+							<li>Automated: <span class="code">test:convex</span>, <span class="code">test:web</span>, <span class="code">test:mobile</span> (<span class="code">--watchman=false</span>); after contract changes run codegen + typecheck.</li>
+							<li>Web sandbox: trial start, cancel, failed payment at conversion, renewal, Customer Center, receipt, refund; annual hidden during trial.</li>
+							<li>iOS sandbox/TestFlight: purchase, restore, reinstall, account switching, cancel, grace, duplicate-trial attempt, web-purchased access on sign-in.</li>
+							<li>Support drills: duplicate account, paid-but-capped, canceled-but-active, refund, comped household, lapse → grace (reminders still fire).</li>
+						</ul>
+					</div>
+					<div class="phase">
+						<h3>Go-live checklist</h3>
+						<ul class="list">
+							<li>Apple Paid Apps + banking/tax green; live products with versioned IDs.</li>
+							<li>Stripe live (Managed Payments); RC Stripe Billing connected.</li>
+							<li>Convex prod secrets set; mirror soaked and matching RC.</li>
+							<li>Existing household comped and verified open.</li>
+							<li>Fail-open TTL verified via simulated outage.</li>
+							<li>Margin dashboard above threshold; refund policy + macros published.</li>
+						</ul>
+					</div>
+				</div>
+			</section>
+
+			<section class="section">
+				<div class="section-head">
+					<h2>File Map</h2>
+					<p>What gets created versus edited.</p>
+				</div>
+				<div class="grid two">
+					<div class="card accent-sage">
+						<h3>New</h3>
+						<ul class="list">
+							<li><span class="code">convex/lib/billing_plans.ts</span></li>
+							<li><span class="code">convex/billing.ts</span>, <span class="code">convex/billing.vitest.ts</span></li>
+							<li><span class="code">convex/revenuecat_http.ts</span></li>
+							<li><span class="code">apps/web/.../settings/BillingSettingsSection.tsx</span></li>
+							<li>Mobile paywall/restore screens under <span class="code">apps/mobile/src/screens/settings/</span></li>
+						</ul>
+					</div>
+					<div class="card accent-blue">
+						<h3>Edited</h3>
+						<ul class="list">
+							<li><span class="code">convex/schema.ts</span>, <span class="code">convex/http.ts</span></li>
+							<li><span class="code">convex/forwarding.ts</span>, <span class="code">convex/resend_actions.ts</span>, <span class="code">convex/ingestion_actions.ts</span></li>
+							<li><span class="code">convex/email_usage.ts</span>, <span class="code">image_usage.ts</span>, <span class="code">ai_usage.ts</span></li>
+							<li><span class="code">apps/web/.../settings.tsx</span>; <span class="code">apps/mobile</span> package + settings</li>
+							<li><span class="code">apps/marketing</span> pricing/SEO/FAQ/hero/ad surfaces</li>
+						</ul>
+					</div>
+				</div>
+			</section>
+
+			<p class="footer">Companion to the Strategy tab. This is an implementation plan, not a deployed billing change. Do not enforce until provider configuration, the comp grant, sandbox QA, metrics instrumentation, and production mirror monitoring are complete.</p>
+		</div>
+	</main>
+	<script>
+		(function () {
+			var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+			tabs.forEach(function (tab) {
+				tab.addEventListener("click", function () {
+					var target = tab.getAttribute("data-panel");
+					tabs.forEach(function (t) {
+						t.classList.toggle("active", t === tab);
+					});
+					document.querySelectorAll(".tab-panel").forEach(function (panel) {
+						panel.classList.toggle("active", panel.id === target);
+					});
+					window.scrollTo({ top: 0, behavior: "smooth" });
+				});
+			});
+		})();
+	</script>
+</body>
+</html>

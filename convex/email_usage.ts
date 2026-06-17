@@ -3,6 +3,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internalMutation, query } from "./_generated/server";
+import { getHouseholdBillingAccess } from "./billing";
 import { requireHouseholdMember } from "./lib/helpers";
 
 const usageCapValidator = v.union(v.literal("unlimited"), v.number());
@@ -32,8 +33,8 @@ async function getHouseholdCap(
 	ctx: QueryCtx | MutationCtx,
 	householdId: Id<"households">,
 ): Promise<"unlimited" | number> {
-	const household = await ctx.db.get(householdId);
-	return household?.emailProcessingCap ?? DEFAULT_EMAIL_PROCESSING_CAP;
+	const access = await getHouseholdBillingAccess(ctx, householdId);
+	return access.caps.email ?? DEFAULT_EMAIL_PROCESSING_CAP;
 }
 
 async function getAiUsageForPeriod(

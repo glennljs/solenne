@@ -15,6 +15,7 @@ import type * as attachment_actions from "../attachment_actions.js";
 import type * as attachment_extractions from "../attachment_extractions.js";
 import type * as auth from "../auth.js";
 import type * as betaFeedback from "../betaFeedback.js";
+import type * as billing from "../billing.js";
 import type * as crons from "../crons.js";
 import type * as debug_ingestion_actions from "../debug_ingestion_actions.js";
 import type * as email from "../email.js";
@@ -40,6 +41,7 @@ import type * as lib_assistant_member_resolution from "../lib/assistant_member_r
 import type * as lib_assistant_proposals from "../lib/assistant_proposals.js";
 import type * as lib_assistant_shared from "../lib/assistant_shared.js";
 import type * as lib_assistant_tools from "../lib/assistant_tools.js";
+import type * as lib_billing_plans from "../lib/billing_plans.js";
 import type * as lib_editable_planning_record from "../lib/editable_planning_record.js";
 import type * as lib_email_addresses from "../lib/email_addresses.js";
 import type * as lib_email_config from "../lib/email_config.js";
@@ -69,6 +71,7 @@ import type * as owner_alerts from "../owner_alerts.js";
 import type * as quickcreate from "../quickcreate.js";
 import type * as resend_actions from "../resend_actions.js";
 import type * as resend_http from "../resend_http.js";
+import type * as revenuecat_http from "../revenuecat_http.js";
 import type * as seed from "../seed.js";
 import type * as users from "../users.js";
 import type * as waitlist from "../waitlist.js";
@@ -87,6 +90,7 @@ declare const fullApi: ApiFromModules<{
   attachment_extractions: typeof attachment_extractions;
   auth: typeof auth;
   betaFeedback: typeof betaFeedback;
+  billing: typeof billing;
   crons: typeof crons;
   debug_ingestion_actions: typeof debug_ingestion_actions;
   email: typeof email;
@@ -112,6 +116,7 @@ declare const fullApi: ApiFromModules<{
   "lib/assistant_proposals": typeof lib_assistant_proposals;
   "lib/assistant_shared": typeof lib_assistant_shared;
   "lib/assistant_tools": typeof lib_assistant_tools;
+  "lib/billing_plans": typeof lib_billing_plans;
   "lib/editable_planning_record": typeof lib_editable_planning_record;
   "lib/email_addresses": typeof lib_email_addresses;
   "lib/email_config": typeof lib_email_config;
@@ -141,6 +146,7 @@ declare const fullApi: ApiFromModules<{
   quickcreate: typeof quickcreate;
   resend_actions: typeof resend_actions;
   resend_http: typeof resend_http;
+  revenuecat_http: typeof revenuecat_http;
   seed: typeof seed;
   users: typeof users;
   waitlist: typeof waitlist;

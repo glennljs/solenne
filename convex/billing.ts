@@ -1,0 +1,1082 @@
+import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
+import type { ActionCtx, MutationCtx, QueryCtx } from "./_generated/server";
+import {
+	action,
+	env,
+	internalAction,
+	internalMutation,
+	internalQuery,
+	mutation,
+	query,
+} from "./_generated/server";
+import {
+	BILLING_PLAN_VERSION,
+	type BillingPlan,
+	PLAN_CONFIG,
+	type UsageCap,
+} from "./lib/billing_plans";
+import {
+	requireHouseholdMember,
+	requireHouseholdOwner,
+	requireUser,
+} from "./lib/helpers";
+
+const REVENUECAT_API_BASE_URL = "https://api.revenuecat.com/v1";
+const HOUSEHOLD_ENTITLEMENT_ID = "household";
+const DEFAULT_OFFERING_ID = "default";
+const TRIAL_RESERVATION_TTL_MS = 30 * 60 * 1000;
+const FAIL_OPEN_TTL_MS = 72 * 60 * 60 * 1000;
+
+const usageCapValidator = v.union(v.literal("unlimited"), v.number());
+const billingPlanValidator = v.union(
+	v.literal("household"),
+	v.literal("comp"),
+	v.literal("none"),
+);
+const billingStatusValidator = v.union(
+	v.literal("trialing"),
+	v.literal("active"),
+	v.literal("in_grace"),
+	v.literal("expired"),
+	v.literal("canceled"),
+	v.literal("none"),
+);
+const billingSourceValidator = v.union(
+	v.literal("revenuecat"),
+	v.literal("manual_comp"),
+);
+const billingAccessValidator = v.object({
+	planVersion: v.number(),
+	plan: billingPlanValidator,
+	status: billingStatusValidator,
+	source: billingSourceValidator,
+	entitlementActive: v.boolean(),
+	caps: v.object({
+		email: usageCapValidator,
+		image: usageCapValidator,
+		ai: usageCapValidator,
+	}),
+	partnerInvite: v.boolean(),
+	canActivateForwarding: v.boolean(),
+	canIngestEmail: v.boolean(),
+	canProcessLlm: v.boolean(),
+	trialEndsAt: v.optional(v.number()),
+	currentPeriodEnd: v.optional(v.number()),
+	willRenew: v.optional(v.boolean()),
+	managementUrl: v.optional(v.string()),
+});
+
+const providerStateValidator = v.object({
+	plan: billingPlanValidator,
+	status: billingStatusValidator,
+	entitlementActive: v.boolean(),
+	trialEndsAt: v.optional(v.number()),
+	currentPeriodEnd: v.optional(v.number()),
+	willRenew: v.optional(v.boolean()),
+	managementUrl: v.optional(v.string()),
+});
+
+type BillingStatus =
+	| "trialing"
+	| "active"
+	| "in_grace"
+	| "expired"
+	| "canceled"
+	| "none";
+type BillingSource = "revenuecat" | "manual_comp";
+type TrialClaimState =
+	| "reserved"
+	| "started"
+	| "converted"
+	| "expired"
+	| "canceled";
+type BillingAccess = {
+	planVersion: number;
+	plan: BillingPlan;
+	status: BillingStatus;
+	source: BillingSource;
+	entitlementActive: boolean;
+	caps: {
+		email: UsageCap;
+		image: UsageCap;
+		ai: UsageCap;
+	};
+	partnerInvite: boolean;
+	canActivateForwarding: boolean;
+	canIngestEmail: boolean;
+	canProcessLlm: boolean;
+	trialEndsAt?: number;
+	currentPeriodEnd?: number;
+	willRenew?: boolean;
+	managementUrl?: string;
+};
+type ProviderState = {
+	plan: BillingPlan;
+	status: BillingStatus;
+	entitlementActive: boolean;
+	trialEndsAt?: number;
+	currentPeriodEnd?: number;
+	willRenew?: boolean;
+	managementUrl?: string;
+};
+type AccessRowPatch = Partial<
+	Pick<
+		Doc<"householdBillingAccess">,
+		| "plan"
+		| "status"
+		| "source"
+		| "entitlementActive"
+		| "ownerUserId"
+		| "revenueCatAppUserId"
+		| "trialEndsAt"
+		| "currentPeriodEnd"
+		| "willRenew"
+		| "managementUrl"
+		| "lastSyncedAt"
+		| "lastKnownGoodActive"
+		| "lastKnownGoodAt"
+		| "lastProviderSyncFailedAt"
+		| "lastProviderSyncError"
+	>
+>;
+
+function cleanOptionalString(value: string | undefined): string | undefined {
+	const trimmed = value?.trim();
+	return trimmed ? trimmed : undefined;
+}
+
+export function isBillingEnforcementEnabled(): boolean {
+	return env.ENFORCE_BILLING === "true";
+}
+
+function isActiveBillingStatus(status: BillingStatus): boolean {
+	return status === "trialing" || status === "active" || status === "in_grace";
+}
+
+function asRevenueCatAppUserId(userId: Id<"users">): string {
+	return userId;
+}
+
+function getPlanCaps(
+	plan: BillingPlan,
+	household: Doc<"households"> | null,
+	options: { legacyUnmirrored?: boolean } = {},
+): BillingAccess["caps"] {
+	const config = PLAN_CONFIG[plan];
+	if (options.legacyUnmirrored) {
+		return {
+			email: household?.emailProcessingCap ?? "unlimited",
+			image: household?.imageProcessingCap ?? "unlimited",
+			ai: household?.aiUsageCap ?? "unlimited",
+		};
+	}
+	return {
+		email: household?.emailProcessingCap ?? config.emailCap,
+		image: household?.imageProcessingCap ?? config.imageCap,
+		ai: household?.aiUsageCap ?? config.aiCap,
+	};
+}
+
+function serializeAccess(args: {
+	household: Doc<"households"> | null;
+	plan: BillingPlan;
+	status: BillingStatus;
+	source: BillingSource;
+	entitlementActive: boolean;
+	trialEndsAt?: number;
+	currentPeriodEnd?: number;
+	willRenew?: boolean;
+	managementUrl?: string;
+	legacyUnmirrored?: boolean;
+}): BillingAccess {
+	const caps = getPlanCaps(args.plan, args.household, {
+		legacyUnmirrored: args.legacyUnmirrored,
+	});
+	const canUsePaidWriteFeatures =
+		args.source === "manual_comp" ||
+		(args.entitlementActive &&
+			(args.status === "trialing" || args.status === "active"));
+	return {
+		planVersion: BILLING_PLAN_VERSION,
+		plan: args.plan,
+		status: args.status,
+		source: args.source,
+		entitlementActive: args.entitlementActive,
+		caps,
+		partnerInvite: PLAN_CONFIG[args.plan].partnerInvite,
+		canActivateForwarding: canUsePaidWriteFeatures,
+		canIngestEmail: canUsePaidWriteFeatures,
+		canProcessLlm: canUsePaidWriteFeatures,
+		trialEndsAt: args.trialEndsAt,
+		currentPeriodEnd: args.currentPeriodEnd,
+		willRenew: args.willRenew,
+		managementUrl: args.managementUrl,
+	};
+}
+
+async function getManualGrant(
+	ctx: QueryCtx | MutationCtx,
+	householdId: Id<"households">,
+) {
+	const [grant] = await ctx.db
+		.query("billingManualGrants")
+		.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
+		.take(1);
+	return grant ?? null;
+}
+
+async function getAccessRow(
+	ctx: QueryCtx | MutationCtx,
+	householdId: Id<"households">,
+) {
+	const [access] = await ctx.db
+		.query("householdBillingAccess")
+		.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
+		.take(1);
+	return access ?? null;
+}
+
+function hasRecentProviderFailure(
+	row: Doc<"householdBillingAccess">,
+	nowTs: number,
+): boolean {
+	if (row.lastProviderSyncFailedAt === undefined) return false;
+	if (
+		row.lastSyncedAt !== undefined &&
+		row.lastProviderSyncFailedAt <= row.lastSyncedAt
+	) {
+		return false;
+	}
+	return nowTs - row.lastProviderSyncFailedAt <= FAIL_OPEN_TTL_MS;
+}
+
+function isEntitledFromAccessRow(
+	row: Doc<"householdBillingAccess">,
+	nowTs: number,
+): boolean {
+	if (!isActiveBillingStatus(row.status)) {
+		return (
+			row.lastKnownGoodActive === true &&
+			row.lastKnownGoodAt !== undefined &&
+			hasRecentProviderFailure(row, nowTs) &&
+			nowTs - row.lastKnownGoodAt <= FAIL_OPEN_TTL_MS
+		);
+	}
+	if (row.currentPeriodEnd === undefined || row.currentPeriodEnd > nowTs) {
+		return true;
+	}
+	return (
+		row.lastKnownGoodActive === true &&
+		row.lastKnownGoodAt !== undefined &&
+		hasRecentProviderFailure(row, nowTs) &&
+		nowTs - row.lastKnownGoodAt <= FAIL_OPEN_TTL_MS
+	);
+}
+
+export async function getHouseholdBillingAccess(
+	ctx: QueryCtx | MutationCtx,
+	householdId: Id<"households">,
+	nowTs = Date.now(),
+): Promise<BillingAccess> {
+	const household = await ctx.db.get(householdId);
+	const manualGrant = await getManualGrant(ctx, householdId);
+	if (manualGrant) {
+		return serializeAccess({
+			household,
+			plan: "comp",
+			status: "active",
+			source: "manual_comp",
+			entitlementActive: true,
+		});
+	}
+
+	const row = await getAccessRow(ctx, householdId);
+	if (!row) {
+		return serializeAccess({
+			household,
+			plan: "none",
+			status: "none",
+			source: "revenuecat",
+			entitlementActive: false,
+			legacyUnmirrored: !isBillingEnforcementEnabled(),
+		});
+	}
+
+	const entitlementActive = isEntitledFromAccessRow(row, nowTs);
+	return serializeAccess({
+		household,
+		plan: row.plan,
+		status: row.status,
+		source: row.source,
+		entitlementActive,
+		trialEndsAt: row.trialEndsAt,
+		currentPeriodEnd: row.currentPeriodEnd,
+		willRenew: row.willRenew,
+		managementUrl: row.managementUrl,
+		legacyUnmirrored: !isBillingEnforcementEnabled(),
+	});
+}
+
+async function upsertAccessRow(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+	patch: AccessRowPatch,
+) {
+	const existing = await getAccessRow(ctx, householdId);
+	if (existing) {
+		await ctx.db.patch(existing._id, patch);
+		return existing._id;
+	}
+	return await ctx.db.insert("householdBillingAccess", {
+		householdId,
+		plan: patch.plan ?? "none",
+		status: patch.status ?? "none",
+		source: patch.source ?? "revenuecat",
+		entitlementActive: patch.entitlementActive ?? false,
+		ownerUserId: patch.ownerUserId,
+		revenueCatAppUserId: patch.revenueCatAppUserId,
+		trialEndsAt: patch.trialEndsAt,
+		currentPeriodEnd: patch.currentPeriodEnd,
+		willRenew: patch.willRenew,
+		managementUrl: patch.managementUrl,
+		lastSyncedAt: patch.lastSyncedAt ?? Date.now(),
+		lastKnownGoodActive: patch.lastKnownGoodActive ?? false,
+		lastKnownGoodAt: patch.lastKnownGoodAt,
+		lastProviderSyncFailedAt: patch.lastProviderSyncFailedAt,
+		lastProviderSyncError: patch.lastProviderSyncError,
+	});
+}
+
+async function getCurrentHouseholdForUser(
+	ctx: QueryCtx | MutationCtx,
+	userId: Id<"users">,
+	preferredHouseholdId?: Id<"households">,
+) {
+	if (preferredHouseholdId !== undefined) {
+		const membership = await ctx.db
+			.query("householdMembers")
+			.withIndex("by_householdId_and_userId", (q) =>
+				q.eq("householdId", preferredHouseholdId).eq("userId", userId),
+			)
+			.unique();
+		if (!membership || membership.status !== "active") {
+			throw new ConvexError("Not an active member of this household");
+		}
+		return preferredHouseholdId;
+	}
+
+	const user = await ctx.db.get(userId);
+	if (user?.defaultHouseholdId !== undefined) {
+		const membership = await ctx.db
+			.query("householdMembers")
+			.withIndex("by_householdId_and_userId", (q) =>
+				q.eq("householdId", user.defaultHouseholdId!).eq("userId", userId),
+			)
+			.unique();
+		if (membership?.status === "active") {
+			return user.defaultHouseholdId;
+		}
+	}
+
+	const memberships = await ctx.db
+		.query("householdMembers")
+		.withIndex("by_userId", (q) => q.eq("userId", userId))
+		.take(20);
+	const membership = memberships.find((entry) => entry.status === "active");
+	if (!membership) throw new ConvexError("No current household");
+	return membership.householdId;
+}
+
+async function getBillingCustomerByUserId(
+	ctx: QueryCtx | MutationCtx,
+	userId: Id<"users">,
+) {
+	return await ctx.db
+		.query("billingCustomers")
+		.withIndex("by_userId", (q) => q.eq("userId", userId))
+		.unique();
+}
+
+async function ensureBillingCustomer(
+	ctx: MutationCtx,
+	userId: Id<"users">,
+	nowTs: number,
+) {
+	const appUserId = asRevenueCatAppUserId(userId);
+	const byUser = await getBillingCustomerByUserId(ctx, userId);
+	if (byUser) {
+		if (byUser.revenueCatAppUserId !== appUserId) {
+			await ctx.db.patch(byUser._id, {
+				revenueCatAppUserId: appUserId,
+				updatedAt: nowTs,
+			});
+		}
+		return { ...byUser, revenueCatAppUserId: appUserId };
+	}
+
+	const byAppUserId = await ctx.db
+		.query("billingCustomers")
+		.withIndex("by_revenueCatAppUserId", (q) =>
+			q.eq("revenueCatAppUserId", appUserId),
+		)
+		.unique();
+	if (byAppUserId && byAppUserId.userId !== userId) {
+		throw new ConvexError("RevenueCat customer is already linked");
+	}
+	if (byAppUserId) {
+		return byAppUserId;
+	}
+
+	const customerId = await ctx.db.insert("billingCustomers", {
+		userId,
+		revenueCatAppUserId: appUserId,
+		createdAt: nowTs,
+		updatedAt: nowTs,
+	});
+	const customer = await ctx.db.get(customerId);
+	if (!customer) throw new ConvexError("Failed to create billing customer");
+	return customer;
+}
+
+function isUnexpiredReservedClaim(
+	claim: Doc<"billingTrialClaims">,
+	nowTs: number,
+): boolean {
+	return (
+		claim.state === "reserved" &&
+		(claim.expiresAt === undefined || claim.expiresAt > nowTs)
+	);
+}
+
+function isBlockingTrialClaim(
+	claim: Doc<"billingTrialClaims">,
+	nowTs: number,
+): boolean {
+	if (claim.state !== "reserved") return true;
+	return claim.expiresAt === undefined || claim.expiresAt > nowTs;
+}
+
+async function getRelevantTrialClaims(
+	ctx: QueryCtx | MutationCtx,
+	args: {
+		householdId: Id<"households">;
+		ownerUserId: Id<"users">;
+		revenueCatAppUserId: string;
+	},
+) {
+	const claimMap = new Map<string, Doc<"billingTrialClaims">>();
+	const claimBatches = await Promise.all([
+		ctx.db
+			.query("billingTrialClaims")
+			.withIndex("by_householdId", (q) => q.eq("householdId", args.householdId))
+			.take(20),
+		ctx.db
+			.query("billingTrialClaims")
+			.withIndex("by_ownerUserId", (q) => q.eq("ownerUserId", args.ownerUserId))
+			.take(20),
+		ctx.db
+			.query("billingTrialClaims")
+			.withIndex("by_revenueCatAppUserId", (q) =>
+				q.eq("revenueCatAppUserId", args.revenueCatAppUserId),
+			)
+			.take(20),
+	]);
+	for (const batch of claimBatches) {
+		for (const claim of batch) claimMap.set(claim._id, claim);
+	}
+	return Array.from(claimMap.values());
+}
+
+function isSameClaimSubject(
+	claim: Doc<"billingTrialClaims">,
+	args: {
+		householdId: Id<"households">;
+		ownerUserId: Id<"users">;
+		revenueCatAppUserId: string;
+	},
+) {
+	return (
+		claim.householdId === args.householdId &&
+		claim.ownerUserId === args.ownerUserId &&
+		claim.revenueCatAppUserId === args.revenueCatAppUserId
+	);
+}
+
+async function expireStaleReservations(
+	ctx: MutationCtx,
+	claims: Doc<"billingTrialClaims">[],
+	nowTs: number,
+) {
+	for (const claim of claims) {
+		if (
+			claim.state === "reserved" &&
+			claim.expiresAt !== undefined &&
+			claim.expiresAt <= nowTs
+		) {
+			await ctx.db.delete(claim._id);
+		}
+	}
+}
+
+export const getAccess = query({
+	args: {
+		householdId: v.id("households"),
+		nowTs: v.optional(v.number()),
+	},
+	returns: billingAccessValidator,
+	handler: async (ctx, args) => {
+		await requireHouseholdMember(ctx, args.householdId);
+		return await getHouseholdBillingAccess(
+			ctx,
+			args.householdId,
+			args.nowTs ?? Date.now(),
+		);
+	},
+});
+
+export const getAccessForHousehold = internalQuery({
+	args: {
+		householdId: v.id("households"),
+		nowTs: v.optional(v.number()),
+	},
+	returns: billingAccessValidator,
+	handler: async (ctx, args) =>
+		await getHouseholdBillingAccess(
+			ctx,
+			args.householdId,
+			args.nowTs ?? Date.now(),
+		),
+});
+
+export const isEnforcementEnabled = internalQuery({
+	args: {},
+	returns: v.boolean(),
+	handler: async () => isBillingEnforcementEnabled(),
+});
+
+export const grantComp = internalMutation({
+	args: {
+		householdId: v.id("households"),
+		reason: v.string(),
+		nowTs: v.optional(v.number()),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const household = await ctx.db.get(args.householdId);
+		if (!household) throw new ConvexError("Household not found");
+
+		const nowTs = args.nowTs ?? Date.now();
+		const existing = await getManualGrant(ctx, args.householdId);
+		if (!existing) {
+			await ctx.db.insert("billingManualGrants", {
+				householdId: args.householdId,
+				grantedByUserId: household.createdBy,
+				reason: args.reason,
+				createdAt: nowTs,
+			});
+		}
+
+		await upsertAccessRow(ctx, args.householdId, {
+			plan: "comp",
+			status: "active",
+			source: "manual_comp",
+			entitlementActive: true,
+			ownerUserId: household.createdBy,
+			lastSyncedAt: nowTs,
+			lastKnownGoodActive: true,
+			lastKnownGoodAt: nowTs,
+			lastProviderSyncFailedAt: undefined,
+			lastProviderSyncError: undefined,
+		});
+		return null;
+	},
+});
+
+export const preparePurchase = mutation({
+	args: {
+		householdId: v.optional(v.id("households")),
+		nowTs: v.optional(v.number()),
+	},
+	returns: v.object({
+		appUserId: v.string(),
+		offeringId: v.string(),
+	}),
+	handler: async (ctx, args) => {
+		const { userId } = await requireUser(ctx);
+		const householdId = await getCurrentHouseholdForUser(
+			ctx,
+			userId,
+			args.householdId,
+		);
+		const membership = await requireHouseholdOwner(ctx, householdId);
+		if (membership.status !== "active") {
+			throw new ConvexError("Owner access required");
+		}
+
+		const nowTs = args.nowTs ?? Date.now();
+		const customer = await ensureBillingCustomer(ctx, userId, nowTs);
+		const claimSubject = {
+			householdId,
+			ownerUserId: userId,
+			revenueCatAppUserId: customer.revenueCatAppUserId,
+		};
+
+		const claims = await getRelevantTrialClaims(ctx, claimSubject);
+		await expireStaleReservations(ctx, claims, nowTs);
+		const activeSameReservation = claims.find(
+			(claim) =>
+				isSameClaimSubject(claim, claimSubject) &&
+				isUnexpiredReservedClaim(claim, nowTs),
+		);
+		if (!activeSameReservation) {
+			const blockingClaim = claims.find((claim) =>
+				isBlockingTrialClaim(claim, nowTs),
+			);
+			if (blockingClaim) {
+				throw new ConvexError("A trial has already been claimed");
+			}
+			await ctx.db.insert("billingTrialClaims", {
+				householdId,
+				ownerUserId: userId,
+				revenueCatAppUserId: customer.revenueCatAppUserId,
+				state: "reserved",
+				reservedAt: nowTs,
+				expiresAt: nowTs + TRIAL_RESERVATION_TTL_MS,
+				updatedAt: nowTs,
+			});
+		}
+
+		const accessRows = await ctx.db
+			.query("householdBillingAccess")
+			.withIndex("by_revenueCatAppUserId", (q) =>
+				q.eq("revenueCatAppUserId", customer.revenueCatAppUserId),
+			)
+			.take(10);
+		if (accessRows.some((row) => row.householdId !== householdId)) {
+			throw new ConvexError("RevenueCat customer is already linked");
+		}
+
+		await upsertAccessRow(ctx, householdId, {
+			plan: "none",
+			status: "none",
+			source: "revenuecat",
+			entitlementActive: false,
+			ownerUserId: userId,
+			revenueCatAppUserId: customer.revenueCatAppUserId,
+			lastSyncedAt: nowTs,
+			lastKnownGoodActive: false,
+			lastKnownGoodAt: undefined,
+		});
+
+		return {
+			appUserId: customer.revenueCatAppUserId,
+			offeringId: DEFAULT_OFFERING_ID,
+		};
+	},
+});
+
+export const getCurrentPreparedCustomer = internalQuery({
+	args: {
+		householdId: v.optional(v.id("households")),
+	},
+	returns: v.object({
+		userId: v.id("users"),
+		householdId: v.id("households"),
+		appUserId: v.string(),
+	}),
+	handler: async (ctx, args) => {
+		const { userId } = await requireUser(ctx);
+		const householdId = await getCurrentHouseholdForUser(
+			ctx,
+			userId,
+			args.householdId,
+		);
+		await requireHouseholdOwner(ctx, householdId);
+		const customer = await getBillingCustomerByUserId(ctx, userId);
+		if (!customer) throw new ConvexError("Billing purchase is not prepared");
+		return {
+			userId,
+			householdId,
+			appUserId: customer.revenueCatAppUserId,
+		};
+	},
+});
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+	return value !== null && typeof value === "object"
+		? (value as Record<string, unknown>)
+		: null;
+}
+
+function asString(value: unknown): string | undefined {
+	return typeof value === "string" ? value : undefined;
+}
+
+function parseDateMs(value: unknown): number | undefined {
+	if (typeof value !== "string") return undefined;
+	const parsed = Date.parse(value);
+	return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function getSubscriber(payload: unknown): Record<string, unknown> {
+	const root = asRecord(payload) ?? {};
+	return asRecord(root.subscriber) ?? {};
+}
+
+function getRecordMap(value: unknown): Record<string, Record<string, unknown>> {
+	const record = asRecord(value) ?? {};
+	const result: Record<string, Record<string, unknown>> = {};
+	for (const [key, item] of Object.entries(record)) {
+		const itemRecord = asRecord(item);
+		if (itemRecord) result[key] = itemRecord;
+	}
+	return result;
+}
+
+function getRelevantSubscription(
+	subscriber: Record<string, unknown>,
+	entitlement: Record<string, unknown> | undefined,
+) {
+	const subscriptions = getRecordMap(subscriber.subscriptions);
+	const productIdentifier = asString(entitlement?.product_identifier);
+	if (productIdentifier && subscriptions[productIdentifier]) {
+		return subscriptions[productIdentifier];
+	}
+	for (const [productId, subscription] of Object.entries(subscriptions)) {
+		if (productId.startsWith("life.solenne.household.")) {
+			return subscription;
+		}
+	}
+	return undefined;
+}
+
+function deriveProviderState(payload: unknown, nowTs: number): ProviderState {
+	const subscriber = getSubscriber(payload);
+	const entitlements = getRecordMap(subscriber.entitlements);
+	const entitlement = entitlements[HOUSEHOLD_ENTITLEMENT_ID];
+	const subscription = getRelevantSubscription(subscriber, entitlement);
+	const entitlementExpiresAt = parseDateMs(entitlement?.expires_date);
+	const subscriptionExpiresAt = parseDateMs(subscription?.expires_date);
+	const graceEndsAt =
+		parseDateMs(entitlement?.grace_period_expires_date) ??
+		parseDateMs(subscription?.grace_period_expires_date);
+	const currentPeriodEnd = entitlementExpiresAt ?? subscriptionExpiresAt;
+	const periodType = asString(subscription?.period_type)?.toLowerCase();
+	const billingIssueDetectedAt = parseDateMs(
+		subscription?.billing_issues_detected_at,
+	);
+	const unsubscribeDetectedAt = parseDateMs(
+		subscription?.unsubscribe_detected_at,
+	);
+	const refundedAt = parseDateMs(subscription?.refunded_at);
+	const managementUrl = cleanOptionalString(
+		asString(subscriber.management_url),
+	);
+
+	if (!entitlement && !subscription) {
+		return {
+			plan: "none",
+			status: "none",
+			entitlementActive: false,
+			managementUrl,
+		};
+	}
+
+	const active =
+		currentPeriodEnd === undefined ||
+		currentPeriodEnd === null ||
+		currentPeriodEnd > nowTs;
+	const inGrace = !active && graceEndsAt !== undefined && graceEndsAt > nowTs;
+	const status: BillingStatus = inGrace
+		? "in_grace"
+		: active
+			? periodType === "trial"
+				? "trialing"
+				: "active"
+			: unsubscribeDetectedAt !== undefined || refundedAt !== undefined
+				? "canceled"
+				: "expired";
+	const entitlementActive =
+		status === "trialing" || status === "active" || inGrace;
+
+	return {
+		plan: entitlementActive ? "household" : "none",
+		status,
+		entitlementActive,
+		trialEndsAt: status === "trialing" ? currentPeriodEnd : undefined,
+		currentPeriodEnd: currentPeriodEnd ?? graceEndsAt,
+		willRenew:
+			entitlementActive &&
+			unsubscribeDetectedAt === undefined &&
+			billingIssueDetectedAt === undefined &&
+			refundedAt === undefined,
+		managementUrl,
+	};
+}
+
+async function fetchRevenueCatCustomerInfo(
+	appUserId: string,
+): Promise<unknown> {
+	const apiKey = cleanOptionalString(env.REVENUECAT_SECRET_API_KEY);
+	if (!apiKey) {
+		throw new ConvexError("RevenueCat API key is not configured");
+	}
+	const response = await fetch(
+		`${REVENUECAT_API_BASE_URL}/subscribers/${encodeURIComponent(appUserId)}`,
+		{
+			method: "GET",
+			headers: {
+				Accept: "application/json",
+				Authorization: `Bearer ${apiKey}`,
+			},
+		},
+	);
+	if (!response.ok) {
+		const body = await response.text();
+		throw new Error(
+			`RevenueCat sync failed: ${response.status} ${body.slice(0, 500)}`,
+		);
+	}
+	return await response.json();
+}
+
+export const applyRevenueCatSync = internalMutation({
+	args: {
+		appUserId: v.string(),
+		state: providerStateValidator,
+		syncedAt: v.number(),
+	},
+	returns: billingAccessValidator,
+	handler: async (ctx, args) => {
+		const accessRows = await ctx.db
+			.query("householdBillingAccess")
+			.withIndex("by_revenueCatAppUserId", (q) =>
+				q.eq("revenueCatAppUserId", args.appUserId),
+			)
+			.take(10);
+		const customer = await ctx.db
+			.query("billingCustomers")
+			.withIndex("by_revenueCatAppUserId", (q) =>
+				q.eq("revenueCatAppUserId", args.appUserId),
+			)
+			.unique();
+		const claims = await ctx.db
+			.query("billingTrialClaims")
+			.withIndex("by_revenueCatAppUserId", (q) =>
+				q.eq("revenueCatAppUserId", args.appUserId),
+			)
+			.take(20);
+		const activeClaim =
+			claims.find((claim) =>
+				["reserved", "started", "converted"].includes(claim.state),
+			) ?? claims[0];
+		let householdId = accessRows[0]?.householdId ?? activeClaim?.householdId;
+		if (!householdId && customer) {
+			householdId = await getCurrentHouseholdForUser(ctx, customer.userId);
+		}
+		const ownerUserId =
+			accessRows[0]?.ownerUserId ??
+			activeClaim?.ownerUserId ??
+			customer?.userId;
+		if (!householdId || !ownerUserId) {
+			throw new ConvexError("No mapped Solenne billing customer");
+		}
+
+		const knownGoodActive = args.state.entitlementActive;
+		await upsertAccessRow(ctx, householdId, {
+			plan: args.state.plan,
+			status: args.state.status,
+			source: "revenuecat",
+			entitlementActive: args.state.entitlementActive,
+			ownerUserId,
+			revenueCatAppUserId: args.appUserId,
+			trialEndsAt: args.state.trialEndsAt,
+			currentPeriodEnd: args.state.currentPeriodEnd,
+			willRenew: args.state.willRenew,
+			managementUrl: args.state.managementUrl,
+			lastSyncedAt: args.syncedAt,
+			lastKnownGoodActive: knownGoodActive,
+			lastKnownGoodAt: knownGoodActive ? args.syncedAt : undefined,
+			lastProviderSyncFailedAt: undefined,
+			lastProviderSyncError: undefined,
+		});
+
+		const householdClaims = claims.filter(
+			(claim) => claim.householdId === householdId,
+		);
+		if (householdClaims.length === 0) {
+			// The reservation may have been swept (deleted) before the trial
+			// actually started. Record consumption from provider state so a later
+			// trial on another household is still blocked.
+			const initialState = initialConsumedClaimState(args.state.status);
+			if (initialState) {
+				await ctx.db.insert("billingTrialClaims", {
+					householdId,
+					ownerUserId,
+					revenueCatAppUserId: args.appUserId,
+					state: initialState,
+					reservedAt: args.syncedAt,
+					updatedAt: args.syncedAt,
+				});
+			}
+		} else {
+			for (const claim of householdClaims) {
+				const nextState = getNextClaimState(claim.state, args.state.status);
+				if (nextState !== claim.state) {
+					await ctx.db.patch(claim._id, {
+						state: nextState,
+						updatedAt: args.syncedAt,
+					});
+				}
+			}
+		}
+
+		return await getHouseholdBillingAccess(ctx, householdId, args.syncedAt);
+	},
+});
+
+function getNextClaimState(
+	currentState: TrialClaimState,
+	status: BillingStatus,
+): TrialClaimState {
+	if (currentState === "converted" || currentState === "canceled") {
+		return currentState;
+	}
+	if (status === "trialing") return "started";
+	if (status === "active") return "converted";
+	if (status === "expired") return "expired";
+	if (status === "canceled") return "canceled";
+	return currentState;
+}
+
+// When no surviving claim exists, only positive-entitlement states prove a
+// trial/subscription was actually used and should block re-trialing.
+function initialConsumedClaimState(
+	status: BillingStatus,
+): TrialClaimState | null {
+	if (status === "trialing") return "started";
+	if (status === "active" || status === "in_grace") return "converted";
+	return null;
+}
+
+export const recordProviderSyncFailure = internalMutation({
+	args: {
+		appUserId: v.string(),
+		errorMessage: v.string(),
+		failedAt: v.number(),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const rows = await ctx.db
+			.query("householdBillingAccess")
+			.withIndex("by_revenueCatAppUserId", (q) =>
+				q.eq("revenueCatAppUserId", args.appUserId),
+			)
+			.take(10);
+		for (const row of rows) {
+			await ctx.db.patch(row._id, {
+				lastProviderSyncFailedAt: args.failedAt,
+				lastProviderSyncError: args.errorMessage.slice(0, 500),
+			});
+		}
+		return null;
+	},
+});
+
+async function syncAppUserId(
+	ctx: ActionCtx,
+	appUserId: string,
+): Promise<BillingAccess> {
+	const nowTs = Date.now();
+	try {
+		const payload = await fetchRevenueCatCustomerInfo(appUserId);
+		const state = deriveProviderState(payload, nowTs);
+		return await ctx.runMutation(internal.billing.applyRevenueCatSync, {
+			appUserId,
+			state,
+			syncedAt: nowTs,
+		});
+	} catch (error) {
+		const errorMessage =
+			error instanceof Error ? error.message : "RevenueCat sync failed";
+		await ctx.runMutation(internal.billing.recordProviderSyncFailure, {
+			appUserId,
+			errorMessage,
+			failedAt: nowTs,
+		});
+		throw error;
+	}
+}
+
+export const syncCurrentUserBillingState = action({
+	args: {
+		householdId: v.optional(v.id("households")),
+	},
+	returns: billingAccessValidator,
+	handler: async (ctx, args): Promise<BillingAccess> => {
+		const customer: {
+			userId: Id<"users">;
+			householdId: Id<"households">;
+			appUserId: string;
+		} = await ctx.runQuery(internal.billing.getCurrentPreparedCustomer, {
+			householdId: args.householdId,
+		});
+		return await syncAppUserId(ctx, customer.appUserId);
+	},
+});
+
+export const syncByAppUserId = internalAction({
+	args: {
+		appUserId: v.string(),
+	},
+	returns: billingAccessValidator,
+	handler: async (ctx, args) => await syncAppUserId(ctx, args.appUserId),
+});
+
+export const recordWebhookEventReceipt = internalMutation({
+	args: {
+		eventId: v.string(),
+		type: v.string(),
+		appUserId: v.optional(v.string()),
+		receivedAt: v.number(),
+	},
+	returns: v.object({ duplicate: v.boolean(), processed: v.boolean() }),
+	handler: async (ctx, args) => {
+		const existing = await ctx.db
+			.query("billingWebhookEvents")
+			.withIndex("by_eventId", (q) => q.eq("eventId", args.eventId))
+			.unique();
+		if (existing) {
+			return {
+				duplicate: true,
+				processed: existing.processedAt !== undefined,
+			};
+		}
+		await ctx.db.insert("billingWebhookEvents", {
+			eventId: args.eventId,
+			type: args.type,
+			appUserId: args.appUserId,
+			receivedAt: args.receivedAt,
+		});
+		return { duplicate: false, processed: false };
+	},
+});
+
+export const markWebhookEventProcessed = internalMutation({
+	args: {
+		eventId: v.string(),
+		processedAt: v.number(),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const event = await ctx.db
+			.query("billingWebhookEvents")
+			.withIndex("by_eventId", (q) => q.eq("eventId", args.eventId))
+			.unique();
+		if (!event || event.processedAt !== undefined) return null;
+		await ctx.db.patch(event._id, { processedAt: args.processedAt });
+		return null;
+	},
+});

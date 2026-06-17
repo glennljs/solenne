@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internalMutation, query } from "./_generated/server";
+import { getHouseholdBillingAccess } from "./billing";
 import { requireHouseholdMember } from "./lib/helpers";
 
 const usageCapValidator = v.union(v.literal("unlimited"), v.number());
@@ -16,11 +17,11 @@ function getUsagePeriod(timestamp: number): string {
 }
 
 async function getHouseholdCap(
-	ctx: QueryCtx,
+	ctx: QueryCtx | MutationCtx,
 	householdId: Id<"households">,
 ): Promise<"unlimited" | number> {
-	const household = await ctx.db.get(householdId);
-	return household?.imageProcessingCap ?? DEFAULT_IMAGE_PROCESSING_CAP;
+	const access = await getHouseholdBillingAccess(ctx, householdId);
+	return access.caps.image ?? DEFAULT_IMAGE_PROCESSING_CAP;
 }
 
 async function getUsageForPeriod(

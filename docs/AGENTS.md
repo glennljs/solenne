@@ -7,8 +7,7 @@
 ## Active Docs And Responsibilities
 
 - `old/`: archived planning docs kept for historical reference only.
-- `potential-monetisation.md`: working pricing and tier plan (Free / Household / Family Plus / Concierge), founders' deal, and open decisions before paid launch.
-- `pricing-implementation-plan.md`: current implementation contract for RevenueCat billing, Solenne household entitlement mirroring, rollout, and operational launch checks.
+- `free-trial-pricing-plan.html`: current product and technical implementation plan for a free-trial subscription launch, RevenueCat billing, Solenne household entitlement mirroring, rollout, and operational launch checks.
 
 ## Boundaries
 

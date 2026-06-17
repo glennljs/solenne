@@ -7,6 +7,10 @@ import {
 	internalQuery,
 	query,
 } from "./_generated/server";
+import {
+	getHouseholdBillingAccess,
+	isBillingEnforcementEnabled,
+} from "./billing";
 import { requireHouseholdMember } from "./lib/helpers";
 
 const sourceStatus = v.union(
@@ -104,16 +108,56 @@ export async function ensureForwardingSourceForHousehold(
 	},
 ): Promise<{
 	sourceId: Doc<"sources">["_id"];
-	forwardingAddress: string;
+	forwardingAddress?: string;
 	created: boolean;
 }> {
+	let canActivateForwarding = true;
+	if (isBillingEnforcementEnabled()) {
+		const access = await getHouseholdBillingAccess(ctx, args.householdId);
+		canActivateForwarding = access.canActivateForwarding;
+	}
+
 	const [existingSource] = await ctx.db
 		.query("sources")
 		.withIndex("by_householdId_and_kind", (q) =>
 			q.eq("householdId", args.householdId).eq("kind", FORWARDING_SOURCE_KIND),
 		)
 		.take(1);
+	if (!canActivateForwarding) {
+		const now = Date.now();
+		if (existingSource) {
+			if (existingSource.status !== "paused") {
+				await ctx.db.patch(existingSource._id, {
+					status: "paused",
+					label: existingSource.label ?? FORWARDING_SOURCE_LABEL,
+					updatedAt: now,
+				});
+			}
+			return {
+				sourceId: existingSource._id,
+				created: false,
+			};
+		}
+		const sourceId = await ctx.db.insert("sources", {
+			householdId: args.householdId,
+			kind: FORWARDING_SOURCE_KIND,
+			status: "paused",
+			label: FORWARDING_SOURCE_LABEL,
+			createdAt: now,
+			updatedAt: now,
+		});
+		return {
+			sourceId,
+			created: true,
+		};
+	}
 	if (existingSource?.forwardingAddress) {
+		if (existingSource.status !== "active") {
+			await ctx.db.patch(existingSource._id, {
+				status: "active",
+				updatedAt: Date.now(),
+			});
+		}
 		return {
 			sourceId: existingSource._id,
 			forwardingAddress: existingSource.forwardingAddress,
@@ -188,6 +232,12 @@ export const getCurrentHouseholdForwardingInbox = query({
 			.take(1);
 		if (!source?.forwardingAddress) {
 			return null;
+		}
+		if (isBillingEnforcementEnabled()) {
+			const access = await getHouseholdBillingAccess(ctx, args.householdId);
+			if (!access.canActivateForwarding) {
+				return null;
+			}
 		}
 
 		const status: "active" | "error" =
@@ -371,7 +421,7 @@ export const recordInboundEmailSkip = internalMutation({
 		householdId: v.id("households"),
 		sourceId: v.id("sources"),
 		externalMessageId: v.string(),
-		reason: v.literal("solenne_sender"),
+		reason: v.union(v.literal("solenne_sender"), v.literal("billing_blocked")),
 		fromAddress: v.optional(v.string()),
 		replyToAddress: v.optional(v.string()),
 		subject: v.optional(v.string()),

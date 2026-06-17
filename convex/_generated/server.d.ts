@@ -40,6 +40,7 @@ type Env = {
   readonly EMAIL_EXTRACTION_LOG_RAW_RESPONSE: string | undefined;
   readonly EMAIL_EXTRACTION_PROVIDER: string | undefined;
   readonly EMAIL_EXTRACTION_TIMEOUT_MS: string | undefined;
+  readonly ENFORCE_BILLING: string | undefined;
   readonly GEMINI_IMAGE_PROCESSING_TIMEOUT_MS: string | undefined;
   readonly GLENN_EMAIL: string | undefined;
   readonly GOOGLE_CLIENT_ID: string | undefined;
@@ -66,6 +67,8 @@ type Env = {
   readonly PRIVACY_URL: string | undefined;
   readonly RESEND_API_KEY: string;
   readonly RESEND_WEBHOOK_SECRET: string | undefined;
+  readonly REVENUECAT_SECRET_API_KEY: string | undefined;
+  readonly REVENUECAT_WEBHOOK_SECRET: string | undefined;
   readonly SITE_URL: string | undefined;
   readonly SOLENNE_ANDROID_PLAY_STORE_URL: string | undefined;
   readonly SOLENNE_IOS_APP_STORE_URL: string | undefined;

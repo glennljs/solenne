@@ -61,9 +61,6 @@ export const createHousehold = mutation({
 			dateFormatPreference: normalizeDateFormatPreference(
 				args.dateFormatPreference,
 			),
-			emailProcessingCap: "unlimited",
-			imageProcessingCap: "unlimited",
-			aiUsageCap: "unlimited",
 			createdAt: now,
 			updatedAt: now,
 		});

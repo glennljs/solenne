@@ -9,6 +9,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { env, internalAction } from "./_generated/server";
+import { isBillingEnforcementEnabled } from "./billing";
 import {
 	getJsonChatProvider,
 	type JsonChatCompletionResult,
@@ -63,6 +64,24 @@ export const processMessageExtraction = internalAction({
 				messageId: args.messageId,
 			});
 			return null;
+		}
+		if (isBillingEnforcementEnabled()) {
+			const access = await ctx.runQuery(
+				internal.billing.getAccessForHousehold,
+				{
+					householdId: message.householdId,
+				},
+			);
+			if (!access.canProcessLlm) {
+				await ctx.runMutation(internal.ingestion.markMessageBillingBlocked, {
+					messageId: args.messageId,
+					nowTs: Date.now(),
+				});
+				console.log("[email-extraction] skipped billing blocked", {
+					messageId: args.messageId,
+				});
+				return null;
+			}
 		}
 
 		const provider = getJsonChatProvider();

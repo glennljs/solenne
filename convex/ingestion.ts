@@ -261,6 +261,30 @@ export const scheduleMessageExtraction = internalMutation({
 	},
 });
 
+export const markMessageBillingBlocked = internalMutation({
+	args: { messageId: v.id("messages"), nowTs: v.number() },
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const message = await ctx.db.get(args.messageId);
+		if (!message) return null;
+		if (message.status === "processed" || message.status === "archived") {
+			return null;
+		}
+		await ctx.runMutation(
+			internal.email_usage.releaseEmailProcessingReservation,
+			{
+				messageId: args.messageId,
+				nowTs: args.nowTs,
+			},
+		);
+		await ctx.db.patch(message._id, {
+			status: "capped",
+			processedAt: args.nowTs,
+		});
+		return null;
+	},
+});
+
 export const getMessageForExtraction = internalQuery({
 	args: { messageId: v.id("messages") },
 	handler: async (ctx, args) => {

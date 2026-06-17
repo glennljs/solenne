@@ -14,9 +14,9 @@ export function initPostHog(
 	posthog.init(key, {
 		api_host: host,
 		ui_host: uiHost,
-		person_profiles: "identified_only",
-		capture_pageview: "history_change",
 		defaults: "2026-01-30",
+		disable_session_recording: false,
+		person_profiles: "identified_only",
 	});
 }
 

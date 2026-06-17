@@ -1,0 +1,254 @@
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from "@testing-library/react-native";
+import { BillingSettingsScreen } from "./BillingSettingsScreen";
+
+const mockUseQuery = jest.fn();
+const mockPreparePurchase = jest.fn(() =>
+	Promise.resolve({ appUserId: "rc_u1", offeringId: "default" }),
+);
+const mockSync = jest.fn(() => Promise.resolve());
+const mockSyncRestored = jest.fn(() =>
+	Promise.resolve({ entitlementActive: true }),
+);
+
+jest.mock("convex/react", () => ({
+	useQuery: (ref: string, args: unknown) => mockUseQuery(ref, args),
+	useMutation: () => mockPreparePurchase,
+	useAction: (ref: string) =>
+		ref === "syncRestored" ? mockSyncRestored : mockSync,
+}));
+
+jest.mock("@/convex/api", () => ({
+	api: {
+		households: { getCurrentHousehold: "getCurrentHousehold" },
+		users: { getCurrentUser: "getCurrentUser" },
+		household_members: { getMembersWithUsers: "getMembersWithUsers" },
+		billing: {
+			getAccess: "getAccess",
+			preparePurchase: "preparePurchase",
+			syncCurrentUserBillingState: "sync",
+			syncCurrentUserRestoredBillingState: "syncRestored",
+		},
+		forwarding: { getCurrentHouseholdForwardingInbox: "getForwardingInbox" },
+	},
+}));
+
+const mockEnsureConfigured = jest.fn((_key: string) => {});
+const mockLogIn = jest.fn((_id: string) => Promise.resolve());
+const mockGetPackage = jest.fn((_offeringId: string) =>
+	Promise.resolve({ identifier: "monthly" }),
+);
+const mockPurchase = jest.fn((_pkg: unknown) => Promise.resolve());
+const mockRestore = jest.fn(() => Promise.resolve());
+
+jest.mock("@/lib/revenueCatNative", () => ({
+	getRevenueCatIosKey: () => "appl_key",
+	ensureRevenueCatConfigured: (key: string) => mockEnsureConfigured(key),
+	logInRevenueCat: (id: string) => mockLogIn(id),
+	getMonthlyTrialPackage: (offeringId: string) => mockGetPackage(offeringId),
+	purchaseTrialPackage: (pkg: unknown) => mockPurchase(pkg),
+	restoreRevenueCatPurchases: () => mockRestore(),
+	isUserCancelledError: () => false,
+	getRevenueCatErrorMessage: () => "Billing could not be updated.",
+}));
+
+jest.mock("@/lib/analytics", () => ({ trackEvent: jest.fn() }));
+
+jest.mock("@/design/primitives", () => {
+	const { Pressable, Text } = require("react-native");
+	return {
+		Button: ({
+			children,
+			disabled,
+			onPress,
+		}: {
+			children: string;
+			disabled?: boolean;
+			onPress?: () => void;
+		}) => (
+			<Pressable disabled={disabled} onPress={onPress}>
+				<Text>{children}</Text>
+			</Pressable>
+		),
+		StatusPill: ({ children }: { children: string }) => <Text>{children}</Text>,
+	};
+});
+
+jest.mock("@expo/vector-icons", () => ({
+	Feather: ({ name }: { name: string }) => {
+		const { Text } = require("react-native");
+		return <Text>{name}</Text>;
+	},
+}));
+
+const mockOpenBrowser = jest.fn((_url: string) =>
+	Promise.resolve({ type: "opened" }),
+);
+jest.mock("expo-web-browser", () => ({
+	openBrowserAsync: (url: string) => mockOpenBrowser(url),
+}));
+
+type AccessOverrides = Record<string, unknown>;
+
+const buildAccess = (overrides: AccessOverrides = {}) => ({
+	planVersion: 1,
+	plan: "none",
+	status: "none",
+	source: "revenuecat",
+	entitlementActive: false,
+	caps: { email: 250, image: 75, ai: 250 },
+	partnerInvite: false,
+	enforced: true,
+	canActivateForwarding: false,
+	canIngestEmail: false,
+	canProcessLlm: false,
+	...overrides,
+});
+
+const setQueries = ({
+	access,
+	role = "owner",
+	forwarding = { status: "pending", forwardingAddress: undefined },
+}: {
+	access: ReturnType<typeof buildAccess>;
+	role?: "owner" | "member";
+	forwarding?: Record<string, unknown>;
+}) => {
+	mockUseQuery.mockImplementation((ref: string) => {
+		switch (ref) {
+			case "getCurrentHousehold":
+				return { _id: "h1", name: "The Bennetts" };
+			case "getCurrentUser":
+				return { _id: "u1", email: "a@b.com" };
+			case "getMembersWithUsers":
+				return [{ member: { userId: "u1", role } }];
+			case "getAccess":
+				return access;
+			case "getForwardingInbox":
+				return forwarding;
+			default:
+				return undefined;
+		}
+	});
+};
+
+beforeEach(() => {
+	jest.clearAllMocks();
+	mockSyncRestored.mockResolvedValue({ entitlementActive: true });
+});
+
+describe("BillingSettingsScreen", () => {
+	test("runs the prepare → purchase → sync flow when starting a trial", async () => {
+		setQueries({ access: buildAccess() });
+
+		render(<BillingSettingsScreen />);
+
+		expect(screen.getAllByText("No active plan").length).toBeGreaterThan(0);
+		const startButton = screen.getByText("Start 14-day free trial");
+		fireEvent.press(startButton);
+
+		await waitFor(() => {
+			expect(mockPreparePurchase).toHaveBeenCalledWith({ householdId: "h1" });
+		});
+		expect(mockEnsureConfigured).toHaveBeenCalledWith("appl_key");
+		expect(mockLogIn).toHaveBeenCalledWith("rc_u1");
+		expect(mockGetPackage).toHaveBeenCalledWith("default");
+		expect(mockPurchase).toHaveBeenCalledWith({ identifier: "monthly" });
+		expect(mockSync).toHaveBeenCalledWith({ householdId: "h1" });
+		await waitFor(() => {
+			expect(screen.getByText("Your trial is active.")).toBeOnTheScreen();
+		});
+	});
+
+	test("opens the management URL in a browser and re-syncs", async () => {
+		setQueries({
+			access: buildAccess({
+				plan: "household",
+				status: "active",
+				entitlementActive: true,
+				canActivateForwarding: true,
+				canIngestEmail: true,
+				canProcessLlm: true,
+				managementUrl: "https://manage.example/sub",
+			}),
+		});
+
+		render(<BillingSettingsScreen />);
+
+		expect(screen.queryByText("Start 14-day free trial")).toBeNull();
+		fireEvent.press(screen.getByText("Manage subscription"));
+
+		await waitFor(() => {
+			expect(mockOpenBrowser).toHaveBeenCalledWith(
+				"https://manage.example/sub",
+			);
+		});
+		expect(mockSync).toHaveBeenCalledWith({ householdId: "h1" });
+	});
+
+	test("restores purchases for an owner", async () => {
+		setQueries({
+			access: buildAccess({ status: "expired" }),
+		});
+
+		render(<BillingSettingsScreen />);
+		fireEvent.press(screen.getByText("Restore purchases"));
+
+		await waitFor(() => {
+			expect(mockRestore).toHaveBeenCalled();
+		});
+		expect(mockLogIn).toHaveBeenCalledWith("u1");
+		expect(mockSyncRestored).toHaveBeenCalledWith({ householdId: "h1" });
+		expect(mockSync).not.toHaveBeenCalled();
+		expect(mockPreparePurchase).not.toHaveBeenCalled();
+		await waitFor(() => {
+			expect(screen.getByText("Purchases restored.")).toBeOnTheScreen();
+		});
+	});
+
+	test("does not report restore success when no active purchases are found", async () => {
+		mockSyncRestored.mockResolvedValueOnce({ entitlementActive: false });
+		setQueries({
+			access: buildAccess({ status: "expired" }),
+		});
+
+		render(<BillingSettingsScreen />);
+		fireEvent.press(screen.getByText("Restore purchases"));
+
+		await waitFor(() => {
+			expect(
+				screen.getByText(
+					"No active Solenne purchases were found for this App Store account.",
+				),
+			).toBeOnTheScreen();
+		});
+	});
+
+	test("shows forwarding as ready while billing enforcement is dark", () => {
+		setQueries({
+			access: buildAccess({ enforced: false, canActivateForwarding: false }),
+		});
+
+		render(<BillingSettingsScreen />);
+
+		expect(screen.getByText("Forwarding access")).toBeOnTheScreen();
+		expect(screen.getByText("Ready")).toBeOnTheScreen();
+		expect(screen.queryByText("Locked")).toBeNull();
+	});
+
+	test("hides billing actions and explains for a non-owner", () => {
+		setQueries({ access: buildAccess(), role: "member" });
+
+		render(<BillingSettingsScreen />);
+
+		expect(screen.queryByText("Start 14-day free trial")).toBeNull();
+		expect(screen.queryByText("Restore purchases")).toBeNull();
+		expect(
+			screen.getByText(/Only a household owner can manage billing/i),
+		).toBeOnTheScreen();
+	});
+});

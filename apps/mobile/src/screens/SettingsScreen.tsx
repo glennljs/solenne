@@ -52,6 +52,26 @@ const getNotificationSummary = (
 	return "Off";
 };
 
+type BillingAccess = FunctionReturnType<typeof api.billing.getAccess>;
+
+const getBillingSummary = (access: BillingAccess): string => {
+	if (access.plan === "comp") return "Comped";
+	switch (access.status) {
+		case "trialing":
+			return "Trial";
+		case "active":
+			return "Active";
+		case "in_grace":
+			return "Grace";
+		case "expired":
+			return "Expired";
+		case "canceled":
+			return "Canceled";
+		default:
+			return "No plan";
+	}
+};
+
 const appVersion =
 	Constants.expoConfig?.version ??
 	Application.nativeApplicationVersion ??
@@ -70,6 +90,10 @@ export const SettingsScreen = () => {
 		api.forwarding.getCurrentHouseholdForwardingInbox,
 		household ? { householdId: household._id } : "skip",
 	);
+	const access = useQuery(
+		api.billing.getAccess,
+		household ? { householdId: household._id } : "skip",
+	);
 	const { isSigningOut, signOut } = useMobileSignOut();
 	const memberCount = members?.length;
 	const enabledCount = enabledNotificationCount(notificationPrefs);
@@ -84,6 +108,8 @@ export const SettingsScreen = () => {
 		notificationPrefs,
 		enabledCount,
 	);
+	const billingSummary =
+		access === undefined ? "Loading" : getBillingSummary(access);
 	const forwardingSummary =
 		forwardingInbox === undefined
 			? "Loading"
@@ -157,6 +183,15 @@ export const SettingsScreen = () => {
 					value={householdLabel}
 					showChevron
 					onPress={() => router.push("/settings/household")}
+				/>
+				<SettingsRow
+					icon="credit-card"
+					iconBackground={mixColor(solenneColors.typePayment, 0.16)}
+					iconColor={solenneColors.typePayment}
+					label="Billing"
+					value={billingSummary}
+					showChevron
+					onPress={() => router.push("/settings/billing")}
 				/>
 			</SettingsGroup>
 

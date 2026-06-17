@@ -59,6 +59,11 @@ const billingAccessValidator = v.object({
 		ai: usageCapValidator,
 	}),
 	partnerInvite: v.boolean(),
+	// Whether billing enforcement is on. While dark (`ENFORCE_BILLING` off) the
+	// gate booleans below still reflect entitlement, but the backend lets writes
+	// through regardless — clients must consult `enforced` before treating a
+	// false gate as a hard lock.
+	enforced: v.boolean(),
 	canActivateForwarding: v.boolean(),
 	canIngestEmail: v.boolean(),
 	canProcessLlm: v.boolean(),
@@ -76,6 +81,12 @@ const providerStateValidator = v.object({
 	currentPeriodEnd: v.optional(v.number()),
 	willRenew: v.optional(v.boolean()),
 	managementUrl: v.optional(v.string()),
+});
+
+const billingCustomerContextValidator = v.object({
+	userId: v.id("users"),
+	householdId: v.id("households"),
+	appUserId: v.string(),
 });
 
 type BillingStatus =
@@ -104,6 +115,7 @@ type BillingAccess = {
 		ai: UsageCap;
 	};
 	partnerInvite: boolean;
+	enforced: boolean;
 	canActivateForwarding: boolean;
 	canIngestEmail: boolean;
 	canProcessLlm: boolean;
@@ -206,6 +218,7 @@ function serializeAccess(args: {
 		entitlementActive: args.entitlementActive,
 		caps,
 		partnerInvite: PLAN_CONFIG[args.plan].partnerInvite,
+		enforced: isBillingEnforcementEnabled(),
 		canActivateForwarding: canUsePaidWriteFeatures,
 		canIngestEmail: canUsePaidWriteFeatures,
 		canProcessLlm: canUsePaidWriteFeatures,
@@ -715,11 +728,7 @@ export const getCurrentPreparedCustomer = internalQuery({
 	args: {
 		householdId: v.optional(v.id("households")),
 	},
-	returns: v.object({
-		userId: v.id("users"),
-		householdId: v.id("households"),
-		appUserId: v.string(),
-	}),
+	returns: billingCustomerContextValidator,
 	handler: async (ctx, args) => {
 		const { userId } = await requireUser(ctx);
 		const householdId = await getCurrentHouseholdForUser(
@@ -730,6 +739,61 @@ export const getCurrentPreparedCustomer = internalQuery({
 		await requireHouseholdOwner(ctx, householdId);
 		const customer = await getBillingCustomerByUserId(ctx, userId);
 		if (!customer) throw new ConvexError("Billing purchase is not prepared");
+		return {
+			userId,
+			householdId,
+			appUserId: customer.revenueCatAppUserId,
+		};
+	},
+});
+
+export const ensureCurrentRestoreCustomer = internalMutation({
+	args: {
+		householdId: v.optional(v.id("households")),
+		nowTs: v.optional(v.number()),
+	},
+	returns: billingCustomerContextValidator,
+	handler: async (ctx, args) => {
+		const { userId } = await requireUser(ctx);
+		const householdId = await getCurrentHouseholdForUser(
+			ctx,
+			userId,
+			args.householdId,
+		);
+		const membership = await requireHouseholdOwner(ctx, householdId);
+		if (membership.status !== "active") {
+			throw new ConvexError("Owner access required");
+		}
+
+		const manualGrant = await getManualGrant(ctx, householdId);
+		if (manualGrant) {
+			throw new ConvexError("Billing is managed manually");
+		}
+
+		const nowTs = args.nowTs ?? Date.now();
+		const appUserId = asRevenueCatAppUserId(userId);
+		const householdAccess = await getAccessRow(ctx, householdId);
+		if (householdAccess?.source === "manual_comp") {
+			throw new ConvexError("Billing is managed manually");
+		}
+		if (
+			householdAccess?.revenueCatAppUserId !== undefined &&
+			householdAccess.revenueCatAppUserId !== appUserId
+		) {
+			throw new ConvexError("Household billing is linked to another customer");
+		}
+
+		const accessRows = await ctx.db
+			.query("householdBillingAccess")
+			.withIndex("by_revenueCatAppUserId", (q) =>
+				q.eq("revenueCatAppUserId", appUserId),
+			)
+			.take(10);
+		if (accessRows.some((row) => row.householdId !== householdId)) {
+			throw new ConvexError("RevenueCat customer is already linked");
+		}
+
+		const customer = await ensureBillingCustomer(ctx, userId, nowTs);
 		return {
 			userId,
 			householdId,
@@ -881,6 +945,9 @@ export const applyRevenueCatSync = internalMutation({
 		appUserId: v.string(),
 		state: providerStateValidator,
 		syncedAt: v.number(),
+		preferredHouseholdId: v.optional(v.id("households")),
+		preferredOwnerUserId: v.optional(v.id("users")),
+		skipUnentitledAccessInsert: v.optional(v.boolean()),
 	},
 	returns: billingAccessValidator,
 	handler: async (ctx, args) => {
@@ -906,16 +973,44 @@ export const applyRevenueCatSync = internalMutation({
 			claims.find((claim) =>
 				["reserved", "started", "converted"].includes(claim.state),
 			) ?? claims[0];
-		let householdId = accessRows[0]?.householdId ?? activeClaim?.householdId;
+		if (
+			args.preferredHouseholdId !== undefined &&
+			accessRows.some((row) => row.householdId !== args.preferredHouseholdId)
+		) {
+			throw new ConvexError("RevenueCat customer is already linked");
+		}
+		const targetAccessRow =
+			args.preferredHouseholdId === undefined
+				? accessRows[0]
+				: (accessRows.find(
+						(row) => row.householdId === args.preferredHouseholdId,
+					) ?? null);
+		let householdId =
+			args.preferredHouseholdId ??
+			targetAccessRow?.householdId ??
+			activeClaim?.householdId;
 		if (!householdId && customer) {
 			householdId = await getCurrentHouseholdForUser(ctx, customer.userId);
 		}
 		const ownerUserId =
-			accessRows[0]?.ownerUserId ??
+			args.preferredOwnerUserId ??
+			targetAccessRow?.ownerUserId ??
 			activeClaim?.ownerUserId ??
 			customer?.userId;
 		if (!householdId || !ownerUserId) {
 			throw new ConvexError("No mapped Solenne billing customer");
+		}
+
+		const householdClaims = claims.filter(
+			(claim) => claim.householdId === householdId,
+		);
+		if (
+			args.skipUnentitledAccessInsert === true &&
+			!args.state.entitlementActive &&
+			!targetAccessRow &&
+			householdClaims.length === 0
+		) {
+			return await getHouseholdBillingAccess(ctx, householdId, args.syncedAt);
 		}
 
 		const knownGoodActive = args.state.entitlementActive;
@@ -937,9 +1032,6 @@ export const applyRevenueCatSync = internalMutation({
 			lastProviderSyncError: undefined,
 		});
 
-		const householdClaims = claims.filter(
-			(claim) => claim.householdId === householdId,
-		);
 		if (householdClaims.length === 0) {
 			// The reservation may have been swept (deleted) before the trial
 			// actually started. Record consumption from provider state so a later
@@ -1022,6 +1114,11 @@ export const recordProviderSyncFailure = internalMutation({
 async function syncAppUserId(
 	ctx: ActionCtx,
 	appUserId: string,
+	options: {
+		preferredHouseholdId?: Id<"households">;
+		preferredOwnerUserId?: Id<"users">;
+		skipUnentitledAccessInsert?: boolean;
+	} = {},
 ): Promise<BillingAccess> {
 	const nowTs = Date.now();
 	try {
@@ -1031,6 +1128,9 @@ async function syncAppUserId(
 			appUserId,
 			state,
 			syncedAt: nowTs,
+			preferredHouseholdId: options.preferredHouseholdId,
+			preferredOwnerUserId: options.preferredOwnerUserId,
+			skipUnentitledAccessInsert: options.skipUnentitledAccessInsert,
 		});
 	} catch (error) {
 		const errorMessage =
@@ -1058,6 +1158,27 @@ export const syncCurrentUserBillingState = action({
 			householdId: args.householdId,
 		});
 		return await syncAppUserId(ctx, customer.appUserId);
+	},
+});
+
+export const syncCurrentUserRestoredBillingState = action({
+	args: {
+		householdId: v.optional(v.id("households")),
+	},
+	returns: billingAccessValidator,
+	handler: async (ctx, args): Promise<BillingAccess> => {
+		const customer: {
+			userId: Id<"users">;
+			householdId: Id<"households">;
+			appUserId: string;
+		} = await ctx.runMutation(internal.billing.ensureCurrentRestoreCustomer, {
+			householdId: args.householdId,
+		});
+		return await syncAppUserId(ctx, customer.appUserId, {
+			preferredHouseholdId: customer.householdId,
+			preferredOwnerUserId: customer.userId,
+			skipUnentitledAccessInsert: true,
+		});
 	},
 });
 

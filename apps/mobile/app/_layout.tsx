@@ -13,6 +13,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { secureTokenStorage } from "@/auth/secureTokenStorage";
+import { RevenueCatBridge } from "@/billing/RevenueCatBridge";
 import { api } from "@/convex/api";
 import { fontFamilies, useSolenneFonts } from "@/design/fonts";
 import { solenneColors } from "@/design/tokens";
@@ -138,6 +139,7 @@ export default function RootLayout() {
 											<SplashGate />
 											<TelemetryBridge />
 											<PushNotificationBridge />
+											<RevenueCatBridge />
 											<Stack
 												initialRouteName="(tabs)"
 												screenOptions={{
@@ -217,6 +219,13 @@ export default function RootLayout() {
 													options={{
 														...headerScreenOptions,
 														title: "Household",
+													}}
+												/>
+												<Stack.Screen
+													name="settings/billing"
+													options={{
+														...headerScreenOptions,
+														title: "Billing",
 													}}
 												/>
 											</Stack>

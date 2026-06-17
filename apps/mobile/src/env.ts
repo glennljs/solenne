@@ -9,6 +9,7 @@ export type MobileEnv =
 			authRedirectScheme: string;
 			posthogHost?: string;
 			posthogKey?: string;
+			revenueCatIosKey?: string;
 	  }
 	| {
 			status: "missing";
@@ -21,12 +22,15 @@ const readMobileEnv = () => {
 		process.env.EXPO_PUBLIC_AUTH_REDIRECT_SCHEME?.trim() ?? "";
 	const posthogHost = process.env.EXPO_PUBLIC_POSTHOG_HOST?.trim() ?? "";
 	const posthogKey = process.env.EXPO_PUBLIC_POSTHOG_KEY?.trim() ?? "";
+	const revenueCatIosKey =
+		process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY?.trim() ?? "";
 
 	return {
 		authRedirectScheme,
 		convexUrl,
 		posthogHost,
 		posthogKey,
+		revenueCatIosKey,
 	};
 };
 
@@ -49,5 +53,6 @@ export const getMobileEnv = (): MobileEnv => {
 		authRedirectScheme: env.authRedirectScheme || "solenne",
 		posthogHost: env.posthogHost || undefined,
 		posthogKey: env.posthogKey || undefined,
+		revenueCatIosKey: env.revenueCatIosKey || undefined,
 	};
 };

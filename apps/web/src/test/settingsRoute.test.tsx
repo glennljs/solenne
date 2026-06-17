@@ -54,6 +54,7 @@ type BillingAccessState = {
 		ai: "unlimited" | number;
 	};
 	partnerInvite: boolean;
+	enforced: boolean;
 	canActivateForwarding: boolean;
 	canIngestEmail: boolean;
 	canProcessLlm: boolean;
@@ -70,6 +71,7 @@ let billingAccessState: BillingAccessState = {
 	entitlementActive: false,
 	caps: { email: 250, image: 75, ai: 250 },
 	partnerInvite: false,
+	enforced: true,
 	canActivateForwarding: false,
 	canIngestEmail: false,
 	canProcessLlm: false,
@@ -442,6 +444,7 @@ describe("settings route", () => {
 			entitlementActive: false,
 			caps: { email: 250, image: 75, ai: 250 },
 			partnerInvite: false,
+			enforced: true,
 			canActivateForwarding: false,
 			canIngestEmail: false,
 			canProcessLlm: false,
@@ -545,25 +548,41 @@ describe("settings route", () => {
 		expect(screen.getByText("Hidden")).toBeInTheDocument();
 	});
 
-	test.each(["expired", "canceled"] as const)(
-		"hides trial checkout for %s access",
-		async (status) => {
-			billingAccessState = {
-				...billingAccessState,
-				status,
-				managementUrl: "https://pay.example.test/manage",
-				currentPeriodEnd: Date.UTC(2026, 5, 15),
-			};
-			renderRoute("/settings?tab=billing");
+	test("shows forwarding as ready while billing enforcement is dark", async () => {
+		billingAccessState = {
+			...billingAccessState,
+			enforced: false,
+			canActivateForwarding: false,
+		};
+		renderRoute("/settings?tab=billing");
 
-			expect(
-				await screen.findByRole("button", { name: /manage subscription/i }),
-			).toBeInTheDocument();
-			expect(
-				screen.queryByRole("button", { name: /start 14-day trial/i }),
-			).not.toBeInTheDocument();
-		},
-	);
+		expect(await screen.findByText("Forwarding access")).toBeInTheDocument();
+		expect(screen.getByText("Ready")).toBeInTheDocument();
+		expect(
+			screen.getByText("Forwarding can be activated for this household."),
+		).toBeInTheDocument();
+		expect(screen.queryByText("Locked")).not.toBeInTheDocument();
+	});
+
+	test.each([
+		"expired",
+		"canceled",
+	] as const)("hides trial checkout for %s access", async (status) => {
+		billingAccessState = {
+			...billingAccessState,
+			status,
+			managementUrl: "https://pay.example.test/manage",
+			currentPeriodEnd: Date.UTC(2026, 5, 15),
+		};
+		renderRoute("/settings?tab=billing");
+
+		expect(
+			await screen.findByRole("button", { name: /manage subscription/i }),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /start 14-day trial/i }),
+		).not.toBeInTheDocument();
+	});
 
 	test("starts checkout only after prepare purchase succeeds", async () => {
 		const order: string[] = [];

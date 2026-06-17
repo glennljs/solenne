@@ -84,7 +84,9 @@ Set Convex env in **dev**, **preview** (if used), and **prod** via `npx convex e
 Client public SDK keys live in the app build configs, **not** Convex (fetch via
 `list-app-public-api-keys` when starting the client work):
 - [ ] `apps/web`: `VITE_REVENUECAT_WEB_BILLING_KEY` (RevenueCat Web SDK public key).
-- [ ] `apps/mobile`: `EXPO_PUBLIC_REVENUECAT_IOS_KEY` (RC iOS public SDK key).
+- [ ] `apps/mobile`: `EXPO_PUBLIC_REVENUECAT_IOS_KEY` (RC iOS public SDK key). *(Read by `env.ts`
+      and `RevenueCatBridge`; until it's set in the EAS build env the mobile billing UI stays
+      read-only — no SDK configure/`logIn`, purchase/restore buttons hidden.)*
 
 **Acceptance:** `npx convex env list` shows the two server secrets in every environment;
 no secret key is referenced from `apps/web` or `apps/mobile`.
@@ -98,8 +100,8 @@ webhook → gates. The first release is **additive and enforcement-free** (gates
 
 > **STATUS — Workstream A is implemented and shipped dark (as of 2026-06-18).** All of
 > A1–A10 are in the working tree in `convex/`; `pnpm exec convex codegen` and
-> `tsc -p convex/tsconfig.json` are clean and `convex/billing.vitest.ts` has **17 passing
-> tests** (full Convex suite: 284). `ENFORCE_BILLING` is unset (dark), so behavior is
+> `tsc -p convex/tsconfig.json` are clean and `convex/billing.vitest.ts` has **19 passing
+> tests** (full Convex suite: 287). `ENFORCE_BILLING` is unset (dark), so behavior is
 > identical to pre-billing today.
 > Per-task status and the deviations from the original spec are recorded inline below.
 > **Outstanding before any enforcement flip:** (a) ~~legacy `*Cap` migration~~ **done in dev
@@ -314,12 +316,13 @@ in_grace/expired/none access; fail-open within TTL vs fail-closed unknown; trial
 reservation expiry; duplicate-household trial denial; inbound skip-before-body-fetch;
 forwarding-activation gating. Run `pnpm exec convex codegen` then `pnpm test:convex`.
 
-> **DONE** — `convex/billing.vitest.ts`, **17 passing**. Covers: member-read vs owner-only
+> **DONE** — `convex/billing.vitest.ts`, **19 passing**. Covers: member-read vs owner-only
 > prepare; comp gates; paid/in_grace/expired/canceled access; enforcement-aware caps (dark
 > grandfather vs enforced plan-config); `clearLegacyUnlimitedCaps` drops auto-set unlimited
 > overrides but keeps numeric ones; fail-open-within-TTL vs fail-closed; owner-only
 > prepare + duplicate-household trial denial; abandoned-reservation deletion (no permanent
-> block); sync recording consumption for a swept reservation; provider-state recompute;
+> block); sync recording consumption for a swept reservation; restore-without-prepare,
+> including the no-active-purchase no-link regression; provider-state recompute;
 > webhook idempotency (processed-aware); forwarding placeholder→active; inbound
 > skip-before-body-fetch. `tsc -p convex/tsconfig.json` clean.
 
@@ -422,25 +425,44 @@ non-owner copy, checkout-after-prepare, and unpaid gating copy.
   distinct from the entitlement-block path, which leaves it unset), and a new
   `email_usage.getHouseholdCappedEmailNotice` query feeds an **`InboxCapNotice`** banner on the
   operational inbox ("You've reached this month's email limit — N forwarded emails weren't
-  processed… manage your plan"); it clears next period. Mobile still has no equivalent — add
-  one when Workstream D builds the mobile inbox. Covered by `ingestion.vitest` "surfaces capped
-  emails for the period via the cap notice" and `InboxCapNotice.test.tsx`.
+  processed… manage your plan"); it clears next period. Mobile still has no equivalent — the
+  Workstream D pass added the billing screen + forwarding gate but **not** a mobile inbox cap
+  notice; port `getHouseholdCappedEmailNotice` into the mobile inbox as a follow-up. Covered by
+  `ingestion.vitest` "surfaces capped emails for the period via the cap notice" and
+  `InboxCapNotice.test.tsx`.
 
 ---
 
-## 5. Workstream D — Mobile client **[CODE]** `apps/mobile` (no RevenueCat dep today)
+## 5. Workstream D — Mobile client **[CODE]** `apps/mobile` — **code DONE 2026-06-18 (`react-native-purchases@^10.3.0`); on-device/TestFlight verification still pending**
 
-- [ ] Add `react-native-purchases`; configure for iOS with `EXPO_PUBLIC_REVENUECAT_IOS_KEY`;
-      `logIn(users._id)` after auth (an Expo dev/prod build is required — not Expo Go).
-- [ ] iOS paywall entrypoint + restore-purchases + Customer Center/manage route, wired near
-      `apps/mobile/src/screens/settings/` and `ConnectionsSettingsScreen.tsx`.
-- [ ] Disable copy/share of the forwarding address until the backend reports active trial /
-      paid / comp access (read the same access helper via a query).
-- [ ] **iOS compliance:** no in-app steering to web checkout for digital access. A user who
-      paid on web simply gets access via the Convex mirror on sign-in.
+- [x] Added `react-native-purchases@^10.3.0`; configure for iOS with `EXPO_PUBLIC_REVENUECAT_IOS_KEY`
+      and `logIn(users._id)` after auth via `RevenueCatBridge` (mounted in `app/_layout.tsx`,
+      iOS-only + key-gated so Expo Go / Android / keyless builds no-op). The bridge also
+      `logOut`s when the Solenne user signs out, so a sign-out → sign-in-as-someone-else in the
+      same session can't leave the SDK identified as the previous user. **Needs an EAS dev/prod
+      build — not Expo Go — to exercise the native module; `EXPO_PUBLIC_REVENUECAT_IOS_KEY` must be
+      set in the build env.**
+- [x] iOS paywall entrypoint + restore-purchases + manage route: `BillingSettingsScreen.tsx`
+      (start-trial → `preparePurchase` → native purchase → `syncCurrentUserBillingState`; Restore
+      purchases → `syncCurrentUserRestoredBillingState`, which can create the current user's
+      RevenueCat mapping without reserving a trial; Manage subscription opens the RC
+      `managementUrl` in `expo-web-browser` then re-syncs), routed at
+      `app/settings/billing.tsx` and linked from the settings list. The
+      keyless-build fallback copy does **not** steer to web checkout (iOS compliance).
+- [x] Forwarding address copy is gated on `api.billing.getAccess` in
+      `ConnectionsSettingsScreen.tsx` — locked only when **`enforced && !canActivateForwarding`**,
+      so while billing is dark (`ENFORCE_BILLING` off) an existing unmirrored/uncomped household
+      keeps the copy action instead of reading as locked. `getAccess` now returns an `enforced`
+      boolean for exactly this client-side distinction.
+- [x] **iOS compliance:** no in-app steering to web checkout for digital access — the SDK/paywall
+      is iOS-only and a user who paid on web simply gets access via the Convex mirror on sign-in.
 
-**Acceptance:** `pnpm --filter @solenne/mobile test` (`--watchman=false`) covers purchase-
-state rendering and restore/manage routes; TestFlight sandbox purchase grants access.
+**Acceptance:** `pnpm --filter @solenne/mobile test` covers the purchase/restore/manage flows, the
+sign-in/sign-out identity handoff, restore-without-prepare sync, and the enforcement-aware forwarding gate
+(`BillingSettingsScreen.test.tsx`, `RevenueCatBridge.test.tsx`, `ConnectionsSettingsScreen.test.tsx`)
+— **44 mobile tests pass; mobile + web + convex typecheck clean; convex suite 287.** Still pending:
+TestFlight sandbox purchase grants access (requires a dev build + the iOS key), and the RC iOS
+app/products live in the catalog.
 
 ---
 
@@ -538,13 +560,17 @@ These are the data operations that have only been run in **dev** so far. Run eac
 ---
 
 ### File-creation summary
-**New — DONE:** `convex/lib/billing_plans.ts`, `convex/billing.ts`, `convex/billing.vitest.ts`,
+**New — DONE:** `convex/lib/billing_plans.ts`, `convex/billing.ts` (`getAccess` now also returns
+`enforced` so clients can distinguish a real lock from dark-mode), `convex/billing.vitest.ts`,
 `convex/revenuecat_http.ts`.
 **New — DONE (Workstream C):** `apps/web/src/components/routes/settings/BillingSettingsSection.tsx`,
 `apps/web/src/components/RevenueCatBillingBridge.tsx`, `apps/web/src/lib/revenueCatWeb.ts`,
 `apps/web/src/components/routes/inbox/InboxCapNotice.tsx` (+ test) — cap-exhaustion notice (§4.1).
-**New — pending (Workstream D):** mobile paywall/restore screens under
-`apps/mobile/src/screens/settings/`.
+**New — DONE (Workstream D):** `apps/mobile/src/lib/revenueCatNative.ts` (native SDK wrapper,
+incl. `logOut`), `apps/mobile/src/billing/RevenueCatBridge.tsx` (configure + `logIn`/`logOut` on
+sign-in/out) `(+ test)`, `apps/mobile/src/screens/settings/BillingSettingsScreen.tsx` (+ test),
+`apps/mobile/src/screens/settings/ConnectionsSettingsScreen.test.tsx` (forwarding-gate test),
+`apps/mobile/app/settings/billing.tsx` (route).
 **Edited — DONE:** `convex/schema.ts`, `convex/http.ts`, `convex/forwarding.ts`,
 `convex/resend_actions.ts`, `convex/ingestion_actions.ts`, `convex/attachment_actions.ts`
 (4th gate), `convex/email_usage.ts` (cap reads + `getHouseholdCappedEmailNotice` query),
@@ -555,6 +581,12 @@ default), `convex/convex.config.ts` (`REVENUECAT_*` + `ENFORCE_BILLING` env).
 settings nav/types/prefetch/tests, `apps/web/src/components/routes/inbox/OperationalInboxPage.tsx`
 (renders `InboxCapNotice`), `apps/web/package.json`, `pnpm-lock.yaml`, and
 `packages/analytics/src/index.ts` for the new `settings_viewed` tab value.
-**Edited — pending:** `apps/mobile` package + settings, `apps/marketing` pricing/SEO/FAQ/hero/ad surfaces.
+**Edited — DONE (Workstream D):** `apps/mobile/package.json` (`react-native-purchases`),
+`apps/mobile/src/env.ts` (`EXPO_PUBLIC_REVENUECAT_IOS_KEY`), `apps/mobile/app/_layout.tsx`
+(mount `RevenueCatBridge` + register the billing route), `apps/mobile/src/screens/SettingsScreen.tsx`
+(Billing row + status summary), `apps/mobile/src/screens/settings/ConnectionsSettingsScreen.tsx`
+(forwarding gate), `apps/mobile/src/test/setup.ts` (jest mocks for `react-native-purchases`,
+`expo-web-browser`, `react-native-keyboard-controller`).
+**Edited — pending:** `apps/marketing` pricing/SEO/FAQ/hero/ad surfaces (Workstream E).
 </content>
 </invoke>

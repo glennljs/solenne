@@ -623,6 +623,126 @@ describe("billing purchase prep and sync", () => {
 			expect(claim?.state).toBe("started");
 		});
 	});
+
+	test("restore sync creates the billing customer mapping without preparing a trial", async () => {
+		const { t, seeded } = await seedHousehold();
+		vi.stubEnv("REVENUECAT_SECRET_API_KEY", "rc-secret");
+		const expiresDate = "2099-07-01T00:00:00Z";
+		const fetchMock = vi.fn(async () => {
+			return new Response(
+				JSON.stringify(
+					revenueCatSubscriber({
+						expiresDate,
+						periodType: "normal",
+					}),
+				),
+				{ status: 200 },
+			);
+		});
+		vi.stubGlobal("fetch", fetchMock);
+
+		const authed = t.withIdentity(asUserIdentity(seeded.ownerId));
+		const access = await authed.action(
+			api.billing.syncCurrentUserRestoredBillingState,
+			{
+				householdId: seeded.householdId,
+			},
+		);
+
+		expect(fetchMock).toHaveBeenCalledWith(
+			`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(
+				seeded.ownerId,
+			)}`,
+			expect.objectContaining({
+				headers: expect.objectContaining({
+					Authorization: "Bearer rc-secret",
+				}),
+			}),
+		);
+		expect(access).toMatchObject({
+			plan: "household",
+			status: "active",
+			entitlementActive: true,
+			currentPeriodEnd: Date.parse(expiresDate),
+			canIngestEmail: true,
+		});
+		await t.run(async (ctx) => {
+			const customer = await ctx.db
+				.query("billingCustomers")
+				.withIndex("by_userId", (q) => q.eq("userId", seeded.ownerId))
+				.unique();
+			expect(customer?.revenueCatAppUserId).toBe(seeded.ownerId);
+
+			const accessRow = await ctx.db
+				.query("householdBillingAccess")
+				.withIndex("by_householdId", (q) =>
+					q.eq("householdId", seeded.householdId),
+				)
+				.unique();
+			expect(accessRow?.revenueCatAppUserId).toBe(seeded.ownerId);
+
+			const claims = await ctx.db
+				.query("billingTrialClaims")
+				.withIndex("by_ownerUserId", (q) => q.eq("ownerUserId", seeded.ownerId))
+				.take(10);
+			expect(claims.map((claim) => claim.state)).toEqual(["converted"]);
+		});
+	});
+
+	test("restore without active purchases does not link the selected household", async () => {
+		const { t, seeded } = await seedHousehold();
+		const secondHouseholdId = await seedSecondOwnedHousehold(
+			t,
+			seeded.ownerId,
+			seeded.now,
+		);
+		vi.stubEnv("REVENUECAT_SECRET_API_KEY", "rc-secret");
+		const fetchMock = vi.fn(async () => {
+			return new Response(
+				JSON.stringify({
+					subscriber: {
+						entitlements: {},
+						subscriptions: {},
+					},
+				}),
+				{ status: 200 },
+			);
+		});
+		vi.stubGlobal("fetch", fetchMock);
+
+		const authed = t.withIdentity(asUserIdentity(seeded.ownerId));
+		const access = await authed.action(
+			api.billing.syncCurrentUserRestoredBillingState,
+			{
+				householdId: seeded.householdId,
+			},
+		);
+
+		expect(access).toMatchObject({
+			plan: "none",
+			status: "none",
+			entitlementActive: false,
+		});
+		await t.run(async (ctx) => {
+			const accessRow = await ctx.db
+				.query("householdBillingAccess")
+				.withIndex("by_householdId", (q) =>
+					q.eq("householdId", seeded.householdId),
+				)
+				.unique();
+			expect(accessRow).toBeNull();
+		});
+
+		const prepared = await authed.mutation(api.billing.preparePurchase, {
+			householdId: secondHouseholdId,
+			nowTs: seeded.now + 1,
+		});
+
+		expect(prepared).toEqual({
+			appUserId: seeded.ownerId,
+			offeringId: "default",
+		});
+	});
 });
 
 describe("billing webhook and dark enforcement", () => {

@@ -1,5 +1,6 @@
 import { api } from "@convex/_generated/api";
 import { Button } from "@solenne/ui";
+import { useAction, useMutation } from "convex/react";
 import {
 	CheckCircle2,
 	CreditCard,
@@ -8,7 +9,6 @@ import {
 	Lock,
 	RefreshCw,
 } from "lucide-react";
-import { useAction, useMutation } from "convex/react";
 import { useMemo, useState } from "react";
 import { useConvexQuery as useQuery } from "../../../lib/convexQuery";
 import {
@@ -94,12 +94,13 @@ const getStatusDescription = (access: {
 
 const getForwardingDescription = (
 	forwardingActive: boolean,
-	canActivateForwarding: boolean,
+	forwardingLocked: boolean,
 ): string => {
 	if (forwardingActive) return "Forwarding address is active.";
-	if (canActivateForwarding)
-		return "Forwarding can be activated for this household.";
-	return "Forwarding is locked until this household has trial, paid, or comp access.";
+	if (forwardingLocked) {
+		return "Forwarding is locked until this household has trial, paid, or comp access.";
+	}
+	return "Forwarding can be activated for this household.";
 };
 
 export const BillingSettingsSection = () => {
@@ -163,9 +164,10 @@ export const BillingSettingsSection = () => {
 	const trialEnds = formatDate(access.trialEndsAt);
 	const renewalDate = formatDate(access.currentPeriodEnd);
 	const planLabel = getPlanLabel(access.plan);
+	const forwardingLocked = access.enforced && !access.canActivateForwarding;
 	const forwardingDescription = getForwardingDescription(
 		forwardingActive,
-		access.canActivateForwarding,
+		forwardingLocked,
 	);
 	const annualCopy =
 		access.status === "trialing"
@@ -353,7 +355,7 @@ export const BillingSettingsSection = () => {
 								) : (
 									<span className="inline-flex items-center gap-1.5 text-xs font-medium text-espresso-50">
 										<Lock className="h-3.5 w-3.5" />
-										{access.canActivateForwarding ? "Ready" : "Locked"}
+										{forwardingLocked ? "Locked" : "Ready"}
 									</span>
 								)
 							}

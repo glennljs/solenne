@@ -10,12 +10,14 @@ import {
 	RefreshCw,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { trackEvent } from "../../../lib/analytics";
 import { useConvexQuery as useQuery } from "../../../lib/convexQuery";
 import {
 	ensureRevenueCatPurchases,
 	getMonthlyPackage,
 	getRevenueCatErrorMessage,
 	getRevenueCatWebBillingKey,
+	isRevenueCatUserCancelledError,
 } from "../../../lib/revenueCatWeb";
 import { SettingsList } from "./SettingsList";
 import { SettingsRow } from "./SettingsRow";
@@ -202,15 +204,41 @@ export const BillingSettingsSection = () => {
 				purchases,
 				prepared.offeringId,
 			);
+			trackEvent("billing_checkout_opened", {
+				surface: "web",
+				source: "settings",
+				plan: access.plan,
+				status: access.status,
+			});
 			await purchases.purchase({
 				rcPackage: monthlyPackage,
 				customerEmail: currentUser.email ?? undefined,
 				metadata: { householdId: household._id },
 			});
-			await syncBillingState({ householdId: household._id });
+			const syncedAccess = await syncBillingState({
+				householdId: household._id,
+			});
+			trackEvent("billing_checkout_completed", {
+				surface: "web",
+				source: "settings",
+				resultingStatus: syncedAccess.status,
+			});
 			setMessage("Billing status refreshed.");
 		} catch (error) {
-			setMessage(getRevenueCatErrorMessage(error));
+			if (isRevenueCatUserCancelledError(error)) {
+				trackEvent("billing_checkout_canceled", {
+					surface: "web",
+					source: "settings",
+				});
+			} else {
+				const errorMessage = getRevenueCatErrorMessage(error);
+				trackEvent("billing_checkout_failed", {
+					surface: "web",
+					source: "settings",
+					error: errorMessage,
+				});
+				setMessage(errorMessage);
+			}
 		} finally {
 			setPendingAction(null);
 		}
@@ -218,6 +246,10 @@ export const BillingSettingsSection = () => {
 
 	const handleManage = () => {
 		if (!access.managementUrl) return;
+		trackEvent("billing_manage_opened", {
+			surface: "web",
+			source: "settings",
+		});
 
 		let synced = false;
 		let fallbackTimer: number | undefined;
@@ -377,6 +409,12 @@ export const BillingSettingsSection = () => {
 							action={
 								<a
 									href="mailto:support@solenne.life"
+									onClick={() =>
+										trackEvent("billing_support_clicked", {
+											surface: "web",
+											source: "settings",
+										})
+									}
 									className={`su-button ${settingsSmallButtonClass} gap-1.5`}
 									data-size="sm"
 									data-variant="outline"

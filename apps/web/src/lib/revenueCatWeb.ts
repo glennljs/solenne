@@ -1,7 +1,7 @@
 import {
 	Purchases,
-	type Package as RevenueCatPackage,
 	type PurchasesConfig,
+	type Package as RevenueCatPackage,
 } from "@revenuecat/purchases-js";
 
 type RevenueCatPurchases = ReturnType<typeof Purchases.configure>;
@@ -65,6 +65,20 @@ export const getMonthlyPackage = async (
 	}
 
 	return monthlyPackage;
+};
+
+export const isRevenueCatUserCancelledError = (error: unknown): boolean => {
+	if (typeof error !== "object" || error === null) return false;
+	const record = error as {
+		code?: unknown;
+		message?: unknown;
+		userCancelled?: unknown;
+	};
+	if (record.userCancelled === true) return true;
+	const code = typeof record.code === "string" ? record.code.toLowerCase() : "";
+	const message =
+		typeof record.message === "string" ? record.message.toLowerCase() : "";
+	return code.includes("cancel") || message.includes("cancel");
 };
 
 export const getRevenueCatErrorMessage = (error: unknown): string =>

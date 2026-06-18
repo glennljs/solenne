@@ -31,6 +31,9 @@ export const deleteHouseholdSteps = [
 	"householdAiUsageReservations",
 	"householdAiUsage",
 	"householdEmailUsage",
+	"householdBillingMetricEvents",
+	"householdBillingCostEvents",
+	"householdBillingMetricsSnapshots",
 	"householdInvites",
 	"householdItemEvents",
 	"householdItems",
@@ -528,6 +531,60 @@ export async function deleteHouseholdEmailUsageBatch(
 	);
 }
 
+export async function deleteHouseholdBillingMetricEventsBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("billingMetricEvents")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", householdId),
+				)
+				.take(DELETE_BATCH_SIZE),
+		async (event) => {
+			await ctx.db.delete(event._id);
+		},
+	);
+}
+
+export async function deleteHouseholdBillingCostEventsBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("billingCostEvents")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", householdId),
+				)
+				.take(DELETE_BATCH_SIZE),
+		async (event) => {
+			await ctx.db.delete(event._id);
+		},
+	);
+}
+
+export async function deleteHouseholdBillingMetricsSnapshotsBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("billingMetricsSnapshots")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", householdId),
+				)
+				.take(DELETE_BATCH_SIZE),
+		async (snapshot) => {
+			await ctx.db.delete(snapshot._id);
+		},
+	);
+}
+
 async function deleteNotificationDeliveriesForEventBatch(
 	ctx: MutationCtx,
 	eventId: Id<"notificationEvents">,
@@ -922,9 +979,33 @@ const householdCleanupPlan = [
 	},
 	{
 		step: "householdEmailUsage",
-		nextStep: "householdInvites",
+		nextStep: "householdBillingMetricEvents",
 		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
 			(await deleteHouseholdEmailUsageBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdBillingMetricEvents",
+		nextStep: "householdBillingCostEvents",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdBillingMetricEventsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdBillingCostEvents",
+		nextStep: "householdBillingMetricsSnapshots",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdBillingCostEventsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdBillingMetricsSnapshots",
+		nextStep: "householdInvites",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdBillingMetricsSnapshotsBatch(ctx, householdId))
 				? "repeat"
 				: "advance",
 	},

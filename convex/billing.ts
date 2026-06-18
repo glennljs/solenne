@@ -11,6 +11,7 @@ import {
 	mutation,
 	query,
 } from "./_generated/server";
+import { recordBillingMetricEventForMutation } from "./billing_metrics";
 import {
 	BILLING_PLAN_VERSION,
 	type BillingPlan,
@@ -716,6 +717,16 @@ export const preparePurchase = mutation({
 			lastKnownGoodActive: false,
 			lastKnownGoodAt: undefined,
 		});
+		await recordBillingMetricEventForMutation(ctx, {
+			householdId,
+			userId,
+			revenueCatAppUserId: customer.revenueCatAppUserId,
+			name: "checkout_prepared",
+			source: "convex",
+			idempotencyKey: `checkout_prepared:${householdId}:${customer.revenueCatAppUserId}:${nowTs}`,
+			createdAt: nowTs,
+			metadata: { offeringId: DEFAULT_OFFERING_ID },
+		});
 
 		return {
 			appUserId: customer.revenueCatAppUserId,
@@ -1014,6 +1025,7 @@ export const applyRevenueCatSync = internalMutation({
 		}
 
 		const knownGoodActive = args.state.entitlementActive;
+		const previousAccessRow = targetAccessRow;
 		await upsertAccessRow(ctx, householdId, {
 			plan: args.state.plan,
 			status: args.state.status,
@@ -1058,6 +1070,14 @@ export const applyRevenueCatSync = internalMutation({
 				}
 			}
 		}
+		await recordBillingLifecycleEvents(ctx, {
+			householdId,
+			ownerUserId,
+			appUserId: args.appUserId,
+			previous: previousAccessRow,
+			state: args.state,
+			syncedAt: args.syncedAt,
+		});
 
 		return await getHouseholdBillingAccess(ctx, householdId, args.syncedAt);
 	},
@@ -1087,6 +1107,78 @@ function initialConsumedClaimState(
 	return null;
 }
 
+async function recordBillingLifecycleEvents(
+	ctx: MutationCtx,
+	args: {
+		householdId: Id<"households">;
+		ownerUserId?: Id<"users">;
+		appUserId: string;
+		previous: Doc<"householdBillingAccess"> | null;
+		state: ProviderState;
+		syncedAt: number;
+	},
+) {
+	const base = {
+		householdId: args.householdId,
+		userId: args.ownerUserId,
+		revenueCatAppUserId: args.appUserId,
+		source: "revenuecat" as const,
+		createdAt: args.syncedAt,
+		metadata: {
+			status: args.state.status,
+			plan: args.state.plan,
+			entitlementActive: args.state.entitlementActive,
+		},
+	};
+	const previousStatus = args.previous?.status;
+	if (args.state.status === "trialing" && previousStatus !== "trialing") {
+		await recordBillingMetricEventForMutation(ctx, {
+			...base,
+			name: "trial_started",
+			idempotencyKey: `trial_started:${args.householdId}:${args.appUserId}`,
+		});
+	}
+	if (args.state.status === "active" && previousStatus === "trialing") {
+		await recordBillingMetricEventForMutation(ctx, {
+			...base,
+			name: "trial_converted",
+			idempotencyKey: `trial_converted:${args.householdId}:${args.appUserId}`,
+		});
+	}
+	if (
+		(args.state.status === "active" || args.state.status === "trialing") &&
+		(previousStatus === "in_grace" ||
+			previousStatus === "expired" ||
+			previousStatus === "canceled")
+	) {
+		await recordBillingMetricEventForMutation(ctx, {
+			...base,
+			name: "billing_recovered",
+			idempotencyKey: `billing_recovered:${args.householdId}:${args.appUserId}:${args.syncedAt}`,
+		});
+	}
+	if (
+		(args.state.status === "in_grace" || args.state.status === "expired") &&
+		previousStatus !== args.state.status
+	) {
+		await recordBillingMetricEventForMutation(ctx, {
+			...base,
+			name: "subscription_lapsed",
+			idempotencyKey: `subscription_lapsed:${args.householdId}:${args.appUserId}:${args.state.status}:${args.syncedAt}`,
+		});
+	}
+	if (
+		(args.state.status === "canceled" && previousStatus !== "canceled") ||
+		(args.state.willRenew === false && args.previous?.willRenew !== false)
+	) {
+		await recordBillingMetricEventForMutation(ctx, {
+			...base,
+			name: "subscription_canceled",
+			idempotencyKey: `subscription_canceled:${args.householdId}:${args.appUserId}:${args.syncedAt}`,
+		});
+	}
+}
+
 export const recordProviderSyncFailure = internalMutation({
 	args: {
 		appUserId: v.string(),
@@ -1105,6 +1197,18 @@ export const recordProviderSyncFailure = internalMutation({
 			await ctx.db.patch(row._id, {
 				lastProviderSyncFailedAt: args.failedAt,
 				lastProviderSyncError: args.errorMessage.slice(0, 500),
+			});
+			await recordBillingMetricEventForMutation(ctx, {
+				householdId: row.householdId,
+				userId: row.ownerUserId,
+				revenueCatAppUserId: args.appUserId,
+				name: "billing_sync_failed",
+				source: "revenuecat",
+				idempotencyKey: `billing_sync_failed:${row.householdId}:${args.appUserId}:${args.failedAt}`,
+				createdAt: args.failedAt,
+				metadata: {
+					error: args.errorMessage.slice(0, 120),
+				},
 			});
 		}
 		return null;
@@ -1215,6 +1319,26 @@ export const recordWebhookEventReceipt = internalMutation({
 			appUserId: args.appUserId,
 			receivedAt: args.receivedAt,
 		});
+		if (args.appUserId && args.type.toLowerCase().includes("refund")) {
+			const accessRows = await ctx.db
+				.query("householdBillingAccess")
+				.withIndex("by_revenueCatAppUserId", (q) =>
+					q.eq("revenueCatAppUserId", args.appUserId),
+				)
+				.take(10);
+			for (const row of accessRows) {
+				await recordBillingMetricEventForMutation(ctx, {
+					householdId: row.householdId,
+					userId: row.ownerUserId,
+					revenueCatAppUserId: args.appUserId,
+					name: "refund_recorded",
+					source: "revenuecat",
+					idempotencyKey: `refund_recorded:${args.eventId}:${row.householdId}`,
+					createdAt: args.receivedAt,
+					metadata: { revenueCatEventType: args.type },
+				});
+			}
+		}
 		return { duplicate: false, processed: false };
 	},
 });

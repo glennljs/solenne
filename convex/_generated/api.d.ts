@@ -16,6 +16,7 @@ import type * as attachment_extractions from "../attachment_extractions.js";
 import type * as auth from "../auth.js";
 import type * as betaFeedback from "../betaFeedback.js";
 import type * as billing from "../billing.js";
+import type * as billing_metrics from "../billing_metrics.js";
 import type * as crons from "../crons.js";
 import type * as debug_ingestion_actions from "../debug_ingestion_actions.js";
 import type * as email from "../email.js";
@@ -91,6 +92,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   betaFeedback: typeof betaFeedback;
   billing: typeof billing;
+  billing_metrics: typeof billing_metrics;
   crons: typeof crons;
   debug_ingestion_actions: typeof debug_ingestion_actions;
   email: typeof email;

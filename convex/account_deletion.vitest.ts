@@ -208,6 +208,47 @@ describe("users.deleteAccount", () => {
 				units: 1,
 				createdAt: now,
 			});
+			const billingMetricEventId = await ctx.db.insert("billingMetricEvents", {
+				householdId,
+				name: "first_useful_email_processed",
+				source: "convex",
+				period: "2026-06",
+				idempotencyKey: `first_useful_email_processed:${householdId}`,
+				createdAt: now,
+			});
+			const billingCostEventId = await ctx.db.insert("billingCostEvents", {
+				householdId,
+				period: "2026-06",
+				feature: "email_extraction",
+				provider: "openrouter",
+				model: "test-model",
+				totalCostUsd: 0.01,
+				idempotencyKey: `email_extraction:${extractionRunId}`,
+				createdAt: now,
+			});
+			const billingMetricsSnapshotId = await ctx.db.insert(
+				"billingMetricsSnapshots",
+				{
+					householdId,
+					period: "2026-06",
+					plan: "household",
+					status: "trialing",
+					source: "revenuecat",
+					entitlementActive: true,
+					emailProcessedCount: 1,
+					imageProcessedCount: 0,
+					aiRequestCount: 0,
+					providerCostUsd: 0.01,
+					estimatedMonthlyRevenueUsd: 0,
+					estimatedGrossMarginUsd: -0.01,
+					checkoutPreparedCount: 1,
+					trialStartedCount: 1,
+					trialConvertedCount: 0,
+					unpaidInboundSkipCount: 0,
+					supportSignalCount: 0,
+					updatedAt: now,
+				},
+			);
 			const inviteId = await ctx.db.insert("invites", {
 				householdId,
 				email: "teammate@example.com",
@@ -241,6 +282,9 @@ describe("users.deleteAccount", () => {
 				householdEmailUsageId,
 				aiUsageReservationId,
 				aiUsageEventId,
+				billingMetricEventId,
+				billingCostEventId,
+				billingMetricsSnapshotId,
 				inviteId,
 				inviteHandoffId,
 			};
@@ -311,6 +355,9 @@ describe("users.deleteAccount", () => {
 			expect(await ctx.db.get(seeded.householdEmailUsageId)).toBeNull();
 			expect(await ctx.db.get(seeded.aiUsageReservationId)).toBeNull();
 			expect(await ctx.db.get(seeded.aiUsageEventId)).toBeNull();
+			expect(await ctx.db.get(seeded.billingMetricEventId)).toBeNull();
+			expect(await ctx.db.get(seeded.billingCostEventId)).toBeNull();
+			expect(await ctx.db.get(seeded.billingMetricsSnapshotId)).toBeNull();
 			expect(await ctx.db.get(assistantSeeded.assistantThreadId)).toBeNull();
 			expect(await ctx.db.get(assistantSeeded.assistantProposalId)).toBeNull();
 			expect(await ctx.db.get(assistantSeeded.assistantTurnId)).toBeNull();

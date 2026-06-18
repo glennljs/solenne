@@ -10,6 +10,7 @@ import {
 	type QueryCtx,
 	query,
 } from "./_generated/server";
+import { recordBillingMetricEventForMutation } from "./billing_metrics";
 import { applyCreateItem } from "./items";
 import {
 	actionabilityValidator,
@@ -445,6 +446,14 @@ export const completeExtractionRun = internalMutation({
 			processedAt: args.finishedAt,
 		});
 		if (candidateIds.length > 0) {
+			await recordBillingMetricEventForMutation(ctx, {
+				householdId: run.householdId,
+				name: "first_useful_email_processed",
+				source: "convex",
+				idempotencyKey: `first_useful_email_processed:${run.householdId}`,
+				createdAt: args.finishedAt,
+				metadata: { candidateCount: candidateIds.length },
+			});
 			const household = await ctx.db.get(run.householdId);
 			const message = await ctx.db.get(args.messageId);
 			if (household) {
@@ -763,6 +772,14 @@ export const approveCandidate = mutation({
 		await ctx.db.patch(args.candidateId, {
 			status: "promoted",
 			updatedAt: now,
+		});
+		await recordBillingMetricEventForMutation(ctx, {
+			householdId: candidate.householdId,
+			name: "first_suggestion_accepted",
+			source: "convex",
+			idempotencyKey: `first_suggestion_accepted:${candidate.householdId}`,
+			createdAt: now,
+			metadata: { itemType: candidate.itemType },
 		});
 
 		return { itemId, candidateId: args.candidateId };

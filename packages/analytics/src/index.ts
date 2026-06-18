@@ -77,6 +77,45 @@ export type AnalyticsEvents = {
 			| "household"
 			| "help";
 	};
+	billing_checkout_opened: {
+		surface: "web" | "ios";
+		source: "settings";
+		plan: "household" | "comp" | "none";
+		status: "trialing" | "active" | "in_grace" | "expired" | "canceled" | "none";
+	};
+	billing_checkout_completed: {
+		surface: "web" | "ios";
+		source: "settings";
+		resultingStatus:
+			| "trialing"
+			| "active"
+			| "in_grace"
+			| "expired"
+			| "canceled"
+			| "none";
+	};
+	billing_checkout_canceled: {
+		surface: "web" | "ios";
+		source: "settings";
+	};
+	billing_checkout_failed: {
+		surface: "web" | "ios";
+		source: "settings";
+		error?: string;
+	};
+	billing_restore_started: { surface: "ios"; source: "settings" };
+	billing_restore_completed: {
+		surface: "ios";
+		source: "settings";
+		entitlementActive: boolean;
+	};
+	billing_restore_failed: {
+		surface: "ios";
+		source: "settings";
+		error?: string;
+	};
+	billing_manage_opened: { surface: "web" | "ios"; source: "settings" };
+	billing_support_clicked: { surface: "web"; source: "settings" };
 	page_viewed: { path: string; title?: string };
 	inbox_candidate_filter_changed: { filter: string };
 	inbox_candidate_opened: { itemType: string };

@@ -181,9 +181,7 @@ export const BillingSettingsScreen = () => {
 	const trialEnds = formatDate(access.trialEndsAt);
 	const renewalDate = formatDate(access.currentPeriodEnd);
 
-	const runSync = async () => {
-		await syncBillingState({ householdId });
-	};
+	const runSync = async () => await syncBillingState({ householdId });
 
 	const runRestoreSync = async () => {
 		return await syncRestoredBillingState({ householdId });
@@ -212,12 +210,34 @@ export const BillingSettingsScreen = () => {
 			ensureRevenueCatConfigured(iosKey);
 			await logInRevenueCat(prepared.appUserId);
 			const monthlyPackage = await getMonthlyTrialPackage(prepared.offeringId);
+			trackEvent("billing_checkout_opened", {
+				surface: "ios",
+				source: "settings",
+				plan: access.plan,
+				status: access.status,
+			});
 			await purchaseTrialPackage(monthlyPackage);
-			await runSync();
+			const syncedAccess = await runSync();
+			trackEvent("billing_checkout_completed", {
+				surface: "ios",
+				source: "settings",
+				resultingStatus: syncedAccess.status,
+			});
 			setMessage("Your trial is active.");
 		} catch (error) {
-			if (!isUserCancelledError(error)) {
-				setMessage(getRevenueCatErrorMessage(error));
+			if (isUserCancelledError(error)) {
+				trackEvent("billing_checkout_canceled", {
+					surface: "ios",
+					source: "settings",
+				});
+			} else {
+				const errorMessage = getRevenueCatErrorMessage(error);
+				trackEvent("billing_checkout_failed", {
+					surface: "ios",
+					source: "settings",
+					error: errorMessage,
+				});
+				setMessage(errorMessage);
 			}
 		} finally {
 			setPendingAction(null);
@@ -229,17 +249,32 @@ export const BillingSettingsScreen = () => {
 		setPendingAction("restore");
 		setMessage(null);
 		try {
+			trackEvent("billing_restore_started", {
+				surface: "ios",
+				source: "settings",
+			});
 			ensureRevenueCatConfigured(iosKey);
 			if (currentUser._id) await logInRevenueCat(currentUser._id);
 			await restoreRevenueCatPurchases();
 			const restoredAccess = await runRestoreSync();
+			trackEvent("billing_restore_completed", {
+				surface: "ios",
+				source: "settings",
+				entitlementActive: restoredAccess.entitlementActive,
+			});
 			setMessage(
 				restoredAccess.entitlementActive
 					? "Purchases restored."
 					: "No active Solenne purchases were found for this App Store account.",
 			);
 		} catch (error) {
-			setMessage(getRevenueCatErrorMessage(error));
+			const errorMessage = getRevenueCatErrorMessage(error);
+			trackEvent("billing_restore_failed", {
+				surface: "ios",
+				source: "settings",
+				error: errorMessage,
+			});
+			setMessage(errorMessage);
 		} finally {
 			setPendingAction(null);
 		}
@@ -247,6 +282,10 @@ export const BillingSettingsScreen = () => {
 
 	const handleManage = async () => {
 		if (!access.managementUrl || pendingAction) return;
+		trackEvent("billing_manage_opened", {
+			surface: "ios",
+			source: "settings",
+		});
 		try {
 			await WebBrowser.openBrowserAsync(access.managementUrl);
 		} catch {

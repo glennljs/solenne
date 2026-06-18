@@ -10,10 +10,11 @@ const mockUseQuery = jest.fn();
 const mockPreparePurchase = jest.fn(() =>
 	Promise.resolve({ appUserId: "rc_u1", offeringId: "default" }),
 );
-const mockSync = jest.fn(() => Promise.resolve());
+const mockSync = jest.fn(() => Promise.resolve({ status: "trialing" }));
 const mockSyncRestored = jest.fn(() =>
 	Promise.resolve({ entitlementActive: true }),
 );
+const mockTrackEvent = jest.fn();
 
 jest.mock("convex/react", () => ({
 	useQuery: (ref: string, args: unknown) => mockUseQuery(ref, args),
@@ -56,7 +57,9 @@ jest.mock("@/lib/revenueCatNative", () => ({
 	getRevenueCatErrorMessage: () => "Billing could not be updated.",
 }));
 
-jest.mock("@/lib/analytics", () => ({ trackEvent: jest.fn() }));
+jest.mock("@/lib/analytics", () => ({
+	trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
+}));
 
 jest.mock("@/design/primitives", () => {
 	const { Pressable, Text } = require("react-native");
@@ -159,6 +162,17 @@ describe("BillingSettingsScreen", () => {
 		expect(mockGetPackage).toHaveBeenCalledWith("default");
 		expect(mockPurchase).toHaveBeenCalledWith({ identifier: "monthly" });
 		expect(mockSync).toHaveBeenCalledWith({ householdId: "h1" });
+		expect(mockTrackEvent).toHaveBeenCalledWith("billing_checkout_opened", {
+			surface: "ios",
+			source: "settings",
+			plan: "none",
+			status: "none",
+		});
+		expect(mockTrackEvent).toHaveBeenCalledWith("billing_checkout_completed", {
+			surface: "ios",
+			source: "settings",
+			resultingStatus: "trialing",
+		});
 		await waitFor(() => {
 			expect(screen.getByText("Your trial is active.")).toBeOnTheScreen();
 		});
@@ -205,6 +219,15 @@ describe("BillingSettingsScreen", () => {
 		expect(mockSyncRestored).toHaveBeenCalledWith({ householdId: "h1" });
 		expect(mockSync).not.toHaveBeenCalled();
 		expect(mockPreparePurchase).not.toHaveBeenCalled();
+		expect(mockTrackEvent).toHaveBeenCalledWith("billing_restore_started", {
+			surface: "ios",
+			source: "settings",
+		});
+		expect(mockTrackEvent).toHaveBeenCalledWith("billing_restore_completed", {
+			surface: "ios",
+			source: "settings",
+			entitlementActive: true,
+		});
 		await waitFor(() => {
 			expect(screen.getByText("Purchases restored.")).toBeOnTheScreen();
 		});

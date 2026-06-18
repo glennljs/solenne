@@ -89,6 +89,32 @@ const billingTrialClaimState = v.union(
 	v.literal("expired"),
 	v.literal("canceled"),
 );
+const billingMetricEventName = v.union(
+	v.literal("checkout_prepared"),
+	v.literal("forwarding_activated"),
+	v.literal("first_email_received"),
+	v.literal("first_useful_email_processed"),
+	v.literal("first_suggestion_accepted"),
+	v.literal("unpaid_inbound_skipped"),
+	v.literal("trial_started"),
+	v.literal("trial_converted"),
+	v.literal("billing_recovered"),
+	v.literal("subscription_lapsed"),
+	v.literal("subscription_canceled"),
+	v.literal("billing_sync_failed"),
+	v.literal("refund_recorded"),
+);
+const billingMetricEventSource = v.union(
+	v.literal("convex"),
+	v.literal("revenuecat"),
+);
+const billingCostFeature = v.union(
+	v.literal("email_extraction"),
+	v.literal("attachment_extraction"),
+	v.literal("quickcreate_parse"),
+	v.literal("assistant_chat"),
+);
+const billingMetricValue = v.union(v.string(), v.number(), v.boolean());
 const assistantProposalKind = v.union(
 	v.literal("createItems"),
 	v.literal("updateItem"),
@@ -413,6 +439,68 @@ export default defineSchema({
 		reason: v.string(),
 		createdAt: v.number(),
 	}).index("by_householdId", ["householdId"]),
+
+	billingMetricEvents: defineTable({
+		householdId: v.id("households"),
+		userId: v.optional(v.id("users")),
+		revenueCatAppUserId: v.optional(v.string()),
+		name: billingMetricEventName,
+		source: billingMetricEventSource,
+		period: v.string(),
+		idempotencyKey: v.string(),
+		value: v.optional(v.number()),
+		metadata: v.optional(v.record(v.string(), billingMetricValue)),
+		createdAt: v.number(),
+	})
+		.index("by_idempotencyKey", ["idempotencyKey"])
+		.index("by_householdId_and_name", ["householdId", "name"])
+		.index("by_householdId_and_period", ["householdId", "period"])
+		.index("by_period_and_name", ["period", "name"]),
+
+	billingCostEvents: defineTable({
+		householdId: v.id("households"),
+		period: v.string(),
+		feature: billingCostFeature,
+		provider: v.string(),
+		model: v.string(),
+		inputTokens: v.optional(v.number()),
+		outputTokens: v.optional(v.number()),
+		totalCostUsd: v.number(),
+		idempotencyKey: v.string(),
+		createdAt: v.number(),
+	})
+		.index("by_idempotencyKey", ["idempotencyKey"])
+		.index("by_householdId_and_period", ["householdId", "period"])
+		.index("by_period_and_feature", ["period", "feature"]),
+
+	billingMetricsSnapshots: defineTable({
+		householdId: v.id("households"),
+		period: v.string(),
+		plan: billingPlan,
+		status: billingStatus,
+		source: billingSource,
+		entitlementActive: v.boolean(),
+		emailProcessedCount: v.number(),
+		imageProcessedCount: v.number(),
+		aiRequestCount: v.number(),
+		providerCostUsd: v.number(),
+		estimatedMonthlyRevenueUsd: v.number(),
+		estimatedGrossMarginUsd: v.number(),
+		checkoutPreparedCount: v.number(),
+		trialStartedCount: v.number(),
+		trialConvertedCount: v.number(),
+		unpaidInboundSkipCount: v.number(),
+		supportSignalCount: v.number(),
+		forwardingActivatedAt: v.optional(v.number()),
+		firstEmailReceivedAt: v.optional(v.number()),
+		firstUsefulEmailProcessedAt: v.optional(v.number()),
+		firstSuggestionAcceptedAt: v.optional(v.number()),
+		trialStartedAt: v.optional(v.number()),
+		trialStartWeek: v.optional(v.string()),
+		updatedAt: v.number(),
+	})
+		.index("by_householdId_and_period", ["householdId", "period"])
+		.index("by_period_and_status", ["period", "status"]),
 
 	sources: defineTable({
 		householdId: v.id("households"),

@@ -603,6 +603,17 @@ async function processOneAttachment(
 			attachmentExtractionId: prepared.attachmentExtractionId,
 			nowTs: Date.now(),
 		});
+		await ctx.runMutation(internal.billing_metrics.recordProviderCost, {
+			householdId: message.householdId,
+			feature: "attachment_extraction",
+			provider: result.provider,
+			model: result.model,
+			inputTokens: result.usage?.inputTokens,
+			outputTokens: result.usage?.outputTokens,
+			totalCostUsd: result.usage?.totalCostUsd,
+			idempotencyKey: `attachment_extraction:${prepared.attachmentExtractionId}`,
+			createdAt: Date.now(),
+		});
 		console.log("[attachment-extraction] run completed", {
 			...logContext,
 			attachmentExtractionId: prepared.attachmentExtractionId,

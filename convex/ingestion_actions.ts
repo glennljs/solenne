@@ -256,6 +256,17 @@ export const processMessageExtraction = internalAction({
 				...(noExtractionReason ? { noExtractionReason } : {}),
 				finishedAt: Date.now(),
 			});
+			await ctx.runMutation(internal.billing_metrics.recordProviderCost, {
+				householdId: message.householdId,
+				feature: "email_extraction",
+				provider: provider.provider,
+				model: provider.model,
+				inputTokens: providerResult.usage?.inputTokens,
+				outputTokens: providerResult.usage?.outputTokens,
+				totalCostUsd: providerResult.usage?.totalCostUsd,
+				idempotencyKey: `email_extraction:${runId}`,
+				createdAt: Date.now(),
+			});
 			console.log("[email-extraction] run completed", {
 				messageId: message._id,
 				runId,

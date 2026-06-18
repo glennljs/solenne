@@ -166,6 +166,7 @@ vi.mock("../lib/revenueCatWeb", () => ({
 	getRevenueCatErrorMessage: (error: unknown) =>
 		error instanceof Error ? error.message : "Billing failed.",
 	getRevenueCatWebBillingKey: () => "web_test_key",
+	isRevenueCatUserCancelledError: () => false,
 }));
 
 vi.mock("@/lib/convexQuery", () => ({

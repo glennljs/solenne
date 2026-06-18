@@ -482,12 +482,43 @@ copy, Terms fee language, and the raw `index.html` fallback metadata.
 
 ---
 
-## 7. Workstream F — Metrics **[CODE/OPS]**
+## 7. Workstream F — Metrics **[CODE/OPS]** — **code DONE 2026-06-18; external dashboards/threshold still go-live OPS**
+
 Instrument before traffic: acquisition funnel, **activation (first useful processed email)**,
 conversion/churn cohorts, unit-economics (provider USD cost + gross margin per trialing and
 per paid household), support/trust signals. These are the launch gates in the HTML doc's
 Success Metrics table. **Enforcement waits until worst-case trial utilization and paid
 margin clear your approved threshold.**
+
+- [x] **Shared client funnel events** (`packages/analytics/src/index.ts`) for checkout opened,
+      checkout completed, checkout canceled, checkout failed, restore started/completed/failed,
+      manage opened, and support clicked. Web (`BillingSettingsSection`) and iOS
+      (`BillingSettingsScreen`) emit these from the billing settings flows. Marketing already
+      emits `marketing_pricing_viewed` and `marketing_cta_clicked`, so the acquisition funnel
+      can join pricing views/signup clicks to account/household creation and checkout events.
+- [x] **Server-truth activation milestones** (`convex/billing_metrics.ts` + call sites): first
+      forwarding activation, first email received, first useful processed email
+      (`candidateCount > 0`), first suggestion accepted, and unpaid inbound skip. Milestones are
+      idempotent per household so "first useful processed email" is stable.
+- [x] **Billing lifecycle metrics** from RevenueCat-derived sync state: checkout prepared,
+      trial started, trial converted, billing recovered, subscription lapsed, subscription
+      canceled, billing sync failed, and refund webhook recorded. These are observation-only;
+      they never mutate entitlement decisions.
+- [x] **Unit-economics source data** via `billingCostEvents` for provider USD cost returned by
+      OpenRouter-backed email extraction, attachment extraction, and quick-create calls. Monthly
+      `billingMetricsSnapshots` aggregate email/image/AI usage, provider cost, estimated monthly
+      revenue, and estimated gross margin per household/period. Assistant chat still has token
+      telemetry but no provider USD cost because its current provider usage object does not expose
+      cost.
+- [x] **Privacy/cleanup:** metrics are household-scoped metadata only and are included in
+      household deletion cleanup (`convex/lib/account_deletion.ts`).
+- [x] **Tests:** `convex/billing_metrics.vitest.ts`, existing billing/ingestion/account-deletion
+      tests, web settings route tests, and mobile billing settings tests cover the new metrics
+      paths.
+- [ ] **OPS before enforcement:** create the PostHog/RevenueCat dashboard views, wire owner
+      alerting for restore/surprise-renewal/support spikes, and record the owner-approved gross
+      margin threshold. Treat `billingMetricsSnapshots` as the Convex source of truth for the
+      household-level unit-economics gate.
 
 ---
 
@@ -564,6 +595,9 @@ These are the data operations that have only been run in **dev** so far. Run eac
 **New — DONE:** `convex/lib/billing_plans.ts`, `convex/billing.ts` (`getAccess` now also returns
 `enforced` so clients can distinguish a real lock from dark-mode), `convex/billing.vitest.ts`,
 `convex/revenuecat_http.ts`.
+**New — DONE (Workstream F):** `convex/billing_metrics.ts` and
+`convex/billing_metrics.vitest.ts` for idempotent launch metrics, provider-cost events, and
+household monthly billing metrics snapshots.
 **New — DONE (Workstream C):** `apps/web/src/components/routes/settings/BillingSettingsSection.tsx`,
 `apps/web/src/components/RevenueCatBillingBridge.tsx`, `apps/web/src/lib/revenueCatWeb.ts`,
 `apps/web/src/components/routes/inbox/InboxCapNotice.tsx` (+ test) — cap-exhaustion notice (§4.1).
@@ -590,5 +624,11 @@ settings nav/types/prefetch/tests, `apps/web/src/components/routes/inbox/Operati
 `expo-web-browser`, `react-native-keyboard-controller`).
 **Edited — DONE (Workstream E):** `apps/marketing` pricing/SEO/FAQ/hero/ad surfaces,
 Terms fee copy, screenshot metadata, and fallback `index.html` metadata.
+**Edited — DONE (Workstream F):** `packages/analytics/src/index.ts`,
+`apps/web/src/components/routes/settings/BillingSettingsSection.tsx`,
+`apps/web/src/lib/revenueCatWeb.ts`, `apps/mobile/src/screens/settings/BillingSettingsScreen.tsx`,
+`convex/schema.ts`, `convex/billing.ts`, `convex/forwarding.ts`, `convex/ingestion.ts`,
+`convex/ingestion_actions.ts`, `convex/attachment_actions.ts`, `convex/quickcreate.ts`,
+`convex/lib/account_deletion.ts`, and related tests.
 </content>
 </invoke>

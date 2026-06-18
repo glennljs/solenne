@@ -11,6 +11,7 @@ import {
 	getHouseholdBillingAccess,
 	isBillingEnforcementEnabled,
 } from "./billing";
+import { recordBillingMetricEventForMutation } from "./billing_metrics";
 import { requireHouseholdMember } from "./lib/helpers";
 
 const sourceStatus = v.union(
@@ -152,12 +153,20 @@ export async function ensureForwardingSourceForHousehold(
 		};
 	}
 	if (existingSource?.forwardingAddress) {
+		const now = Date.now();
 		if (existingSource.status !== "active") {
 			await ctx.db.patch(existingSource._id, {
 				status: "active",
-				updatedAt: Date.now(),
+				updatedAt: now,
 			});
 		}
+		await recordBillingMetricEventForMutation(ctx, {
+			householdId: args.householdId,
+			name: "forwarding_activated",
+			source: "convex",
+			idempotencyKey: `forwarding_activated:${args.householdId}`,
+			createdAt: existingSource.createdAt ?? now,
+		});
 		return {
 			sourceId: existingSource._id,
 			forwardingAddress: existingSource.forwardingAddress,
@@ -190,6 +199,13 @@ export async function ensureForwardingSourceForHousehold(
 				forwardingAddress,
 				updatedAt: now,
 			});
+			await recordBillingMetricEventForMutation(ctx, {
+				householdId: args.householdId,
+				name: "forwarding_activated",
+				source: "convex",
+				idempotencyKey: `forwarding_activated:${args.householdId}`,
+				createdAt: now,
+			});
 			return {
 				sourceId: existingSource._id,
 				forwardingAddress,
@@ -206,6 +222,13 @@ export async function ensureForwardingSourceForHousehold(
 			forwardingAddress,
 			createdAt: now,
 			updatedAt: now,
+		});
+		await recordBillingMetricEventForMutation(ctx, {
+			householdId: args.householdId,
+			name: "forwarding_activated",
+			source: "convex",
+			idempotencyKey: `forwarding_activated:${args.householdId}`,
+			createdAt: now,
 		});
 		return {
 			sourceId,
@@ -388,7 +411,7 @@ export const upsertForwardedMessage = internalMutation({
 			return existing._id;
 		}
 
-		return await ctx.db.insert("messages", {
+		const messageId = await ctx.db.insert("messages", {
 			householdId: args.householdId,
 			sourceId: args.sourceId,
 			status: "received",
@@ -413,6 +436,18 @@ export const upsertForwardedMessage = internalMutation({
 			receivedAtOffsetMinutes: args.receivedAtOffsetMinutes,
 			processedAt: args.processedAt,
 		});
+		await recordBillingMetricEventForMutation(ctx, {
+			householdId: args.householdId,
+			name: "first_email_received",
+			source: "convex",
+			idempotencyKey: `first_email_received:${args.householdId}`,
+			createdAt: args.receivedAt,
+			metadata: {
+				hasAttachments: args.hasAttachments,
+				attachmentCount: args.attachmentCount,
+			},
+		});
+		return messageId;
 	},
 });
 
@@ -450,9 +485,29 @@ export const recordInboundEmailSkip = internalMutation({
 		};
 		if (existing) {
 			await ctx.db.patch(existing._id, record);
+			if (args.reason === "billing_blocked") {
+				await recordBillingMetricEventForMutation(ctx, {
+					householdId: args.householdId,
+					name: "unpaid_inbound_skipped",
+					source: "convex",
+					idempotencyKey: `unpaid_inbound_skipped:${args.sourceId}:${args.externalMessageId}`,
+					createdAt: record.createdAt,
+					metadata: { subjectPresent: Boolean(args.subject) },
+				});
+			}
 			return null;
 		}
 		await ctx.db.insert("inboundEmailSkips", record);
+		if (args.reason === "billing_blocked") {
+			await recordBillingMetricEventForMutation(ctx, {
+				householdId: args.householdId,
+				name: "unpaid_inbound_skipped",
+				source: "convex",
+				idempotencyKey: `unpaid_inbound_skipped:${args.sourceId}:${args.externalMessageId}`,
+				createdAt: record.createdAt,
+				metadata: { subjectPresent: Boolean(args.subject) },
+			});
+		}
 		return null;
 	},
 });

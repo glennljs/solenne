@@ -3,19 +3,33 @@ import { Feather } from "@expo/vector-icons";
 import { useAction, useMutation, useQuery } from "convex/react";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useMemo, useState } from "react";
-import { Platform, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 
 import { api } from "@/convex/api";
 import { Button, StatusPill } from "@/design/primitives";
 import { solenneColors } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
 import {
+	annualSavingsPercent,
+	type BillingPeriod,
+	formatPeriodLabel,
+	getPlanLimits,
+	HOUSEHOLD_PLAN_CAPS,
+	MONTHLY_PRICE_FALLBACK,
+	PARTNER_INVITE_FEATURE,
+	PLAN_INCLUDED_FEATURES,
+	TRIAL_LENGTH_DAYS,
+	trialDaysLeft,
+} from "@/lib/billingPlan";
+import {
 	ensureRevenueCatConfigured,
-	getMonthlyTrialPackage,
+	getOfferingPackages,
+	getPackage,
 	getRevenueCatErrorMessage,
 	getRevenueCatIosKey,
 	isUserCancelledError,
 	logInRevenueCat,
+	type NativePackageInfo,
 	purchaseTrialPackage,
 	restoreRevenueCatPurchases,
 } from "@/lib/revenueCatNative";
@@ -33,6 +47,8 @@ type BillingStatus =
 	| "none";
 
 type BillingPlan = "household" | "comp" | "none";
+
+const DEFAULT_OFFERING_ID = "default";
 
 const statusLabels: Record<BillingStatus, string> = {
 	trialing: "Trialing",
@@ -64,43 +80,7 @@ const formatDate = (timestamp: number | undefined): string | undefined => {
 const getPlanLabel = (plan: BillingPlan): string => {
 	if (plan === "household") return "Household";
 	if (plan === "comp") return "Comped household";
-	return "No active plan";
-};
-
-const getStatusDescription = (access: {
-	status: BillingStatus;
-	plan: BillingPlan;
-	trialEndsAt?: number;
-	currentPeriodEnd?: number;
-}): string => {
-	const trialEnds = formatDate(access.trialEndsAt);
-	const currentPeriodEnd = formatDate(access.currentPeriodEnd);
-
-	if (access.plan === "comp") {
-		return "This household has full access through a manual grant.";
-	}
-	if (access.status === "trialing") {
-		return trialEnds
-			? `Your 14-day trial ends ${trialEnds}.`
-			: "Your 14-day trial is active.";
-	}
-	if (access.status === "active") {
-		return currentPeriodEnd
-			? `Renews ${currentPeriodEnd}.`
-			: "Your subscription is active.";
-	}
-	if (access.status === "in_grace") {
-		return "Existing reminders continue, but new email processing and AI work are paused until billing recovers.";
-	}
-	if (access.status === "canceled") {
-		return currentPeriodEnd
-			? `Access continues until ${currentPeriodEnd}.`
-			: "Your subscription is canceled.";
-	}
-	if (access.status === "expired") {
-		return "Restore billing to reactivate forwarding and processing.";
-	}
-	return "Start a 14-day free trial to activate forwarding, email processing, and AI assistance.";
+	return "Household";
 };
 
 const getForwardingDescription = (
@@ -139,12 +119,38 @@ export const BillingSettingsScreen = () => {
 
 	const [pendingAction, setPendingAction] = useState<PendingAction>(null);
 	const [message, setMessage] = useState<string | null>(null);
+	const [selectedPeriod, setSelectedPeriod] =
+		useState<BillingPeriod>("monthly");
+	const [offeringPackages, setOfferingPackages] = useState<{
+		monthly: NativePackageInfo | null;
+		annual: NativePackageInfo | null;
+	} | null>(null);
 	const iosKey = getRevenueCatIosKey();
 	const purchasesAvailable = Platform.OS === "ios" && Boolean(iosKey);
 
 	useEffect(() => {
 		trackEvent("settings_viewed", { tab: "billing" });
 	}, []);
+
+	// Read live offering prices so the hero, plan picker and "next payment" line
+	// show real amounts. Configuration is idempotent and offerings are not
+	// user-specific, so no login is required.
+	useEffect(() => {
+		if (!purchasesAvailable || !iosKey) return;
+		let cancelled = false;
+		void (async () => {
+			try {
+				ensureRevenueCatConfigured(iosKey);
+				const packages = await getOfferingPackages(DEFAULT_OFFERING_ID);
+				if (!cancelled) setOfferingPackages(packages);
+			} catch {
+				// Keep the fallback price if offerings fail to load.
+			}
+		})();
+		return () => {
+			cancelled = true;
+		};
+	}, [purchasesAvailable, iosKey]);
 
 	const currentMembership = useMemo(
 		() =>
@@ -187,11 +193,94 @@ export const BillingSettingsScreen = () => {
 			access.status === "expired" ||
 			access.status === "canceled");
 	const checkoutLabel =
-		access.status === "none" ? "Start 14-day free trial" : "Resubscribe";
+		access.status === "none"
+			? `Start ${TRIAL_LENGTH_DAYS}-day free trial`
+			: "Resubscribe";
 	const canRestore = isOwner && purchasesAvailable && access.plan !== "comp";
 	const canManage = isOwner && Boolean(access.managementUrl);
+
+	const monthlyInfo = offeringPackages?.monthly ?? null;
+	const annualInfo = offeringPackages?.annual ?? null;
+	const monthlyPrice = monthlyInfo?.priceString ?? MONTHLY_PRICE_FALLBACK;
+	const annualPrice = annualInfo?.priceString;
+	const savingsPct =
+		monthlyInfo && annualInfo
+			? annualSavingsPercent(monthlyInfo.price, annualInfo.price)
+			: undefined;
+	const priceForPeriod = (
+		period: BillingPeriod,
+	): { amount: string | undefined; unit: string } =>
+		period === "annual"
+			? { amount: annualPrice, unit: "year" }
+			: { amount: monthlyPrice, unit: "month" };
+
+	const isEntitled =
+		access.entitlementActive &&
+		(access.status === "trialing" ||
+			access.status === "active" ||
+			access.status === "in_grace");
+	const activePeriod: BillingPeriod = access.billingPeriod ?? "monthly";
+	const heroPeriod = isEntitled ? activePeriod : selectedPeriod;
+	const heroPrice = priceForPeriod(heroPeriod);
+	const renewalPrice = priceForPeriod(activePeriod).amount ?? monthlyPrice;
 	const trialEnds = formatDate(access.trialEndsAt);
 	const renewalDate = formatDate(access.currentPeriodEnd);
+	const daysLeft = trialDaysLeft(access.trialEndsAt);
+	// Still entitled but set not to renew (canceled trial or paid plan): surface
+	// "Canceling" on the pill instead of the plain status.
+	const isCanceling =
+		access.willRenew === false &&
+		(access.status === "trialing" || access.status === "active");
+	const pillTone = isCanceling ? "warning" : statusTone(access.status);
+	const pillLabel = isCanceling ? "Canceling" : statusLabels[access.status];
+
+	const planCaps =
+		isEntitled || access.plan === "comp" ? access.caps : HOUSEHOLD_PLAN_CAPS;
+	const planLimits = getPlanLimits(planCaps);
+	const featuresFooter = [
+		...PLAN_INCLUDED_FEATURES,
+		...(access.partnerInvite ? [PARTNER_INVITE_FEATURE] : []),
+	].join(" · ");
+
+	const getStatusLine = (): string => {
+		if (access.plan === "comp") {
+			return "This household has full access through a complimentary grant.";
+		}
+		if (access.status === "trialing") {
+			if (access.willRenew === false) {
+				return trialEnds
+					? `Your trial stays active until ${trialEnds}, then it won't convert to a paid plan.`
+					: "Your trial won't convert to a paid plan.";
+			}
+			const tail = `Then ${renewalPrice}/${priceForPeriod(activePeriod).unit} unless you cancel.`;
+			if (daysLeft !== undefined && trialEnds) {
+				return `${daysLeft} ${daysLeft === 1 ? "day" : "days"} left · free until ${trialEnds}. ${tail}`;
+			}
+			return `Your ${TRIAL_LENGTH_DAYS}-day free trial is active. ${tail}`;
+		}
+		if (access.status === "active") {
+			if (access.willRenew === false) {
+				return renewalDate
+					? `Your plan ends ${renewalDate} and will not renew.`
+					: "Your plan is set to cancel at the end of the period.";
+			}
+			return renewalDate
+				? `Next payment · ${renewalPrice} on ${renewalDate}.`
+				: "Your subscription is active.";
+		}
+		if (access.status === "in_grace") {
+			return "Payment issue — update billing to restore email processing and AI. Existing reminders keep working.";
+		}
+		if (access.status === "canceled") {
+			return renewalDate
+				? `Access continues until ${renewalDate}.`
+				: "Your subscription is canceled.";
+		}
+		if (access.status === "expired") {
+			return "Restore billing to reactivate forwarding and processing.";
+		}
+		return `Start your ${TRIAL_LENGTH_DAYS}-day free trial — then ${monthlyPrice}/month. Cancel anytime.`;
+	};
 
 	const runSync = async () => await syncBillingState({ householdId });
 
@@ -221,18 +310,20 @@ export const BillingSettingsScreen = () => {
 			const prepared = await preparePurchase({ householdId });
 			ensureRevenueCatConfigured(iosKey);
 			await logInRevenueCat(prepared.appUserId);
-			const monthlyPackage = await getMonthlyTrialPackage(prepared.offeringId);
+			const rcPackage = await getPackage(prepared.offeringId, selectedPeriod);
 			trackEvent("billing_checkout_opened", {
 				surface: "ios",
 				source: "settings",
 				plan: access.plan,
 				status: access.status,
+				period: selectedPeriod,
 			});
-			await purchaseTrialPackage(monthlyPackage);
+			await purchaseTrialPackage(rcPackage);
 			const syncedAccess = await runSync();
 			trackEvent("billing_checkout_completed", {
 				surface: "ios",
 				source: "settings",
+				period: selectedPeriod,
 				resultingStatus: syncedAccess.status,
 			});
 			setMessage(
@@ -317,38 +408,68 @@ export const BillingSettingsScreen = () => {
 					<Text className="text-espresso font-body-bold text-[14px] leading-[20px]">
 						{getPlanLabel(access.plan)}
 					</Text>
-					<StatusPill tone={statusTone(access.status)}>
-						{statusLabels[access.status]}
-					</StatusPill>
+					<StatusPill tone={pillTone}>{pillLabel}</StatusPill>
 				</View>
 
 				<View className="gap-1">
-					<Text className="text-espresso font-display text-[22px] leading-[28px]">
-						{statusLabels[access.status]}
-					</Text>
+					<View className="flex-row items-baseline gap-1">
+						<Text className="text-espresso font-display text-[28px] leading-[32px]">
+							{access.plan === "comp" ? "Complimentary" : heroPrice.amount}
+						</Text>
+						{access.plan !== "comp" && heroPrice.amount ? (
+							<Text className="text-espresso-50 font-body text-[14px]">
+								/ {heroPrice.unit}
+							</Text>
+						) : null}
+					</View>
+					{isEntitled && access.billingPeriod ? (
+						<Text className="text-espresso-50 font-body-medium text-[12px]">
+							{formatPeriodLabel(access.billingPeriod)}
+						</Text>
+					) : null}
 					<Text className="text-espresso-50 font-body text-[13px] leading-[19px]">
-						{getStatusDescription(access)}
+						{getStatusLine()}
 					</Text>
 				</View>
 
-				<View className="flex-row gap-3">
-					<View className="flex-1 gap-[2px]">
-						<Text className="text-espresso-50 font-body-medium text-[11px] tracking-[0.6px] uppercase">
-							Trial end
-						</Text>
-						<Text className="text-espresso font-body text-[14px] leading-[20px]">
-							{trialEnds ?? "Not active"}
+				{canStartCheckout && purchasesAvailable ? (
+					<View className="gap-2">
+						<View className="border-oat bg-oat-light flex-row self-start rounded-full border p-[2px]">
+							{(["monthly", "annual"] as const).map((period) => {
+								const selected = selectedPeriod === period;
+								return (
+									<Pressable
+										key={period}
+										onPress={() => setSelectedPeriod(period)}
+										className={`flex-row items-center gap-1.5 rounded-full px-3 py-1.5 ${
+											selected ? "bg-surface" : ""
+										}`}
+									>
+										<Text
+											className={`font-body-medium text-[13px] ${
+												selected ? "text-espresso" : "text-espresso-50"
+											}`}
+										>
+											{period === "monthly" ? "Monthly" : "Annual"}
+										</Text>
+										{period === "annual" && savingsPct ? (
+											<View className="bg-sage-light rounded-full px-1.5 py-[1px]">
+												<Text className="text-sage-dark font-body-medium text-[10px]">
+													Save {savingsPct}%
+												</Text>
+											</View>
+										) : null}
+									</Pressable>
+								);
+							})}
+						</View>
+						<Text className="text-espresso-50 font-body text-[12px]">
+							{priceForPeriod(selectedPeriod).amount ?? monthlyPrice} /{" "}
+							{priceForPeriod(selectedPeriod).unit} · {TRIAL_LENGTH_DAYS}-day
+							free trial, cancel anytime
 						</Text>
 					</View>
-					<View className="flex-1 gap-[2px]">
-						<Text className="text-espresso-50 font-body-medium text-[11px] tracking-[0.6px] uppercase">
-							Renewal
-						</Text>
-						<Text className="text-espresso font-body text-[14px] leading-[20px]">
-							{renewalDate ?? "Not scheduled"}
-						</Text>
-					</View>
-				</View>
+				) : null}
 
 				{canStartCheckout && purchasesAvailable ? (
 					<Button
@@ -414,10 +535,27 @@ export const BillingSettingsScreen = () => {
 				) : null}
 			</View>
 
+			<SettingsGroup title="What's included" footer={featuresFooter}>
+				{planLimits.map((limit) => (
+					<SettingsRow
+						key={limit.label}
+						label={limit.label}
+						value={limit.value}
+					/>
+				))}
+			</SettingsGroup>
+
 			<SettingsGroup
 				title="Access"
 				footer="Questions about payment, access, or a comped household? Email support@solenne.life."
 			>
+				{access.billingPeriod ? (
+					<SettingsRow
+						label="Billing cycle"
+						description="The interval your subscription renews on."
+						value={access.billingPeriod === "annual" ? "Annual" : "Monthly"}
+					/>
+				) : null}
 				<SettingsRow
 					label="Forwarding access"
 					description={getForwardingDescription(

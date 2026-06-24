@@ -1,11 +1,21 @@
 import {
 	LogLevel,
+	type Offering,
 	Purchases,
 	type PurchasesConfig,
 	type Package as RevenueCatPackage,
 } from "@revenuecat/purchases-js";
 
 type RevenueCatPurchases = ReturnType<typeof Purchases.configure>;
+
+export type BillingPeriod = "monthly" | "annual";
+
+export type RevenueCatPackageInfo = {
+	rcPackage: RevenueCatPackage;
+	period: BillingPeriod;
+	priceFormatted: string;
+	amountMicros: number;
+};
 
 type RevenueCatRuntime = {
 	apiKey: string;
@@ -53,26 +63,87 @@ export const ensureRevenueCatPurchases = (
 	return purchases;
 };
 
-export const getMonthlyPackage = async (
+const resolveOffering = (
+	offerings: Awaited<ReturnType<RevenueCatPurchases["getOfferings"]>>,
+	offeringId: string,
+): Offering | undefined =>
+	offerings.all[offeringId] ?? offerings.current ?? undefined;
+
+const findPackage = (
+	offering: Offering | undefined,
+	period: BillingPeriod,
+): RevenueCatPackage | undefined => {
+	if (!offering) return undefined;
+	const direct = period === "annual" ? offering.annual : offering.monthly;
+	return (
+		direct ??
+		offering.availablePackages.find((rcPackage) =>
+			rcPackage.identifier.toLowerCase().includes(period),
+		) ??
+		undefined
+	);
+};
+
+const toPackageInfo = (
+	rcPackage: RevenueCatPackage,
+	period: BillingPeriod,
+): RevenueCatPackageInfo => {
+	// `webBillingProduct` is the current field; `rcBillingProduct` is the
+	// deprecated alias kept for older offerings.
+	const product = rcPackage.webBillingProduct ?? rcPackage.rcBillingProduct;
+	const price = product.currentPrice;
+	return {
+		rcPackage,
+		period,
+		priceFormatted: price.formattedPrice,
+		amountMicros: price.amountMicros,
+	};
+};
+
+/**
+ * Resolve the purchasable package for the chosen billing period. Prefers the
+ * predefined `$rc_monthly` / `$rc_annual` slots, falling back to an identifier
+ * match so custom package keys still resolve.
+ */
+export const getPackage = async (
 	purchases: RevenueCatPurchases,
 	offeringId: string,
+	period: BillingPeriod = "monthly",
 ): Promise<RevenueCatPackage> => {
 	const offerings = await purchases.getOfferings({
 		offeringIdentifier: offeringId,
 	});
-	const offering = offerings.all[offeringId] ?? offerings.current;
-	const monthlyPackage =
-		offering?.monthly ??
-		offering?.availablePackages.find((rcPackage) =>
-			rcPackage.identifier.toLowerCase().includes("monthly"),
+	const rcPackage = findPackage(resolveOffering(offerings, offeringId), period);
+	if (!rcPackage) {
+		throw new Error(
+			`${period === "annual" ? "Annual" : "Monthly"} plan is not available.`,
 		);
-
-	console.log(offerings);
-	if (!monthlyPackage) {
-		throw new Error("Monthly trial package is not available.");
 	}
+	return rcPackage;
+};
 
-	return monthlyPackage;
+/**
+ * Fetch both billing-period packages (with live prices) so the UI can present a
+ * monthly/annual chooser and compute annual savings. Either slot may be `null`
+ * if the offering does not configure that period.
+ */
+export const getOfferingPackages = async (
+	purchases: RevenueCatPurchases,
+	offeringId: string,
+): Promise<{
+	monthly: RevenueCatPackageInfo | null;
+	annual: RevenueCatPackageInfo | null;
+}> => {
+	const offerings = await purchases.getOfferings({
+		offeringIdentifier: offeringId,
+	});
+	const offering = resolveOffering(offerings, offeringId);
+	const monthly = findPackage(offering, "monthly");
+	const annual = findPackage(offering, "annual");
+	return {
+		monthly: monthly ? toPackageInfo(monthly, "monthly") : null,
+		annual: annual ? toPackageInfo(annual, "annual") : null,
+	};
 };
 
 export const isRevenueCatUserCancelledError = (error: unknown): boolean => {

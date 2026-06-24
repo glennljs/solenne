@@ -400,7 +400,14 @@ export default defineSchema({
 		trialEndsAt: v.optional(v.number()),
 		currentPeriodEnd: v.optional(v.number()),
 		willRenew: v.optional(v.boolean()),
+		billingPeriod: v.optional(
+			v.union(v.literal("monthly"), v.literal("annual")),
+		),
 		managementUrl: v.optional(v.string()),
+		// Stripe customer id (`cus_…`) for web subscribers, resolved on demand and
+		// cached so we can mint no-login billing-portal sessions. Preserved across
+		// webhook syncs because `upsertAccessRow` patches (merges) the row.
+		stripeCustomerId: v.optional(v.string()),
 		lastSyncedAt: v.number(),
 		lastKnownGoodActive: v.boolean(),
 		lastKnownGoodAt: v.optional(v.number()),

@@ -42,6 +42,11 @@ const app = defineApp({
 		ENFORCE_BILLING: v.optional(v.string()),
 		BILLING_ACCEPTANCE_RUNNER_ENABLED: v.optional(v.string()),
 
+		// Billing (Stripe — web Customer Portal sessions). Stripe is the web
+		// merchant of record behind RevenueCat; this secret key is used only to
+		// mint no-login billing-portal sessions for the household's `cus_…`.
+		STRIPE_SECRET_KEY: v.optional(v.string()),
+
 		// Assistant
 		ASSISTANT_MODEL: v.optional(v.string()),
 		ASSISTANT_MAX_STEPS: v.optional(v.string()),

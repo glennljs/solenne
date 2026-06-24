@@ -82,10 +82,12 @@ export type AnalyticsEvents = {
 		source: "settings";
 		plan: "household" | "comp" | "none";
 		status: "trialing" | "active" | "in_grace" | "expired" | "canceled" | "none";
+		period?: "monthly" | "annual";
 	};
 	billing_checkout_completed: {
 		surface: "web" | "ios";
 		source: "settings";
+		period?: "monthly" | "annual";
 		resultingStatus:
 			| "trialing"
 			| "active"

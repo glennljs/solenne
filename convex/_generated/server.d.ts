@@ -74,6 +74,7 @@ type Env = {
   readonly SOLENNE_ANDROID_PLAY_STORE_URL: string | undefined;
   readonly SOLENNE_IOS_APP_STORE_URL: string | undefined;
   readonly SOLENNE_MIN_SUPPORTED_VERSION: string | undefined;
+  readonly STRIPE_SECRET_KEY: string | undefined;
   readonly SUPPORT_EMAIL: string | undefined;
   readonly TELEGRAM_ALERT_CHAT_ID: string | undefined;
   readonly TELEGRAM_BOT_TOKEN: string | undefined;

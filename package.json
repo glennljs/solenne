@@ -54,6 +54,7 @@
 		"email-forward-parser": "^1.7.2",
 		"email-reply-parser": "^2.3.5",
 		"jose": "^6.2.2",
+		"stripe": "^22.2.3",
 		"zod": "^4.3.6"
 	},
 	"devDependencies": {

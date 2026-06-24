@@ -49,6 +49,10 @@ const billingSourceValidator = v.union(
 	v.literal("revenuecat"),
 	v.literal("manual_comp"),
 );
+const billingPeriodValidator = v.union(
+	v.literal("monthly"),
+	v.literal("annual"),
+);
 const billingAccessValidator = v.object({
 	planVersion: v.number(),
 	plan: billingPlanValidator,
@@ -72,6 +76,7 @@ const billingAccessValidator = v.object({
 	trialEndsAt: v.optional(v.number()),
 	currentPeriodEnd: v.optional(v.number()),
 	willRenew: v.optional(v.boolean()),
+	billingPeriod: v.optional(billingPeriodValidator),
 	managementUrl: v.optional(v.string()),
 });
 
@@ -82,6 +87,7 @@ const providerStateValidator = v.object({
 	trialEndsAt: v.optional(v.number()),
 	currentPeriodEnd: v.optional(v.number()),
 	willRenew: v.optional(v.boolean()),
+	billingPeriod: v.optional(billingPeriodValidator),
 	managementUrl: v.optional(v.string()),
 });
 
@@ -99,6 +105,7 @@ type BillingStatus =
 	| "canceled"
 	| "none";
 type BillingSource = "revenuecat" | "manual_comp";
+type BillingPeriod = "monthly" | "annual";
 type TrialClaimState =
 	| "reserved"
 	| "started"
@@ -124,6 +131,7 @@ type BillingAccess = {
 	trialEndsAt?: number;
 	currentPeriodEnd?: number;
 	willRenew?: boolean;
+	billingPeriod?: BillingPeriod;
 	managementUrl?: string;
 };
 type ProviderState = {
@@ -133,6 +141,7 @@ type ProviderState = {
 	trialEndsAt?: number;
 	currentPeriodEnd?: number;
 	willRenew?: boolean;
+	billingPeriod?: BillingPeriod;
 	managementUrl?: string;
 };
 type AccessRowPatch = Partial<
@@ -147,6 +156,7 @@ type AccessRowPatch = Partial<
 		| "trialEndsAt"
 		| "currentPeriodEnd"
 		| "willRenew"
+		| "billingPeriod"
 		| "managementUrl"
 		| "lastSyncedAt"
 		| "lastKnownGoodActive"
@@ -202,6 +212,7 @@ function serializeAccess(args: {
 	trialEndsAt?: number;
 	currentPeriodEnd?: number;
 	willRenew?: boolean;
+	billingPeriod?: BillingPeriod;
 	managementUrl?: string;
 	legacyUnmirrored?: boolean;
 }): BillingAccess {
@@ -227,6 +238,7 @@ function serializeAccess(args: {
 		trialEndsAt: args.trialEndsAt,
 		currentPeriodEnd: args.currentPeriodEnd,
 		willRenew: args.willRenew,
+		billingPeriod: args.billingPeriod,
 		managementUrl: args.managementUrl,
 	};
 }
@@ -337,6 +349,7 @@ export async function getHouseholdBillingAccess(
 		trialEndsAt: row.trialEndsAt,
 		currentPeriodEnd: row.currentPeriodEnd,
 		willRenew: row.willRenew,
+		billingPeriod: row.billingPeriod,
 		managementUrl: row.managementUrl,
 		legacyUnmirrored: !isBillingEnforcementEnabled(),
 	});
@@ -363,6 +376,7 @@ async function upsertAccessRow(
 		trialEndsAt: patch.trialEndsAt,
 		currentPeriodEnd: patch.currentPeriodEnd,
 		willRenew: patch.willRenew,
+		billingPeriod: patch.billingPeriod,
 		managementUrl: patch.managementUrl,
 		lastSyncedAt: patch.lastSyncedAt ?? Date.now(),
 		lastKnownGoodActive: patch.lastKnownGoodActive ?? false,
@@ -780,6 +794,55 @@ export const getCurrentPreparedCustomer = internalQuery({
 	},
 });
 
+// Owner-gated context for minting a Stripe billing-portal session. Returns the
+// subscriber email (used to resolve the Stripe `cus_…` when not yet cached) and
+// any cached customer id. Auth + ownership are enforced here so the Node action
+// in `billing_portal.ts` never trusts a client-supplied identifier.
+export const getPortalContext = internalQuery({
+	args: {
+		householdId: v.optional(v.id("households")),
+	},
+	returns: v.object({
+		householdId: v.id("households"),
+		ownerEmail: v.optional(v.string()),
+		stripeCustomerId: v.optional(v.string()),
+	}),
+	handler: async (ctx, args) => {
+		const { userId } = await requireUser(ctx);
+		const householdId = await getCurrentHouseholdForUser(
+			ctx,
+			userId,
+			args.householdId,
+		);
+		await requireHouseholdOwner(ctx, householdId);
+		const row = await getAccessRow(ctx, householdId);
+		const ownerUserId = row?.ownerUserId ?? userId;
+		const ownerUser = await ctx.db.get(ownerUserId);
+		return {
+			householdId,
+			ownerEmail: ownerUser?.email ?? undefined,
+			stripeCustomerId: row?.stripeCustomerId ?? undefined,
+		};
+	},
+});
+
+// Cache the resolved Stripe customer id so subsequent portal opens skip the
+// lookup. Patched (not replaced) so it survives RevenueCat webhook syncs.
+export const setStripeCustomerId = internalMutation({
+	args: {
+		householdId: v.id("households"),
+		stripeCustomerId: v.string(),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const row = await getAccessRow(ctx, args.householdId);
+		if (row && row.stripeCustomerId !== args.stripeCustomerId) {
+			await ctx.db.patch(row._id, { stripeCustomerId: args.stripeCustomerId });
+		}
+		return null;
+	},
+});
+
 export const ensureCurrentRestoreCustomer = internalMutation({
 	args: {
 		householdId: v.optional(v.id("households")),
@@ -883,11 +946,48 @@ function getRelevantSubscription(
 	return undefined;
 }
 
+// RevenueCat store product identifiers → billing period. App Store/Play ids follow
+// `life.solenne.household.<period>`; Stripe (web) products are opaque `prod_…` ids, so
+// they're mapped explicitly. Unknown identifiers fall through to `undefined`.
+const STRIPE_PRODUCT_PERIODS: Record<string, BillingPeriod> = {
+	prod_UirnbOsL9uiygB: "annual", // Household Annual (Web) — Stripe production
+	prod_UirmAevjFMCNod: "monthly", // Household Monthly (Web) — Stripe production
+	prod_Ul8tx7o9Ei0GJS: "annual", // Household Annual — Stripe sandbox
+	prod_Ul8t0OpGk0VfDW: "monthly", // Household Monthly — Stripe sandbox
+};
+
+function classifyBillingPeriod(
+	productIdentifier: string | undefined,
+): BillingPeriod | undefined {
+	if (!productIdentifier) return undefined;
+	const mapped = STRIPE_PRODUCT_PERIODS[productIdentifier];
+	if (mapped) return mapped;
+	const lower = productIdentifier.toLowerCase();
+	if (lower.includes("annual") || lower.includes("yearly")) return "annual";
+	if (lower.includes("monthly")) return "monthly";
+	return undefined;
+}
+
+function getRelevantProductIdentifier(
+	subscriber: Record<string, unknown>,
+	entitlement: Record<string, unknown> | undefined,
+): string | undefined {
+	const fromEntitlement = asString(entitlement?.product_identifier);
+	if (fromEntitlement) return fromEntitlement;
+	const subscriptions = getRecordMap(subscriber.subscriptions);
+	return Object.keys(subscriptions).find((id) =>
+		id.startsWith("life.solenne.household."),
+	);
+}
+
 function deriveProviderState(payload: unknown, nowTs: number): ProviderState {
 	const subscriber = getSubscriber(payload);
 	const entitlements = getRecordMap(subscriber.entitlements);
 	const entitlement = entitlements[HOUSEHOLD_ENTITLEMENT_ID];
 	const subscription = getRelevantSubscription(subscriber, entitlement);
+	const billingPeriod = classifyBillingPeriod(
+		getRelevantProductIdentifier(subscriber, entitlement),
+	);
 	const entitlementExpiresAt = parseDateMs(entitlement?.expires_date);
 	const subscriptionExpiresAt = parseDateMs(subscription?.expires_date);
 	const graceEndsAt =
@@ -943,6 +1043,7 @@ function deriveProviderState(payload: unknown, nowTs: number): ProviderState {
 			unsubscribeDetectedAt === undefined &&
 			billingIssueDetectedAt === undefined &&
 			refundedAt === undefined,
+		billingPeriod,
 		managementUrl,
 	};
 }
@@ -1058,6 +1159,7 @@ export const applyRevenueCatSync = internalMutation({
 			trialEndsAt: args.state.trialEndsAt,
 			currentPeriodEnd: args.state.currentPeriodEnd,
 			willRenew: args.state.willRenew,
+			billingPeriod: args.state.billingPeriod,
 			managementUrl: args.state.managementUrl,
 			lastSyncedAt: args.syncedAt,
 			lastKnownGoodActive: knownGoodActive,

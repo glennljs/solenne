@@ -1,4 +1,7 @@
-import Purchases, { type PurchasesPackage } from "react-native-purchases";
+import Purchases, {
+	type PurchasesOffering,
+	type PurchasesPackage,
+} from "react-native-purchases";
 
 import { getMobileEnv } from "@/env";
 
@@ -42,22 +45,71 @@ export const logOutRevenueCat = async (): Promise<void> => {
 	await Purchases.logOut();
 };
 
-export const getMonthlyTrialPackage = async (
+export type BillingPeriod = "monthly" | "annual";
+
+export type NativePackageInfo = {
+	rcPackage: PurchasesPackage;
+	period: BillingPeriod;
+	priceString: string;
+	price: number;
+};
+
+const findPackage = (
+	offering: PurchasesOffering | undefined,
+	period: BillingPeriod,
+): PurchasesPackage | undefined => {
+	if (!offering) return undefined;
+	const direct = period === "annual" ? offering.annual : offering.monthly;
+	return (
+		direct ??
+		offering.availablePackages.find((rcPackage) =>
+			rcPackage.identifier.toLowerCase().includes(period),
+		) ??
+		undefined
+	);
+};
+
+const toPackageInfo = (
+	rcPackage: PurchasesPackage,
+	period: BillingPeriod,
+): NativePackageInfo => ({
+	rcPackage,
+	period,
+	priceString: rcPackage.product.priceString,
+	price: rcPackage.product.price,
+});
+
+/** Resolve the purchasable package for the chosen billing period. */
+export const getPackage = async (
 	offeringId: string,
+	period: BillingPeriod = "monthly",
 ): Promise<PurchasesPackage> => {
 	const offerings = await Purchases.getOfferings();
-	const offering = offerings.all[offeringId] ?? offerings.current;
-	const monthlyPackage =
-		offering?.monthly ??
-		offering?.availablePackages.find((rcPackage) =>
-			rcPackage.identifier.toLowerCase().includes("monthly"),
+	const offering = offerings.all[offeringId] ?? offerings.current ?? undefined;
+	const rcPackage = findPackage(offering, period);
+	if (!rcPackage) {
+		throw new Error(
+			`${period === "annual" ? "Annual" : "Monthly"} plan is not available.`,
 		);
-
-	if (!monthlyPackage) {
-		throw new Error("Monthly trial package is not available.");
 	}
+	return rcPackage;
+};
 
-	return monthlyPackage;
+/** Fetch both billing-period packages (with prices) for the plan chooser. */
+export const getOfferingPackages = async (
+	offeringId: string,
+): Promise<{
+	monthly: NativePackageInfo | null;
+	annual: NativePackageInfo | null;
+}> => {
+	const offerings = await Purchases.getOfferings();
+	const offering = offerings.all[offeringId] ?? offerings.current ?? undefined;
+	const monthly = findPackage(offering, "monthly");
+	const annual = findPackage(offering, "annual");
+	return {
+		monthly: monthly ? toPackageInfo(monthly, "monthly") : null,
+		annual: annual ? toPackageInfo(annual, "annual") : null,
+	};
 };
 
 export const purchaseTrialPackage = async (

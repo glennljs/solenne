@@ -22,6 +22,7 @@ const queryRefs = {
 const mutationMock = vi.fn();
 const preparePurchaseMock = vi.fn();
 const syncBillingStateMock = vi.fn();
+const createBillingPortalSessionMock = vi.fn();
 const purchaseMock = vi.fn();
 const reserveCompleteRegistrationMock = vi.fn(async () => ({
 	eligible: false,
@@ -61,6 +62,7 @@ type BillingAccessState = {
 	trialEndsAt?: number;
 	currentPeriodEnd?: number;
 	willRenew?: boolean;
+	billingPeriod?: "monthly" | "annual";
 	managementUrl?: string;
 };
 let billingAccessState: BillingAccessState = {
@@ -108,6 +110,9 @@ vi.mock("@convex/_generated/api", () => ({
 			preparePurchase: { name: "preparePurchase" },
 			syncCurrentUserBillingState: { name: "syncBillingState" },
 		},
+		billing_portal: {
+			createBillingPortalSession: { name: "createBillingPortalSession" },
+		},
 		notifications: {
 			getCurrentPreferences: queryRefs.notificationPrefs,
 			updateCurrentPreferences: { name: "updateCurrentPreferences" },
@@ -144,7 +149,9 @@ vi.mock("convex/react", () => ({
 	useAction: (reference: { name?: string }) =>
 		reference?.name === "syncBillingState"
 			? syncBillingStateMock
-			: sendCompleteRegistrationMock,
+			: reference?.name === "createBillingPortalSession"
+				? createBillingPortalSessionMock
+				: sendCompleteRegistrationMock,
 }));
 
 vi.mock("../lib/revenueCatWeb", () => ({
@@ -153,7 +160,11 @@ vi.mock("../lib/revenueCatWeb", () => ({
 			all: {
 				default: {
 					monthly: { identifier: "$rc_monthly" },
-					availablePackages: [{ identifier: "$rc_monthly" }],
+					annual: { identifier: "$rc_annual" },
+					availablePackages: [
+						{ identifier: "$rc_monthly" },
+						{ identifier: "$rc_annual" },
+					],
 				},
 			},
 			current: null,
@@ -162,7 +173,21 @@ vi.mock("../lib/revenueCatWeb", () => ({
 		preload: vi.fn(async () => undefined),
 		close: vi.fn(),
 	})),
-	getMonthlyPackage: vi.fn(async () => ({ identifier: "$rc_monthly" })),
+	getPackage: vi.fn(async () => ({ identifier: "$rc_monthly" })),
+	getOfferingPackages: vi.fn(async () => ({
+		monthly: {
+			rcPackage: { identifier: "$rc_monthly" },
+			period: "monthly",
+			priceFormatted: "$9",
+			amountMicros: 9_000_000,
+		},
+		annual: {
+			rcPackage: { identifier: "$rc_annual" },
+			period: "annual",
+			priceFormatted: "$90",
+			amountMicros: 90_000_000,
+		},
+	})),
 	getRevenueCatErrorMessage: (error: unknown) =>
 		error instanceof Error ? error.message : "Billing failed.",
 	getRevenueCatWebBillingKey: () => "web_test_key",
@@ -458,6 +483,8 @@ describe("settings route", () => {
 		});
 		syncBillingStateMock.mockReset();
 		syncBillingStateMock.mockResolvedValue(billingAccessState);
+		createBillingPortalSessionMock.mockReset();
+		createBillingPortalSessionMock.mockResolvedValue({ portalUrl: null });
 		purchaseMock.mockReset();
 		purchaseMock.mockResolvedValue({ customerInfo: {} });
 		reserveCompleteRegistrationMock.mockClear();
@@ -500,9 +527,7 @@ describe("settings route", () => {
 
 		expect(await screen.findAllByText("No active plan")).not.toHaveLength(0);
 		expect(
-			screen.getByText(
-				"Start a 14-day trial to activate forwarding, email processing, and AI assistance.",
-			),
+			screen.getByText(/then \$9\/month\. Cancel anytime\./i),
 		).toBeInTheDocument();
 		expect(
 			screen.getByText(
@@ -510,8 +535,11 @@ describe("settings route", () => {
 			),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("button", { name: /start 14-day trial/i }),
+			screen.getByRole("button", { name: /start 14-day free trial/i }),
 		).toBeInTheDocument();
+		// The plan price and what's-included are surfaced.
+		expect(screen.getByText("What's included")).toBeInTheDocument();
+		expect(screen.getByText("Emails processed")).toBeInTheDocument();
 	});
 
 	test("shows owner-only billing copy to members", async () => {
@@ -522,11 +550,11 @@ describe("settings route", () => {
 			await screen.findByText(/Only a household owner can manage billing/i),
 		).toBeInTheDocument();
 		expect(
-			screen.queryByRole("button", { name: /start 14-day trial/i }),
+			screen.queryByRole("button", { name: /start 14-day free trial/i }),
 		).not.toBeInTheDocument();
 	});
 
-	test("hides annual plan switching during trialing", async () => {
+	test("shows a trial countdown while trialing", async () => {
 		billingAccessState = {
 			...billingAccessState,
 			plan: "household",
@@ -536,17 +564,45 @@ describe("settings route", () => {
 			canActivateForwarding: true,
 			canIngestEmail: true,
 			canProcessLlm: true,
-			trialEndsAt: Date.UTC(2026, 5, 15),
+			billingPeriod: "monthly",
+			trialEndsAt: Date.now() + 10 * 24 * 60 * 60 * 1000,
 		};
 		renderRoute("/settings?tab=billing");
 
 		expect(await screen.findAllByText("Trialing")).not.toHaveLength(0);
+		expect(screen.getByText(/free until/i)).toBeInTheDocument();
+		expect(screen.getByText(/unless you cancel/i)).toBeInTheDocument();
+		// No fresh-trial CTA while already trialing.
 		expect(
-			screen.getByText(
-				"Annual switching is hidden during trial. Monthly conversion happens first.",
-			),
+			screen.queryByRole("button", { name: /start 14-day free trial/i }),
+		).not.toBeInTheDocument();
+	});
+
+	test("surfaces a canceled trial that will not convert", async () => {
+		billingAccessState = {
+			...billingAccessState,
+			plan: "household",
+			status: "trialing",
+			entitlementActive: true,
+			partnerInvite: true,
+			canActivateForwarding: true,
+			canIngestEmail: true,
+			canProcessLlm: true,
+			billingPeriod: "monthly",
+			willRenew: false,
+			trialEndsAt: Date.now() + 10 * 24 * 60 * 60 * 1000,
+			managementUrl: "https://pay.example.test/manage",
+		};
+		renderRoute("/settings?tab=billing");
+
+		expect(
+			await screen.findByText(/won't convert to a paid plan/i),
 		).toBeInTheDocument();
-		expect(screen.getByText("Hidden")).toBeInTheDocument();
+		// The "unless you cancel" renewal copy must no longer show once canceled.
+		expect(screen.queryByText(/unless you cancel/i)).not.toBeInTheDocument();
+		// The status pill reflects the pending cancellation at a glance.
+		expect(screen.getByText("Canceling")).toBeInTheDocument();
+		expect(screen.queryByText("Trialing")).not.toBeInTheDocument();
 	});
 
 	test("shows forwarding as ready while billing enforcement is dark", async () => {
@@ -568,30 +624,27 @@ describe("settings route", () => {
 	test.each([
 		"expired",
 		"canceled",
-	] as const)(
-		"offers resubscribe (not a fresh trial) for %s access",
-		async (status) => {
-			billingAccessState = {
-				...billingAccessState,
-				status,
-				managementUrl: "https://pay.example.test/manage",
-				currentPeriodEnd: Date.UTC(2026, 5, 15),
-			};
-			renderRoute("/settings?tab=billing");
+	] as const)("offers resubscribe (not a fresh trial) for %s access", async (status) => {
+		billingAccessState = {
+			...billingAccessState,
+			status,
+			managementUrl: "https://pay.example.test/manage",
+			currentPeriodEnd: Date.UTC(2026, 5, 15),
+		};
+		renderRoute("/settings?tab=billing");
 
-			expect(
-				await screen.findByRole("button", { name: /manage subscription/i }),
-			).toBeInTheDocument();
-			// A lapsed owner can re-subscribe through the same checkout, but it is
-			// not framed as a new free trial.
-			expect(
-				screen.getByRole("button", { name: /resubscribe/i }),
-			).toBeInTheDocument();
-			expect(
-				screen.queryByRole("button", { name: /start 14-day trial/i }),
-			).not.toBeInTheDocument();
-		},
-	);
+		expect(
+			await screen.findByRole("button", { name: /manage subscription/i }),
+		).toBeInTheDocument();
+		// A lapsed owner can re-subscribe through the same checkout, but it is
+		// not framed as a new free trial.
+		expect(
+			screen.getByRole("button", { name: /resubscribe/i }),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /start 14-day trial/i }),
+		).not.toBeInTheDocument();
+	});
 
 	test("starts checkout only after prepare purchase succeeds", async () => {
 		const order: string[] = [];
@@ -610,7 +663,7 @@ describe("settings route", () => {
 		renderRoute("/settings?tab=billing");
 
 		fireEvent.click(
-			await screen.findByRole("button", { name: /start 14-day trial/i }),
+			await screen.findByRole("button", { name: /start 14-day free trial/i }),
 		);
 
 		await waitFor(() => {
@@ -625,7 +678,7 @@ describe("settings route", () => {
 		expect(order).toEqual(["prepare", "purchase", "sync"]);
 	});
 
-	test("refreshes billing after returning from Customer Center without a window handle", async () => {
+	test("falls back to the RevenueCat management URL when no portal session is available", async () => {
 		billingAccessState = {
 			...billingAccessState,
 			plan: "household",
@@ -638,18 +691,24 @@ describe("settings route", () => {
 			currentPeriodEnd: Date.UTC(2026, 5, 15),
 			managementUrl: "https://pay.example.test/manage",
 		};
+		createBillingPortalSessionMock.mockResolvedValue({ portalUrl: null });
 		const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
 		renderRoute("/settings?tab=billing");
 
 		fireEvent.click(
 			await screen.findByRole("button", { name: /manage subscription/i }),
 		);
-		expect(openSpy).toHaveBeenCalledWith(
-			"https://pay.example.test/manage",
-			"_blank",
-			"noopener,noreferrer",
-		);
-		expect(syncBillingStateMock).not.toHaveBeenCalled();
+
+		await waitFor(() => {
+			expect(openSpy).toHaveBeenCalledWith(
+				"https://pay.example.test/manage",
+				"_blank",
+				"noopener,noreferrer",
+			);
+		});
+		expect(createBillingPortalSessionMock).toHaveBeenCalledWith({
+			householdId: "household_1",
+		});
 
 		window.dispatchEvent(new Event("focus"));
 
@@ -657,6 +716,41 @@ describe("settings route", () => {
 			expect(syncBillingStateMock).toHaveBeenCalledWith({
 				householdId: "household_1",
 			});
+		});
+		openSpy.mockRestore();
+	});
+
+	test("opens a no-login Stripe portal session in the pre-opened tab", async () => {
+		billingAccessState = {
+			...billingAccessState,
+			plan: "household",
+			status: "active",
+			entitlementActive: true,
+			partnerInvite: true,
+			canActivateForwarding: true,
+			canIngestEmail: true,
+			canProcessLlm: true,
+			currentPeriodEnd: Date.UTC(2026, 5, 15),
+			managementUrl: "https://pay.example.test/manage",
+		};
+		const portalUrl = "https://billing.stripe.com/session/test_123";
+		createBillingPortalSessionMock.mockResolvedValue({ portalUrl });
+		const fakeWindow = {
+			location: { href: "" },
+			close: vi.fn(),
+		} as unknown as Window;
+		const openSpy = vi.spyOn(window, "open").mockReturnValue(fakeWindow);
+		renderRoute("/settings?tab=billing");
+
+		fireEvent.click(
+			await screen.findByRole("button", { name: /manage subscription/i }),
+		);
+
+		await waitFor(() => {
+			expect(fakeWindow.location.href).toBe(portalUrl);
+		});
+		expect(createBillingPortalSessionMock).toHaveBeenCalledWith({
+			householdId: "household_1",
 		});
 		openSpy.mockRestore();
 	});

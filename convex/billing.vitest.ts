@@ -100,20 +100,23 @@ function revenueCatSubscriber(args: {
 	expiresDate: string;
 	periodType?: "trial" | "normal";
 	managementUrl?: string;
+	productIdentifier?: string;
 }) {
+	const productIdentifier =
+		args.productIdentifier ?? "life.solenne.household.monthly";
 	return {
 		request_date: "2026-06-18T00:00:00Z",
 		subscriber: {
 			entitlements: {
 				household: {
 					expires_date: args.expiresDate,
-					product_identifier: "life.solenne.household.monthly",
+					product_identifier: productIdentifier,
 					purchase_date: "2026-06-18T00:00:00Z",
 				},
 			},
 			management_url: args.managementUrl ?? "https://pay.example.test/manage",
 			subscriptions: {
-				"life.solenne.household.monthly": {
+				[productIdentifier]: {
 					expires_date: args.expiresDate,
 					period_type: args.periodType ?? "normal",
 					billing_issues_detected_at: null,
@@ -755,6 +758,7 @@ describe("billing purchase prep and sync", () => {
 			status: "active",
 			entitlementActive: true,
 			currentPeriodEnd: Date.parse(expiresDate),
+			billingPeriod: "monthly",
 			canIngestEmail: true,
 		});
 		await t.run(async (ctx) => {
@@ -777,6 +781,39 @@ describe("billing purchase prep and sync", () => {
 				.withIndex("by_ownerUserId", (q) => q.eq("ownerUserId", seeded.ownerId))
 				.take(10);
 			expect(claims.map((claim) => claim.state)).toEqual(["converted"]);
+		});
+	});
+
+	test("classifies an annual subscription as billingPeriod annual", async () => {
+		const { t, seeded } = await seedHousehold();
+		vi.stubEnv("REVENUECAT_SECRET_API_KEY", "rc-secret");
+		const expiresDate = "2099-07-01T00:00:00Z";
+		const fetchMock = vi.fn(
+			async () =>
+				new Response(
+					JSON.stringify(
+						revenueCatSubscriber({
+							expiresDate,
+							periodType: "normal",
+							productIdentifier: "life.solenne.household.annual",
+						}),
+					),
+					{ status: 200 },
+				),
+		);
+		vi.stubGlobal("fetch", fetchMock);
+
+		const authed = t.withIdentity(asUserIdentity(seeded.ownerId));
+		const access = await authed.action(
+			api.billing.syncCurrentUserRestoredBillingState,
+			{ householdId: seeded.householdId },
+		);
+
+		expect(access).toMatchObject({
+			plan: "household",
+			status: "active",
+			entitlementActive: true,
+			billingPeriod: "annual",
 		});
 	});
 
@@ -965,5 +1002,92 @@ describe("billing webhook and dark enforcement", () => {
 				subject: "School lunch",
 			});
 		});
+	});
+});
+
+describe("stripe billing portal", () => {
+	test("getPortalContext returns the owner email and cached Stripe customer id", async () => {
+		const { t, seeded } = await seedHousehold();
+		await t.run(async (ctx) => {
+			await ctx.db.insert("householdBillingAccess", {
+				householdId: seeded.householdId,
+				plan: "household",
+				status: "active",
+				source: "revenuecat",
+				entitlementActive: true,
+				ownerUserId: seeded.ownerId,
+				revenueCatAppUserId: seeded.ownerId,
+				currentPeriodEnd: seeded.now + 60_000,
+				stripeCustomerId: "cus_cached123",
+				lastSyncedAt: seeded.now,
+				lastKnownGoodActive: true,
+				lastKnownGoodAt: seeded.now,
+			});
+		});
+
+		const context = await t
+			.withIdentity(asUserIdentity(seeded.ownerId))
+			.query(internal.billing.getPortalContext, {
+				householdId: seeded.householdId,
+			});
+
+		expect(context).toEqual({
+			householdId: seeded.householdId,
+			ownerEmail: "alex@example.com",
+			stripeCustomerId: "cus_cached123",
+		});
+	});
+
+	test("getPortalContext rejects non-owners", async () => {
+		const { t, seeded } = await seedHousehold({ withMember: true });
+		await expect(
+			t
+				.withIdentity(asUserIdentity(seeded.memberId))
+				.query(internal.billing.getPortalContext, {
+					householdId: seeded.householdId,
+				}),
+		).rejects.toThrow("Owner access required");
+	});
+
+	test("setStripeCustomerId caches the customer id onto the access row", async () => {
+		const { t, seeded } = await seedHousehold();
+		await t.run(async (ctx) => {
+			await ctx.db.insert("householdBillingAccess", {
+				householdId: seeded.householdId,
+				plan: "household",
+				status: "active",
+				source: "revenuecat",
+				entitlementActive: true,
+				ownerUserId: seeded.ownerId,
+				lastSyncedAt: seeded.now,
+				lastKnownGoodActive: true,
+				lastKnownGoodAt: seeded.now,
+			});
+		});
+
+		await t.mutation(internal.billing.setStripeCustomerId, {
+			householdId: seeded.householdId,
+			stripeCustomerId: "cus_resolved456",
+		});
+
+		await t.run(async (ctx) => {
+			const row = await ctx.db
+				.query("householdBillingAccess")
+				.withIndex("by_householdId", (q) =>
+					q.eq("householdId", seeded.householdId),
+				)
+				.unique();
+			expect(row?.stripeCustomerId).toBe("cus_resolved456");
+		});
+	});
+
+	test("createBillingPortalSession returns null when Stripe is not configured", async () => {
+		const { t, seeded } = await seedHousehold();
+		const result = await t
+			.withIdentity(asUserIdentity(seeded.ownerId))
+			.action(api.billing_portal.createBillingPortalSession, {
+				householdId: seeded.householdId,
+			});
+		expect(result).toEqual({ portalUrl: null });
 	});
 });

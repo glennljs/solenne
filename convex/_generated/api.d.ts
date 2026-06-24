@@ -18,6 +18,7 @@ import type * as betaFeedback from "../betaFeedback.js";
 import type * as billing from "../billing.js";
 import type * as billing_acceptance from "../billing_acceptance.js";
 import type * as billing_metrics from "../billing_metrics.js";
+import type * as billing_portal from "../billing_portal.js";
 import type * as crons from "../crons.js";
 import type * as debug_ingestion_actions from "../debug_ingestion_actions.js";
 import type * as email from "../email.js";
@@ -95,6 +96,7 @@ declare const fullApi: ApiFromModules<{
   billing: typeof billing;
   billing_acceptance: typeof billing_acceptance;
   billing_metrics: typeof billing_metrics;
+  billing_portal: typeof billing_portal;
   crons: typeof crons;
   debug_ingestion_actions: typeof debug_ingestion_actions;
   email: typeof email;

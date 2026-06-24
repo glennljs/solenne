@@ -40,8 +40,24 @@ jest.mock("@/convex/api", () => ({
 
 const mockEnsureConfigured = jest.fn((_key: string) => {});
 const mockLogIn = jest.fn((_id: string) => Promise.resolve());
-const mockGetPackage = jest.fn((_offeringId: string) =>
+const mockGetPackage = jest.fn((_offeringId: string, _period?: string) =>
 	Promise.resolve({ identifier: "monthly" }),
+);
+const mockGetOfferingPackages = jest.fn((_offeringId: string) =>
+	Promise.resolve({
+		monthly: {
+			rcPackage: { identifier: "$rc_monthly" },
+			period: "monthly",
+			priceString: "$9",
+			price: 9,
+		},
+		annual: {
+			rcPackage: { identifier: "$rc_annual" },
+			period: "annual",
+			priceString: "$90",
+			price: 90,
+		},
+	}),
 );
 const mockPurchase = jest.fn((_pkg: unknown) => Promise.resolve());
 const mockRestore = jest.fn(() => Promise.resolve());
@@ -50,7 +66,10 @@ jest.mock("@/lib/revenueCatNative", () => ({
 	getRevenueCatIosKey: () => "appl_key",
 	ensureRevenueCatConfigured: (key: string) => mockEnsureConfigured(key),
 	logInRevenueCat: (id: string) => mockLogIn(id),
-	getMonthlyTrialPackage: (offeringId: string) => mockGetPackage(offeringId),
+	getPackage: (offeringId: string, period?: string) =>
+		mockGetPackage(offeringId, period),
+	getOfferingPackages: (offeringId: string) =>
+		mockGetOfferingPackages(offeringId),
 	purchaseTrialPackage: (pkg: unknown) => mockPurchase(pkg),
 	restoreRevenueCatPurchases: () => mockRestore(),
 	isUserCancelledError: () => false,
@@ -159,7 +178,7 @@ describe("BillingSettingsScreen", () => {
 		});
 		expect(mockEnsureConfigured).toHaveBeenCalledWith("appl_key");
 		expect(mockLogIn).toHaveBeenCalledWith("rc_u1");
-		expect(mockGetPackage).toHaveBeenCalledWith("default");
+		expect(mockGetPackage).toHaveBeenCalledWith("default", "monthly");
 		expect(mockPurchase).toHaveBeenCalledWith({ identifier: "monthly" });
 		expect(mockSync).toHaveBeenCalledWith({ householdId: "h1" });
 		expect(mockTrackEvent).toHaveBeenCalledWith("billing_checkout_opened", {
@@ -167,12 +186,16 @@ describe("BillingSettingsScreen", () => {
 			source: "settings",
 			plan: "none",
 			status: "none",
+			period: "monthly",
 		});
 		expect(mockTrackEvent).toHaveBeenCalledWith("billing_checkout_completed", {
 			surface: "ios",
 			source: "settings",
+			period: "monthly",
 			resultingStatus: "trialing",
 		});
+		// The plan price and what's-included are surfaced.
+		expect(screen.getByText("Emails processed")).toBeOnTheScreen();
 		await waitFor(() => {
 			expect(screen.getByText("Your trial is active.")).toBeOnTheScreen();
 		});
@@ -251,36 +274,36 @@ describe("BillingSettingsScreen", () => {
 		});
 	});
 
-	test("offers resubscribe (not a fresh trial) for a lapsed owner", () => {
+	test("offers resubscribe (not a fresh trial) for a lapsed owner", async () => {
 		setQueries({ access: buildAccess({ status: "expired" }) });
 
 		render(<BillingSettingsScreen />);
 
-		expect(screen.getByText("Resubscribe")).toBeOnTheScreen();
+		expect(await screen.findByText("Resubscribe")).toBeOnTheScreen();
 		expect(screen.queryByText("Start 14-day free trial")).toBeNull();
 	});
 
-	test("shows forwarding as ready while billing enforcement is dark", () => {
+	test("shows forwarding as ready while billing enforcement is dark", async () => {
 		setQueries({
 			access: buildAccess({ enforced: false, canActivateForwarding: false }),
 		});
 
 		render(<BillingSettingsScreen />);
 
-		expect(screen.getByText("Forwarding access")).toBeOnTheScreen();
+		expect(await screen.findByText("Forwarding access")).toBeOnTheScreen();
 		expect(screen.getByText("Ready")).toBeOnTheScreen();
 		expect(screen.queryByText("Locked")).toBeNull();
 	});
 
-	test("hides billing actions and explains for a non-owner", () => {
+	test("hides billing actions and explains for a non-owner", async () => {
 		setQueries({ access: buildAccess(), role: "member" });
 
 		render(<BillingSettingsScreen />);
 
+		expect(
+			await screen.findByText(/Only a household owner can manage billing/i),
+		).toBeOnTheScreen();
 		expect(screen.queryByText("Start 14-day free trial")).toBeNull();
 		expect(screen.queryByText("Restore purchases")).toBeNull();
-		expect(
-			screen.getByText(/Only a household owner can manage billing/i),
-		).toBeOnTheScreen();
 	});
 });

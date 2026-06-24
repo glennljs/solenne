@@ -174,8 +174,18 @@ export const BillingSettingsScreen = () => {
 		forwardingInbox?.status === "active" &&
 		Boolean(forwardingInbox?.forwardingAddress);
 	const forwardingLocked = access.enforced && !access.canActivateForwarding;
+	// A lapsed owner (expired/canceled) can re-subscribe through the same purchase
+	// flow; the App Store decides intro eligibility and `preparePurchase` no longer
+	// blocks a same-household repurchase.
 	const canStartCheckout =
-		isOwner && access.status === "none" && !access.entitlementActive;
+		isOwner &&
+		access.plan !== "comp" &&
+		!access.entitlementActive &&
+		(access.status === "none" ||
+			access.status === "expired" ||
+			access.status === "canceled");
+	const checkoutLabel =
+		access.status === "none" ? "Start 14-day free trial" : "Resubscribe";
 	const canRestore = isOwner && purchasesAvailable && access.plan !== "comp";
 	const canManage = isOwner && Boolean(access.managementUrl);
 	const trialEnds = formatDate(access.trialEndsAt);
@@ -223,7 +233,11 @@ export const BillingSettingsScreen = () => {
 				source: "settings",
 				resultingStatus: syncedAccess.status,
 			});
-			setMessage("Your trial is active.");
+			setMessage(
+				syncedAccess.status === "trialing"
+					? "Your trial is active."
+					: "Your subscription is active.",
+			);
 		} catch (error) {
 			if (isUserCancelledError(error)) {
 				trackEvent("billing_checkout_canceled", {
@@ -342,7 +356,7 @@ export const BillingSettingsScreen = () => {
 							void handleStartCheckout();
 						}}
 					>
-						Start 14-day free trial
+						{checkoutLabel}
 					</Button>
 				) : null}
 

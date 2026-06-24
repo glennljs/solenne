@@ -251,6 +251,15 @@ describe("BillingSettingsScreen", () => {
 		});
 	});
 
+	test("offers resubscribe (not a fresh trial) for a lapsed owner", () => {
+		setQueries({ access: buildAccess({ status: "expired" }) });
+
+		render(<BillingSettingsScreen />);
+
+		expect(screen.getByText("Resubscribe")).toBeOnTheScreen();
+		expect(screen.queryByText("Start 14-day free trial")).toBeNull();
+	});
+
 	test("shows forwarding as ready while billing enforcement is dark", () => {
 		setQueries({
 			access: buildAccess({ enforced: false, canActivateForwarding: false }),

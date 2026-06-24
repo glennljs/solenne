@@ -608,6 +608,11 @@ export default defineSchema({
 	})
 		.index("by_householdId", ["householdId"])
 		.index("by_householdId_and_status", ["householdId", "status"])
+		.index("by_householdId_and_status_and_usagePeriod", [
+			"householdId",
+			"status",
+			"usagePeriod",
+		])
 		.index("by_householdId_and_receivedAt", ["householdId", "receivedAt"])
 		.index("by_sourceId", ["sourceId"])
 		.index("by_sourceId_and_receivedAt", ["sourceId", "receivedAt"])

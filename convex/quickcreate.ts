@@ -621,17 +621,22 @@ async function executeParse(
 				nowTs: finishedAt,
 			});
 		}
-		await ctx.runMutation(internal.billing_metrics.recordProviderCost, {
-			householdId: parseContext.householdId,
-			feature: "quickcreate_parse",
-			provider: provider.provider,
-			model: provider.model,
-			inputTokens: providerResult.usage?.inputTokens,
-			outputTokens: providerResult.usage?.outputTokens,
-			totalCostUsd: providerResult.usage?.totalCostUsd,
-			idempotencyKey: `quickcreate_parse:${runId}`,
-			createdAt: Date.now(),
-		});
+		try {
+			await ctx.runMutation(internal.billing_metrics.recordProviderCost, {
+				householdId: parseContext.householdId,
+				feature: "quickcreate_parse",
+				provider: provider.provider,
+				model: provider.model,
+				inputTokens: providerResult.usage?.inputTokens,
+				outputTokens: providerResult.usage?.outputTokens,
+				totalCostUsd: providerResult.usage?.totalCostUsd,
+				idempotencyKey: `quickcreate_parse:${runId}`,
+				createdAt: Date.now(),
+			});
+		} catch (error) {
+			// Observation-only; a metrics failure must not fail the quick-create run.
+			console.error("[nl-create] cost metric failed", error);
+		}
 		console.log("[nl-create] run completed", {
 			runId,
 			draftCount: drafts.length,

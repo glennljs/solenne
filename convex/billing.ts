@@ -11,7 +11,7 @@ import {
 	mutation,
 	query,
 } from "./_generated/server";
-import { recordBillingMetricEventForMutation } from "./billing_metrics";
+import { safeRecordBillingMetricEventForMutation } from "./billing_metrics";
 import {
 	BILLING_PLAN_VERSION,
 	type BillingPlan,
@@ -679,21 +679,34 @@ export const preparePurchase = mutation({
 				isUnexpiredReservedClaim(claim, nowTs),
 		);
 		if (!activeSameReservation) {
-			const blockingClaim = claims.find((claim) =>
-				isBlockingTrialClaim(claim, nowTs),
+			// Only a trial claimed by a *different* household/owner/app-user is the
+			// abuse we block. A consumed claim for this same subject just means this
+			// household already used its trial — a lapsed owner re-subscribing (at
+			// full price; the store enforces intro eligibility) must not be blocked,
+			// and gets no new trial reservation.
+			const conflictingClaim = claims.find(
+				(claim) =>
+					isBlockingTrialClaim(claim, nowTs) &&
+					!isSameClaimSubject(claim, claimSubject),
 			);
-			if (blockingClaim) {
+			if (conflictingClaim) {
 				throw new ConvexError("A trial has already been claimed");
 			}
-			await ctx.db.insert("billingTrialClaims", {
-				householdId,
-				ownerUserId: userId,
-				revenueCatAppUserId: customer.revenueCatAppUserId,
-				state: "reserved",
-				reservedAt: nowTs,
-				expiresAt: nowTs + TRIAL_RESERVATION_TTL_MS,
-				updatedAt: nowTs,
-			});
+			const sameSubjectTrialUsed = claims.some(
+				(claim) =>
+					isSameClaimSubject(claim, claimSubject) && claim.state !== "reserved",
+			);
+			if (!sameSubjectTrialUsed) {
+				await ctx.db.insert("billingTrialClaims", {
+					householdId,
+					ownerUserId: userId,
+					revenueCatAppUserId: customer.revenueCatAppUserId,
+					state: "reserved",
+					reservedAt: nowTs,
+					expiresAt: nowTs + TRIAL_RESERVATION_TTL_MS,
+					updatedAt: nowTs,
+				});
+			}
 		}
 
 		const accessRows = await ctx.db
@@ -717,7 +730,7 @@ export const preparePurchase = mutation({
 			lastKnownGoodActive: false,
 			lastKnownGoodAt: undefined,
 		});
-		await recordBillingMetricEventForMutation(ctx, {
+		await safeRecordBillingMetricEventForMutation(ctx, {
 			householdId,
 			userId,
 			revenueCatAppUserId: customer.revenueCatAppUserId,
@@ -1132,14 +1145,14 @@ async function recordBillingLifecycleEvents(
 	};
 	const previousStatus = args.previous?.status;
 	if (args.state.status === "trialing" && previousStatus !== "trialing") {
-		await recordBillingMetricEventForMutation(ctx, {
+		await safeRecordBillingMetricEventForMutation(ctx, {
 			...base,
 			name: "trial_started",
 			idempotencyKey: `trial_started:${args.householdId}:${args.appUserId}`,
 		});
 	}
 	if (args.state.status === "active" && previousStatus === "trialing") {
-		await recordBillingMetricEventForMutation(ctx, {
+		await safeRecordBillingMetricEventForMutation(ctx, {
 			...base,
 			name: "trial_converted",
 			idempotencyKey: `trial_converted:${args.householdId}:${args.appUserId}`,
@@ -1151,7 +1164,7 @@ async function recordBillingLifecycleEvents(
 			previousStatus === "expired" ||
 			previousStatus === "canceled")
 	) {
-		await recordBillingMetricEventForMutation(ctx, {
+		await safeRecordBillingMetricEventForMutation(ctx, {
 			...base,
 			name: "billing_recovered",
 			idempotencyKey: `billing_recovered:${args.householdId}:${args.appUserId}:${args.syncedAt}`,
@@ -1161,7 +1174,7 @@ async function recordBillingLifecycleEvents(
 		(args.state.status === "in_grace" || args.state.status === "expired") &&
 		previousStatus !== args.state.status
 	) {
-		await recordBillingMetricEventForMutation(ctx, {
+		await safeRecordBillingMetricEventForMutation(ctx, {
 			...base,
 			name: "subscription_lapsed",
 			idempotencyKey: `subscription_lapsed:${args.householdId}:${args.appUserId}:${args.state.status}:${args.syncedAt}`,
@@ -1171,7 +1184,7 @@ async function recordBillingLifecycleEvents(
 		(args.state.status === "canceled" && previousStatus !== "canceled") ||
 		(args.state.willRenew === false && args.previous?.willRenew !== false)
 	) {
-		await recordBillingMetricEventForMutation(ctx, {
+		await safeRecordBillingMetricEventForMutation(ctx, {
 			...base,
 			name: "subscription_canceled",
 			idempotencyKey: `subscription_canceled:${args.householdId}:${args.appUserId}:${args.syncedAt}`,
@@ -1198,7 +1211,7 @@ export const recordProviderSyncFailure = internalMutation({
 				lastProviderSyncFailedAt: args.failedAt,
 				lastProviderSyncError: args.errorMessage.slice(0, 500),
 			});
-			await recordBillingMetricEventForMutation(ctx, {
+			await safeRecordBillingMetricEventForMutation(ctx, {
 				householdId: row.householdId,
 				userId: row.ownerUserId,
 				revenueCatAppUserId: args.appUserId,
@@ -1327,7 +1340,7 @@ export const recordWebhookEventReceipt = internalMutation({
 				)
 				.take(10);
 			for (const row of accessRows) {
-				await recordBillingMetricEventForMutation(ctx, {
+				await safeRecordBillingMetricEventForMutation(ctx, {
 					householdId: row.householdId,
 					userId: row.ownerUserId,
 					revenueCatAppUserId: args.appUserId,

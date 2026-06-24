@@ -515,6 +515,51 @@ describe("billing purchase prep and sync", () => {
 		});
 	});
 
+	test("a lapsed owner can re-subscribe on the same household", async () => {
+		const { t, seeded } = await seedHousehold();
+		const authed = t.withIdentity(asUserIdentity(seeded.ownerId));
+
+		// First trial: reserve, then let it lapse to expired via provider sync.
+		await authed.mutation(api.billing.preparePurchase, {
+			householdId: seeded.householdId,
+			nowTs: seeded.now,
+		});
+		await t.mutation(internal.billing.applyRevenueCatSync, {
+			appUserId: seeded.ownerId,
+			state: {
+				plan: "none",
+				status: "expired",
+				entitlementActive: false,
+			},
+			syncedAt: seeded.now + 1,
+		});
+		await t.run(async (ctx) => {
+			const claim = await ctx.db
+				.query("billingTrialClaims")
+				.withIndex("by_ownerUserId", (q) => q.eq("ownerUserId", seeded.ownerId))
+				.unique();
+			expect(claim?.state).toBe("expired");
+		});
+
+		// Re-subscribing on the same household must succeed (no trial block) and
+		// must not mint a second trial reservation — the store decides eligibility.
+		const reprepared = await authed.mutation(api.billing.preparePurchase, {
+			householdId: seeded.householdId,
+			nowTs: seeded.now + 2,
+		});
+		expect(reprepared).toEqual({
+			appUserId: seeded.ownerId,
+			offeringId: "default",
+		});
+		await t.run(async (ctx) => {
+			const claims = await ctx.db
+				.query("billingTrialClaims")
+				.withIndex("by_ownerUserId", (q) => q.eq("ownerUserId", seeded.ownerId))
+				.collect();
+			expect(claims.map((claim) => claim.state).sort()).toEqual(["expired"]);
+		});
+	});
+
 	test("sync records consumption when the reservation was swept before the trial started", async () => {
 		const { t, seeded } = await seedHousehold();
 		const secondHouseholdId = await seedSecondOwnedHousehold(

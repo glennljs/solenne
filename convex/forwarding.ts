@@ -11,7 +11,7 @@ import {
 	getHouseholdBillingAccess,
 	isBillingEnforcementEnabled,
 } from "./billing";
-import { recordBillingMetricEventForMutation } from "./billing_metrics";
+import { safeRecordBillingMetricEventForMutation } from "./billing_metrics";
 import { requireHouseholdMember } from "./lib/helpers";
 
 const sourceStatus = v.union(
@@ -160,7 +160,7 @@ export async function ensureForwardingSourceForHousehold(
 				updatedAt: now,
 			});
 		}
-		await recordBillingMetricEventForMutation(ctx, {
+		await safeRecordBillingMetricEventForMutation(ctx, {
 			householdId: args.householdId,
 			name: "forwarding_activated",
 			source: "convex",
@@ -199,7 +199,7 @@ export async function ensureForwardingSourceForHousehold(
 				forwardingAddress,
 				updatedAt: now,
 			});
-			await recordBillingMetricEventForMutation(ctx, {
+			await safeRecordBillingMetricEventForMutation(ctx, {
 				householdId: args.householdId,
 				name: "forwarding_activated",
 				source: "convex",
@@ -223,7 +223,7 @@ export async function ensureForwardingSourceForHousehold(
 			createdAt: now,
 			updatedAt: now,
 		});
-		await recordBillingMetricEventForMutation(ctx, {
+		await safeRecordBillingMetricEventForMutation(ctx, {
 			householdId: args.householdId,
 			name: "forwarding_activated",
 			source: "convex",
@@ -436,7 +436,7 @@ export const upsertForwardedMessage = internalMutation({
 			receivedAtOffsetMinutes: args.receivedAtOffsetMinutes,
 			processedAt: args.processedAt,
 		});
-		await recordBillingMetricEventForMutation(ctx, {
+		await safeRecordBillingMetricEventForMutation(ctx, {
 			householdId: args.householdId,
 			name: "first_email_received",
 			source: "convex",
@@ -486,7 +486,7 @@ export const recordInboundEmailSkip = internalMutation({
 		if (existing) {
 			await ctx.db.patch(existing._id, record);
 			if (args.reason === "billing_blocked") {
-				await recordBillingMetricEventForMutation(ctx, {
+				await safeRecordBillingMetricEventForMutation(ctx, {
 					householdId: args.householdId,
 					name: "unpaid_inbound_skipped",
 					source: "convex",
@@ -499,7 +499,7 @@ export const recordInboundEmailSkip = internalMutation({
 		}
 		await ctx.db.insert("inboundEmailSkips", record);
 		if (args.reason === "billing_blocked") {
-			await recordBillingMetricEventForMutation(ctx, {
+			await safeRecordBillingMetricEventForMutation(ctx, {
 				householdId: args.householdId,
 				name: "unpaid_inbound_skipped",
 				source: "convex",

@@ -158,8 +158,18 @@ export const BillingSettingsSection = () => {
 	}
 	if (!members || !access || forwardingInbox === undefined) return null;
 
+	// A lapsed owner (expired/canceled) can re-subscribe through the same checkout;
+	// `preparePurchase` no longer blocks a same-household repurchase, and the store
+	// decides intro eligibility. Only entitled or comped households hide the CTA.
 	const canStartCheckout =
-		isOwner && access.status === "none" && !access.entitlementActive;
+		isOwner &&
+		access.plan !== "comp" &&
+		!access.entitlementActive &&
+		(access.status === "none" ||
+			access.status === "expired" ||
+			access.status === "canceled");
+	const checkoutLabel =
+		access.status === "none" ? "Start 14-day trial" : "Resubscribe";
 	const canSync =
 		isOwner && access.source === "revenuecat" && access.status !== "none";
 	const statusDescription = getStatusDescription(access);
@@ -340,7 +350,7 @@ export const BillingSettingsSection = () => {
 										<CreditCard className="h-4 w-4" />
 										{pendingAction === "checkout"
 											? "Opening checkout..."
-											: "Start 14-day trial"}
+											: checkoutLabel}
 									</Button>
 								) : null}
 								{isOwner && access.managementUrl ? (

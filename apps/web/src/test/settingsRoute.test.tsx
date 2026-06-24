@@ -568,22 +568,30 @@ describe("settings route", () => {
 	test.each([
 		"expired",
 		"canceled",
-	] as const)("hides trial checkout for %s access", async (status) => {
-		billingAccessState = {
-			...billingAccessState,
-			status,
-			managementUrl: "https://pay.example.test/manage",
-			currentPeriodEnd: Date.UTC(2026, 5, 15),
-		};
-		renderRoute("/settings?tab=billing");
+	] as const)(
+		"offers resubscribe (not a fresh trial) for %s access",
+		async (status) => {
+			billingAccessState = {
+				...billingAccessState,
+				status,
+				managementUrl: "https://pay.example.test/manage",
+				currentPeriodEnd: Date.UTC(2026, 5, 15),
+			};
+			renderRoute("/settings?tab=billing");
 
-		expect(
-			await screen.findByRole("button", { name: /manage subscription/i }),
-		).toBeInTheDocument();
-		expect(
-			screen.queryByRole("button", { name: /start 14-day trial/i }),
-		).not.toBeInTheDocument();
-	});
+			expect(
+				await screen.findByRole("button", { name: /manage subscription/i }),
+			).toBeInTheDocument();
+			// A lapsed owner can re-subscribe through the same checkout, but it is
+			// not framed as a new free trial.
+			expect(
+				screen.getByRole("button", { name: /resubscribe/i }),
+			).toBeInTheDocument();
+			expect(
+				screen.queryByRole("button", { name: /start 14-day trial/i }),
+			).not.toBeInTheDocument();
+		},
+	);
 
 	test("starts checkout only after prepare purchase succeeds", async () => {
 		const order: string[] = [];

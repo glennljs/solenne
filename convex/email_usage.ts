@@ -243,15 +243,18 @@ export const getHouseholdCappedEmailNotice = query({
 		await requireHouseholdMember(ctx, args.householdId);
 		const period = getUsagePeriod(args.nowTs ?? Date.now());
 		const cap = await getHouseholdCap(ctx, args.householdId);
+		// Scope to the current period via the compound index so this stays bounded
+		// by one month's capped emails rather than every capped message ever (which
+		// would grow unbounded across periods).
 		const cappedMessages = await ctx.db
 			.query("messages")
-			.withIndex("by_householdId_and_status", (q) =>
-				q.eq("householdId", args.householdId).eq("status", "capped"),
+			.withIndex("by_householdId_and_status_and_usagePeriod", (q) =>
+				q
+					.eq("householdId", args.householdId)
+					.eq("status", "capped")
+					.eq("usagePeriod", period),
 			)
 			.collect();
-		const cappedCount = cappedMessages.filter(
-			(message) => message.usagePeriod === period,
-		).length;
-		return { period, cap, cappedCount };
+		return { period, cap, cappedCount: cappedMessages.length };
 	},
 });

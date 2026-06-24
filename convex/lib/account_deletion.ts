@@ -15,6 +15,11 @@ export const deleteAccountSteps = [
 	"userAssistantTurns",
 	"userAssistantProposals",
 	"userAssistantThreads",
+	"userMetaConversionEvents",
+	"userBetaFeedback",
+	"userBillingCustomers",
+	"userBillingTrialClaims",
+	"userBillingWebhookEvents",
 	"deleteUser",
 ] as const;
 export type DeleteAccountStep = (typeof deleteAccountSteps)[number];
@@ -31,9 +36,13 @@ export const deleteHouseholdSteps = [
 	"householdAiUsageReservations",
 	"householdAiUsage",
 	"householdEmailUsage",
+	"householdImageUsage",
 	"householdBillingMetricEvents",
 	"householdBillingCostEvents",
 	"householdBillingMetricsSnapshots",
+	"householdBillingAccess",
+	"householdBillingTrialClaims",
+	"householdBillingManualGrants",
 	"householdInvites",
 	"householdItemEvents",
 	"householdItems",
@@ -42,6 +51,8 @@ export const deleteHouseholdSteps = [
 	"householdPromotedCandidates",
 	"householdDismissedCandidates",
 	"householdExtractionRuns",
+	"householdAttachmentExtractions",
+	"householdGmailForwardingVerifications",
 	"householdMessages",
 	"householdSources",
 	"householdMembers",
@@ -585,6 +596,193 @@ export async function deleteHouseholdBillingMetricsSnapshotsBatch(
 	);
 }
 
+export async function deleteHouseholdImageUsageBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("householdImageUsage")
+				.withIndex("by_householdId_and_period", (q) =>
+					q.eq("householdId", householdId),
+				)
+				.take(DELETE_BATCH_SIZE),
+		async (usage) => {
+			await ctx.db.delete(usage._id);
+		},
+	);
+}
+
+export async function deleteHouseholdAttachmentExtractionsBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("messageAttachmentExtractions")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", householdId),
+				)
+				.take(DELETE_BATCH_SIZE),
+		async (extraction) => {
+			await ctx.db.delete(extraction._id);
+		},
+	);
+}
+
+export async function deleteHouseholdGmailForwardingVerificationsBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("gmailForwardingVerifications")
+				.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
+				.take(DELETE_BATCH_SIZE),
+		async (verification) => {
+			await ctx.db.delete(verification._id);
+		},
+	);
+}
+
+export async function deleteUserMetaConversionEventsBatch(
+	ctx: MutationCtx,
+	userId: Id<"users">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("metaConversionEvents")
+				.withIndex("by_userId_and_eventName", (q) => q.eq("userId", userId))
+				.take(DELETE_BATCH_SIZE),
+		async (event) => {
+			await ctx.db.delete(event._id);
+		},
+	);
+}
+
+export async function deleteUserBetaFeedbackBatch(
+	ctx: MutationCtx,
+	userId: Id<"users">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("betaFeedback")
+				.withIndex("by_userId", (q) => q.eq("userId", userId))
+				.take(DELETE_BATCH_SIZE),
+		async (feedback) => {
+			await ctx.db.delete(feedback._id);
+		},
+	);
+}
+
+export async function deleteHouseholdBillingAccessBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("householdBillingAccess")
+				.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
+				.take(DELETE_BATCH_SIZE),
+		async (access) => {
+			await ctx.db.delete(access._id);
+		},
+	);
+}
+
+// Removing the household's trial claims here is what lets an owner who deletes
+// their only household start fresh later: a lingering started/converted claim
+// (matched by owner/app-user id) would otherwise block both re-trialing and
+// re-subscribing. Store-level intro eligibility still prevents a second free
+// trial on the same payment account, so this is safe.
+export async function deleteHouseholdBillingTrialClaimsBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("billingTrialClaims")
+				.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
+				.take(DELETE_BATCH_SIZE),
+		async (claim) => {
+			await ctx.db.delete(claim._id);
+		},
+	);
+}
+
+export async function deleteHouseholdBillingManualGrantsBatch(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("billingManualGrants")
+				.withIndex("by_householdId", (q) => q.eq("householdId", householdId))
+				.take(DELETE_BATCH_SIZE),
+		async (grant) => {
+			await ctx.db.delete(grant._id);
+		},
+	);
+}
+
+export async function deleteUserBillingCustomersBatch(
+	ctx: MutationCtx,
+	userId: Id<"users">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("billingCustomers")
+				.withIndex("by_userId", (q) => q.eq("userId", userId))
+				.take(DELETE_BATCH_SIZE),
+		async (customer) => {
+			await ctx.db.delete(customer._id);
+		},
+	);
+}
+
+export async function deleteUserBillingTrialClaimsBatch(
+	ctx: MutationCtx,
+	userId: Id<"users">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("billingTrialClaims")
+				.withIndex("by_ownerUserId", (q) => q.eq("ownerUserId", userId))
+				.take(DELETE_BATCH_SIZE),
+		async (claim) => {
+			await ctx.db.delete(claim._id);
+		},
+	);
+}
+
+// The RevenueCat app user id mirrors users._id, so the webhook idempotency log
+// is purged for the departing user too.
+export async function deleteUserBillingWebhookEventsBatch(
+	ctx: MutationCtx,
+	userId: Id<"users">,
+) {
+	return await deleteSingleBatch(
+		() =>
+			ctx.db
+				.query("billingWebhookEvents")
+				.withIndex("by_appUserId", (q) => q.eq("appUserId", userId))
+				.take(DELETE_BATCH_SIZE),
+		async (event) => {
+			await ctx.db.delete(event._id);
+		},
+	);
+}
+
 async function deleteNotificationDeliveriesForEventBatch(
 	ctx: MutationCtx,
 	eventId: Id<"notificationEvents">,
@@ -878,9 +1076,45 @@ const accountCleanupPlan = [
 	},
 	{
 		step: "userAssistantThreads",
-		nextStep: "deleteUser",
+		nextStep: "userMetaConversionEvents",
 		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
 			(await deleteFirstUserAssistantThreadBatch(ctx, userId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "userMetaConversionEvents",
+		nextStep: "userBetaFeedback",
+		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
+			(await deleteUserMetaConversionEventsBatch(ctx, userId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "userBetaFeedback",
+		nextStep: "userBillingCustomers",
+		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
+			(await deleteUserBetaFeedbackBatch(ctx, userId)) ? "repeat" : "advance",
+	},
+	{
+		step: "userBillingCustomers",
+		nextStep: "userBillingTrialClaims",
+		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
+			(await deleteUserBillingCustomersBatch(ctx, userId)) ? "repeat" : "advance",
+	},
+	{
+		step: "userBillingTrialClaims",
+		nextStep: "userBillingWebhookEvents",
+		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
+			(await deleteUserBillingTrialClaimsBatch(ctx, userId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "userBillingWebhookEvents",
+		nextStep: "deleteUser",
+		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
+			(await deleteUserBillingWebhookEventsBatch(ctx, userId))
 				? "repeat"
 				: "advance",
 	},
@@ -979,9 +1213,17 @@ const householdCleanupPlan = [
 	},
 	{
 		step: "householdEmailUsage",
-		nextStep: "householdBillingMetricEvents",
+		nextStep: "householdImageUsage",
 		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
 			(await deleteHouseholdEmailUsageBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdImageUsage",
+		nextStep: "householdBillingMetricEvents",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdImageUsageBatch(ctx, householdId))
 				? "repeat"
 				: "advance",
 	},
@@ -1003,9 +1245,33 @@ const householdCleanupPlan = [
 	},
 	{
 		step: "householdBillingMetricsSnapshots",
-		nextStep: "householdInvites",
+		nextStep: "householdBillingAccess",
 		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
 			(await deleteHouseholdBillingMetricsSnapshotsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdBillingAccess",
+		nextStep: "householdBillingTrialClaims",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdBillingAccessBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdBillingTrialClaims",
+		nextStep: "householdBillingManualGrants",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdBillingTrialClaimsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdBillingManualGrants",
+		nextStep: "householdInvites",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdBillingManualGrantsBatch(ctx, householdId))
 				? "repeat"
 				: "advance",
 	},
@@ -1079,9 +1345,25 @@ const householdCleanupPlan = [
 	},
 	{
 		step: "householdExtractionRuns",
-		nextStep: "householdMessages",
+		nextStep: "householdAttachmentExtractions",
 		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
 			(await deleteHouseholdExtractionRunsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdAttachmentExtractions",
+		nextStep: "householdGmailForwardingVerifications",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdAttachmentExtractionsBatch(ctx, householdId))
+				? "repeat"
+				: "advance",
+	},
+	{
+		step: "householdGmailForwardingVerifications",
+		nextStep: "householdMessages",
+		run: async (ctx, { householdId }: { householdId: Id<"households"> }) =>
+			(await deleteHouseholdGmailForwardingVerificationsBatch(ctx, householdId))
 				? "repeat"
 				: "advance",
 	},
@@ -1157,7 +1439,11 @@ export async function advanceAccountDeletion(
 			return {
 				kind: "continueHousehold",
 				householdId: membership.householdId,
-				step: "householdNotificationPrefs",
+				// Start at the FIRST household step. Entering later would skip
+				// householdNotificationEvents + householdInboundEmailSkips, and the
+				// latter has no user-scoped fallback (it is household-only), so those
+				// rows would leak on every sole-owner account deletion.
+				step: "householdNotificationEvents",
 			};
 		}
 

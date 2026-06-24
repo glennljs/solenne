@@ -249,6 +249,103 @@ describe("users.deleteAccount", () => {
 					updatedAt: now,
 				},
 			);
+			const householdImageUsageId = await ctx.db.insert("householdImageUsage", {
+				householdId,
+				period: "2026-06",
+				completedCount: 1,
+				reservedCount: 0,
+				createdAt: now,
+				updatedAt: now,
+			});
+			const attachmentExtractionId = await ctx.db.insert(
+				"messageAttachmentExtractions",
+				{
+					householdId,
+					sourceId,
+					messageId,
+					providerAttachmentId: "att-1",
+					status: "completed",
+					createdAt: now,
+					updatedAt: now,
+				},
+			);
+			const gmailVerificationId = await ctx.db.insert(
+				"gmailForwardingVerifications",
+				{
+					householdId,
+					sourceId,
+					messageId,
+					status: "link",
+					receivedAt: now,
+					detectedAt: now,
+					parseVersion: 1,
+				},
+			);
+			const inboundEmailSkipId = await ctx.db.insert("inboundEmailSkips", {
+				householdId,
+				sourceId,
+				externalMessageId: "ext-skip-1",
+				reason: "billing_blocked",
+				receivedAt: now,
+				createdAt: now,
+			});
+			const metaConversionEventId = await ctx.db.insert(
+				"metaConversionEvents",
+				{
+					userId: ownerId,
+					eventName: "CompleteRegistration",
+					eventId: "evt-meta-1",
+					status: "sent",
+					attempts: 1,
+					createdAt: now,
+					updatedAt: now,
+				},
+			);
+			const betaFeedbackId = await ctx.db.insert("betaFeedback", {
+				userId: ownerId,
+				rating: 5,
+				comment: "Love it",
+				submittedAt: now,
+			});
+			const billingCustomerId = await ctx.db.insert("billingCustomers", {
+				userId: ownerId,
+				revenueCatAppUserId: ownerId,
+				createdAt: now,
+				updatedAt: now,
+			});
+			const billingAccessId = await ctx.db.insert("householdBillingAccess", {
+				householdId,
+				plan: "household",
+				status: "trialing",
+				source: "revenuecat",
+				entitlementActive: true,
+				ownerUserId: ownerId,
+				revenueCatAppUserId: ownerId,
+				lastSyncedAt: now,
+				lastKnownGoodActive: true,
+				lastKnownGoodAt: now,
+			});
+			const billingTrialClaimId = await ctx.db.insert("billingTrialClaims", {
+				householdId,
+				ownerUserId: ownerId,
+				revenueCatAppUserId: ownerId,
+				state: "started",
+				reservedAt: now,
+				updatedAt: now,
+			});
+			const billingManualGrantId = await ctx.db.insert("billingManualGrants", {
+				householdId,
+				grantedByUserId: ownerId,
+				reason: "founder comp",
+				createdAt: now,
+			});
+			const billingWebhookEventId = await ctx.db.insert("billingWebhookEvents", {
+				eventId: "evt-delete-household",
+				type: "INITIAL_PURCHASE",
+				appUserId: ownerId,
+				receivedAt: now,
+				processedAt: now,
+			});
 			const inviteId = await ctx.db.insert("invites", {
 				householdId,
 				email: "teammate@example.com",
@@ -285,6 +382,17 @@ describe("users.deleteAccount", () => {
 				billingMetricEventId,
 				billingCostEventId,
 				billingMetricsSnapshotId,
+				householdImageUsageId,
+				attachmentExtractionId,
+				gmailVerificationId,
+				inboundEmailSkipId,
+				metaConversionEventId,
+				betaFeedbackId,
+				billingCustomerId,
+				billingAccessId,
+				billingTrialClaimId,
+				billingManualGrantId,
+				billingWebhookEventId,
 				inviteId,
 				inviteHandoffId,
 			};
@@ -358,6 +466,17 @@ describe("users.deleteAccount", () => {
 			expect(await ctx.db.get(seeded.billingMetricEventId)).toBeNull();
 			expect(await ctx.db.get(seeded.billingCostEventId)).toBeNull();
 			expect(await ctx.db.get(seeded.billingMetricsSnapshotId)).toBeNull();
+			expect(await ctx.db.get(seeded.householdImageUsageId)).toBeNull();
+			expect(await ctx.db.get(seeded.attachmentExtractionId)).toBeNull();
+			expect(await ctx.db.get(seeded.gmailVerificationId)).toBeNull();
+			expect(await ctx.db.get(seeded.inboundEmailSkipId)).toBeNull();
+			expect(await ctx.db.get(seeded.metaConversionEventId)).toBeNull();
+			expect(await ctx.db.get(seeded.betaFeedbackId)).toBeNull();
+			expect(await ctx.db.get(seeded.billingCustomerId)).toBeNull();
+			expect(await ctx.db.get(seeded.billingAccessId)).toBeNull();
+			expect(await ctx.db.get(seeded.billingTrialClaimId)).toBeNull();
+			expect(await ctx.db.get(seeded.billingManualGrantId)).toBeNull();
+			expect(await ctx.db.get(seeded.billingWebhookEventId)).toBeNull();
 			expect(await ctx.db.get(assistantSeeded.assistantThreadId)).toBeNull();
 			expect(await ctx.db.get(assistantSeeded.assistantProposalId)).toBeNull();
 			expect(await ctx.db.get(assistantSeeded.assistantTurnId)).toBeNull();

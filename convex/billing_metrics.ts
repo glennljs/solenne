@@ -294,6 +294,28 @@ export async function recordBillingMetricEventForMutation(
 	return { inserted: true, eventId };
 }
 
+// Best-effort variant for call sites embedded in critical, user-facing mutations
+// (household creation, forwarding activation, candidate approval, ingestion). A
+// metrics/snapshot failure must never roll back the action that triggered it, so
+// the write is swallowed and logged rather than propagated. Convex commits the
+// surrounding transaction once the handler returns normally; any partial metric
+// write here is idempotent on `idempotencyKey`.
+export async function safeRecordBillingMetricEventForMutation(
+	ctx: MutationCtx,
+	args: RecordMetricEventArgs,
+) {
+	try {
+		return await recordBillingMetricEventForMutation(ctx, args);
+	} catch (error) {
+		console.error("[billing-metrics] failed to record metric event", {
+			name: args.name,
+			idempotencyKey: args.idempotencyKey,
+			error: error instanceof Error ? error.message : String(error),
+		});
+		return { inserted: false as const };
+	}
+}
+
 export const recordEvent = internalMutation({
 	args: {
 		householdId: v.id("households"),

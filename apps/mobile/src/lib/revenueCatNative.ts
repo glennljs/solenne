@@ -2,6 +2,7 @@ import Purchases, {
 	type PurchasesOffering,
 	type PurchasesPackage,
 } from "react-native-purchases";
+import RevenueCatUI from "react-native-purchases-ui";
 
 import { getMobileEnv } from "@/env";
 
@@ -120,6 +121,16 @@ export const purchaseTrialPackage = async (
 
 export const restoreRevenueCatPurchases = async (): Promise<void> => {
 	await Purchases.restorePurchases();
+};
+
+/**
+ * Present RevenueCat's native Customer Center — the in-app subscription
+ * management sheet (status, cancel, plan changes, restore, promo offers). What
+ * it offers is configured in the RevenueCat dashboard. Resolves when the sheet
+ * is dismissed; the SDK must be configured first via `ensureRevenueCatConfigured`.
+ */
+export const presentCustomerCenter = async (): Promise<void> => {
+	await RevenueCatUI.presentCustomerCenter();
 };
 
 // RevenueCat surfaces a user-initiated cancel as `userCancelled` on the thrown

@@ -28,6 +28,7 @@ function parseRevenueCatWebhook(payload: unknown): {
 	eventId: string;
 	type: string;
 	appUserId?: string;
+	cancelReason?: string;
 } | null {
 	const root = asRecord(payload);
 	const event = asRecord(root?.event);
@@ -40,7 +41,8 @@ function parseRevenueCatWebhook(payload: unknown): {
 		asString(event.app_user_id) ??
 		firstString(event.transferred_to) ??
 		asString(event.original_app_user_id);
-	return { eventId, type, appUserId };
+	const cancelReason = asString(event.cancel_reason);
+	return { eventId, type, appUserId, cancelReason };
 }
 
 function isAuthorized(headers: Headers): boolean {
@@ -78,6 +80,7 @@ export const revenueCatWebhook = httpAction(async (ctx, request) => {
 			eventId: parsed.eventId,
 			type: parsed.type,
 			appUserId: parsed.appUserId,
+			cancelReason: parsed.cancelReason,
 			receivedAt,
 		},
 	);

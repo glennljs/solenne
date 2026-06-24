@@ -676,6 +676,9 @@ describe("settings route", () => {
 			householdId: "household_1",
 		});
 		expect(order).toEqual(["prepare", "purchase", "sync"]);
+		expect(
+			screen.queryByText("Billing status refreshed."),
+		).not.toBeInTheDocument();
 	});
 
 	test("falls back to the RevenueCat management URL when no portal session is available", async () => {
@@ -695,6 +698,9 @@ describe("settings route", () => {
 		const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
 		renderRoute("/settings?tab=billing");
 
+		expect(
+			screen.queryByRole("button", { name: /^refresh$/i }),
+		).not.toBeInTheDocument();
 		fireEvent.click(
 			await screen.findByRole("button", { name: /manage subscription/i }),
 		);
@@ -717,6 +723,9 @@ describe("settings route", () => {
 				householdId: "household_1",
 			});
 		});
+		expect(
+			screen.queryByText("Billing status refreshed."),
+		).not.toBeInTheDocument();
 		openSpy.mockRestore();
 	});
 

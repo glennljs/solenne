@@ -403,6 +403,7 @@ export default defineSchema({
 		billingPeriod: v.optional(
 			v.union(v.literal("monthly"), v.literal("annual")),
 		),
+		managedVia: v.optional(v.union(v.literal("app_store"), v.literal("web"))),
 		managementUrl: v.optional(v.string()),
 		// Stripe customer id (`cus_…`) for web subscribers, resolved on demand and
 		// cached so we can mint no-login billing-portal sessions. Preserved across
@@ -421,6 +422,7 @@ export default defineSchema({
 		eventId: v.string(),
 		type: v.string(),
 		appUserId: v.optional(v.string()),
+		cancelReason: v.optional(v.string()),
 		receivedAt: v.number(),
 		processedAt: v.optional(v.number()),
 	})

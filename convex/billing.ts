@@ -53,6 +53,7 @@ const billingPeriodValidator = v.union(
 	v.literal("monthly"),
 	v.literal("annual"),
 );
+const managedViaValidator = v.union(v.literal("app_store"), v.literal("web"));
 const billingAccessValidator = v.object({
 	planVersion: v.number(),
 	plan: billingPlanValidator,
@@ -77,6 +78,7 @@ const billingAccessValidator = v.object({
 	currentPeriodEnd: v.optional(v.number()),
 	willRenew: v.optional(v.boolean()),
 	billingPeriod: v.optional(billingPeriodValidator),
+	managedVia: v.optional(managedViaValidator),
 	managementUrl: v.optional(v.string()),
 });
 
@@ -88,6 +90,7 @@ const providerStateValidator = v.object({
 	currentPeriodEnd: v.optional(v.number()),
 	willRenew: v.optional(v.boolean()),
 	billingPeriod: v.optional(billingPeriodValidator),
+	managedVia: v.optional(managedViaValidator),
 	managementUrl: v.optional(v.string()),
 });
 
@@ -106,6 +109,7 @@ type BillingStatus =
 	| "none";
 type BillingSource = "revenuecat" | "manual_comp";
 type BillingPeriod = "monthly" | "annual";
+type ManagedVia = "app_store" | "web";
 type TrialClaimState =
 	| "reserved"
 	| "started"
@@ -132,6 +136,7 @@ type BillingAccess = {
 	currentPeriodEnd?: number;
 	willRenew?: boolean;
 	billingPeriod?: BillingPeriod;
+	managedVia?: ManagedVia;
 	managementUrl?: string;
 };
 type ProviderState = {
@@ -142,6 +147,7 @@ type ProviderState = {
 	currentPeriodEnd?: number;
 	willRenew?: boolean;
 	billingPeriod?: BillingPeriod;
+	managedVia?: ManagedVia;
 	managementUrl?: string;
 };
 type AccessRowPatch = Partial<
@@ -157,6 +163,7 @@ type AccessRowPatch = Partial<
 		| "currentPeriodEnd"
 		| "willRenew"
 		| "billingPeriod"
+		| "managedVia"
 		| "managementUrl"
 		| "lastSyncedAt"
 		| "lastKnownGoodActive"
@@ -213,6 +220,7 @@ function serializeAccess(args: {
 	currentPeriodEnd?: number;
 	willRenew?: boolean;
 	billingPeriod?: BillingPeriod;
+	managedVia?: ManagedVia;
 	managementUrl?: string;
 	legacyUnmirrored?: boolean;
 }): BillingAccess {
@@ -239,6 +247,7 @@ function serializeAccess(args: {
 		currentPeriodEnd: args.currentPeriodEnd,
 		willRenew: args.willRenew,
 		billingPeriod: args.billingPeriod,
+		managedVia: args.managedVia,
 		managementUrl: args.managementUrl,
 	};
 }
@@ -350,6 +359,7 @@ export async function getHouseholdBillingAccess(
 		currentPeriodEnd: row.currentPeriodEnd,
 		willRenew: row.willRenew,
 		billingPeriod: row.billingPeriod,
+		managedVia: row.managedVia,
 		managementUrl: row.managementUrl,
 		legacyUnmirrored: !isBillingEnforcementEnabled(),
 	});
@@ -377,6 +387,7 @@ async function upsertAccessRow(
 		currentPeriodEnd: patch.currentPeriodEnd,
 		willRenew: patch.willRenew,
 		billingPeriod: patch.billingPeriod,
+		managedVia: patch.managedVia,
 		managementUrl: patch.managementUrl,
 		lastSyncedAt: patch.lastSyncedAt ?? Date.now(),
 		lastKnownGoodActive: patch.lastKnownGoodActive ?? false,
@@ -968,6 +979,16 @@ function classifyBillingPeriod(
 	return undefined;
 }
 
+function classifyManagedVia(
+	subscription: Record<string, unknown> | undefined,
+): ManagedVia | undefined {
+	if (!subscription) return undefined;
+	const store = asString(subscription.store)?.toUpperCase();
+	if (store === "APP_STORE" || store === "PLAY_STORE") return "app_store";
+	if (store === "STRIPE") return "web";
+	return undefined;
+}
+
 function getRelevantProductIdentifier(
 	subscriber: Record<string, unknown>,
 	entitlement: Record<string, unknown> | undefined,
@@ -988,6 +1009,7 @@ function deriveProviderState(payload: unknown, nowTs: number): ProviderState {
 	const billingPeriod = classifyBillingPeriod(
 		getRelevantProductIdentifier(subscriber, entitlement),
 	);
+	const managedVia = classifyManagedVia(subscription);
 	const entitlementExpiresAt = parseDateMs(entitlement?.expires_date);
 	const subscriptionExpiresAt = parseDateMs(subscription?.expires_date);
 	const graceEndsAt =
@@ -1011,18 +1033,26 @@ function deriveProviderState(payload: unknown, nowTs: number): ProviderState {
 			plan: "none",
 			status: "none",
 			entitlementActive: false,
+			managedVia,
 			managementUrl,
 		};
 	}
 
-	const active =
+	const accessPeriodActive =
 		currentPeriodEnd === undefined ||
 		currentPeriodEnd === null ||
 		currentPeriodEnd > nowTs;
-	const inGrace = !active && graceEndsAt !== undefined && graceEndsAt > nowTs;
+	const explicitGraceActive = graceEndsAt !== undefined && graceEndsAt > nowTs;
+	// RevenueCat keeps Stripe's retry/grace window inside `expires_date`, so
+	// `grace_period_expires_date` remains null for Stripe subscriptions. A
+	// billing issue while that provider access window is still open is the
+	// canonical retry state; webhook types only trigger this REST refetch.
+	const inGrace =
+		explicitGraceActive ||
+		(billingIssueDetectedAt !== undefined && accessPeriodActive);
 	const status: BillingStatus = inGrace
 		? "in_grace"
-		: active
+		: accessPeriodActive
 			? periodType === "trial"
 				? "trialing"
 				: "active"
@@ -1044,6 +1074,7 @@ function deriveProviderState(payload: unknown, nowTs: number): ProviderState {
 			billingIssueDetectedAt === undefined &&
 			refundedAt === undefined,
 		billingPeriod,
+		managedVia,
 		managementUrl,
 	};
 }
@@ -1160,6 +1191,7 @@ export const applyRevenueCatSync = internalMutation({
 			currentPeriodEnd: args.state.currentPeriodEnd,
 			willRenew: args.state.willRenew,
 			billingPeriod: args.state.billingPeriod,
+			managedVia: args.state.managedVia,
 			managementUrl: args.state.managementUrl,
 			lastSyncedAt: args.syncedAt,
 			lastKnownGoodActive: knownGoodActive,
@@ -1418,11 +1450,57 @@ export const syncByAppUserId = internalAction({
 	handler: async (ctx, args) => await syncAppUserId(ctx, args.appUserId),
 });
 
+function isRevenueCatRefundEvent(args: {
+	type: string;
+	cancelReason?: string;
+}): boolean {
+	return (
+		args.type.toLowerCase().includes("refund") ||
+		args.cancelReason === "CUSTOMER_SUPPORT"
+	);
+}
+
+async function recordRevenueCatRefundMetric(
+	ctx: MutationCtx,
+	args: {
+		eventId: string;
+		type: string;
+		appUserId: string;
+		cancelReason?: string;
+		receivedAt: number;
+	},
+) {
+	const accessRows = await ctx.db
+		.query("householdBillingAccess")
+		.withIndex("by_revenueCatAppUserId", (q) =>
+			q.eq("revenueCatAppUserId", args.appUserId),
+		)
+		.take(10);
+	for (const row of accessRows) {
+		await safeRecordBillingMetricEventForMutation(ctx, {
+			householdId: row.householdId,
+			userId: row.ownerUserId,
+			revenueCatAppUserId: args.appUserId,
+			name: "refund_recorded",
+			source: "revenuecat",
+			idempotencyKey: `refund_recorded:${args.eventId}:${row.householdId}`,
+			createdAt: args.receivedAt,
+			metadata: {
+				revenueCatEventType: args.type,
+				...(args.cancelReason
+					? { revenueCatCancelReason: args.cancelReason }
+					: {}),
+			},
+		});
+	}
+}
+
 export const recordWebhookEventReceipt = internalMutation({
 	args: {
 		eventId: v.string(),
 		type: v.string(),
 		appUserId: v.optional(v.string()),
+		cancelReason: v.optional(v.string()),
 		receivedAt: v.number(),
 	},
 	returns: v.object({ duplicate: v.boolean(), processed: v.boolean() }),
@@ -1432,6 +1510,18 @@ export const recordWebhookEventReceipt = internalMutation({
 			.withIndex("by_eventId", (q) => q.eq("eventId", args.eventId))
 			.unique();
 		if (existing) {
+			if (args.cancelReason && existing.cancelReason !== args.cancelReason) {
+				await ctx.db.patch(existing._id, { cancelReason: args.cancelReason });
+			}
+			if (args.appUserId && isRevenueCatRefundEvent(args)) {
+				await recordRevenueCatRefundMetric(ctx, {
+					eventId: args.eventId,
+					type: args.type,
+					appUserId: args.appUserId,
+					cancelReason: args.cancelReason,
+					receivedAt: args.receivedAt,
+				});
+			}
 			return {
 				duplicate: true,
 				processed: existing.processedAt !== undefined,
@@ -1441,27 +1531,17 @@ export const recordWebhookEventReceipt = internalMutation({
 			eventId: args.eventId,
 			type: args.type,
 			appUserId: args.appUserId,
+			cancelReason: args.cancelReason,
 			receivedAt: args.receivedAt,
 		});
-		if (args.appUserId && args.type.toLowerCase().includes("refund")) {
-			const accessRows = await ctx.db
-				.query("householdBillingAccess")
-				.withIndex("by_revenueCatAppUserId", (q) =>
-					q.eq("revenueCatAppUserId", args.appUserId),
-				)
-				.take(10);
-			for (const row of accessRows) {
-				await safeRecordBillingMetricEventForMutation(ctx, {
-					householdId: row.householdId,
-					userId: row.ownerUserId,
-					revenueCatAppUserId: args.appUserId,
-					name: "refund_recorded",
-					source: "revenuecat",
-					idempotencyKey: `refund_recorded:${args.eventId}:${row.householdId}`,
-					createdAt: args.receivedAt,
-					metadata: { revenueCatEventType: args.type },
-				});
-			}
+		if (args.appUserId && isRevenueCatRefundEvent(args)) {
+			await recordRevenueCatRefundMetric(ctx, {
+				eventId: args.eventId,
+				type: args.type,
+				appUserId: args.appUserId,
+				cancelReason: args.cancelReason,
+				receivedAt: args.receivedAt,
+			});
 		}
 		return { duplicate: false, processed: false };
 	},

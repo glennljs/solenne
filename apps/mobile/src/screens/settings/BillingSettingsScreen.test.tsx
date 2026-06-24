@@ -61,6 +61,7 @@ const mockGetOfferingPackages = jest.fn((_offeringId: string) =>
 );
 const mockPurchase = jest.fn((_pkg: unknown) => Promise.resolve());
 const mockRestore = jest.fn(() => Promise.resolve());
+const mockPresentCustomerCenter = jest.fn(() => Promise.resolve());
 
 jest.mock("@/lib/revenueCatNative", () => ({
 	getRevenueCatIosKey: () => "appl_key",
@@ -72,6 +73,7 @@ jest.mock("@/lib/revenueCatNative", () => ({
 		mockGetOfferingPackages(offeringId),
 	purchaseTrialPackage: (pkg: unknown) => mockPurchase(pkg),
 	restoreRevenueCatPurchases: () => mockRestore(),
+	presentCustomerCenter: () => mockPresentCustomerCenter(),
 	isUserCancelledError: () => false,
 	getRevenueCatErrorMessage: () => "Billing could not be updated.",
 }));
@@ -201,7 +203,7 @@ describe("BillingSettingsScreen", () => {
 		});
 	});
 
-	test("opens the management URL in a browser and re-syncs", async () => {
+	test("opens the native Customer Center and re-syncs", async () => {
 		setQueries({
 			access: buildAccess({
 				plan: "household",
@@ -217,6 +219,34 @@ describe("BillingSettingsScreen", () => {
 		render(<BillingSettingsScreen />);
 
 		expect(screen.queryByText("Start 14-day free trial")).toBeNull();
+		expect(screen.queryByText("Refresh billing status")).toBeNull();
+		fireEvent.press(screen.getByText("Manage subscription"));
+
+		await waitFor(() => {
+			expect(mockPresentCustomerCenter).toHaveBeenCalled();
+		});
+		// Native Customer Center is used instead of bouncing to the browser.
+		expect(mockOpenBrowser).not.toHaveBeenCalled();
+		expect(mockSync).toHaveBeenCalledWith({ householdId: "h1" });
+		expect(screen.queryByText("Billing status refreshed.")).toBeNull();
+	});
+
+	test("falls back to the management URL in a browser when the Customer Center is unavailable", async () => {
+		mockPresentCustomerCenter.mockRejectedValueOnce(new Error("unavailable"));
+		setQueries({
+			access: buildAccess({
+				plan: "household",
+				status: "active",
+				entitlementActive: true,
+				canActivateForwarding: true,
+				canIngestEmail: true,
+				canProcessLlm: true,
+				managementUrl: "https://manage.example/sub",
+			}),
+		});
+
+		render(<BillingSettingsScreen />);
+
 		fireEvent.press(screen.getByText("Manage subscription"));
 
 		await waitFor(() => {
@@ -305,5 +335,30 @@ describe("BillingSettingsScreen", () => {
 		).toBeOnTheScreen();
 		expect(screen.queryByText("Start 14-day free trial")).toBeNull();
 		expect(screen.queryByText("Restore purchases")).toBeNull();
+		expect(screen.queryByText("Refresh billing status")).toBeNull();
+	});
+
+	test("shows web-managed info text instead of Customer Center for web subscribers", async () => {
+		setQueries({
+			access: buildAccess({
+				plan: "household",
+				status: "active",
+				entitlementActive: true,
+				canActivateForwarding: true,
+				canIngestEmail: true,
+				canProcessLlm: true,
+				managedVia: "web",
+				managementUrl: "https://billing.stripe.com/session/xxx",
+			}),
+		});
+
+		render(<BillingSettingsScreen />);
+
+		expect(
+			await screen.findByText(/Your subscription is managed on the web/i),
+		).toBeOnTheScreen();
+		expect(screen.queryByText("Manage subscription")).toBeNull();
+		// Customer Center should never be opened for web subscribers.
+		expect(mockPresentCustomerCenter).not.toHaveBeenCalled();
 	});
 });

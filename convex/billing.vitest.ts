@@ -101,6 +101,10 @@ function revenueCatSubscriber(args: {
 	periodType?: "trial" | "normal";
 	managementUrl?: string;
 	productIdentifier?: string;
+	billingIssueDetectedAt?: string | null;
+	gracePeriodExpiresDate?: string | null;
+	refundedAt?: string | null;
+	unsubscribeDetectedAt?: string | null;
 }) {
 	const productIdentifier =
 		args.productIdentifier ?? "life.solenne.household.monthly";
@@ -119,9 +123,10 @@ function revenueCatSubscriber(args: {
 				[productIdentifier]: {
 					expires_date: args.expiresDate,
 					period_type: args.periodType ?? "normal",
-					billing_issues_detected_at: null,
-					refunded_at: null,
-					unsubscribe_detected_at: null,
+					billing_issues_detected_at: args.billingIssueDetectedAt ?? null,
+					grace_period_expires_date: args.gracePeriodExpiresDate ?? null,
+					refunded_at: args.refundedAt ?? null,
+					unsubscribe_detected_at: args.unsubscribeDetectedAt ?? null,
 				},
 			},
 		},
@@ -817,6 +822,84 @@ describe("billing purchase prep and sync", () => {
 		});
 	});
 
+	test("maps a Stripe billing retry to read-only grace and records recovery", async () => {
+		const { t, seeded } = await seedHousehold();
+		vi.stubEnv("ENFORCE_BILLING", "true");
+		vi.stubEnv("REVENUECAT_SECRET_API_KEY", "rc-secret");
+		const expiresDate = "2099-07-01T00:00:00Z";
+		let providerPayload = revenueCatSubscriber({
+			expiresDate,
+			periodType: "normal",
+			billingIssueDetectedAt: "2026-06-25T00:00:00Z",
+			// RevenueCat sends CANCELLATION alongside BILLING_ISSUE for a
+			// billing error. Stripe retry periods still keep access until the
+			// provider expiration date even though this field is populated.
+			unsubscribeDetectedAt: "2026-06-25T00:00:00Z",
+		});
+		const fetchMock = vi.fn(
+			async () =>
+				new Response(JSON.stringify(providerPayload), { status: 200 }),
+		);
+		vi.stubGlobal("fetch", fetchMock);
+
+		const authed = t.withIdentity(asUserIdentity(seeded.ownerId));
+		const graceAccess = await authed.action(
+			api.billing.syncCurrentUserRestoredBillingState,
+			{ householdId: seeded.householdId },
+		);
+
+		expect(graceAccess).toMatchObject({
+			plan: "household",
+			status: "in_grace",
+			entitlementActive: true,
+			willRenew: false,
+			canActivateForwarding: false,
+			canIngestEmail: false,
+			canProcessLlm: false,
+		});
+		await t.run(async (ctx) => {
+			const lapseEvents = await ctx.db
+				.query("billingMetricEvents")
+				.withIndex("by_householdId_and_name", (q) =>
+					q
+						.eq("householdId", seeded.householdId)
+						.eq("name", "subscription_lapsed"),
+				)
+				.take(10);
+			expect(lapseEvents).toHaveLength(1);
+		});
+
+		providerPayload = revenueCatSubscriber({
+			expiresDate,
+			periodType: "normal",
+		});
+		const recoveredAccess = await authed.action(
+			api.billing.syncCurrentUserBillingState,
+			{ householdId: seeded.householdId },
+		);
+
+		expect(recoveredAccess).toMatchObject({
+			plan: "household",
+			status: "active",
+			entitlementActive: true,
+			willRenew: true,
+			canActivateForwarding: true,
+			canIngestEmail: true,
+			canProcessLlm: true,
+		});
+		await t.run(async (ctx) => {
+			const recoveryEvents = await ctx.db
+				.query("billingMetricEvents")
+				.withIndex("by_householdId_and_name", (q) =>
+					q
+						.eq("householdId", seeded.householdId)
+						.eq("name", "billing_recovered"),
+				)
+				.take(10);
+			expect(recoveryEvents).toHaveLength(1);
+		});
+	});
+
 	test("restore without active purchases does not link the selected household", async () => {
 		const { t, seeded } = await seedHousehold();
 		const secondHouseholdId = await seedSecondOwnedHousehold(
@@ -909,6 +992,74 @@ describe("billing webhook and dark enforcement", () => {
 			receivedAt: seeded.now + 3,
 		});
 		expect(third).toEqual({ duplicate: true, processed: true });
+	});
+
+	test("records subscription refunds from RevenueCat cancellation reasons", async () => {
+		const { t, seeded } = await seedHousehold();
+		await t.run(async (ctx) => {
+			await ctx.db.insert("householdBillingAccess", {
+				householdId: seeded.householdId,
+				ownerUserId: seeded.ownerId,
+				revenueCatAppUserId: seeded.ownerId,
+				plan: "household",
+				status: "active",
+				source: "revenuecat",
+				entitlementActive: true,
+				currentPeriodEnd: seeded.now + 60_000,
+				lastSyncedAt: seeded.now,
+				lastKnownGoodActive: true,
+				lastKnownGoodAt: seeded.now,
+			});
+		});
+
+		const first = await t.mutation(internal.billing.recordWebhookEventReceipt, {
+			eventId: "refund-event-1",
+			type: "CANCELLATION",
+			appUserId: seeded.ownerId,
+			receivedAt: seeded.now + 1,
+		});
+		await t.mutation(internal.billing.markWebhookEventProcessed, {
+			eventId: "refund-event-1",
+			processedAt: seeded.now + 2,
+		});
+		const duplicate = await t.mutation(
+			internal.billing.recordWebhookEventReceipt,
+			{
+				eventId: "refund-event-1",
+				type: "CANCELLATION",
+				appUserId: seeded.ownerId,
+				cancelReason: "CUSTOMER_SUPPORT",
+				receivedAt: seeded.now + 3,
+			},
+		);
+
+		expect(first).toEqual({ duplicate: false, processed: false });
+		expect(duplicate).toEqual({ duplicate: true, processed: true });
+		await t.run(async (ctx) => {
+			const webhook = await ctx.db
+				.query("billingWebhookEvents")
+				.withIndex("by_eventId", (q) => q.eq("eventId", "refund-event-1"))
+				.unique();
+			expect(webhook).toMatchObject({
+				type: "CANCELLATION",
+				cancelReason: "CUSTOMER_SUPPORT",
+			});
+			const metrics = await ctx.db
+				.query("billingMetricEvents")
+				.withIndex("by_householdId_and_name", (q) =>
+					q.eq("householdId", seeded.householdId).eq("name", "refund_recorded"),
+				)
+				.take(10);
+			expect(metrics).toHaveLength(1);
+			expect(metrics[0]).toMatchObject({
+				source: "revenuecat",
+				revenueCatAppUserId: seeded.ownerId,
+				metadata: {
+					revenueCatEventType: "CANCELLATION",
+					revenueCatCancelReason: "CUSTOMER_SUPPORT",
+				},
+			});
+		});
 	});
 
 	test("forwarding activation creates a placeholder until billing access exists", async () => {

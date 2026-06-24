@@ -15,7 +15,7 @@ export const SUPPORT_EMAIL = "support@solenne.life";
 export const HOUSEHOLD_PLAN_CAPS = {
 	email: 250,
 	image: 75,
-	ai: 1000,
+	ai: 250,
 } as const;
 
 export const formatCap = (cap: UsageCap, suffix = ""): string =>

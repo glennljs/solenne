@@ -30,6 +30,7 @@ import {
 	isUserCancelledError,
 	logInRevenueCat,
 	type NativePackageInfo,
+	presentCustomerCenter,
 	purchaseTrialPackage,
 	restoreRevenueCatPurchases,
 } from "@/lib/revenueCatNative";
@@ -94,7 +95,7 @@ const getForwardingDescription = (
 	return "Forwarding can be activated for this household.";
 };
 
-type PendingAction = "checkout" | "sync" | "restore" | null;
+type PendingAction = "checkout" | "restore" | null;
 
 export const BillingSettingsScreen = () => {
 	const household = useQuery(api.households.getCurrentHousehold);
@@ -197,7 +198,12 @@ export const BillingSettingsScreen = () => {
 			? `Start ${TRIAL_LENGTH_DAYS}-day free trial`
 			: "Resubscribe";
 	const canRestore = isOwner && purchasesAvailable && access.plan !== "comp";
-	const canManage = isOwner && Boolean(access.managementUrl);
+	const isWebManaged = access.managedVia === "web";
+	// Web subscribers manage billing at solenne.life — don't surface a native
+	// Customer Center (it's App Store-only) or a tappable Stripe portal link
+	// (Apple compliance risk). Show informational text instead.
+	const canManage = isOwner && !isWebManaged && Boolean(access.managementUrl);
+	const canShowWebManagedInfo = isOwner && isWebManaged;
 
 	const monthlyInfo = offeringPackages?.monthly ?? null;
 	const annualInfo = offeringPackages?.annual ?? null;
@@ -279,27 +285,16 @@ export const BillingSettingsScreen = () => {
 		if (access.status === "expired") {
 			return "Restore billing to reactivate forwarding and processing.";
 		}
-		return `Start your ${TRIAL_LENGTH_DAYS}-day free trial — then ${monthlyPrice}/month. Cancel anytime.`;
+		const selected = priceForPeriod(selectedPeriod);
+		const selectedAmount = selected.amount ?? monthlyPrice;
+		return `Start your ${TRIAL_LENGTH_DAYS}-day free trial — then ${selectedAmount}/${selected.unit}. Cancel anytime.`;
 	};
 
-	const runSync = async () => await syncBillingState({ householdId });
+	const syncAccessSilently = async () =>
+		await syncBillingState({ householdId });
 
 	const runRestoreSync = async () => {
 		return await syncRestoredBillingState({ householdId });
-	};
-
-	const handleSync = async () => {
-		if (pendingAction) return;
-		setPendingAction("sync");
-		setMessage(null);
-		try {
-			await runSync();
-			setMessage("Billing status refreshed.");
-		} catch (error) {
-			setMessage(getRevenueCatErrorMessage(error));
-		} finally {
-			setPendingAction(null);
-		}
 	};
 
 	const handleStartCheckout = async () => {
@@ -319,7 +314,7 @@ export const BillingSettingsScreen = () => {
 				period: selectedPeriod,
 			});
 			await purchaseTrialPackage(rcPackage);
-			const syncedAccess = await runSync();
+			const syncedAccess = await syncAccessSilently();
 			trackEvent("billing_checkout_completed", {
 				surface: "ios",
 				source: "settings",
@@ -394,11 +389,22 @@ export const BillingSettingsScreen = () => {
 			source: "settings",
 		});
 		try {
-			await WebBrowser.openBrowserAsync(access.managementUrl);
+			if (purchasesAvailable && iosKey) {
+				// Native in-app Customer Center (status, cancel, plan changes).
+				ensureRevenueCatConfigured(iosKey);
+				await presentCustomerCenter();
+			} else {
+				await WebBrowser.openBrowserAsync(access.managementUrl);
+			}
 		} catch {
-			// Browser failed to open — fall through to a sync so state stays fresh.
+			// Customer Center unavailable/failed — fall back to the hosted page.
+			try {
+				await WebBrowser.openBrowserAsync(access.managementUrl);
+			} catch {
+				// Browser also failed; the sync below keeps state fresh.
+			}
 		}
-		await handleSync();
+		await syncAccessSilently().catch(() => {});
 	};
 
 	return (
@@ -463,11 +469,6 @@ export const BillingSettingsScreen = () => {
 								);
 							})}
 						</View>
-						<Text className="text-espresso-50 font-body text-[12px]">
-							{priceForPeriod(selectedPeriod).amount ?? monthlyPrice} /{" "}
-							{priceForPeriod(selectedPeriod).unit} · {TRIAL_LENGTH_DAYS}-day
-							free trial, cancel anytime
-						</Text>
 					</View>
 				) : null}
 
@@ -495,9 +496,18 @@ export const BillingSettingsScreen = () => {
 					</Button>
 				) : null}
 
+				{canShowWebManagedInfo ? (
+					<View className="rounded-lg bg-oat-light px-3 py-2">
+						<Text className="text-espresso-50 font-body text-[12px] leading-[17px]">
+							Your subscription is managed on the web. Visit
+							solenne.life/settings to update your plan or billing details.
+						</Text>
+					</View>
+				) : null}
+
 				{canRestore ? (
 					<Button
-						variant="ghost"
+						variant="outline"
 						isLoading={pendingAction === "restore"}
 						disabled={pendingAction !== null}
 						onPress={() => {
@@ -579,23 +589,7 @@ export const BillingSettingsScreen = () => {
 						) : null
 					}
 				/>
-				{isOwner && canSync(access) ? (
-					<SettingsRow
-						label="Refresh billing status"
-						description="Pull the latest subscription state from the App Store."
-						showChevron
-						disabled={pendingAction !== null}
-						onPress={() => {
-							void handleSync();
-						}}
-					/>
-				) : null}
 			</SettingsGroup>
 		</SettingsSubScreen>
 	);
 };
-
-const canSync = (access: {
-	source: "revenuecat" | "manual_comp";
-	status: BillingStatus;
-}): boolean => access.source === "revenuecat" && access.status !== "none";

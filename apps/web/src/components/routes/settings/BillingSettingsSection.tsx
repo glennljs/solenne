@@ -9,7 +9,6 @@ import {
 	LifeBuoy,
 	Lock,
 	Receipt,
-	RefreshCw,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { trackEvent } from "../../../lib/analytics";
@@ -118,7 +117,7 @@ export const BillingSettingsSection = () => {
 		api.billing_portal.createBillingPortalSession,
 	);
 	const [pendingAction, setPendingAction] = useState<
-		"checkout" | "sync" | "manage" | null
+		"checkout" | "manage" | null
 	>(null);
 	const [message, setMessage] = useState<string | null>(null);
 	const [selectedPeriod, setSelectedPeriod] =
@@ -205,8 +204,6 @@ export const BillingSettingsSection = () => {
 		access.status === "none"
 			? `Start ${TRIAL_LENGTH_DAYS}-day free trial`
 			: "Resubscribe";
-	const canSync =
-		isOwner && access.source === "revenuecat" && access.status !== "none";
 	const isManaged = isOwner && Boolean(access.managementUrl);
 
 	const trialEnds = formatDate(access.trialEndsAt);
@@ -298,22 +295,13 @@ export const BillingSettingsSection = () => {
 		if (access.status === "expired") {
 			return "Restore billing to reactivate forwarding and processing.";
 		}
-		return `Start your ${TRIAL_LENGTH_DAYS}-day free trial — then ${monthlyPrice}/month. Cancel anytime.`;
+		const selected = priceForPeriod(selectedPeriod);
+		const selectedAmount = selected.amount ?? monthlyPrice;
+		return `Start your ${TRIAL_LENGTH_DAYS}-day free trial — then ${selectedAmount}/${selected.unit}. Cancel anytime.`;
 	};
 
-	const handleSync = async () => {
-		if (pendingAction) return;
-		setPendingAction("sync");
-		setMessage(null);
-		try {
-			await syncBillingState({ householdId: household._id });
-			setMessage("Billing status refreshed.");
-		} catch (error) {
-			setMessage(getRevenueCatErrorMessage(error));
-		} finally {
-			setPendingAction(null);
-		}
-	};
+	const syncAccessSilently = async () =>
+		await syncBillingState({ householdId: household._id });
 
 	const handleStartCheckout = async () => {
 		if (pendingAction) return;
@@ -351,7 +339,11 @@ export const BillingSettingsSection = () => {
 				period: selectedPeriod,
 				resultingStatus: syncedAccess.status,
 			});
-			setMessage("Billing status refreshed.");
+			if (syncedAccess.status === "trialing") {
+				setMessage("Your trial is active.");
+			} else if (syncedAccess.status === "active") {
+				setMessage("Your subscription is active.");
+			}
 		} catch (error) {
 			if (isRevenueCatUserCancelledError(error)) {
 				trackEvent("billing_checkout_canceled", {
@@ -412,7 +404,7 @@ export const BillingSettingsSection = () => {
 			synced = true;
 			window.removeEventListener("focus", syncOnce);
 			if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer);
-			void handleSync();
+			void syncAccessSilently().catch(() => {});
 		};
 		window.addEventListener("focus", syncOnce, { once: true });
 		fallbackTimer = window.setTimeout(
@@ -432,20 +424,6 @@ export const BillingSettingsSection = () => {
 			<SettingsSection
 				title="Billing"
 				description="Manage trial, subscription, and access for this household."
-				action={
-					canSync ? (
-						<Button
-							onClick={() => void handleSync()}
-							size="sm"
-							variant="outline"
-							className={`${settingsSmallButtonClass} gap-1.5`}
-							disabled={pendingAction !== null}
-						>
-							<RefreshCw className="h-3.5 w-3.5" />
-							{pendingAction === "sync" ? "Refreshing..." : "Refresh"}
-						</Button>
-					) : null
-				}
 			>
 				<div className="space-y-4">
 					<div className="rounded-xl border border-oat bg-surface p-5">
@@ -509,12 +487,6 @@ export const BillingSettingsSection = () => {
 												);
 											})}
 										</div>
-										<p className="m-0 text-xs text-espresso-50">
-											{priceForPeriod(selectedPeriod).amount ?? monthlyPrice}
-											{" / "}
-											{priceForPeriod(selectedPeriod).unit} ·{" "}
-											{TRIAL_LENGTH_DAYS}-day free trial, cancel anytime
-										</p>
 									</div>
 								) : null}
 							</div>

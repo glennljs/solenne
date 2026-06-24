@@ -1,4 +1,5 @@
 import {
+	LogLevel,
 	Purchases,
 	type PurchasesConfig,
 	type Package as RevenueCatPackage,
@@ -37,10 +38,16 @@ export const ensureRevenueCatPurchases = (
 	}
 
 	runtime?.purchases.close();
+
+	if (import.meta.env.DEV) {
+		Purchases.setLogLevel(LogLevel.Verbose);
+	}
+
 	const purchases = Purchases.configure({
 		apiKey: config.apiKey,
 		appUserId: config.appUserId,
 	});
+
 	runtime = { ...config, purchases };
 	void purchases.preload().catch(() => undefined);
 	return purchases;
@@ -60,6 +67,7 @@ export const getMonthlyPackage = async (
 			rcPackage.identifier.toLowerCase().includes("monthly"),
 		);
 
+	console.log(offerings);
 	if (!monthlyPackage) {
 		throw new Error("Monthly trial package is not available.");
 	}

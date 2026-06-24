@@ -40,6 +40,7 @@ const app = defineApp({
 		REVENUECAT_SECRET_API_KEY: v.optional(v.string()),
 		REVENUECAT_WEBHOOK_SECRET: v.optional(v.string()),
 		ENFORCE_BILLING: v.optional(v.string()),
+		BILLING_ACCEPTANCE_RUNNER_ENABLED: v.optional(v.string()),
 
 		// Assistant
 		ASSISTANT_MODEL: v.optional(v.string()),

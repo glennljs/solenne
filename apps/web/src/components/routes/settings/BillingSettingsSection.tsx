@@ -346,6 +346,7 @@ export const BillingSettingsSection = () => {
 										onClick={() => void handleStartCheckout()}
 										disabled={pendingAction !== null || !publicKey}
 										className="gap-1.5"
+										size="sm"
 									>
 										<CreditCard className="h-4 w-4" />
 										{pendingAction === "checkout"
@@ -358,6 +359,7 @@ export const BillingSettingsSection = () => {
 										onClick={handleManage}
 										variant="outline"
 										className="gap-1.5"
+										size="sm"
 									>
 										<ExternalLink className="h-4 w-4" />
 										Manage subscription
@@ -395,8 +397,16 @@ export const BillingSettingsSection = () => {
 										Active
 									</span>
 								) : (
-									<span className="inline-flex items-center gap-1.5 text-xs font-medium text-espresso-50">
-										<Lock className="h-3.5 w-3.5" />
+									<span
+										className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+											forwardingLocked ? "text-espresso-50" : "text-sage-dark"
+										}`}
+									>
+										{forwardingLocked ? (
+											<Lock className="h-3.5 w-3.5" />
+										) : (
+											<CheckCircle2 className="h-3.5 w-3.5" />
+										)}
 										{forwardingLocked ? "Locked" : "Ready"}
 									</span>
 								)

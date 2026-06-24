@@ -37,6 +37,7 @@ type Env = {
   readonly AUTH_GOOGLE_CLIENT_ID: string | undefined;
   readonly AUTH_GOOGLE_CLIENT_SECRET: string | undefined;
   readonly AUTH_MOBILE_REDIRECT_SCHEME: string | undefined;
+  readonly BILLING_ACCEPTANCE_RUNNER_ENABLED: string | undefined;
   readonly EMAIL_EXTRACTION_LOG_RAW_RESPONSE: string | undefined;
   readonly EMAIL_EXTRACTION_PROVIDER: string | undefined;
   readonly EMAIL_EXTRACTION_TIMEOUT_MS: string | undefined;

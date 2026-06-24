@@ -29,6 +29,7 @@ const HOUSEHOLD_ENTITLEMENT_ID = "household";
 const DEFAULT_OFFERING_ID = "default";
 const TRIAL_RESERVATION_TTL_MS = 30 * 60 * 1000;
 const FAIL_OPEN_TTL_MS = 72 * 60 * 60 * 1000;
+const PROVIDER_ACTIVE_SYNC_LAG_MS = 10 * 60 * 1000;
 
 const usageCapValidator = v.union(v.literal("unlimited"), v.number());
 const billingPlanValidator = v.union(
@@ -270,15 +271,21 @@ function isEntitledFromAccessRow(
 	row: Doc<"householdBillingAccess">,
 	nowTs: number,
 ): boolean {
-	if (!isActiveBillingStatus(row.status)) {
-		return (
-			row.lastKnownGoodActive === true &&
-			row.lastKnownGoodAt !== undefined &&
-			hasRecentProviderFailure(row, nowTs) &&
-			nowTs - row.lastKnownGoodAt <= FAIL_OPEN_TTL_MS
-		);
+	if (
+		row.entitlementActive === true &&
+		isActiveBillingStatus(row.status) &&
+		(row.currentPeriodEnd === undefined || row.currentPeriodEnd > nowTs)
+	) {
+		return true;
 	}
-	if (row.currentPeriodEnd === undefined || row.currentPeriodEnd > nowTs) {
+	if (
+		row.entitlementActive === true &&
+		isActiveBillingStatus(row.status) &&
+		row.currentPeriodEnd !== undefined &&
+		row.lastSyncedAt !== undefined &&
+		row.lastSyncedAt >= row.currentPeriodEnd &&
+		nowTs - row.lastSyncedAt <= PROVIDER_ACTIVE_SYNC_LAG_MS
+	) {
 		return true;
 	}
 	return (
@@ -319,10 +326,12 @@ export async function getHouseholdBillingAccess(
 	}
 
 	const entitlementActive = isEntitledFromAccessRow(row, nowTs);
+	const activeRowExpired =
+		!entitlementActive && isActiveBillingStatus(row.status);
 	return serializeAccess({
 		household,
-		plan: row.plan,
-		status: row.status,
+		plan: activeRowExpired ? "none" : row.plan,
+		status: activeRowExpired ? "expired" : row.status,
 		source: row.source,
 		entitlementActive,
 		trialEndsAt: row.trialEndsAt,

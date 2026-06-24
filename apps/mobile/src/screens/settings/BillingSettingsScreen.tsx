@@ -1,4 +1,5 @@
 import type { Id } from "@convex/_generated/dataModel";
+import { Feather } from "@expo/vector-icons";
 import { useAction, useMutation, useQuery } from "convex/react";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useMemo, useState } from "react";
@@ -6,6 +7,7 @@ import { Platform, Text, View } from "react-native";
 
 import { api } from "@/convex/api";
 import { Button, StatusPill } from "@/design/primitives";
+import { solenneColors } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
 import {
 	ensureRevenueCatConfigured,
@@ -424,6 +426,19 @@ export const BillingSettingsScreen = () => {
 					)}
 					value={
 						forwardingActive ? "Active" : forwardingLocked ? "Locked" : "Ready"
+					}
+					rightSlot={
+						!forwardingActive ? (
+							<Feather
+								name={forwardingLocked ? "lock" : "check-circle"}
+								size={16}
+								color={
+									forwardingLocked
+										? solenneColors.espresso50
+										: solenneColors.sageDark
+								}
+							/>
+						) : null
 					}
 				/>
 				{isOwner && canSync(access) ? (

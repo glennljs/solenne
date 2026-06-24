@@ -350,6 +350,52 @@ describe("billing access", () => {
 		expect(failClosed.canIngestEmail).toBe(false);
 	});
 
+	test("honors a fresh provider-active sync across a renewal timestamp lag", async () => {
+		const { t, seeded } = await seedHousehold();
+		vi.stubEnv("ENFORCE_BILLING", "true");
+		await t.run(async (ctx) => {
+			await ctx.db.insert("householdBillingAccess", {
+				householdId: seeded.householdId,
+				plan: "household",
+				status: "active",
+				source: "revenuecat",
+				entitlementActive: true,
+				currentPeriodEnd: seeded.now - 60_000,
+				lastSyncedAt: seeded.now - 30_000,
+				lastKnownGoodActive: true,
+				lastKnownGoodAt: seeded.now - 30_000,
+			});
+		});
+
+		const freshLagAccess = await t
+			.withIdentity(asUserIdentity(seeded.ownerId))
+			.query(api.billing.getAccess, {
+				householdId: seeded.householdId,
+				nowTs: seeded.now,
+			});
+		const staleLagAccess = await t
+			.withIdentity(asUserIdentity(seeded.ownerId))
+			.query(api.billing.getAccess, {
+				householdId: seeded.householdId,
+				nowTs: seeded.now + 11 * 60_000,
+			});
+
+		expect(freshLagAccess).toMatchObject({
+			plan: "household",
+			status: "active",
+			entitlementActive: true,
+			canActivateForwarding: true,
+			canIngestEmail: true,
+		});
+		expect(staleLagAccess).toMatchObject({
+			plan: "none",
+			status: "expired",
+			entitlementActive: false,
+			canActivateForwarding: false,
+			canIngestEmail: false,
+		});
+	});
+
 	test("expired and canceled rows close all gates without fail-open", async () => {
 		const { t, seeded } = await seedHousehold();
 		vi.stubEnv("ENFORCE_BILLING", "true");

@@ -9,7 +9,6 @@ import { mixColor, solenneColors } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
 import { CopyTextButton } from "@/screens/CopyTextButton";
 
-import { EmailUsageCard } from "./EmailUsageCard";
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsRow } from "./SettingsRow";
 import { SettingsSubScreen } from "./SettingsSubScreen";
@@ -102,8 +101,6 @@ export const ConnectionsSettingsScreen = () => {
 					}}
 				/>
 			</SettingsGroup>
-
-			{household ? <EmailUsageCard householdId={household._id} /> : null}
 
 			<SettingsGroup title="Source">
 				<SettingsRow label="Label" value="Forwarding Email" />

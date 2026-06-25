@@ -62,6 +62,7 @@ const mockGetOfferingPackages = jest.fn((_offeringId: string) =>
 const mockPurchase = jest.fn((_pkg: unknown) => Promise.resolve());
 const mockRestore = jest.fn(() => Promise.resolve());
 const mockPresentCustomerCenter = jest.fn(() => Promise.resolve());
+const mockIsRestoreLinkedElsewhereError = jest.fn((_error?: unknown) => false);
 
 jest.mock("@/lib/revenueCatNative", () => ({
 	getRevenueCatIosKey: () => "appl_key",
@@ -75,6 +76,10 @@ jest.mock("@/lib/revenueCatNative", () => ({
 	restoreRevenueCatPurchases: () => mockRestore(),
 	presentCustomerCenter: () => mockPresentCustomerCenter(),
 	isUserCancelledError: () => false,
+	isRestoreLinkedElsewhereError: (error: unknown) =>
+		mockIsRestoreLinkedElsewhereError(error),
+	RESTORE_LINKED_ELSEWHERE_MESSAGE:
+		"This App Store purchase is linked to another Solenne account. Sign in with that account or contact support.",
 	getRevenueCatErrorMessage: () => "Billing could not be updated.",
 }));
 
@@ -163,6 +168,7 @@ const setQueries = ({
 beforeEach(() => {
 	jest.clearAllMocks();
 	mockSyncRestored.mockResolvedValue({ entitlementActive: true });
+	mockIsRestoreLinkedElsewhereError.mockReturnValue(false);
 });
 
 describe("BillingSettingsScreen", () => {
@@ -280,6 +286,7 @@ describe("BillingSettingsScreen", () => {
 			surface: "ios",
 			source: "settings",
 			entitlementActive: true,
+			outcome: "restored",
 		});
 		await waitFor(() => {
 			expect(screen.getByText("Purchases restored.")).toBeOnTheScreen();
@@ -301,6 +308,41 @@ describe("BillingSettingsScreen", () => {
 					"No active Solenne purchases were found for this App Store account.",
 				),
 			).toBeOnTheScreen();
+		});
+		expect(mockTrackEvent).toHaveBeenCalledWith("billing_restore_completed", {
+			surface: "ios",
+			source: "settings",
+			entitlementActive: false,
+			outcome: "none_found",
+		});
+	});
+
+	test("shows account recovery copy when a restore is linked elsewhere", async () => {
+		const restoreError = new Error(
+			"This App Store purchase is linked to another Solenne account",
+		);
+		mockSyncRestored.mockRejectedValueOnce(restoreError);
+		mockIsRestoreLinkedElsewhereError.mockReturnValueOnce(true);
+		setQueries({
+			access: buildAccess({ status: "expired" }),
+		});
+
+		render(<BillingSettingsScreen />);
+		fireEvent.press(screen.getByText("Restore purchases"));
+
+		await waitFor(() => {
+			expect(
+				screen.getByText(
+					"This App Store purchase is linked to another Solenne account. Sign in with that account or contact support.",
+				),
+			).toBeOnTheScreen();
+		});
+		expect(mockTrackEvent).toHaveBeenCalledWith("billing_restore_failed", {
+			surface: "ios",
+			source: "settings",
+			error:
+				"This App Store purchase is linked to another Solenne account. Sign in with that account or contact support.",
+			outcome: "linked_elsewhere",
 		});
 	});
 
@@ -331,7 +373,7 @@ describe("BillingSettingsScreen", () => {
 		render(<BillingSettingsScreen />);
 
 		expect(
-			await screen.findByText(/Only a household owner can manage billing/i),
+			await screen.findByText(/Billing is managed by a household owner/i),
 		).toBeOnTheScreen();
 		expect(screen.queryByText("Start 14-day free trial")).toBeNull();
 		expect(screen.queryByText("Restore purchases")).toBeNull();

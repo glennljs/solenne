@@ -2,9 +2,17 @@ import Purchases, {
 	type PurchasesOffering,
 	type PurchasesPackage,
 } from "react-native-purchases";
-import RevenueCatUI from "react-native-purchases-ui";
+import RevenueCatUI, { PAYWALL_RESULT } from "react-native-purchases-ui";
 
 import { getMobileEnv } from "@/env";
+
+export { PAYWALL_RESULT };
+
+// The entitlement that unlocks paid write features (forwarding, ingestion, AI).
+// Mirrors the backend constant in convex/billing.ts.
+export const HOUSEHOLD_ENTITLEMENT_ID = "household";
+export const RESTORE_LINKED_ELSEWHERE_MESSAGE =
+	"This App Store purchase is linked to another Solenne account. Sign in with that account or contact support.";
 
 // Thin wrapper around the native RevenueCat SDK. iOS-only: web households pay
 // through Stripe and are mirrored into Convex, so Android/other platforms never
@@ -124,6 +132,19 @@ export const restoreRevenueCatPurchases = async (): Promise<void> => {
 };
 
 /**
+ * Present RevenueCat's dashboard-configured paywall for the household entitlement.
+ * Resolves with the PAYWALL_RESULT describing how the sheet closed (PURCHASED,
+ * RESTORED, CANCELLED, ERROR, or NOT_PRESENTED when the entitlement is already
+ * active). The SDK must be configured and logged in first via
+ * `ensureRevenueCatConfigured` + `logInRevenueCat`. Requires a paywall attached to
+ * the offering in the RevenueCat dashboard, or it resolves NOT_PRESENTED.
+ */
+export const presentTrialPaywall = async (): Promise<PAYWALL_RESULT> =>
+	await RevenueCatUI.presentPaywallIfNeeded({
+		requiredEntitlementIdentifier: HOUSEHOLD_ENTITLEMENT_ID,
+	});
+
+/**
  * Present RevenueCat's native Customer Center — the in-app subscription
  * management sheet (status, cancel, plan changes, restore, promo offers). What
  * it offers is configured in the RevenueCat dashboard. Resolves when the sheet
@@ -141,7 +162,50 @@ export const isUserCancelledError = (error: unknown): boolean =>
 	"userCancelled" in error &&
 	(error as { userCancelled?: boolean }).userCancelled === true;
 
-export const getRevenueCatErrorMessage = (error: unknown): string =>
-	error instanceof Error && error.message
-		? error.message
-		: "Billing could not be updated. Please try again.";
+const getErrorData = (error: unknown): Record<string, unknown> | null =>
+	typeof error === "object" &&
+	error !== null &&
+	"data" in error &&
+	typeof (error as { data?: unknown }).data === "object" &&
+	(error as { data?: unknown }).data !== null
+		? ((error as { data: Record<string, unknown> }).data ?? null)
+		: null;
+
+const getErrorMessage = (error: unknown): string => {
+	const data = getErrorData(error);
+	if (typeof data?.message === "string") return data.message;
+	if (error instanceof Error) return error.message;
+	if (typeof error === "object" && error !== null && "message" in error) {
+		return String((error as { message?: unknown }).message ?? "");
+	}
+	return typeof error === "string" ? error : "";
+};
+
+const getErrorCode = (error: unknown): string => {
+	const data = getErrorData(error);
+	if (typeof data?.code === "string") return data.code;
+	if (typeof error === "object" && error !== null && "code" in error) {
+		return String((error as { code?: unknown }).code ?? "");
+	}
+	return "";
+};
+
+export const isRestoreLinkedElsewhereError = (error: unknown): boolean => {
+	const message = getErrorMessage(error).toLowerCase();
+	const code = getErrorCode(error).toLowerCase();
+	const dataText = JSON.stringify(getErrorData(error) ?? {}).toLowerCase();
+	const searchText = `${message} ${code} ${dataText}`;
+	return (
+		searchText.includes("restore_linked_elsewhere") ||
+		searchText.includes("linked to another solenne account") ||
+		searchText.includes("already associated with a different") ||
+		(searchText.includes("receipt") && searchText.includes("already")) ||
+		searchText.includes("receipt_already") ||
+		searchText.includes("already_in_use")
+	);
+};
+
+export const getRevenueCatErrorMessage = (error: unknown): string => {
+	const message = getErrorMessage(error);
+	return message || "Billing could not be updated. Please try again.";
+};

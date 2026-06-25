@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as account_deletion_actions from "../account_deletion_actions.js";
 import type * as ai_usage from "../ai_usage.js";
 import type * as app_version_policy from "../app_version_policy.js";
 import type * as assistant from "../assistant.js";
@@ -64,6 +65,7 @@ import type * as lib_llm_analytics from "../lib/llm_analytics.js";
 import type * as lib_notification_email_templates from "../lib/notification_email_templates.js";
 import type * as lib_resend_inbound_payload from "../lib/resend_inbound_payload.js";
 import type * as lib_review_queue from "../lib/review_queue.js";
+import type * as lib_stripe_billing from "../lib/stripe_billing.js";
 import type * as lib_waitlistAggregate from "../lib/waitlistAggregate.js";
 import type * as meta_conversions from "../meta_conversions.js";
 import type * as meta_conversions_internal from "../meta_conversions_internal.js";
@@ -86,6 +88,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  account_deletion_actions: typeof account_deletion_actions;
   ai_usage: typeof ai_usage;
   app_version_policy: typeof app_version_policy;
   assistant: typeof assistant;
@@ -142,6 +145,7 @@ declare const fullApi: ApiFromModules<{
   "lib/notification_email_templates": typeof lib_notification_email_templates;
   "lib/resend_inbound_payload": typeof lib_resend_inbound_payload;
   "lib/review_queue": typeof lib_review_queue;
+  "lib/stripe_billing": typeof lib_stripe_billing;
   "lib/waitlistAggregate": typeof lib_waitlistAggregate;
   meta_conversions: typeof meta_conversions;
   meta_conversions_internal: typeof meta_conversions_internal;

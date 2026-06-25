@@ -259,6 +259,26 @@ export const BillingSettingsSection = () => {
 	];
 
 	const getStatusLine = (): string => {
+		// Non-owner members can't manage billing, so the status line is framed
+		// around the household rather than the personal "your subscription / next
+		// payment" wording the owner sees.
+		if (!isOwner) {
+			if (access.plan === "comp") {
+				return "This household has full access through a complimentary grant.";
+			}
+			if (isEntitled) {
+				if (access.status === "in_grace") {
+					return "Payment issue — a household owner needs to update billing. Existing reminders keep working.";
+				}
+				return "Household plan active — this household has full access.";
+			}
+			if (access.status === "canceled") {
+				return renewalDate
+					? `Household access continues until ${renewalDate}.`
+					: "This household's plan has been canceled.";
+			}
+			return "This household doesn't have an active plan. A household owner can start one.";
+		}
 		if (access.plan === "comp") {
 			return "This household has full access through a complimentary grant.";
 		}
@@ -529,8 +549,7 @@ export const BillingSettingsSection = () => {
 						) : null}
 						{!isOwner ? (
 							<p className="m-0 mt-4 rounded-lg bg-oat-light px-3 py-2 text-xs text-espresso-50">
-								Only a household owner can manage billing. You can still see the
-								current access state.
+								Billing is managed by a household owner.
 							</p>
 						) : null}
 						{message ? (

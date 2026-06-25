@@ -1,6 +1,6 @@
 import { components } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import type { MutationCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 
 const DELETE_BATCH_SIZE = 128;
 
@@ -153,7 +153,7 @@ async function deleteSingleBatch<T>(
 }
 
 export async function isSoleActiveHouseholdOwner(
-	ctx: MutationCtx,
+	ctx: QueryCtx | MutationCtx,
 	householdId: Id<"households">,
 	userId: Id<"users">,
 ) {

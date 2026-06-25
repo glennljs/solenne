@@ -1,10 +1,16 @@
 import { convexTest } from "convex-test";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
+
+// Some tests below toggle ENFORCE_BILLING; restore it so the default
+// (enforcement off) tests in this file are unaffected by ordering.
+afterEach(() => {
+	vi.unstubAllEnvs();
+});
 
 const asUserIdentity = (userId: Id<"users">) => ({
 	subject: `${userId}|test-session`,
@@ -415,6 +421,158 @@ describe("getMobileOnboardingState step machine", () => {
 		).toBe("notifications");
 
 		await asJoiner.mutation(api.notifications.markPushPermissionPrompted, {});
+		expect(
+			(await asJoiner.query(api.onboarding.getMobileOnboardingState, {})).step,
+		).toBe("complete");
+	});
+
+	// Drives a fresh creator all the way to the post-notifications state, where the
+	// paywall step is decided.
+	const seedCreatorThroughNotifications = async (
+		t: ReturnType<typeof convexTest>,
+		now: number,
+	) => {
+		const userId = await seedBareUser(t, now);
+		const asUser = t.withIdentity(asUserIdentity(userId));
+		await asUser.mutation(api.users.markMobileIntroSeen, {});
+		const householdId = await seedHouseholdForUser(t, userId, now);
+		await asUser.mutation(api.onboarding.completeForwardingFilterStep, {
+			outcome: "confirmed",
+		});
+		await asUser.mutation(api.notifications.markPushPermissionPrompted, {});
+		return { userId, householdId, asUser };
+	};
+
+	test("shows the trial paywall to a non-entitled owner under enforcement, then completes once seen", async () => {
+		vi.stubEnv("ENFORCE_BILLING", "true");
+		const t = convexTest(schema, modules);
+		const now = 1_712_300_000_000;
+		const { householdId, asUser } = await seedCreatorThroughNotifications(
+			t,
+			now,
+		);
+
+		const paywallState = await asUser.query(
+			api.onboarding.getMobileOnboardingState,
+			{},
+		);
+		expect(paywallState.step).toBe("paywall");
+		expect(paywallState).toMatchObject({ householdId });
+
+		// Skipping ("Maybe later") or purchasing records the paywall as seen, which
+		// drops the owner into the read-only app.
+		await asUser.mutation(api.users.markOnboardingPaywallSeen, {});
+		expect(
+			(await asUser.query(api.onboarding.getMobileOnboardingState, {})).step,
+		).toBe("complete");
+	});
+
+	test("mobileOnboardingCompletedAt latch short-circuits the paywall step", async () => {
+		// The durable guard: once the flow has resolved to "complete" once (the
+		// route gate calls markMobileOnboardingComplete), billing is never consulted
+		// for the paywall step again. Here the owner is in the exact state that
+		// would otherwise show the paywall (enforced, not entitled, never
+		// subscribed), yet the latch keeps them at "complete" — so a later lapse
+		// can't resurrect onboarding regardless of how the billing row mutates.
+		vi.stubEnv("ENFORCE_BILLING", "true");
+		const t = convexTest(schema, modules);
+		const now = 1_712_300_000_000;
+		const { asUser } = await seedCreatorThroughNotifications(t, now);
+
+		// Sanity: without the latch this owner sees the paywall.
+		expect(
+			(await asUser.query(api.onboarding.getMobileOnboardingState, {})).step,
+		).toBe("paywall");
+
+		await asUser.mutation(api.users.markMobileOnboardingComplete, {});
+
+		expect(
+			(await asUser.query(api.onboarding.getMobileOnboardingState, {})).step,
+		).toBe("complete");
+	});
+
+	test("does not pull a lapsed owner back into the onboarding paywall", async () => {
+		// Regression: the paywall step must be first-run only. A lapsed owner whose
+		// trial ended / subscription was canceled (status "canceled"/"expired",
+		// entitlement inactive) must finish at "complete" and rely on the in-app
+		// read-only banner + Billing Settings to resubscribe — not get thrown back
+		// into onboarding. Gating on status === "none" (never subscribed) is what
+		// prevents the reversible billing state from resurrecting this step.
+		vi.stubEnv("ENFORCE_BILLING", "true");
+		const t = convexTest(schema, modules);
+		const now = 1_712_300_000_000;
+		const { householdId, asUser } = await seedCreatorThroughNotifications(
+			t,
+			now,
+		);
+
+		await t.run(async (ctx) => {
+			await ctx.db.insert("householdBillingAccess", {
+				householdId,
+				plan: "household",
+				status: "canceled",
+				source: "revenuecat",
+				entitlementActive: false,
+				currentPeriodEnd: now - 60_000,
+				lastSyncedAt: now,
+				lastKnownGoodActive: false,
+				lastKnownGoodAt: now,
+			});
+		});
+
+		expect(
+			(await asUser.query(api.onboarding.getMobileOnboardingState, {})).step,
+		).toBe("complete");
+	});
+
+	test("never shows the paywall while billing enforcement is dark", async () => {
+		// No ENFORCE_BILLING stub: enforcement is off, so the owner finishes at
+		// "complete" without ever seeing the paywall.
+		const t = convexTest(schema, modules);
+		const now = 1_712_300_000_000;
+		const { asUser } = await seedCreatorThroughNotifications(t, now);
+		expect(
+			(await asUser.query(api.onboarding.getMobileOnboardingState, {})).step,
+		).toBe("complete");
+	});
+
+	test("skips the paywall for an entitled (comped) owner under enforcement", async () => {
+		vi.stubEnv("ENFORCE_BILLING", "true");
+		const t = convexTest(schema, modules);
+		const now = 1_712_300_000_000;
+		const { householdId, asUser } = await seedCreatorThroughNotifications(
+			t,
+			now,
+		);
+
+		await t.mutation(internal.billing.grantComp, {
+			householdId,
+			reason: "test",
+		});
+
+		expect(
+			(await asUser.query(api.onboarding.getMobileOnboardingState, {})).step,
+		).toBe("complete");
+	});
+
+	test("skips the paywall for a joiner under enforcement", async () => {
+		vi.stubEnv("ENFORCE_BILLING", "true");
+		const t = convexTest(schema, modules);
+		const now = 1_712_300_000_000;
+		const ownerId = await seedBareUser(t, now);
+		const joinerId = await t.run(async (ctx) =>
+			ctx.db.insert("users", {
+				name: "Joiner",
+				tokenIdentifier: `test|joiner-enforced-${now}`,
+				mobileIntroSeenAt: now,
+				createdAt: now,
+				updatedAt: now,
+			}),
+		);
+		const asJoiner = t.withIdentity(asUserIdentity(joinerId));
+		await seedHouseholdForUser(t, joinerId, now, { createdBy: ownerId });
+		await asJoiner.mutation(api.notifications.markPushPermissionPrompted, {});
+
 		expect(
 			(await asJoiner.query(api.onboarding.getMobileOnboardingState, {})).step,
 		).toBe("complete");

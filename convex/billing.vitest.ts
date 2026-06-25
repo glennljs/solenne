@@ -105,9 +105,27 @@ function revenueCatSubscriber(args: {
 	gracePeriodExpiresDate?: string | null;
 	refundedAt?: string | null;
 	unsubscribeDetectedAt?: string | null;
+	store?: string;
+	storeTransactionId?: string | number;
+	isSandbox?: boolean;
+	ownershipType?: string;
 }) {
 	const productIdentifier =
 		args.productIdentifier ?? "life.solenne.household.monthly";
+	const subscription: Record<string, unknown> = {
+		expires_date: args.expiresDate,
+		period_type: args.periodType ?? "normal",
+		billing_issues_detected_at: args.billingIssueDetectedAt ?? null,
+		grace_period_expires_date: args.gracePeriodExpiresDate ?? null,
+		refunded_at: args.refundedAt ?? null,
+		unsubscribe_detected_at: args.unsubscribeDetectedAt ?? null,
+	};
+	if (args.store) subscription.store = args.store;
+	if (args.storeTransactionId !== undefined) {
+		subscription.store_transaction_id = args.storeTransactionId;
+	}
+	if (args.isSandbox !== undefined) subscription.is_sandbox = args.isSandbox;
+	if (args.ownershipType) subscription.ownership_type = args.ownershipType;
 	return {
 		request_date: "2026-06-18T00:00:00Z",
 		subscriber: {
@@ -120,14 +138,7 @@ function revenueCatSubscriber(args: {
 			},
 			management_url: args.managementUrl ?? "https://pay.example.test/manage",
 			subscriptions: {
-				[productIdentifier]: {
-					expires_date: args.expiresDate,
-					period_type: args.periodType ?? "normal",
-					billing_issues_detected_at: args.billingIssueDetectedAt ?? null,
-					grace_period_expires_date: args.gracePeriodExpiresDate ?? null,
-					refunded_at: args.refundedAt ?? null,
-					unsubscribe_detected_at: args.unsubscribeDetectedAt ?? null,
-				},
+				[productIdentifier]: subscription,
 			},
 		},
 	};
@@ -733,6 +744,10 @@ describe("billing purchase prep and sync", () => {
 					revenueCatSubscriber({
 						expiresDate,
 						periodType: "normal",
+						store: "app_store",
+						storeTransactionId: 1000000652379790,
+						isSandbox: true,
+						ownershipType: "PURCHASED",
 					}),
 				),
 				{ status: 200 },
@@ -780,12 +795,170 @@ describe("billing purchase prep and sync", () => {
 				)
 				.unique();
 			expect(accessRow?.revenueCatAppUserId).toBe(seeded.ownerId);
+			const providerPurchase = await ctx.db
+				.query("billingProviderPurchases")
+				.withIndex("by_providerPurchaseKey", (q) =>
+					q.eq("providerPurchaseKey", "app_store:1000000652379790"),
+				)
+				.unique();
+			expect(providerPurchase).toMatchObject({
+				householdId: seeded.householdId,
+				ownerUserId: seeded.ownerId,
+				revenueCatAppUserId: seeded.ownerId,
+				store: "app_store",
+				storeTransactionId: "1000000652379790",
+				productIdentifier: "life.solenne.household.monthly",
+				isSandbox: true,
+				ownershipType: "PURCHASED",
+				status: "active",
+				entitlementActive: true,
+			});
 
 			const claims = await ctx.db
 				.query("billingTrialClaims")
 				.withIndex("by_ownerUserId", (q) => q.eq("ownerUserId", seeded.ownerId))
 				.take(10);
 			expect(claims.map((claim) => claim.state)).toEqual(["converted"]);
+		});
+	});
+
+	test("restore sync blocks an App Store purchase linked to another household", async () => {
+		const { t, seeded } = await seedHousehold();
+		vi.stubEnv("REVENUECAT_SECRET_API_KEY", "rc-secret");
+		const expiresDate = "2099-07-01T00:00:00Z";
+		const fetchMock = vi.fn(async () => {
+			return new Response(
+				JSON.stringify(
+					revenueCatSubscriber({
+						expiresDate,
+						periodType: "normal",
+						store: "app_store",
+						storeTransactionId: 1000000000001234,
+					}),
+				),
+				{ status: 200 },
+			);
+		});
+		vi.stubGlobal("fetch", fetchMock);
+
+		await t
+			.withIdentity(asUserIdentity(seeded.ownerId))
+			.action(api.billing.syncCurrentUserRestoredBillingState, {
+				householdId: seeded.householdId,
+			});
+
+		const second = await t.run(async (ctx) => {
+			const ownerId = await ctx.db.insert("users", {
+				name: "Blake Owner",
+				email: "blake@example.com",
+				tokenIdentifier: "test|billing-owner-2",
+				createdAt: seeded.now,
+				updatedAt: seeded.now,
+			});
+			const householdId = await ctx.db.insert("households", {
+				name: "Pine House",
+				timezone: "Asia/Singapore",
+				createdBy: ownerId,
+				createdAt: seeded.now,
+				updatedAt: seeded.now,
+			});
+			await ctx.db.insert("householdMembers", {
+				householdId,
+				userId: ownerId,
+				userName: "Blake Owner",
+				userEmail: "blake@example.com",
+				role: "owner",
+				status: "active",
+				createdAt: seeded.now,
+				joinedAt: seeded.now,
+			});
+			return { ownerId, householdId };
+		});
+
+		await expect(
+			t
+				.withIdentity(asUserIdentity(second.ownerId))
+				.action(api.billing.syncCurrentUserRestoredBillingState, {
+					householdId: second.householdId,
+				}),
+		).rejects.toThrow("linked to another Solenne account");
+
+		await t.run(async (ctx) => {
+			const firstAccess = await ctx.db
+				.query("householdBillingAccess")
+				.withIndex("by_householdId", (q) =>
+					q.eq("householdId", seeded.householdId),
+				)
+				.unique();
+			expect(firstAccess).toMatchObject({
+				householdId: seeded.householdId,
+				revenueCatAppUserId: seeded.ownerId,
+				entitlementActive: true,
+			});
+			const secondAccess = await ctx.db
+				.query("householdBillingAccess")
+				.withIndex("by_householdId", (q) =>
+					q.eq("householdId", second.householdId),
+				)
+				.unique();
+			expect(secondAccess).toBeNull();
+			const conflictEvents = await ctx.db
+				.query("billingMetricEvents")
+				.withIndex("by_householdId_and_name", (q) =>
+					q
+						.eq("householdId", second.householdId)
+						.eq("name", "restore_conflict_detected"),
+				)
+				.take(10);
+			expect(conflictEvents).toHaveLength(1);
+			const syncFailures = await ctx.db
+				.query("billingMetricEvents")
+				.withIndex("by_householdId_and_name", (q) =>
+					q
+						.eq("householdId", second.householdId)
+						.eq("name", "billing_sync_failed"),
+				)
+				.take(10);
+			expect(syncFailures).toHaveLength(0);
+		});
+	});
+
+	test("restore sync does not link an active App Store purchase without a provider key", async () => {
+		const { t, seeded } = await seedHousehold();
+		vi.stubEnv("REVENUECAT_SECRET_API_KEY", "rc-secret");
+		const expiresDate = "2099-07-01T00:00:00Z";
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => {
+				return new Response(
+					JSON.stringify(
+						revenueCatSubscriber({
+							expiresDate,
+							periodType: "normal",
+							store: "app_store",
+						}),
+					),
+					{ status: 200 },
+				);
+			}),
+		);
+
+		await expect(
+			t
+				.withIdentity(asUserIdentity(seeded.ownerId))
+				.action(api.billing.syncCurrentUserRestoredBillingState, {
+					householdId: seeded.householdId,
+				}),
+		).rejects.toThrow("linked to another Solenne account");
+
+		await t.run(async (ctx) => {
+			const accessRow = await ctx.db
+				.query("householdBillingAccess")
+				.withIndex("by_householdId", (q) =>
+					q.eq("householdId", seeded.householdId),
+				)
+				.unique();
+			expect(accessRow).toBeNull();
 		});
 	});
 
@@ -1062,26 +1235,29 @@ describe("billing webhook and dark enforcement", () => {
 		});
 	});
 
-	test("forwarding activation creates a placeholder until billing access exists", async () => {
+	test("forwarding activation creates an address before billing access exists", async () => {
 		const { t, seeded } = await seedHousehold();
 		vi.stubEnv("ENFORCE_BILLING", "true");
 
-		const blocked = await t.run(async (ctx) =>
+		const result = await t.run(async (ctx) =>
 			ensureForwardingSourceForHousehold(ctx, {
 				householdId: seeded.householdId,
 				householdName: "Oak House",
 			}),
 		);
-		expect(blocked.forwardingAddress).toBeUndefined();
-		expect(blocked.created).toBe(true);
+		expect(result.forwardingAddress).toMatch(
+			/^oak-house-[a-z0-9]{6}@inbox\.solenne\.life$/,
+		);
+		expect(result.created).toBe(true);
 		await t.run(async (ctx) => {
-			const source = await ctx.db.get(blocked.sourceId);
+			const source = await ctx.db.get(result.sourceId);
 			expect(source).toMatchObject({
 				householdId: seeded.householdId,
 				kind: "forwardingEmail",
-				status: "paused",
+				status: "active",
+				connectionEmail: result.forwardingAddress,
+				forwardingAddress: result.forwardingAddress,
 			});
-			expect(source?.forwardingAddress).toBeUndefined();
 		});
 
 		await t.mutation(internal.billing.grantComp, {
@@ -1090,18 +1266,16 @@ describe("billing webhook and dark enforcement", () => {
 			nowTs: seeded.now,
 		});
 
-		const result = await t.run(async (ctx) =>
+		const existing = await t.run(async (ctx) =>
 			ensureForwardingSourceForHousehold(ctx, {
 				householdId: seeded.householdId,
 				householdName: "Oak House",
 			}),
 		);
-		expect(result.forwardingAddress).toBeTruthy();
-		expect(result.created).toBe(true);
-		await t.run(async (ctx) => {
-			const source = await ctx.db.get(result.sourceId);
-			expect(source?.status).toBe("active");
-			expect(source?.forwardingAddress).toBe(result.forwardingAddress);
+		expect(existing).toEqual({
+			sourceId: result.sourceId,
+			forwardingAddress: result.forwardingAddress,
+			created: false,
 		});
 	});
 

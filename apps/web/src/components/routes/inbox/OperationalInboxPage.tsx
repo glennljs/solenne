@@ -9,6 +9,7 @@ import { InboxCapNotice } from "./InboxCapNotice";
 import { InboxEmptyState } from "./InboxEmptyState";
 import { InboxForwardingHint } from "./InboxForwardingHint";
 import { InboxPlanningDrawerHost } from "./InboxPlanningDrawerHost";
+import { InboxReadOnlyNotice } from "./InboxReadOnlyNotice";
 import { OperationalInboxSections } from "./OperationalInboxSections";
 import { useOperationalInboxController } from "./useOperationalInboxController";
 
@@ -58,6 +59,8 @@ export const OperationalInboxPage = () => {
 				householdId={household._id}
 				onCreateItem={openCreateDrawer}
 			/>
+
+			<InboxReadOnlyNotice householdId={household._id} />
 
 			<InboxCapNotice householdId={household._id} />
 

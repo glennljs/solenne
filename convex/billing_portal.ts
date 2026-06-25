@@ -4,6 +4,7 @@ import { v } from "convex/values";
 import Stripe from "stripe";
 import { internal } from "./_generated/api";
 import { type ActionCtx, action, env } from "./_generated/server";
+import { resolveStripeCustomerId } from "./lib/stripe_billing";
 
 /**
  * Web subscriptions are processed by Stripe (RevenueCat's web merchant of
@@ -28,49 +29,6 @@ function resolveReturnUrl(): string | undefined {
 	const siteUrl = env.SITE_URL?.trim();
 	if (!siteUrl) return undefined;
 	return `${siteUrl.replace(/\/+$/, "")}${RETURN_PATH}`;
-}
-
-/**
- * Resolve the household's Stripe customer id. We never trust a client-supplied
- * id: the lookup keys (owner email, household id) come from the owner-gated
- * `getPortalContext` query. Email is immediately consistent so it's tried
- * first; metadata search is a best-effort fallback (only hits if checkout
- * metadata propagated to the Stripe customer).
- */
-async function resolveStripeCustomerId(
-	stripe: Stripe,
-	householdId: string,
-	ownerEmail: string | undefined,
-): Promise<string | null> {
-	if (ownerEmail) {
-		const byEmail = await stripe.customers.list({
-			email: ownerEmail,
-			limit: 20,
-		});
-		let firstSeen: string | null = null;
-		for (const customer of byEmail.data) {
-			firstSeen ??= customer.id;
-			const subs = await stripe.subscriptions.list({
-				customer: customer.id,
-				status: "all",
-				limit: 1,
-			});
-			if (subs.data.length > 0) return customer.id;
-		}
-		if (firstSeen) return firstSeen;
-	}
-
-	try {
-		const search = await stripe.customers.search({
-			query: `metadata['householdId']:'${householdId}'`,
-			limit: 1,
-		});
-		if (search.data[0]) return search.data[0].id;
-	} catch {
-		// Customer search may be unavailable; email lookup above is the primary path.
-	}
-
-	return null;
 }
 
 export const createBillingPortalSession = action({

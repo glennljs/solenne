@@ -1,6 +1,7 @@
 export { AlertDialog } from "@/design/primitives/AlertDialog";
 export { Avatar } from "@/design/primitives/Avatar";
 export { Badge } from "@/design/primitives/Badge";
+export { BrandMark } from "@/design/primitives/BrandMark";
 export { Button } from "@/design/primitives/Button";
 export { Card } from "@/design/primitives/Card";
 export { NativeDateTimePicker } from "@/design/primitives/DateTimePicker";

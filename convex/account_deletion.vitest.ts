@@ -1,7 +1,7 @@
 import { register as registerAgentComponent } from "@convex-dev/agent/test";
 import { convexTest } from "convex-test";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 
@@ -25,6 +25,201 @@ afterEach(() => {
 });
 
 describe("users.deleteAccount", () => {
+	test("blocks the legacy mutation when a solely owned household has active provider billing", async () => {
+		const t = createTest();
+		const now = 1_711_111_111_111;
+		const seeded = await t.run(async (ctx) => {
+			const userId = await ctx.db.insert("users", {
+				email: "owner@example.com",
+				tokenIdentifier: "test|owner-with-billing",
+				createdAt: now,
+				updatedAt: now,
+			});
+			const householdId = await ctx.db.insert("households", {
+				name: "Paid Home",
+				timezone: "Asia/Singapore",
+				createdBy: userId,
+				createdAt: now,
+				updatedAt: now,
+			});
+			await ctx.db.insert("householdMembers", {
+				householdId,
+				userId,
+				role: "owner",
+				status: "active",
+				createdAt: now,
+				joinedAt: now,
+			});
+			await ctx.db.insert("householdBillingAccess", {
+				householdId,
+				plan: "household",
+				status: "active",
+				source: "revenuecat",
+				entitlementActive: true,
+				ownerUserId: userId,
+				managedVia: "web",
+				willRenew: true,
+				currentPeriodEnd: now + 86_400_000,
+				lastSyncedAt: now,
+				lastKnownGoodActive: true,
+			});
+			return { userId, householdId };
+		});
+
+		await expect(
+			t
+				.withIdentity(asUserIdentity(seeded.userId))
+				.mutation(api.users.deleteAccount, {}),
+		).rejects.toThrow("active subscription must be handled");
+		await t.run(async (ctx) => {
+			expect(await ctx.db.get(seeded.userId)).not.toBeNull();
+			expect(await ctx.db.get(seeded.householdId)).not.toBeNull();
+		});
+	});
+
+	test("fails closed when Stripe is unavailable during an active web deletion preflight", async () => {
+		const t = createTest();
+		const now = 1_711_111_111_111;
+		const userId = await t.run(async (ctx) => {
+			const ownerId = await ctx.db.insert("users", {
+				email: "stripe-owner@example.com",
+				tokenIdentifier: "test|stripe-owner",
+				createdAt: now,
+				updatedAt: now,
+			});
+			const householdId = await ctx.db.insert("households", {
+				name: "Stripe Home",
+				timezone: "Asia/Singapore",
+				createdBy: ownerId,
+				createdAt: now,
+				updatedAt: now,
+			});
+			await ctx.db.insert("householdMembers", {
+				householdId,
+				userId: ownerId,
+				role: "owner",
+				status: "active",
+				createdAt: now,
+				joinedAt: now,
+			});
+			await ctx.db.insert("householdBillingAccess", {
+				householdId,
+				plan: "household",
+				status: "active",
+				source: "revenuecat",
+				entitlementActive: true,
+				ownerUserId: ownerId,
+				managedVia: "web",
+				willRenew: true,
+				currentPeriodEnd: now + 86_400_000,
+				lastSyncedAt: now,
+				lastKnownGoodActive: true,
+			});
+			return ownerId;
+		});
+
+		await expect(
+			t
+				.withIdentity(asUserIdentity(userId))
+				.action(api.account_deletion_actions.requestAccountDeletion, {
+					mode: "immediate",
+				}),
+		).rejects.toThrow("cancellation is temporarily unavailable");
+		await t.run(async (ctx) => {
+			expect(await ctx.db.get(userId)).not.toBeNull();
+		});
+	});
+
+	test("the preflight action starts deletion immediately when no provider billing is active", async () => {
+		const t = createTest();
+		const now = 1_711_111_111_111;
+		const userId = await t.run(async (ctx) => {
+			const ownerId = await ctx.db.insert("users", {
+				tokenIdentifier: "test|action-delete-owner",
+				createdAt: now,
+				updatedAt: now,
+			});
+			const householdId = await ctx.db.insert("households", {
+				name: "Inactive Home",
+				timezone: "Asia/Singapore",
+				createdBy: ownerId,
+				createdAt: now,
+				updatedAt: now,
+			});
+			await ctx.db.insert("householdMembers", {
+				householdId,
+				userId: ownerId,
+				role: "owner",
+				status: "active",
+				createdAt: now,
+				joinedAt: now,
+			});
+			await ctx.db.insert("householdBillingAccess", {
+				householdId,
+				plan: "household",
+				status: "expired",
+				source: "revenuecat",
+				entitlementActive: false,
+				ownerUserId: ownerId,
+				managedVia: "web",
+				willRenew: false,
+				currentPeriodEnd: now - 1_000,
+				lastSyncedAt: now,
+				lastKnownGoodActive: false,
+			});
+			return ownerId;
+		});
+
+		vi.useFakeTimers();
+		const result = await t
+			.withIdentity(asUserIdentity(userId))
+			.action(api.account_deletion_actions.requestAccountDeletion, {
+				mode: "period_end",
+			});
+		await t.finishAllScheduledFunctions(() => {
+			vi.runAllTimers();
+		});
+
+		expect(result).toEqual({ kind: "deletion_started" });
+		await t.run(async (ctx) => {
+			expect(await ctx.db.get(userId)).toBeNull();
+		});
+	});
+
+	test("can cancel a scheduled account deletion without reactivating billing", async () => {
+		const t = createTest();
+		const now = 1_711_111_111_111;
+		const deletionAt = now + 86_400_000;
+		const userId = await t.run(
+			async (ctx) =>
+				await ctx.db.insert("users", {
+					tokenIdentifier: "test|scheduled-owner",
+					createdAt: now,
+					updatedAt: now,
+				}),
+		);
+
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		await t.mutation(internal.users.scheduleAccountDeletionFromPreflight, {
+			userId,
+			deletionAt,
+		});
+		await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.users.cancelScheduledAccountDeletion, {});
+		await t.finishAllScheduledFunctions(() => {
+			vi.runAllTimers();
+		});
+
+		await t.run(async (ctx) => {
+			const user = await ctx.db.get(userId);
+			expect(user).not.toBeNull();
+			expect(user?.accountDeletionScheduledAt).toBeUndefined();
+			expect(user?.accountDeletionRequestedAt).toBeUndefined();
+		});
+	});
+
 	test("removes solely owned household source and ingestion state", async () => {
 		const t = createTest();
 		const now = 1_711_111_111_111;
@@ -339,13 +534,16 @@ describe("users.deleteAccount", () => {
 				reason: "founder comp",
 				createdAt: now,
 			});
-			const billingWebhookEventId = await ctx.db.insert("billingWebhookEvents", {
-				eventId: "evt-delete-household",
-				type: "INITIAL_PURCHASE",
-				appUserId: ownerId,
-				receivedAt: now,
-				processedAt: now,
-			});
+			const billingWebhookEventId = await ctx.db.insert(
+				"billingWebhookEvents",
+				{
+					eventId: "evt-delete-household",
+					type: "INITIAL_PURCHASE",
+					appUserId: ownerId,
+					receivedAt: now,
+					processedAt: now,
+				},
+			);
 			const inviteId = await ctx.db.insert("invites", {
 				householdId,
 				email: "teammate@example.com",
@@ -440,9 +638,9 @@ describe("users.deleteAccount", () => {
 		});
 
 		vi.useFakeTimers();
-		await t
-			.withIdentity(asUserIdentity(seeded.ownerId))
-			.mutation(api.users.deleteAccount, {});
+		await t.mutation(internal.users.beginAccountDeletionFromPreflight, {
+			userId: seeded.ownerId,
+		});
 		await t.finishAllScheduledFunctions(() => {
 			vi.runAllTimers();
 		});

@@ -102,6 +102,7 @@ const billingMetricEventName = v.union(
 	v.literal("subscription_lapsed"),
 	v.literal("subscription_canceled"),
 	v.literal("billing_sync_failed"),
+	v.literal("restore_conflict_detected"),
 	v.literal("refund_recorded"),
 );
 const billingMetricEventSource = v.union(
@@ -318,6 +319,16 @@ export default defineSchema({
 		mobileTipApproveSeenAt: v.optional(v.number()),
 		mobileTipCalendarSeenAt: v.optional(v.number()),
 		mobilePushPromptedAt: v.optional(v.number()),
+		onboardingPaywallSeenAt: v.optional(v.number()),
+		// One-way latch: set the first time the *mobile* onboarding flow resolves to
+		// "complete" for this user, by any path. Once set, getMobileOnboardingState
+		// never re-evaluates the (reversible) billing state for the paywall step, so
+		// a later subscription lapse can't pull the user back into onboarding.
+		// Distinct from onboardingCompletedAt, which fires earlier (at the forwarding
+		// step) and gates the web product tour / beta-feedback eligibility.
+		mobileOnboardingCompletedAt: v.optional(v.number()),
+		accountDeletionRequestedAt: v.optional(v.number()),
+		accountDeletionScheduledAt: v.optional(v.number()),
 	})
 		.index("email", ["email"])
 		.index("phone", ["phone"])
@@ -387,6 +398,25 @@ export default defineSchema({
 		updatedAt: v.number(),
 	})
 		.index("by_userId", ["userId"])
+		.index("by_revenueCatAppUserId", ["revenueCatAppUserId"]),
+
+	billingProviderPurchases: defineTable({
+		providerPurchaseKey: v.string(),
+		store: v.string(),
+		storeTransactionId: v.string(),
+		productIdentifier: v.optional(v.string()),
+		isSandbox: v.optional(v.boolean()),
+		ownershipType: v.optional(v.string()),
+		householdId: v.id("households"),
+		ownerUserId: v.id("users"),
+		revenueCatAppUserId: v.string(),
+		status: billingStatus,
+		entitlementActive: v.boolean(),
+		firstSeenAt: v.number(),
+		lastSeenAt: v.number(),
+	})
+		.index("by_providerPurchaseKey", ["providerPurchaseKey"])
+		.index("by_householdId", ["householdId"])
 		.index("by_revenueCatAppUserId", ["revenueCatAppUserId"]),
 
 	householdBillingAccess: defineTable({

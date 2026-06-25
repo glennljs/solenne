@@ -8,6 +8,7 @@ import { AdvancedForwarding } from "../../components/routes/onboarding/AdvancedF
 import { CreateHouseholdForm } from "../../components/routes/onboarding/CreateHouseholdForm";
 import { JoinHouseholdForm } from "../../components/routes/onboarding/JoinHouseholdForm";
 import { OnboardingHeader } from "../../components/routes/onboarding/OnboardingHeader";
+import { OnboardingPaywall } from "../../components/routes/onboarding/OnboardingPaywall";
 import { OnboardingTabSwitcher } from "../../components/routes/onboarding/OnboardingTabSwitcher";
 import { SetupChooser } from "../../components/routes/onboarding/SetupChooser";
 import { SimpleForwarding } from "../../components/routes/onboarding/SimpleForwarding";
@@ -90,6 +91,12 @@ function OnboardingPage() {
 	);
 	const inviteStatus = getInviteRedirectStatus(rawInviteStatus);
 	const stepState = useQuery(api.onboarding.getForwardingFilterStepState);
+	const currentUser = useQuery(api.users.getCurrentUser);
+	const household = useQuery(api.households.getCurrentHousehold);
+	const access = useQuery(
+		api.billing.getAccess,
+		household ? { householdId: household._id } : "skip",
+	);
 	const activeTab = tab ?? (invite || inviteStatus ? "join" : "create");
 
 	useEffect(() => {
@@ -125,7 +132,13 @@ function OnboardingPage() {
 					? "forwarding_filter_onboarding_confirmed"
 					: "forwarding_filter_onboarding_skipped",
 			);
-			await navigate({ to: "/inbox" });
+			// Settings re-entry (?step=forwarding-filter) goes straight back to the
+			// inbox. In the normal flow we let stepState advance reactively to
+			// "completed", which renders the trial paywall (or falls through to the
+			// inbox when it isn't needed) without a manual navigation.
+			if (shouldForceForwardingStep) {
+				await navigate({ to: "/inbox" });
+			}
 		} catch (err) {
 			const message =
 				err instanceof Error
@@ -215,6 +228,35 @@ function OnboardingPage() {
 				</main>
 			</div>
 		);
+	}
+	// The household creator has finished forwarding. Offer the trial paywall once
+	// (owners only, billing enforced, not yet entitled, not already skipped) before
+	// dropping into the inbox. Joiners ("notCreator") never see it.
+	if (stepState.applicability === "completed") {
+		if (
+			currentUser === undefined ||
+			household === undefined ||
+			access === undefined
+		) {
+			return <LoadingScreen />;
+		}
+		const shouldShowPaywall =
+			currentUser !== null &&
+			household !== null &&
+			access?.enforced === true &&
+			!access.entitlementActive &&
+			currentUser.onboardingPaywallSeenAt === undefined;
+		if (shouldShowPaywall) {
+			return (
+				<OnboardingPaywall
+					householdId={household._id}
+					appUserId={currentUser._id}
+					customerEmail={currentUser.email ?? undefined}
+					onDone={() => void navigate({ to: "/inbox", replace: true })}
+				/>
+			);
+		}
+		return <Navigate to="/inbox" replace />;
 	}
 	if (stepState.applicability !== "noHousehold") {
 		return <Navigate to="/inbox" replace />;

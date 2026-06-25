@@ -1,5 +1,5 @@
-import { useMutation, useQuery } from "convex/react";
-import { useEffect, useRef, useState } from "react";
+import { useAction, useMutation, useQuery } from "convex/react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { useMobileSignOut } from "@/auth/useMobileSignOut";
 import { api } from "@/convex/api";
@@ -23,16 +23,50 @@ const initialsFor = (name: string) =>
 
 export const AccountSettingsScreen = () => {
 	const user = useQuery(api.users.getCurrentUser);
+	const household = useQuery(api.households.getCurrentHousehold);
+	const members = useQuery(
+		api.household_members.getMembersWithUsers,
+		household ? { householdId: household._id } : "skip",
+	);
+	const access = useQuery(
+		api.billing.getAccess,
+		household ? { householdId: household._id } : "skip",
+	);
 	const updateProfile = useMutation(api.users.updateProfile);
-	const deleteAccount = useMutation(api.users.deleteAccount);
+	const requestAccountDeletion = useAction(
+		api.account_deletion_actions.requestAccountDeletion,
+	);
+	const cancelScheduledAccountDeletion = useMutation(
+		api.users.cancelScheduledAccountDeletion,
+	);
 	const { isSigningOut, signOut } = useMobileSignOut();
 	const editProfileRef = useRef<SheetRef>(null);
 	const [draftName, setDraftName] = useState("");
 	const [savingProfile, setSavingProfile] = useState(false);
 	const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 	const [deletingAccount, setDeletingAccount] = useState(false);
+	const [cancelingDeletion, setCancelingDeletion] = useState(false);
+	const [deleteError, setDeleteError] = useState<string | null>(null);
 	const displayName = user?.name?.trim() || user?.email || "Solenne member";
 	const email = user?.email ?? "No email on file";
+	const hasSoleOwnedWebSubscription = useMemo(() => {
+		if (!user || !members || access?.managedVia !== "web") return false;
+		const activeOwners = members.filter(
+			(entry) =>
+				entry.member.role === "owner" && entry.member.status === "active",
+		);
+		return (
+			activeOwners.length === 1 &&
+			activeOwners[0]?.member.userId === user._id &&
+			(access.entitlementActive ||
+				["active", "in_grace", "trialing"].includes(access.status))
+		);
+	}, [access, members, user]);
+	const scheduledDate = user?.accountDeletionScheduledAt
+		? new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(
+				new Date(user.accountDeletionScheduledAt),
+			)
+		: null;
 
 	useEffect(() => {
 		trackEvent("settings_viewed", { tab: "account" });
@@ -54,19 +88,48 @@ export const AccountSettingsScreen = () => {
 		}
 	};
 
-	const handleDeleteAccount = async () => {
+	const handleDeleteAccount = async (mode: "immediate" | "period_end") => {
 		setDeletingAccount(true);
+		setDeleteError(null);
 		try {
-			await deleteAccount({});
+			const result = await requestAccountDeletion({ mode });
+			if (result.kind === "deletion_scheduled") {
+				trackEvent("account_deletion_scheduled", {
+					deletionAt: result.deletionAt,
+				});
+				hapticWarning();
+				setDeletingAccount(false);
+				setConfirmDeleteOpen(false);
+				return;
+			}
 			trackEvent("account_deleted");
 			hapticWarning();
 			await signOut();
 		} catch (error) {
+			const message =
+				error instanceof Error
+					? error.message
+					: "Account deletion failed. Please try again.";
 			console.warn("Delete account failed", {
+				error: message,
+			});
+			setDeleteError(message);
+			setDeletingAccount(false);
+		}
+	};
+
+	const handleKeepAccount = async () => {
+		setCancelingDeletion(true);
+		try {
+			await cancelScheduledAccountDeletion({});
+			trackEvent("account_deletion_canceled");
+			hapticSuccess();
+		} catch (error) {
+			console.warn("Cancel scheduled account deletion failed", {
 				error: error instanceof Error ? error.message : String(error),
 			});
-			setDeletingAccount(false);
-			setConfirmDeleteOpen(false);
+		} finally {
+			setCancelingDeletion(false);
 		}
 	};
 
@@ -108,13 +171,32 @@ export const AccountSettingsScreen = () => {
 
 			<SettingsGroup
 				title="Danger zone"
-				footer="Permanently removes your account and household data."
+				footer={
+					scheduledDate
+						? `Deletion is scheduled for ${scheduledDate}. Keeping your account will not reactivate the subscription.`
+						: "Permanently removes your account and household data."
+				}
 			>
 				<SettingsRow
-					disabled={deletingAccount}
-					label={deletingAccount ? "Deleting account" : "Delete account"}
-					tone="danger"
-					onPress={() => setConfirmDeleteOpen(true)}
+					disabled={deletingAccount || cancelingDeletion}
+					label={
+						cancelingDeletion
+							? "Keeping account"
+							: scheduledDate
+								? "Keep account"
+								: deletingAccount
+									? "Deleting account"
+									: "Delete account"
+					}
+					tone={scheduledDate ? "accent" : "danger"}
+					onPress={() => {
+						if (scheduledDate) {
+							void handleKeepAccount();
+							return;
+						}
+						setDeleteError(null);
+						setConfirmDeleteOpen(true);
+					}}
 				/>
 			</SettingsGroup>
 
@@ -165,12 +247,37 @@ export const AccountSettingsScreen = () => {
 					if (!deletingAccount) setConfirmDeleteOpen(open);
 				}}
 				title="Delete your account?"
-				description="This permanently removes your account and all data. If you are the only owner of a household, that household's data may also be deleted. This cannot be undone."
-				confirmLabel={deletingAccount ? "Deleting" : "Delete account"}
+				description="This permanently removes your account and all data. If you are the only owner of a household, that household's data may also be deleted. This cannot be undone. An active web subscription can be ended now or at the end of its current billing period."
+				confirmDisabled={deletingAccount}
+				confirmLabel={
+					deletingAccount
+						? "Deleting"
+						: hasSoleOwnedWebSubscription
+							? "Delete now"
+							: "Delete account"
+				}
 				onConfirm={() => {
-					void handleDeleteAccount();
+					void handleDeleteAccount("immediate");
 				}}
-			/>
+			>
+				{hasSoleOwnedWebSubscription ? (
+					<Button
+						disabled={deletingAccount}
+						size="sm"
+						variant="outline"
+						onPress={() => {
+							void handleDeleteAccount("period_end");
+						}}
+					>
+						{deletingAccount ? "Working" : "Delete at period end"}
+					</Button>
+				) : null}
+				{deleteError ? (
+					<Text className="text-type-deadline font-body text-[12px] leading-[16px]">
+						{deleteError}
+					</Text>
+				) : null}
+			</AlertDialog>
 		</SettingsSubScreen>
 	);
 };

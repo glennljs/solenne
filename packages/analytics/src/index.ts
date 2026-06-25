@@ -51,6 +51,9 @@ export type AnalyticsEvents = {
 	notifications_onboarding_viewed: Record<string, never>;
 	notifications_onboarding_enabled: Record<string, never>;
 	notifications_onboarding_skipped: Record<string, never>;
+	onboarding_paywall_viewed: { surface: "web" | "ios" };
+	onboarding_paywall_skipped: { surface: "web" | "ios" };
+	read_only_banner_cta_clicked: { surface: "web" | "ios" };
 	onboarding_tab_selected: { tab: "create" | "join" };
 	email_setup_option_selected: {
 		option: "advanced" | "simple";
@@ -68,6 +71,8 @@ export type AnalyticsEvents = {
 	member_removed: { householdId: string };
 	profile_updated: Record<string, never>;
 	account_deleted: Record<string, never>;
+	account_deletion_scheduled: { deletionAt: number };
+	account_deletion_canceled: Record<string, never>;
 	settings_viewed: {
 		tab:
 			| "account"
@@ -79,14 +84,14 @@ export type AnalyticsEvents = {
 	};
 	billing_checkout_opened: {
 		surface: "web" | "ios";
-		source: "settings";
+		source: "settings" | "onboarding";
 		plan: "household" | "comp" | "none";
 		status: "trialing" | "active" | "in_grace" | "expired" | "canceled" | "none";
 		period?: "monthly" | "annual";
 	};
 	billing_checkout_completed: {
 		surface: "web" | "ios";
-		source: "settings";
+		source: "settings" | "onboarding";
 		period?: "monthly" | "annual";
 		resultingStatus:
 			| "trialing"
@@ -98,11 +103,11 @@ export type AnalyticsEvents = {
 	};
 	billing_checkout_canceled: {
 		surface: "web" | "ios";
-		source: "settings";
+		source: "settings" | "onboarding";
 	};
 	billing_checkout_failed: {
 		surface: "web" | "ios";
-		source: "settings";
+		source: "settings" | "onboarding";
 		error?: string;
 	};
 	billing_restore_started: { surface: "ios"; source: "settings" };
@@ -110,11 +115,13 @@ export type AnalyticsEvents = {
 		surface: "ios";
 		source: "settings";
 		entitlementActive: boolean;
+		outcome?: "restored" | "none_found";
 	};
 	billing_restore_failed: {
 		surface: "ios";
 		source: "settings";
 		error?: string;
+		outcome?: "linked_elsewhere" | "failed";
 	};
 	billing_manage_opened: { surface: "web" | "ios"; source: "settings" };
 	billing_support_clicked: { surface: "web"; source: "settings" };

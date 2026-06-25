@@ -313,9 +313,28 @@ export function ProductTourProvider({ children }: ProductTourProviderProps) {
 			}
 
 			if (type === EVENTS.TARGET_NOT_FOUND) {
-				setRun(false);
-				setIsDemoPreviewActive(false);
-				closeMobileDrawerIfOpen();
+				// A step's anchor isn't on the page (e.g. the forwarding hint hasn't
+				// rendered yet, or a nav item is absent on this layout). Skip ahead to
+				// the next step instead of killing the whole tour. If nothing is left,
+				// record completion so the tour doesn't auto-restart on every refresh.
+				const nextIndex = index + 1;
+				if (nextIndex >= steps.length) {
+					setRun(false);
+					setIsDemoPreviewActive(false);
+					setStepIndex(0);
+					closeMobileDrawerIfOpen();
+					trackEvent("product_tour_completed");
+					void completeTour({});
+					return;
+				}
+				setStepIndex(nextIndex);
+				const nextStepId = STEP_IDS[nextIndex];
+				if (nextStepId) {
+					trackEvent("product_tour_step_viewed", {
+						stepId: nextStepId,
+						stepIndex: nextIndex,
+					});
+				}
 			}
 		},
 		[closeMobileDrawerIfOpen, completeTour, skipTour, steps.length],

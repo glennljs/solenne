@@ -11,6 +11,7 @@ import { EmailSetupWizard } from "./EmailSetupWizard";
 import { HouseholdChooser } from "./HouseholdChooser";
 import { IntroCarousel } from "./IntroCarousel";
 import { NotificationsPrompt } from "./NotificationsPrompt";
+import { PaywallStep } from "./PaywallStep";
 
 // Drives the linear onboarding flow purely from getMobileOnboardingState:
 //   intro -> household -> forwarding -> notifications -> complete
@@ -96,6 +97,8 @@ export const OnboardingScreen = () => {
 			);
 		case "notifications":
 			return <NotificationsPrompt />;
+		case "paywall":
+			return <PaywallStep householdId={onboarding.householdId} />;
 		default:
 			// "complete" — setup is finished, drop the user into the app.
 			return <Redirect href="/inbox" />;

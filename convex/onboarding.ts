@@ -1,6 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { mutation, type QueryCtx, query } from "./_generated/server";
+import { getHouseholdBillingAccess } from "./billing";
 import { FORWARDING_SOURCE_KIND } from "./forwarding";
 import { requireUser } from "./lib/helpers";
 
@@ -175,7 +176,49 @@ export const getMobileOnboardingState = query({
 			return { step: "notifications" as const };
 		}
 
-		// 5. Setup is finished.
+		// 5. Trial paywall — the final, *skippable*, first-run-only step. The
+		//    durable guard is the mobileOnboardingCompletedAt latch: once this flow
+		//    has resolved to "complete" for the user (set by the route gate via
+		//    markMobileOnboardingComplete), we never re-evaluate billing here, so a
+		//    later subscription lapse can't resurrect onboarding. (We can't reuse
+		//    onboardingCompletedAt — that fires two steps earlier, at forwarding.)
+		//
+		//    Before the latch is set (a user still in the initial flow, or an
+		//    existing account from before the latch shipped), we additionally gate
+		//    on status === "none": only an owner whose household has *never*
+		//    subscribed sees the paywall. A lapsed owner (status
+		//    "expired"/"canceled") resolves to "complete" here, which lets the route
+		//    gate set the latch on their next open — no backfill needed — and routes
+		//    them to the in-app read-only banner + Billing Settings resubscribe flow.
+		//    onboardingPaywallSeenAt is what lets a brand-new owner advance past this
+		//    step when they tap "Maybe later" without yet subscribing.
+		if (
+			user.mobileOnboardingCompletedAt === undefined &&
+			user.onboardingPaywallSeenAt === undefined
+		) {
+			const [membership] = await ctx.db
+				.query("householdMembers")
+				.withIndex("by_userId", (q) => q.eq("userId", userId))
+				.take(1);
+			if (membership && membership.role === "owner") {
+				const access = await getHouseholdBillingAccess(
+					ctx,
+					membership.householdId,
+				);
+				if (
+					access.enforced &&
+					!access.entitlementActive &&
+					access.status === "none"
+				) {
+					return {
+						step: "paywall" as const,
+						householdId: membership.householdId,
+					};
+				}
+			}
+		}
+
+		// 6. Setup is finished.
 		return { step: "complete" as const };
 	},
 });

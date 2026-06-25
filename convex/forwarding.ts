@@ -7,10 +7,6 @@ import {
 	internalQuery,
 	query,
 } from "./_generated/server";
-import {
-	getHouseholdBillingAccess,
-	isBillingEnforcementEnabled,
-} from "./billing";
 import { safeRecordBillingMetricEventForMutation } from "./billing_metrics";
 import { requireHouseholdMember } from "./lib/helpers";
 
@@ -112,46 +108,12 @@ export async function ensureForwardingSourceForHousehold(
 	forwardingAddress?: string;
 	created: boolean;
 }> {
-	let canActivateForwarding = true;
-	if (isBillingEnforcementEnabled()) {
-		const access = await getHouseholdBillingAccess(ctx, args.householdId);
-		canActivateForwarding = access.canActivateForwarding;
-	}
-
 	const [existingSource] = await ctx.db
 		.query("sources")
 		.withIndex("by_householdId_and_kind", (q) =>
 			q.eq("householdId", args.householdId).eq("kind", FORWARDING_SOURCE_KIND),
 		)
 		.take(1);
-	if (!canActivateForwarding) {
-		const now = Date.now();
-		if (existingSource) {
-			if (existingSource.status !== "paused") {
-				await ctx.db.patch(existingSource._id, {
-					status: "paused",
-					label: existingSource.label ?? FORWARDING_SOURCE_LABEL,
-					updatedAt: now,
-				});
-			}
-			return {
-				sourceId: existingSource._id,
-				created: false,
-			};
-		}
-		const sourceId = await ctx.db.insert("sources", {
-			householdId: args.householdId,
-			kind: FORWARDING_SOURCE_KIND,
-			status: "paused",
-			label: FORWARDING_SOURCE_LABEL,
-			createdAt: now,
-			updatedAt: now,
-		});
-		return {
-			sourceId,
-			created: true,
-		};
-	}
 	if (existingSource?.forwardingAddress) {
 		const now = Date.now();
 		if (existingSource.status !== "active") {
@@ -256,12 +218,10 @@ export const getCurrentHouseholdForwardingInbox = query({
 		if (!source?.forwardingAddress) {
 			return null;
 		}
-		if (isBillingEnforcementEnabled()) {
-			const access = await getHouseholdBillingAccess(ctx, args.householdId);
-			if (!access.canActivateForwarding) {
-				return null;
-			}
-		}
+		// The forwarding address is always shown once it exists — including for
+		// read-only households that skipped the trial. Inbound mail is gated
+		// separately (see resend_actions `canIngestEmail`), and the inbox surfaces
+		// a read-only banner explaining processing is paused until they subscribe.
 
 		const status: "active" | "error" =
 			source.status === "active" ? "active" : "error";

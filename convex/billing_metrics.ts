@@ -22,6 +22,7 @@ const billingMetricEventNameValidator = v.union(
 	v.literal("subscription_lapsed"),
 	v.literal("subscription_canceled"),
 	v.literal("billing_sync_failed"),
+	v.literal("restore_conflict_detected"),
 	v.literal("refund_recorded"),
 );
 const billingMetricEventSourceValidator = v.union(
@@ -226,6 +227,7 @@ export async function refreshBillingMetricsSnapshotForMutation(
 		unpaidInboundSkipCount: countEvents(events, "unpaid_inbound_skipped"),
 		supportSignalCount:
 			countEvents(events, "billing_sync_failed") +
+			countEvents(events, "restore_conflict_detected") +
 			countEvents(events, "refund_recorded") +
 			countEvents(events, "unpaid_inbound_skipped"),
 		forwardingActivatedAt: firstEventAt(events, "forwarding_activated"),

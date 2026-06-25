@@ -10,6 +10,7 @@ const queryRefs = {
 	currentHousehold: { name: "currentHousehold" },
 	householdMembers: { name: "householdMembers" },
 	inviteInfo: { name: "inviteInfo" },
+	billingAccess: { name: "billingAccess" },
 };
 
 const mutationMock = vi.fn();
@@ -53,6 +54,9 @@ vi.mock("@convex/_generated/api", () => ({
 		},
 		household_members: {
 			getMembersWithUsers: queryRefs.householdMembers,
+		},
+		billing: {
+			getAccess: queryRefs.billingAccess,
 		},
 		invites: {
 			getInviteInfoFromHandoff: queryRefs.inviteInfo,
@@ -101,6 +105,11 @@ vi.mock("@/lib/convexQuery", () => ({
 		}
 		if (reference === queryRefs.householdMembers) {
 			return [];
+		}
+		if (reference === queryRefs.billingAccess) {
+			// Default: enforcement dark, so the trial paywall step stays hidden and
+			// these tests keep asserting the household/forwarding flow as before.
+			return { enforced: false, entitlementActive: false };
 		}
 		if (reference === queryRefs.inviteInfo) {
 			return undefined;

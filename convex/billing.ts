@@ -1,3 +1,4 @@
+import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -30,6 +31,9 @@ const DEFAULT_OFFERING_ID = "default";
 const TRIAL_RESERVATION_TTL_MS = 30 * 60 * 1000;
 const FAIL_OPEN_TTL_MS = 72 * 60 * 60 * 1000;
 const PROVIDER_ACTIVE_SYNC_LAG_MS = 10 * 60 * 1000;
+const RESTORE_LINKED_ELSEWHERE_CODE = "restore_linked_elsewhere";
+const RESTORE_LINKED_ELSEWHERE_MESSAGE =
+	"This App Store purchase is linked to another Solenne account";
 
 const usageCapValidator = v.union(v.literal("unlimited"), v.number());
 const billingPlanValidator = v.union(
@@ -54,6 +58,14 @@ const billingPeriodValidator = v.union(
 	v.literal("annual"),
 );
 const managedViaValidator = v.union(v.literal("app_store"), v.literal("web"));
+const providerPurchaseInfoValidator = v.object({
+	providerPurchaseKey: v.string(),
+	store: v.string(),
+	storeTransactionId: v.string(),
+	productIdentifier: v.optional(v.string()),
+	isSandbox: v.optional(v.boolean()),
+	ownershipType: v.optional(v.string()),
+});
 const billingAccessValidator = v.object({
 	planVersion: v.number(),
 	plan: billingPlanValidator,
@@ -92,6 +104,7 @@ const providerStateValidator = v.object({
 	billingPeriod: v.optional(billingPeriodValidator),
 	managedVia: v.optional(managedViaValidator),
 	managementUrl: v.optional(v.string()),
+	providerPurchase: v.optional(providerPurchaseInfoValidator),
 });
 
 const billingCustomerContextValidator = v.object({
@@ -110,6 +123,14 @@ type BillingStatus =
 type BillingSource = "revenuecat" | "manual_comp";
 type BillingPeriod = "monthly" | "annual";
 type ManagedVia = "app_store" | "web";
+type ProviderPurchaseInfo = {
+	providerPurchaseKey: string;
+	store: string;
+	storeTransactionId: string;
+	productIdentifier?: string;
+	isSandbox?: boolean;
+	ownershipType?: string;
+};
 type TrialClaimState =
 	| "reserved"
 	| "started"
@@ -149,6 +170,7 @@ type ProviderState = {
 	billingPeriod?: BillingPeriod;
 	managedVia?: ManagedVia;
 	managementUrl?: string;
+	providerPurchase?: ProviderPurchaseInfo;
 };
 type AccessRowPatch = Partial<
 	Pick<
@@ -172,6 +194,16 @@ type AccessRowPatch = Partial<
 		| "lastProviderSyncError"
 	>
 >;
+
+function restoreLinkedElsewhereError(): ConvexError<{
+	code: typeof RESTORE_LINKED_ELSEWHERE_CODE;
+	message: typeof RESTORE_LINKED_ELSEWHERE_MESSAGE;
+}> {
+	return new ConvexError({
+		code: RESTORE_LINKED_ELSEWHERE_CODE,
+		message: RESTORE_LINKED_ELSEWHERE_MESSAGE,
+	});
+}
 
 function cleanOptionalString(value: string | undefined): string | undefined {
 	const trimmed = value?.trim();
@@ -394,6 +426,130 @@ async function upsertAccessRow(
 		lastKnownGoodAt: patch.lastKnownGoodAt,
 		lastProviderSyncFailedAt: patch.lastProviderSyncFailedAt,
 		lastProviderSyncError: patch.lastProviderSyncError,
+	});
+}
+
+function isStrictProviderPurchase(
+	providerPurchase: ProviderPurchaseInfo | undefined,
+): providerPurchase is ProviderPurchaseInfo {
+	return providerPurchase?.store === "app_store";
+}
+
+function isProviderPurchaseConflict(
+	row: Doc<"billingProviderPurchases">,
+	args: {
+		householdId: Id<"households">;
+		ownerUserId: Id<"users">;
+		appUserId: string;
+	},
+): boolean {
+	return (
+		row.householdId !== args.householdId ||
+		row.ownerUserId !== args.ownerUserId ||
+		row.revenueCatAppUserId !== args.appUserId
+	);
+}
+
+async function getProviderPurchaseRow(
+	ctx: QueryCtx | MutationCtx,
+	providerPurchaseKey: string,
+) {
+	return await ctx.db
+		.query("billingProviderPurchases")
+		.withIndex("by_providerPurchaseKey", (q) =>
+			q.eq("providerPurchaseKey", providerPurchaseKey),
+		)
+		.unique();
+}
+
+async function ensureProviderPurchaseCanLink(
+	ctx: MutationCtx,
+	args: {
+		state: ProviderState;
+		householdId: Id<"households">;
+		ownerUserId: Id<"users">;
+		appUserId: string;
+		requireProviderPurchaseKeyForRestore?: boolean;
+	},
+) {
+	if (
+		args.requireProviderPurchaseKeyForRestore === true &&
+		args.state.entitlementActive &&
+		args.state.managedVia === "app_store" &&
+		!args.state.providerPurchase
+	) {
+		throw restoreLinkedElsewhereError();
+	}
+	const providerPurchase = args.state.providerPurchase;
+	if (
+		!args.state.entitlementActive ||
+		!isStrictProviderPurchase(providerPurchase)
+	) {
+		return;
+	}
+	const existing = await getProviderPurchaseRow(
+		ctx,
+		providerPurchase.providerPurchaseKey,
+	);
+	if (existing && isProviderPurchaseConflict(existing, args)) {
+		throw restoreLinkedElsewhereError();
+	}
+}
+
+async function upsertProviderPurchaseLedger(
+	ctx: MutationCtx,
+	args: {
+		providerPurchase: ProviderPurchaseInfo | undefined;
+		householdId: Id<"households">;
+		ownerUserId: Id<"users">;
+		appUserId: string;
+		status: BillingStatus;
+		entitlementActive: boolean;
+		nowTs: number;
+	},
+) {
+	if (!args.providerPurchase) return;
+	const existing = await getProviderPurchaseRow(
+		ctx,
+		args.providerPurchase.providerPurchaseKey,
+	);
+	if (existing) {
+		if (
+			args.entitlementActive &&
+			isStrictProviderPurchase(args.providerPurchase) &&
+			isProviderPurchaseConflict(existing, args)
+		) {
+			throw restoreLinkedElsewhereError();
+		}
+		await ctx.db.patch(existing._id, {
+			store: args.providerPurchase.store,
+			storeTransactionId: args.providerPurchase.storeTransactionId,
+			productIdentifier: args.providerPurchase.productIdentifier,
+			isSandbox: args.providerPurchase.isSandbox,
+			ownershipType: args.providerPurchase.ownershipType,
+			householdId: args.householdId,
+			ownerUserId: args.ownerUserId,
+			revenueCatAppUserId: args.appUserId,
+			status: args.status,
+			entitlementActive: args.entitlementActive,
+			lastSeenAt: args.nowTs,
+		});
+		return;
+	}
+	await ctx.db.insert("billingProviderPurchases", {
+		providerPurchaseKey: args.providerPurchase.providerPurchaseKey,
+		store: args.providerPurchase.store,
+		storeTransactionId: args.providerPurchase.storeTransactionId,
+		productIdentifier: args.providerPurchase.productIdentifier,
+		isSandbox: args.providerPurchase.isSandbox,
+		ownershipType: args.providerPurchase.ownershipType,
+		householdId: args.householdId,
+		ownerUserId: args.ownerUserId,
+		revenueCatAppUserId: args.appUserId,
+		status: args.status,
+		entitlementActive: args.entitlementActive,
+		firstSeenAt: args.nowTs,
+		lastSeenAt: args.nowTs,
 	});
 }
 
@@ -919,6 +1075,16 @@ function asString(value: unknown): string | undefined {
 	return typeof value === "string" ? value : undefined;
 }
 
+function asStringOrNumber(value: unknown): string | undefined {
+	if (typeof value === "string") return cleanOptionalString(value);
+	if (typeof value === "number" && Number.isFinite(value)) return String(value);
+	return undefined;
+}
+
+function asBoolean(value: unknown): boolean | undefined {
+	return typeof value === "boolean" ? value : undefined;
+}
+
 function parseDateMs(value: unknown): number | undefined {
 	if (typeof value !== "string") return undefined;
 	const parsed = Date.parse(value);
@@ -1001,15 +1167,49 @@ function getRelevantProductIdentifier(
 	);
 }
 
+function getProviderPurchaseInfo(
+	subscription: Record<string, unknown> | undefined,
+	productIdentifier: string | undefined,
+): ProviderPurchaseInfo | undefined {
+	if (!subscription) return undefined;
+	const store = cleanOptionalString(
+		asString(subscription.store),
+	)?.toLowerCase();
+	const storeTransactionId = asStringOrNumber(
+		subscription.store_transaction_id,
+	);
+	if (!store || !storeTransactionId) return undefined;
+
+	const providerPurchase: ProviderPurchaseInfo = {
+		providerPurchaseKey: `${store}:${storeTransactionId}`,
+		store,
+		storeTransactionId,
+	};
+	if (productIdentifier) providerPurchase.productIdentifier = productIdentifier;
+	const isSandbox = asBoolean(subscription.is_sandbox);
+	if (isSandbox !== undefined) providerPurchase.isSandbox = isSandbox;
+	const ownershipType = cleanOptionalString(
+		asString(subscription.ownership_type),
+	);
+	if (ownershipType) providerPurchase.ownershipType = ownershipType;
+	return providerPurchase;
+}
+
 function deriveProviderState(payload: unknown, nowTs: number): ProviderState {
 	const subscriber = getSubscriber(payload);
 	const entitlements = getRecordMap(subscriber.entitlements);
 	const entitlement = entitlements[HOUSEHOLD_ENTITLEMENT_ID];
 	const subscription = getRelevantSubscription(subscriber, entitlement);
-	const billingPeriod = classifyBillingPeriod(
-		getRelevantProductIdentifier(subscriber, entitlement),
+	const productIdentifier = getRelevantProductIdentifier(
+		subscriber,
+		entitlement,
 	);
+	const billingPeriod = classifyBillingPeriod(productIdentifier);
 	const managedVia = classifyManagedVia(subscription);
+	const providerPurchase = getProviderPurchaseInfo(
+		subscription,
+		productIdentifier,
+	);
 	const entitlementExpiresAt = parseDateMs(entitlement?.expires_date);
 	const subscriptionExpiresAt = parseDateMs(subscription?.expires_date);
 	const graceEndsAt =
@@ -1035,6 +1235,7 @@ function deriveProviderState(payload: unknown, nowTs: number): ProviderState {
 			entitlementActive: false,
 			managedVia,
 			managementUrl,
+			providerPurchase,
 		};
 	}
 
@@ -1076,6 +1277,7 @@ function deriveProviderState(payload: unknown, nowTs: number): ProviderState {
 		billingPeriod,
 		managedVia,
 		managementUrl,
+		providerPurchase,
 	};
 }
 
@@ -1113,6 +1315,7 @@ export const applyRevenueCatSync = internalMutation({
 		preferredHouseholdId: v.optional(v.id("households")),
 		preferredOwnerUserId: v.optional(v.id("users")),
 		skipUnentitledAccessInsert: v.optional(v.boolean()),
+		requireProviderPurchaseKeyForRestore: v.optional(v.boolean()),
 	},
 	returns: billingAccessValidator,
 	handler: async (ctx, args) => {
@@ -1166,6 +1369,15 @@ export const applyRevenueCatSync = internalMutation({
 			throw new ConvexError("No mapped Solenne billing customer");
 		}
 
+		await ensureProviderPurchaseCanLink(ctx, {
+			state: args.state,
+			householdId,
+			ownerUserId,
+			appUserId: args.appUserId,
+			requireProviderPurchaseKeyForRestore:
+				args.requireProviderPurchaseKeyForRestore,
+		});
+
 		const householdClaims = claims.filter(
 			(claim) => claim.householdId === householdId,
 		);
@@ -1198,6 +1410,15 @@ export const applyRevenueCatSync = internalMutation({
 			lastKnownGoodAt: knownGoodActive ? args.syncedAt : undefined,
 			lastProviderSyncFailedAt: undefined,
 			lastProviderSyncError: undefined,
+		});
+		await upsertProviderPurchaseLedger(ctx, {
+			providerPurchase: args.state.providerPurchase,
+			householdId,
+			ownerUserId,
+			appUserId: args.appUserId,
+			status: args.state.status,
+			entitlementActive: args.state.entitlementActive,
+			nowTs: args.syncedAt,
 		});
 
 		if (householdClaims.length === 0) {
@@ -1371,6 +1592,47 @@ export const recordProviderSyncFailure = internalMutation({
 	},
 });
 
+export const recordRestoreConflict = internalMutation({
+	args: {
+		householdId: v.optional(v.id("households")),
+		ownerUserId: v.optional(v.id("users")),
+		appUserId: v.string(),
+		errorMessage: v.string(),
+		failedAt: v.number(),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		if (args.householdId === undefined) return null;
+		await safeRecordBillingMetricEventForMutation(ctx, {
+			householdId: args.householdId,
+			userId: args.ownerUserId,
+			revenueCatAppUserId: args.appUserId,
+			name: "restore_conflict_detected",
+			source: "convex",
+			idempotencyKey: `restore_conflict_detected:${args.householdId}:${args.appUserId}:${args.failedAt}`,
+			createdAt: args.failedAt,
+			metadata: {
+				error: args.errorMessage.slice(0, 120),
+			},
+		});
+		return null;
+	},
+});
+
+function isRestoreLinkedElsewhereError(error: unknown): boolean {
+	const message = error instanceof Error ? error.message : String(error);
+	const data =
+		error instanceof ConvexError
+			? asRecord(error.data)
+			: asRecord((error as { data?: unknown })?.data);
+	return (
+		asString(data?.code) === RESTORE_LINKED_ELSEWHERE_CODE ||
+		asString(data?.message) === RESTORE_LINKED_ELSEWHERE_MESSAGE ||
+		message.includes(RESTORE_LINKED_ELSEWHERE_MESSAGE) ||
+		message.includes(RESTORE_LINKED_ELSEWHERE_CODE)
+	);
+}
+
 async function syncAppUserId(
 	ctx: ActionCtx,
 	appUserId: string,
@@ -1378,6 +1640,7 @@ async function syncAppUserId(
 		preferredHouseholdId?: Id<"households">;
 		preferredOwnerUserId?: Id<"users">;
 		skipUnentitledAccessInsert?: boolean;
+		requireProviderPurchaseKeyForRestore?: boolean;
 	} = {},
 ): Promise<BillingAccess> {
 	const nowTs = Date.now();
@@ -1391,10 +1654,22 @@ async function syncAppUserId(
 			preferredHouseholdId: options.preferredHouseholdId,
 			preferredOwnerUserId: options.preferredOwnerUserId,
 			skipUnentitledAccessInsert: options.skipUnentitledAccessInsert,
+			requireProviderPurchaseKeyForRestore:
+				options.requireProviderPurchaseKeyForRestore,
 		});
 	} catch (error) {
 		const errorMessage =
 			error instanceof Error ? error.message : "RevenueCat sync failed";
+		if (isRestoreLinkedElsewhereError(error)) {
+			await ctx.runMutation(internal.billing.recordRestoreConflict, {
+				householdId: options.preferredHouseholdId,
+				ownerUserId: options.preferredOwnerUserId,
+				appUserId,
+				errorMessage,
+				failedAt: nowTs,
+			});
+			throw restoreLinkedElsewhereError();
+		}
 		await ctx.runMutation(internal.billing.recordProviderSyncFailure, {
 			appUserId,
 			errorMessage,
@@ -1403,6 +1678,213 @@ async function syncAppUserId(
 		throw error;
 	}
 }
+
+export const listAccessRowsForProviderPurchaseBackfill = internalQuery({
+	args: {
+		paginationOpts: paginationOptsValidator,
+	},
+	returns: v.object({
+		page: v.array(
+			v.object({
+				householdId: v.id("households"),
+				ownerUserId: v.optional(v.id("users")),
+				revenueCatAppUserId: v.optional(v.string()),
+				status: billingStatusValidator,
+				entitlementActive: v.boolean(),
+			}),
+		),
+		isDone: v.boolean(),
+		continueCursor: v.string(),
+	}),
+	handler: async (ctx, args) => {
+		const result = await ctx.db
+			.query("householdBillingAccess")
+			.paginate(args.paginationOpts);
+		return {
+			page: result.page.map((row) => ({
+				householdId: row.householdId,
+				ownerUserId: row.ownerUserId,
+				revenueCatAppUserId: row.revenueCatAppUserId,
+				status: row.status,
+				entitlementActive: row.entitlementActive,
+			})),
+			isDone: result.isDone,
+			continueCursor: result.continueCursor,
+		};
+	},
+});
+
+export const upsertProviderPurchaseLedgerForBackfill = internalMutation({
+	args: {
+		providerPurchase: providerPurchaseInfoValidator,
+		householdId: v.id("households"),
+		ownerUserId: v.id("users"),
+		appUserId: v.string(),
+		status: billingStatusValidator,
+		entitlementActive: v.boolean(),
+		nowTs: v.number(),
+		dryRun: v.optional(v.boolean()),
+	},
+	returns: v.object({
+		result: v.union(
+			v.literal("would_insert"),
+			v.literal("would_update"),
+			v.literal("inserted"),
+			v.literal("updated"),
+			v.literal("conflict"),
+		),
+		conflictingHouseholdId: v.optional(v.id("households")),
+	}),
+	handler: async (ctx, args) => {
+		const existing = await getProviderPurchaseRow(
+			ctx,
+			args.providerPurchase.providerPurchaseKey,
+		);
+		if (
+			existing &&
+			args.entitlementActive &&
+			isStrictProviderPurchase(args.providerPurchase) &&
+			isProviderPurchaseConflict(existing, {
+				householdId: args.householdId,
+				ownerUserId: args.ownerUserId,
+				appUserId: args.appUserId,
+			})
+		) {
+			return {
+				result: "conflict" as const,
+				conflictingHouseholdId: existing.householdId,
+			};
+		}
+		if (args.dryRun === true) {
+			return {
+				result: existing
+					? ("would_update" as const)
+					: ("would_insert" as const),
+			};
+		}
+		await upsertProviderPurchaseLedger(ctx, {
+			providerPurchase: args.providerPurchase,
+			householdId: args.householdId,
+			ownerUserId: args.ownerUserId,
+			appUserId: args.appUserId,
+			status: args.status,
+			entitlementActive: args.entitlementActive,
+			nowTs: args.nowTs,
+		});
+		return { result: existing ? ("updated" as const) : ("inserted" as const) };
+	},
+});
+
+export const backfillProviderPurchaseLedger = internalAction({
+	args: {
+		dryRun: v.optional(v.boolean()),
+		pageSize: v.optional(v.number()),
+	},
+	returns: v.object({
+		dryRun: v.boolean(),
+		scannedAccessRows: v.number(),
+		fetchedCustomers: v.number(),
+		wouldInsert: v.number(),
+		wouldUpdate: v.number(),
+		inserted: v.number(),
+		updated: v.number(),
+		conflicts: v.number(),
+		missingProviderPurchaseKey: v.number(),
+		skippedMissingCustomer: v.number(),
+		skippedMissingOwner: v.number(),
+		failedFetches: v.number(),
+	}),
+	handler: async (ctx, args) => {
+		const dryRun = args.dryRun !== false;
+		const pageSize = Math.min(Math.max(args.pageSize ?? 50, 1), 100);
+		const summary = {
+			dryRun,
+			scannedAccessRows: 0,
+			fetchedCustomers: 0,
+			wouldInsert: 0,
+			wouldUpdate: 0,
+			inserted: 0,
+			updated: 0,
+			conflicts: 0,
+			missingProviderPurchaseKey: 0,
+			skippedMissingCustomer: 0,
+			skippedMissingOwner: 0,
+			failedFetches: 0,
+		};
+		let cursor: string | null = null;
+		let isDone = false;
+		while (!isDone) {
+			const batch: {
+				page: Array<{
+					householdId: Id<"households">;
+					ownerUserId?: Id<"users">;
+					revenueCatAppUserId?: string;
+					status: BillingStatus;
+					entitlementActive: boolean;
+				}>;
+				isDone: boolean;
+				continueCursor: string;
+			} = await ctx.runQuery(
+				internal.billing.listAccessRowsForProviderPurchaseBackfill,
+				{
+					paginationOpts: { numItems: pageSize, cursor },
+				},
+			);
+			for (const row of batch.page) {
+				summary.scannedAccessRows += 1;
+				if (!row.revenueCatAppUserId) {
+					summary.skippedMissingCustomer += 1;
+					continue;
+				}
+				if (!row.ownerUserId) {
+					summary.skippedMissingOwner += 1;
+					continue;
+				}
+				try {
+					const payload = await fetchRevenueCatCustomerInfo(
+						row.revenueCatAppUserId,
+					);
+					summary.fetchedCustomers += 1;
+					const state = deriveProviderState(payload, Date.now());
+					if (!state.providerPurchase) {
+						summary.missingProviderPurchaseKey += 1;
+						continue;
+					}
+					const result: {
+						result:
+							| "would_insert"
+							| "would_update"
+							| "inserted"
+							| "updated"
+							| "conflict";
+					} = await ctx.runMutation(
+						internal.billing.upsertProviderPurchaseLedgerForBackfill,
+						{
+							providerPurchase: state.providerPurchase,
+							householdId: row.householdId,
+							ownerUserId: row.ownerUserId,
+							appUserId: row.revenueCatAppUserId,
+							status: state.status,
+							entitlementActive: state.entitlementActive,
+							nowTs: Date.now(),
+							dryRun,
+						},
+					);
+					if (result.result === "would_insert") summary.wouldInsert += 1;
+					if (result.result === "would_update") summary.wouldUpdate += 1;
+					if (result.result === "inserted") summary.inserted += 1;
+					if (result.result === "updated") summary.updated += 1;
+					if (result.result === "conflict") summary.conflicts += 1;
+				} catch {
+					summary.failedFetches += 1;
+				}
+			}
+			cursor = batch.continueCursor;
+			isDone = batch.isDone;
+		}
+		return summary;
+	},
+});
 
 export const syncCurrentUserBillingState = action({
 	args: {
@@ -1438,6 +1920,7 @@ export const syncCurrentUserRestoredBillingState = action({
 			preferredHouseholdId: customer.householdId,
 			preferredOwnerUserId: customer.userId,
 			skipUnentitledAccessInsert: true,
+			requireProviderPurchaseKeyForRestore: true,
 		});
 	},
 });

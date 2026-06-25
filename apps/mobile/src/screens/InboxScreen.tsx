@@ -15,6 +15,7 @@ import { CandidateSection } from "./inbox/CandidateSection";
 import { FirstCandidateBanner } from "./inbox/FirstCandidateBanner";
 import { ForwardingHint } from "./inbox/ForwardingHint";
 import { MobileInboxSections } from "./inbox/MobileInboxSections";
+import { ReadOnlyBanner } from "./inbox/ReadOnlyBanner";
 import { ContextualTip } from "./onboarding/ContextualTip";
 import { useMobileInboxController } from "./useMobileInboxController";
 
@@ -61,6 +62,12 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 	const [isChecklistDismissedLocally, setIsChecklistDismissedLocally] =
 		useState(false);
 	const currentUser = useQuery(api.users.getCurrentUser);
+	const access = useQuery(
+		api.billing.getAccess,
+		household ? { householdId: household._id } : "skip",
+	);
+	const showReadOnlyBanner =
+		Boolean(access?.enforced) && access?.entitlementActive === false;
 	const showApproveTip =
 		currentUser !== undefined &&
 		currentUser !== null &&
@@ -114,6 +121,10 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 					</Text>
 				</Pressable>
 			</View>
+
+			{showReadOnlyBanner && access ? (
+				<ReadOnlyBanner status={access.status} />
+			) : null}
 
 			{forwardingInbox?.forwardingAddress ? (
 				<ForwardingHint address={forwardingInbox.forwardingAddress} />
@@ -199,18 +210,20 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 						<Text className="text-espresso font-body-bold text-[16px] leading-[22px] text-center">
 							{hasReceivedEmail
 								? "You're all caught up"
-								: "Waiting for your first email"}
+								: "Forward your first email"}
 						</Text>
 						<Text className="text-espresso-50 font-body text-[13px] leading-[18px] text-center max-w-[280px]">
 							{hasReceivedEmail
 								? "Nothing to review right now. New suggestions will appear here as you forward more emails."
-								: "Forward a permission slip, fee notice, or event invite to the address above. Solenne will read it and post suggestions here in seconds."}
+								: "Send a permission slip, fee notice, or event invite to the address above — Solenne reads it and posts the dates and to-dos here in seconds."}
 						</Text>
 					</View>
 					<Text className="text-espresso-50 font-body text-[12px] leading-[16px] text-center">
-						You can also tap{" "}
-						<Text className="text-sage-dark font-body-bold">+</Text> below to
-						add an item by hand.
+						No email handy? Tap{" "}
+						<Text className="text-sage-dark font-body-bold">Ask Sol</Text>{" "}
+						below, or{" "}
+						<Text className="text-sage-dark font-body-bold">New task</Text> up
+						top to add one yourself.
 					</Text>
 				</View>
 			) : null}

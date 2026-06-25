@@ -547,7 +547,7 @@ describe("settings route", () => {
 		renderRoute("/settings?tab=billing");
 
 		expect(
-			await screen.findByText(/Only a household owner can manage billing/i),
+			await screen.findByText(/Billing is managed by a household owner/i),
 		).toBeInTheDocument();
 		expect(
 			screen.queryByRole("button", { name: /start 14-day free trial/i }),

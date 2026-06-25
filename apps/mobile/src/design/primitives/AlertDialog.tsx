@@ -16,6 +16,7 @@ type AlertDialogProps = {
 	cancelLabel?: string;
 	children?: ReactNode;
 	confirmLabel: string;
+	confirmDisabled?: boolean;
 	description: string;
 	onConfirm: () => void;
 	onOpenChange: (open: boolean) => void;
@@ -28,6 +29,7 @@ export const AlertDialog = ({
 	cancelLabel = "Cancel",
 	children,
 	confirmLabel,
+	confirmDisabled = false,
 	description,
 	onConfirm,
 	onOpenChange,
@@ -65,7 +67,12 @@ export const AlertDialog = ({
 					>
 						{cancelLabel}
 					</Button>
-					<Button style={{ flex: 1 }} variant="danger" onPress={onConfirm}>
+					<Button
+						disabled={confirmDisabled}
+						style={{ flex: 1 }}
+						variant="danger"
+						onPress={onConfirm}
+					>
 						{confirmLabel}
 					</Button>
 				</View>

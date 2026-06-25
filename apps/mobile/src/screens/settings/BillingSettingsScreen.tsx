@@ -27,11 +27,13 @@ import {
 	getPackage,
 	getRevenueCatErrorMessage,
 	getRevenueCatIosKey,
+	isRestoreLinkedElsewhereError,
 	isUserCancelledError,
 	logInRevenueCat,
 	type NativePackageInfo,
 	presentCustomerCenter,
 	purchaseTrialPackage,
+	RESTORE_LINKED_ELSEWHERE_MESSAGE,
 	restoreRevenueCatPurchases,
 } from "@/lib/revenueCatNative";
 
@@ -249,6 +251,26 @@ export const BillingSettingsScreen = () => {
 	].join(" · ");
 
 	const getStatusLine = (): string => {
+		// Non-owner members can't manage billing, so the status line is framed
+		// around the household rather than the personal "your subscription / next
+		// payment" wording the owner sees.
+		if (!isOwner) {
+			if (access.plan === "comp") {
+				return "This household has full access through a complimentary grant.";
+			}
+			if (isEntitled) {
+				if (access.status === "in_grace") {
+					return "Payment issue — a household owner needs to update billing. Existing reminders keep working.";
+				}
+				return "Household plan active — this household has full access.";
+			}
+			if (access.status === "canceled") {
+				return renewalDate
+					? `Household access continues until ${renewalDate}.`
+					: "This household's plan has been canceled.";
+			}
+			return "This household doesn't have an active plan. A household owner can start one.";
+		}
 		if (access.plan === "comp") {
 			return "This household has full access through a complimentary grant.";
 		}
@@ -363,6 +385,7 @@ export const BillingSettingsScreen = () => {
 				surface: "ios",
 				source: "settings",
 				entitlementActive: restoredAccess.entitlementActive,
+				outcome: restoredAccess.entitlementActive ? "restored" : "none_found",
 			});
 			setMessage(
 				restoredAccess.entitlementActive
@@ -370,11 +393,15 @@ export const BillingSettingsScreen = () => {
 					: "No active Solenne purchases were found for this App Store account.",
 			);
 		} catch (error) {
-			const errorMessage = getRevenueCatErrorMessage(error);
+			const linkedElsewhere = isRestoreLinkedElsewhereError(error);
+			const errorMessage = linkedElsewhere
+				? RESTORE_LINKED_ELSEWHERE_MESSAGE
+				: getRevenueCatErrorMessage(error);
 			trackEvent("billing_restore_failed", {
 				surface: "ios",
 				source: "settings",
 				error: errorMessage,
+				outcome: linkedElsewhere ? "linked_elsewhere" : "failed",
 			});
 			setMessage(errorMessage);
 		} finally {
@@ -530,8 +557,7 @@ export const BillingSettingsScreen = () => {
 				{!isOwner ? (
 					<View className="rounded-lg bg-oat-light px-3 py-2">
 						<Text className="text-espresso-50 font-body text-[12px] leading-[17px]">
-							Only a household owner can manage billing. You can still see the
-							current access state.
+							Billing is managed by a household owner.
 						</Text>
 					</View>
 				) : null}

@@ -12,9 +12,6 @@ jest.mock("@/convex/api", () => ({
 		households: { getCurrentHousehold: "getCurrentHousehold" },
 		forwarding: { getCurrentHouseholdForwardingInbox: "getForwardingInbox" },
 		billing: { getAccess: "getAccess" },
-		email_usage: { getHouseholdEmailUsage: "emailUsage" },
-		image_usage: { getHouseholdImageUsage: "imageUsage" },
-		ai_usage: { getHouseholdAiUsage: "aiUsage" },
 	},
 }));
 

@@ -22,8 +22,15 @@ export const InboxEmptyState = ({ hasReceivedEmail }: InboxEmptyStateProps) => {
 			<p className="mx-auto mt-1.5 max-w-md text-sm text-espresso-50">
 				{hasReceivedEmail
 					? "Nothing to review right now. New suggestions will show up here as you forward emails."
-					: "Forward a school email above and Solenne will pull out the dates, deadlines, and to-dos."}
+					: "Send a permission slip, fee notice, or event invite above — Solenne pulls out the dates, deadlines, and to-dos for you."}
 			</p>
+			{hasReceivedEmail ? null : (
+				<p className="mx-auto mt-2 max-w-md text-xs text-espresso-50">
+					No email yet? Ask <span className="font-semibold">Sol</span> or hit{" "}
+					<span className="font-semibold">Create manually</span> to add one
+					yourself.
+				</p>
+			)}
 		</div>
 	);
 };

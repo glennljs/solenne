@@ -21,7 +21,7 @@ import {
 	getAuthCompletionHref,
 	readAuthRedirectState,
 } from "@/auth/authRedirects";
-import { Button, Card, Input } from "@/design/primitives";
+import { BrandMark, Button, Card, Input } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { getMobileEnv } from "@/env";
 import { trackEvent } from "@/lib/analytics";
@@ -395,11 +395,7 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 	return (
 		<ScreenScaffold avoidKeyboard>
 			<View className="items-center flex-row gap-2 pt-8">
-				<View className="items-center bg-sage rounded-full h-[28px] justify-center w-[28px]">
-					<Text className="text-surface font-display text-[16px] leading-[20px]">
-						S
-					</Text>
-				</View>
+				<BrandMark size={28} />
 				<Text className="text-espresso font-display text-[20px]">Solenne</Text>
 			</View>
 

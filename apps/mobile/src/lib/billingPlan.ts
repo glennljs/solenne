@@ -1,13 +1,13 @@
 // In-app billing copy/pricing for mobile. Mirrors `apps/web/src/lib/billingPlan.ts`
 // so both surfaces stay in parity. The live price is read from the RevenueCat
 // package; these are the fallbacks and must match marketing copy
-// ("14-day free trial, then $9/month").
+// ("14-day free trial, then $9.99/month").
 
 export type UsageCap = "unlimited" | number;
 export type BillingPeriod = "monthly" | "annual";
 
 export const PLAN_NAME = "Household";
-export const MONTHLY_PRICE_FALLBACK = "$9";
+export const MONTHLY_PRICE_FALLBACK = "$9.99";
 export const TRIAL_LENGTH_DAYS = 14;
 export const SUPPORT_EMAIL = "support@solenne.life";
 

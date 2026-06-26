@@ -35,7 +35,7 @@ export function HomeFinalCta() {
 					</a>
 				</div>
 				<p className="mb-0 mt-4 text-xs text-espresso-50">
-					No charge today. Then $9/month unless you cancel.
+					No charge today. Then $9.99/month unless you cancel.
 				</p>
 			</div>
 		</section>

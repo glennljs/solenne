@@ -842,7 +842,7 @@
 					</tr>
 					<tr>
 						<td>Access helper</td>
-						<td>Add <span class="code">getHouseholdBillingAccess(ctx, householdId)</span> that returns plan, status, source, renewal/end dates, <span class="code">canActivateForwarding</span>, <span class="code">canIngestEmail</span>, <span class="code">canProcessLlm</span>, and outage-safe authorization hints. Caps and feature flags are derived at read time from a versioned plan-config map keyed by plan, never stored per household.</td>
+						<td>Add <span class="code">getHouseholdBillingAccess(ctx, householdId)</span> that returns plan, status, source, renewal/end dates, <span class="code">canIngestEmail</span>, <span class="code">canProcessLlm</span>, and outage-safe authorization hints. Caps and feature flags are derived at read time from a versioned plan-config map keyed by plan, never stored per household.</td>
 						<td>Email, image, AI usage, source activation, and inbound email handling read from one helper instead of duplicating plan logic. Changing a cap is a config edit, not a data migration of every household record.</td>
 					</tr>
 					<tr>
@@ -867,13 +867,13 @@
 					</tr>
 					<tr>
 						<td>Enforcement</td>
-						<td>Gate forwarding activation, inbound body storage, attachment extraction, and LLM processing for any household without active trial, paid, or comp access, as soon as the mirror is stable.</td>
+						<td>Gate inbound body storage, attachment extraction, and LLM processing for any household without active trial, paid, or comp access, as soon as the mirror is stable. Forwarding address provisioning remains open.</td>
 						<td>Known paid and comped households fail open during short provider outages via a last-known-good entitlement cache with a TTL; unpaid households fail closed only after a clear no-access state.</td>
 					</tr>
 					<tr>
 						<td>Forwarding activation</td>
-						<td>Keep account creation and household creation open, but do not expose a usable forwarding address or send setup instructions until <span class="code">canActivateForwarding</span> is true. If a source row is created before billing, keep it internally inactive and hide/copy-disable the address in clients.</td>
-						<td>A new user can understand the setup checklist before checkout, but cannot start unpaid email ingestion. The welcome email, onboarding screen, web Settings, and mobile Connections screen must all use the same activation state.</td>
+						<td>Keep account creation, household creation, forwarding address provisioning, and setup instructions open. Billing enforcement starts when an inbound email arrives and before any body fetch or processing.</td>
+						<td>A new user can complete setup before checkout, but cannot start unpaid email ingestion. The welcome email, onboarding screen, web Settings, and mobile Connections screen can all show the address.</td>
 					</tr>
 					<tr>
 						<td>Inbound unpaid email</td>
@@ -1140,13 +1140,13 @@
 					</tr>
 					<tr>
 						<td>Where to gate unpaid users</td>
-						<td>Gate forwarding activation, inbound body storage, attachment extraction, and LLM processing, not account creation or household creation.</td>
+						<td>Gate inbound body storage, attachment extraction, and LLM processing, not account creation, household creation, or forwarding address setup.</td>
 						<td>Lets users understand setup before payment while avoiding unpaid variable-cost work and avoiding durable storage of full email content for unpaid households.</td>
 					</tr>
 					<tr>
 						<td>Forwarding activation</td>
-						<td>Do not show or email a usable forwarding address until the household has active trial, paid, legacy, or grace access.</td>
-						<td>Prevents a confusing state where users can forward mail but Solenne refuses to process it, and keeps billing gates aligned across onboarding, Settings, and inbound email handling.</td>
+						<td>Show and email the forwarding address as part of setup regardless of billing state.</td>
+						<td>Keeps setup simple while the backend still prevents unpaid body storage and processing at ingestion time.</td>
 					</tr>
 					<tr>
 						<td>Trial abuse prevention</td>
@@ -1328,13 +1328,13 @@
 						</tr>
 						<tr>
 							<td>A3 Access helper</td>
-							<td>New <span class="code">convex/billing.ts</span>: <span class="code">getHouseholdBillingAccess(ctx, householdId)</span> → plan/status/caps/<span class="code">canActivateForwarding</span>/<span class="code">canIngestEmail</span>/<span class="code">canProcessLlm</span>. Comp = all open. Grace = reminders fire, new ingestion stops. Fail-open within TTL on provider error.</td>
+							<td>New <span class="code">convex/billing.ts</span>: <span class="code">getHouseholdBillingAccess(ctx, householdId)</span> → plan/status/caps/<span class="code">canIngestEmail</span>/<span class="code">canProcessLlm</span>. Comp = processing gates open. Grace = reminders fire, new ingestion stops. Fail-open within TTL on provider error.</td>
 							<td>Every gate and usage path reads this one helper; states unit-tested incl. fail-open vs fail-closed.</td>
 						</tr>
 						<tr>
 							<td>A4 Comp grant</td>
 							<td>Internal <span class="code">grantComp({ householdId, reason })</span> inserts a <span class="code">billingManualGrants</span> row; run once for the existing household via <span class="code">npx convex run</span>.</td>
-							<td>That household reads <span class="code">plan:"comp"</span>, all gates open, before any enforcement.</td>
+							<td>That household reads <span class="code">plan:"comp"</span>, processing gates open, before any enforcement.</td>
 						</tr>
 						<tr>
 							<td>A5 Purchase prep</td>
@@ -1358,8 +1358,8 @@
 						</tr>
 						<tr>
 							<td>A9 Gates (dark)</td>
-							<td>Gate the three call sites on <span class="code">canActivateForwarding</span>/<span class="code">canIngestEmail</span> (before body storage)/<span class="code">canProcessLlm</span>, all behind <span class="code">ENFORCE_BILLING</span>.</td>
-							<td>Flag off = identical to today; flag on = unpaid new household can't expose an address, store bodies, or trigger LLM cost.</td>
+							<td>Gate inbound ingestion on <span class="code">canIngestEmail</span> before body storage, and extraction/attachment processing on <span class="code">canProcessLlm</span>, all behind <span class="code">ENFORCE_BILLING</span>.</td>
+							<td>Flag off = identical to today; flag on = unpaid new household can expose an address but cannot store bodies or trigger LLM cost.</td>
 						</tr>
 						<tr>
 							<td>A10 Tests</td>

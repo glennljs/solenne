@@ -132,7 +132,6 @@ const buildAccess = (overrides: AccessOverrides = {}) => ({
 	caps: { email: 250, image: 75, ai: 250 },
 	partnerInvite: false,
 	enforced: true,
-	canActivateForwarding: false,
 	canIngestEmail: false,
 	canProcessLlm: false,
 	...overrides,
@@ -215,7 +214,6 @@ describe("BillingSettingsScreen", () => {
 				plan: "household",
 				status: "active",
 				entitlementActive: true,
-				canActivateForwarding: true,
 				canIngestEmail: true,
 				canProcessLlm: true,
 				managementUrl: "https://manage.example/sub",
@@ -244,7 +242,6 @@ describe("BillingSettingsScreen", () => {
 				plan: "household",
 				status: "active",
 				entitlementActive: true,
-				canActivateForwarding: true,
 				canIngestEmail: true,
 				canProcessLlm: true,
 				managementUrl: "https://manage.example/sub",
@@ -355,10 +352,8 @@ describe("BillingSettingsScreen", () => {
 		expect(screen.queryByText("Start 14-day free trial")).toBeNull();
 	});
 
-	test("shows forwarding as ready while billing enforcement is dark", async () => {
-		setQueries({
-			access: buildAccess({ enforced: false, canActivateForwarding: false }),
-		});
+	test("shows forwarding as ready without a billing lock", async () => {
+		setQueries({ access: buildAccess({ enforced: true }) });
 
 		render(<BillingSettingsScreen />);
 
@@ -386,7 +381,6 @@ describe("BillingSettingsScreen", () => {
 				plan: "household",
 				status: "active",
 				entitlementActive: true,
-				canActivateForwarding: true,
 				canIngestEmail: true,
 				canProcessLlm: true,
 				managedVia: "web",

@@ -132,7 +132,7 @@ export function Hero({
             </a>
           </div>
           <p className="text-xs text-espresso-50 m-0">
-            No charge today. Then $9/month unless you cancel.
+            No charge today. Then $9.99/month unless you cancel.
           </p>
         </div>
 

@@ -20,23 +20,9 @@ export const ConnectionsSettingsScreen = () => {
 		api.forwarding.getCurrentHouseholdForwardingInbox,
 		household ? { householdId: household._id } : "skip",
 	);
-	const access = useQuery(
-		api.billing.getAccess,
-		household ? { householdId: household._id } : "skip",
-	);
 	const isLoading = household === undefined || forwardingInbox === undefined;
 	const isActive = forwardingInbox?.status === "active";
-	// Don't let members copy or share a forwarding address the household can't
-	// actually use — gate on the same access helper the backend ingestion gate
-	// reads. But only treat a false gate as a hard lock when billing enforcement
-	// is on: while dark (`ENFORCE_BILLING` off) the backend still processes for
-	// everyone, so an existing unmirrored/uncomped household must keep the copy
-	// action rather than read as locked.
-	const forwardingLocked = access?.enforced && !access.canActivateForwarding;
-	const canCopyAddress =
-		Boolean(forwardingInbox?.forwardingAddress) &&
-		access !== undefined &&
-		!forwardingLocked;
+	const canCopyAddress = Boolean(forwardingInbox?.forwardingAddress);
 	const forwardingAddress =
 		forwardingInbox?.forwardingAddress ?? "Forwarding address pending";
 	const lastReceivedAt = forwardingInbox?.lastReceivedAt;
@@ -76,12 +62,6 @@ export const ConnectionsSettingsScreen = () => {
 					}
 					text={forwardingInbox?.forwardingAddress ?? ""}
 				/>
-				{forwardingLocked ? (
-					<Text className="text-espresso-50 font-body text-[12px] leading-[16px] mt-1">
-						Forwarding is locked until this household has trial, paid, or comp
-						access. Manage it in Settings → Billing.
-					</Text>
-				) : null}
 			</View>
 
 			<SettingsGroup

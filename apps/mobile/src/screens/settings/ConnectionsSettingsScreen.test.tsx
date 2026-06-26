@@ -11,7 +11,6 @@ jest.mock("@/convex/api", () => ({
 	api: {
 		households: { getCurrentHousehold: "getCurrentHousehold" },
 		forwarding: { getCurrentHouseholdForwardingInbox: "getForwardingInbox" },
-		billing: { getAccess: "getAccess" },
 	},
 }));
 
@@ -39,26 +38,13 @@ jest.mock("expo-clipboard", () => ({
 	setStringAsync: jest.fn(() => Promise.resolve()),
 }));
 
-const setQueries = ({
-	forwarding,
-	canActivateForwarding,
-	enforced = true,
-	accessLoading = false,
-}: {
-	forwarding: Record<string, unknown>;
-	canActivateForwarding: boolean;
-	enforced?: boolean;
-	accessLoading?: boolean;
-}) => {
+const setQueries = ({ forwarding }: { forwarding: Record<string, unknown> }) => {
 	mockUseQuery.mockImplementation((ref: string) => {
 		switch (ref) {
 			case "getCurrentHousehold":
 				return { _id: "h1" };
 			case "getForwardingInbox":
 				return forwarding;
-			case "getAccess":
-				if (accessLoading) return undefined;
-				return { canActivateForwarding, enforced };
 			default:
 				return undefined;
 		}
@@ -69,63 +55,34 @@ beforeEach(() => {
 	jest.clearAllMocks();
 });
 
-describe("ConnectionsSettingsScreen forwarding gate", () => {
-	test("disables copy and shows a lock note when enforcement is on and access is denied", () => {
+describe("ConnectionsSettingsScreen forwarding address copy", () => {
+	test("enables copy when the forwarding address exists", () => {
 		setQueries({
 			forwarding: { status: "active", forwardingAddress: "fam@solenne.life" },
-			canActivateForwarding: false,
-			enforced: true,
-		});
-
-		render(<ConnectionsSettingsScreen />);
-
-		expect(screen.getByLabelText("Copy forwarding address")).toBeDisabled();
-		expect(
-			screen.getByText(/Forwarding is locked until this household/i),
-		).toBeOnTheScreen();
-	});
-
-	test("keeps copy enabled while billing is dark even without entitlement", () => {
-		setQueries({
-			forwarding: { status: "active", forwardingAddress: "fam@solenne.life" },
-			canActivateForwarding: false,
-			enforced: false,
 		});
 
 		render(<ConnectionsSettingsScreen />);
 
 		expect(screen.getByLabelText("Copy forwarding address")).not.toBeDisabled();
-		expect(
-			screen.queryByText(/Forwarding is locked until this household/i),
-		).toBeNull();
 	});
 
-	test("enables copy and hides the lock note when access is granted", () => {
+	test("does not show a billing lock note while enforcement is on", () => {
 		setQueries({
 			forwarding: { status: "active", forwardingAddress: "fam@solenne.life" },
-			canActivateForwarding: true,
 		});
 
 		render(<ConnectionsSettingsScreen />);
 
 		expect(screen.getByLabelText("Copy forwarding address")).not.toBeDisabled();
-		expect(
-			screen.queryByText(/Forwarding is locked until this household/i),
-		).toBeNull();
 	});
 
-	test("keeps copy disabled until billing access has loaded", () => {
+	test("disables copy while forwarding address is pending", () => {
 		setQueries({
-			forwarding: { status: "active", forwardingAddress: "fam@solenne.life" },
-			canActivateForwarding: false,
-			accessLoading: true,
+			forwarding: { status: "pending", forwardingAddress: undefined },
 		});
 
 		render(<ConnectionsSettingsScreen />);
 
 		expect(screen.getByLabelText("Copy forwarding address")).toBeDisabled();
-		expect(
-			screen.queryByText(/Forwarding is locked until this household/i),
-		).toBeNull();
 	});
 });

@@ -70,7 +70,8 @@ export function Pricing({ page = 'home' }: PricingProps = {}) {
           <p className="text-base text-espresso-50 mt-4 leading-relaxed">
             Full Household access during the trial: forwarding, extraction,
             your shared plan, partner invite, reminders, and source-linked
-            details. Then $9/month unless you cancel before renewal.
+            details. Then $9.99/month — or $79.99/year — unless you cancel
+            before renewal.
           </p>
         </div>
 
@@ -87,11 +88,15 @@ export function Pricing({ page = 'home' }: PricingProps = {}) {
 
           <div className="mt-6 flex items-baseline gap-2">
             <span className="font-display text-5xl md:text-6xl font-medium text-espresso leading-none">
-              $9
+              $9.99
             </span>
             <span className="text-sm text-espresso-50">/ month after trial</span>
           </div>
-          <p className="mt-3 text-sm text-espresso-50 leading-relaxed">
+          <p className="mt-3 text-sm text-espresso-75 leading-relaxed">
+            or <span className="font-medium text-espresso">$79.99/year</span> —
+            save 33%
+          </p>
+          <p className="mt-2 text-sm text-espresso-50 leading-relaxed">
             No charge today. One free trial per household.
           </p>
 
@@ -126,7 +131,8 @@ export function Pricing({ page = 'home' }: PricingProps = {}) {
             <ArrowRight className="w-4 h-4" />
           </a>
           <p className="text-xs text-espresso-50 text-center mt-3 mb-0">
-            No charge today. Then $9/month unless you cancel before renewal.
+            No charge today. Then $9.99/month or $79.99/year unless you cancel
+            before renewal.
           </p>
         </div>
 

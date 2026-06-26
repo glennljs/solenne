@@ -204,7 +204,7 @@ export function HomeHero() {
 						</a>
 					</div>
 					<p className="mb-0 mt-4 text-xs text-espresso-50">
-						14-day free trial &middot; then $9/month
+						14-day free trial &middot; then $9.99/month
 					</p>
 				</div>
 

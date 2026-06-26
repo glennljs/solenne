@@ -1,6 +1,7 @@
 import type { Id } from "@convex/_generated/dataModel";
 import { Feather } from "@expo/vector-icons";
 import { useAction, useMutation } from "convex/react";
+import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,6 +12,7 @@ import { Button } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
 import { TRIAL_LENGTH_DAYS } from "@/lib/billingPlan";
+import { marketingPricingNoteUrl } from "@/lib/marketingUrl";
 import {
 	ensureRevenueCatConfigured,
 	getRevenueCatErrorMessage,
@@ -101,6 +103,14 @@ export const PaywallStep = ({
 		}
 	};
 
+	const handleWhyThisPrice = () => {
+		trackEvent("billing_pricing_note_clicked", {
+			surface: "ios",
+			source: "onboarding",
+		});
+		void WebBrowser.openBrowserAsync(marketingPricingNoteUrl());
+	};
+
 	const handleSkip = async () => {
 		if (isWorking) return;
 		trackEvent("onboarding_paywall_skipped", { surface: "ios" });
@@ -143,7 +153,16 @@ export const PaywallStep = ({
 				<Text className="text-espresso-75 font-body text-[16px] leading-[24px] mt-4">
 					Start your free trial to turn forwarded emails into reminders, events,
 					and tasks for your household. Free for {TRIAL_LENGTH_DAYS} days, then
-					cancel anytime. Until you start, Solenne stays read-only.
+					cancel anytime.{" "}
+					<Text
+						accessibilityRole="link"
+						onPress={handleWhyThisPrice}
+						className="text-sage-dark font-body-medium"
+						style={{ textDecorationLine: "underline" }}
+					>
+						Why this price?
+					</Text>{" "}
+					Until you start, Solenne stays read-only.
 				</Text>
 
 				{message ? (

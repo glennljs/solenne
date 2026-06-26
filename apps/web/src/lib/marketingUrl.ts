@@ -11,3 +11,6 @@ const marketingBaseUrl = () => {
 export const marketingTermsUrl = () => `${marketingBaseUrl()}/terms`;
 
 export const marketingPrivacyUrl = () => `${marketingBaseUrl()}/privacy`;
+
+export const marketingPricingNoteUrl = () =>
+	`${marketingBaseUrl()}/pricing#note-on-pricing`;

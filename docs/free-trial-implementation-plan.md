@@ -158,13 +158,13 @@ export const PLAN_CONFIG = {
 
 ### A3 — Access helper **[CODE]** `convex/billing.ts` (new) — the one read path
 `getHouseholdBillingAccess(ctx, householdId)` returns:
-`{ plan, status, entitlementActive, caps: {email,image,ai}, canActivateForwarding, canIngestEmail, canProcessLlm, trialEndsAt?, currentPeriodEnd? }`.
+`{ plan, status, entitlementActive, caps: {email,image,ai}, canIngestEmail, canProcessLlm, trialEndsAt?, currentPeriodEnd? }`.
 
 Logic:
-1. If a `billingManualGrants` row exists → treat as `plan:"comp"`, all gates open. *(This is
+1. If a `billingManualGrants` row exists → treat as `plan:"comp"`, processing gates open. *(This is
    how the single existing household stays free forever.)*
 2. Else read `householdBillingAccess`. Derive caps from `PLAN_CONFIG[plan]`.
-3. `entitlementActive` true for `trialing`/`active`/`in_grace`. Gates open on active +
+3. `entitlementActive` true for `trialing`/`active`/`in_grace`. Processing gates open on active +
    comp. On `in_grace` (lapse) → **read-only grace**: keep existing reminders firing but
    `canIngestEmail`/`canProcessLlm` = false (only new ingestion stops).
 4. **Fail-open:** if a provider fetch recently failed but `lastKnownGoodActive` is true and
@@ -184,7 +184,7 @@ expired / none / fail-open-within-TTL / fail-closed-unknown.
 >    (not owner-only) so member clients can drive gating copy; `getAccessForHousehold` is the
 >    internal variant. Purchase/sync/manage mutations stay owner-only.
 >
-> Gate booleans (`canActivateForwarding`/`canIngestEmail`/`canProcessLlm`) open only on `comp`
+> Processing gate booleans (`canIngestEmail`/`canProcessLlm`) open only on `comp`
 > or entitled `trialing`/`active`; `in_grace` returns them `false` (read-only grace) while
 > `entitlementActive` stays `true`. Fail-open requires a recent provider failure **and**
 > last-known-good within the 72h TTL.
@@ -194,7 +194,7 @@ Add `internalMutation grantComp({ householdId, reason })` inserting a `billingMa
 row. Run it once for the current household id (via `convex/seed.ts` admin path or
 `npx convex run`).
 
-**Acceptance:** `getHouseholdBillingAccess` returns `plan:"comp"`, all gates open, for that
+**Acceptance:** `getHouseholdBillingAccess` returns `plan:"comp"`, processing gates open, for that
 household — verified before any enforcement flips on.
 
 > **PARTIAL** — `grantComp` implemented in `convex/billing.ts` (also upserts a `comp`
@@ -285,9 +285,8 @@ households see no behavior change.
 > first) as part of go-live.
 
 ### A9 — Enforcement gates (ship **dark** first; flip later) **[CODE]**
-- `convex/forwarding.ts` → in the mutation that calls `ensureForwardingSourceForHousehold`,
-  bail unless `canActivateForwarding`. If a source row exists pre-billing, keep it inactive
-  and have clients copy-disable the address.
+- `convex/forwarding.ts` → always create/keep the forwarding source and address. Address
+  provisioning is not the billing gate; billing enforcement starts at inbound ingestion.
 - `convex/resend_actions.ts` `processInboundEmailEvent` → resolve household from the
   forwarding address, check `canIngestEmail` **before** fetching/storing the full body,
   normalized text/HTML, or attachments. If false, record only a minimal `billing_blocked`
@@ -298,23 +297,22 @@ Put all three behind a single `ENFORCE_BILLING` flag (Convex env or config const
 mirror can bake in production with the flag off.
 
 **Acceptance:** with the flag off, behavior is identical to today; with it on, an unpaid new
-household cannot expose a forwarding address, store bodies, or trigger LLM cost; comp +
+household can expose a forwarding address but cannot store bodies or trigger LLM cost; comp +
 paid + trialing households are unaffected.
 
 > **DONE** — all three gates plus a **fourth** on `attachment_actions.processMessageAttachments`
 > (attachment LLM path), all behind `isBillingEnforcementEnabled()` (`env.ENFORCE_BILLING`,
-> registered in `convex.config.ts`). Important deviation on the forwarding gate: instead of
-> **throwing** (which blocked `households.createHousehold`, since it calls
-> `ensureForwardingSourceForHousehold` inline), the helper now creates/keeps a **paused
-> placeholder source with no `forwardingAddress`** when access is absent. So household
-> creation always succeeds; the address simply isn't exposed until access exists. Inbound
+> registered in `convex.config.ts`). Important deviation on forwarding behavior: instead of
+> **throwing** or hiding the address, the helper always creates/keeps an active forwarding
+> address. Household creation succeeds and clients can show/copy the address; unentitled
+> forwarded mail is stopped later by the `canIngestEmail` gate before body fetch. Inbound
 > skip records a minimal `billing_blocked` event before any body fetch.
 
 ### A10 — Tests **[CODE]** `convex/billing.vitest.ts` (+ touch existing usage tests)
 Owner-only prepare; webhook dedupe; provider-state recompute; comp grant; paid/trialing/
 in_grace/expired/none access; fail-open within TTL vs fail-closed unknown; trial-claim
-reservation expiry; duplicate-household trial denial; inbound skip-before-body-fetch;
-forwarding-activation gating. Run `pnpm exec convex codegen` then `pnpm test:convex`.
+reservation expiry; duplicate-household trial denial; forwarding address provisioning;
+inbound skip-before-body-fetch. Run `pnpm exec convex codegen` then `pnpm test:convex`.
 
 > **DONE** — `convex/billing.vitest.ts`, **19 passing**. Covers: member-read vs owner-only
 > prepare; comp gates; paid/in_grace/expired/canceled access; enforcement-aware caps (dark
@@ -323,7 +321,7 @@ forwarding-activation gating. Run `pnpm exec convex codegen` then `pnpm test:con
 > prepare + duplicate-household trial denial; abandoned-reservation deletion (no permanent
 > block); sync recording consumption for a swept reservation; restore-without-prepare,
 > including the no-active-purchase no-link regression; provider-state recompute;
-> webhook idempotency (processed-aware); forwarding placeholder→active; inbound
+> webhook idempotency (processed-aware); forwarding address provisioning; inbound
 > skip-before-body-fetch. `tsc -p convex/tsconfig.json` clean.
 
 ---
@@ -426,7 +424,7 @@ non-owner copy, checkout-after-prepare, and unpaid gating copy.
   `email_usage.getHouseholdCappedEmailNotice` query feeds an **`InboxCapNotice`** banner on the
   operational inbox ("You've reached this month's email limit — N forwarded emails weren't
   processed… manage your plan"); it clears next period. Mobile still has no equivalent — the
-  Workstream D pass added the billing screen + forwarding gate but **not** a mobile inbox cap
+  Workstream D pass added the billing screen + forwarding address copy but **not** a mobile inbox cap
   notice; port `getHouseholdCappedEmailNotice` into the mobile inbox as a follow-up. Covered by
   `ingestion.vitest` "surfaces capped emails for the period via the cap notice" and
   `InboxCapNotice.test.tsx`.
@@ -449,16 +447,14 @@ non-owner copy, checkout-after-prepare, and unpaid gating copy.
       `managementUrl` in `expo-web-browser` then re-syncs), routed at
       `app/settings/billing.tsx` and linked from the settings list. The
       keyless-build fallback copy does **not** steer to web checkout (iOS compliance).
-- [x] Forwarding address copy is gated on `api.billing.getAccess` in
-      `ConnectionsSettingsScreen.tsx` — locked only when **`enforced && !canActivateForwarding`**,
-      so while billing is dark (`ENFORCE_BILLING` off) an existing unmirrored/uncomped household
-      keeps the copy action instead of reading as locked. `getAccess` now returns an `enforced`
-      boolean for exactly this client-side distinction.
+- [x] Forwarding address copy in `ConnectionsSettingsScreen.tsx` is based on address
+      availability only. Billing never locks copy; unpaid forwarded mail is stopped by
+      the backend ingestion gate instead.
 - [x] **iOS compliance:** no in-app steering to web checkout for digital access — the SDK/paywall
       is iOS-only and a user who paid on web simply gets access via the Convex mirror on sign-in.
 
 **Acceptance:** `pnpm --filter @solenne/mobile test` covers the purchase/restore/manage flows, the
-sign-in/sign-out identity handoff, restore-without-prepare sync, and the enforcement-aware forwarding gate
+sign-in/sign-out identity handoff, restore-without-prepare sync, and forwarding address copy
 (`BillingSettingsScreen.test.tsx`, `RevenueCatBridge.test.tsx`, `ConnectionsSettingsScreen.test.tsx`)
 — **44 mobile tests pass; mobile + web + convex typecheck clean; convex suite 287.** Still pending:
 TestFlight sandbox purchase grants access (requires a dev build + the iOS key), and the RC iOS
@@ -620,7 +616,7 @@ settings nav/types/prefetch/tests, `apps/web/src/components/routes/inbox/Operati
 `apps/mobile/src/env.ts` (`EXPO_PUBLIC_REVENUECAT_IOS_KEY`), `apps/mobile/app/_layout.tsx`
 (mount `RevenueCatBridge` + register the billing route), `apps/mobile/src/screens/SettingsScreen.tsx`
 (Billing row + status summary), `apps/mobile/src/screens/settings/ConnectionsSettingsScreen.tsx`
-(forwarding gate), `apps/mobile/src/test/setup.ts` (jest mocks for `react-native-purchases`,
+(forwarding address copy), `apps/mobile/src/test/setup.ts` (jest mocks for `react-native-purchases`,
 `expo-web-browser`, `react-native-keyboard-controller`).
 **Edited — DONE (Workstream E):** `apps/marketing` pricing/SEO/FAQ/hero/ad surfaces,
 Terms fee copy, screenshot metadata, and fallback `index.html` metadata.

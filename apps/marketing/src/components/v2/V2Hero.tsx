@@ -55,7 +55,7 @@ export function V2Hero() {
 					</div>
 					<p className="mb-0 mt-4 inline-flex items-center gap-1.5 text-xs text-espresso-50">
 						<Lock className="h-3 w-3" aria-hidden="true" />
-						14-day free trial &middot; then $9/month
+						14-day free trial &middot; then $9.99/month
 					</p>
 				</div>
 

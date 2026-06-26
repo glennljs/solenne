@@ -23,6 +23,7 @@ const mutationMock = vi.fn();
 const preparePurchaseMock = vi.fn();
 const syncBillingStateMock = vi.fn();
 const createBillingPortalSessionMock = vi.fn();
+const requestAccountDeletionMock = vi.fn(async () => ({ kind: "deleted" }));
 const purchaseMock = vi.fn();
 const reserveCompleteRegistrationMock = vi.fn(async () => ({
 	eligible: false,
@@ -56,7 +57,6 @@ type BillingAccessState = {
 	};
 	partnerInvite: boolean;
 	enforced: boolean;
-	canActivateForwarding: boolean;
 	canIngestEmail: boolean;
 	canProcessLlm: boolean;
 	trialEndsAt?: number;
@@ -74,7 +74,6 @@ let billingAccessState: BillingAccessState = {
 	caps: { email: 250, image: 75, ai: 250 },
 	partnerInvite: false,
 	enforced: true,
-	canActivateForwarding: false,
 	canIngestEmail: false,
 	canProcessLlm: false,
 };
@@ -83,6 +82,7 @@ vi.mock("@convex/_generated/api", () => ({
 	api: {
 		users: {
 			getCurrentUser: queryRefs.currentUser,
+			cancelScheduledAccountDeletion: { name: "cancelScheduledAccountDeletion" },
 		},
 		households: {
 			getCurrentHousehold: queryRefs.currentHousehold,
@@ -112,6 +112,9 @@ vi.mock("@convex/_generated/api", () => ({
 		},
 		billing_portal: {
 			createBillingPortalSession: { name: "createBillingPortalSession" },
+		},
+		account_deletion_actions: {
+			requestAccountDeletion: { name: "requestAccountDeletion" },
 		},
 		notifications: {
 			getCurrentPreferences: queryRefs.notificationPrefs,
@@ -151,7 +154,52 @@ vi.mock("convex/react", () => ({
 			? syncBillingStateMock
 			: reference?.name === "createBillingPortalSession"
 				? createBillingPortalSessionMock
-				: sendCompleteRegistrationMock,
+				: reference?.name === "requestAccountDeletion"
+					? requestAccountDeletionMock
+					: sendCompleteRegistrationMock,
+	useQuery: (reference: { name: string } | "skip") => {
+		if (reference === "skip") return undefined;
+
+		if (reference === queryRefs.currentUser) {
+			return {
+				_id: "user_1",
+				name: "Glenn Lee",
+				email: "glenn@example.com",
+			};
+		}
+
+		if (reference === queryRefs.currentHousehold) {
+			return {
+				_id: "household_1",
+				name: "Oak House",
+				timezone: "Asia/Singapore",
+			};
+		}
+
+		if (reference === queryRefs.householdMembers) {
+			return [
+				{
+					member: {
+						_id: "member_1",
+						userId: "user_1",
+						role: currentMemberRole,
+						status: "active",
+					},
+					user: {
+						_id: "user_1",
+						name: "Glenn Lee",
+						email: "glenn@example.com",
+					},
+				},
+			];
+		}
+
+		if (reference === queryRefs.billingAccess) {
+			return billingAccessState;
+		}
+
+		return undefined;
+	},
 }));
 
 vi.mock("../lib/revenueCatWeb", () => ({
@@ -471,7 +519,6 @@ describe("settings route", () => {
 			caps: { email: 250, image: 75, ai: 250 },
 			partnerInvite: false,
 			enforced: true,
-			canActivateForwarding: false,
 			canIngestEmail: false,
 			canProcessLlm: false,
 		};
@@ -485,6 +532,8 @@ describe("settings route", () => {
 		syncBillingStateMock.mockResolvedValue(billingAccessState);
 		createBillingPortalSessionMock.mockReset();
 		createBillingPortalSessionMock.mockResolvedValue({ portalUrl: null });
+		requestAccountDeletionMock.mockReset();
+		requestAccountDeletionMock.mockResolvedValue({ kind: "deleted" });
 		purchaseMock.mockReset();
 		purchaseMock.mockResolvedValue({ customerInfo: {} });
 		reserveCompleteRegistrationMock.mockClear();
@@ -531,9 +580,10 @@ describe("settings route", () => {
 		).toBeInTheDocument();
 		expect(
 			screen.getByText(
-				"Forwarding is locked until this household has trial, paid, or comp access.",
+				"Forwarding address is being prepared for this household.",
 			),
 		).toBeInTheDocument();
+		expect(screen.queryByText("Locked")).not.toBeInTheDocument();
 		expect(
 			screen.getByRole("button", { name: /start 14-day free trial/i }),
 		).toBeInTheDocument();
@@ -561,7 +611,6 @@ describe("settings route", () => {
 			status: "trialing",
 			entitlementActive: true,
 			partnerInvite: true,
-			canActivateForwarding: true,
 			canIngestEmail: true,
 			canProcessLlm: true,
 			billingPeriod: "monthly",
@@ -585,7 +634,6 @@ describe("settings route", () => {
 			status: "trialing",
 			entitlementActive: true,
 			partnerInvite: true,
-			canActivateForwarding: true,
 			canIngestEmail: true,
 			canProcessLlm: true,
 			billingPeriod: "monthly",
@@ -605,18 +653,17 @@ describe("settings route", () => {
 		expect(screen.queryByText("Trialing")).not.toBeInTheDocument();
 	});
 
-	test("shows forwarding as ready while billing enforcement is dark", async () => {
+	test("shows forwarding as ready without a billing lock", async () => {
 		billingAccessState = {
 			...billingAccessState,
-			enforced: false,
-			canActivateForwarding: false,
+			enforced: true,
 		};
 		renderRoute("/settings?tab=billing");
 
 		expect(await screen.findByText("Forwarding access")).toBeInTheDocument();
 		expect(screen.getByText("Ready")).toBeInTheDocument();
 		expect(
-			screen.getByText("Forwarding can be activated for this household."),
+			screen.getByText("Forwarding address is being prepared for this household."),
 		).toBeInTheDocument();
 		expect(screen.queryByText("Locked")).not.toBeInTheDocument();
 	});
@@ -688,7 +735,6 @@ describe("settings route", () => {
 			status: "active",
 			entitlementActive: true,
 			partnerInvite: true,
-			canActivateForwarding: true,
 			canIngestEmail: true,
 			canProcessLlm: true,
 			currentPeriodEnd: Date.UTC(2026, 5, 15),
@@ -736,7 +782,6 @@ describe("settings route", () => {
 			status: "active",
 			entitlementActive: true,
 			partnerInvite: true,
-			canActivateForwarding: true,
 			canIngestEmail: true,
 			canProcessLlm: true,
 			currentPeriodEnd: Date.UTC(2026, 5, 15),

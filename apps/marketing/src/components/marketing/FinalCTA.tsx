@@ -47,7 +47,7 @@ export function FinalCTA({
           <ArrowRight className="w-4 h-4" />
         </a>
         <p className="text-xs text-espresso-50 mt-3 m-0">
-          No charge today. Then $9/month unless you cancel.
+          No charge today. Then $9.99/month unless you cancel.
         </p>
       </div>
     </section>

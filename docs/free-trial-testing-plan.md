@@ -57,8 +57,8 @@ sync recording consumption for a swept reservation; restore-without-prepare (inc
 no-link regression); webhook idempotency (processed-aware); provider-state recompute;
 enforcement-aware caps (dark grandfather vs enforced plan-config); `clearLegacyUnlimitedCaps`
 keeps numeric / drops auto-unlimited; fail-open-within-TTL vs fail-closed; forwarding
-placeholder→active; inbound skip-before-body-fetch; mobile sign-in/out identity handoff;
-enforcement-aware forwarding gate.
+address provisioning; inbound skip-before-body-fetch; mobile sign-in/out identity handoff;
+enforcement-aware forwarding UI.
 
 **Acceptance bar:** all five green. If you touched a Convex contract, 1.1→1.2 must precede 1.3.
 
@@ -72,10 +72,10 @@ prod will sit in during the soak, so it must be boring.
 | ID | Setup | Action | Expected | Verify |
 |---|---|---|---|---|
 | 2.1 Dark = no-op | flag unset; pick an unmirrored, uncomped dev household | forward a real email through the full pipeline | email ingests, extracts, suggestions appear exactly as pre-billing | item/suggestion created; no `billing_blocked` skip event |
-| 2.2 Caps grandfathered | same household, no `householdBillingAccess` row | call `billing.getAccess` | `caps` = `households.*Cap ?? "unlimited"`; `enforced:false`; all gate booleans open | `getAccess` payload (`enforced` flag present) |
-| 2.3 Forwarding still works | unmirrored household | open Connections settings (web + mobile) | forwarding address shown/copyable (mobile locks only when `enforced && !canActivateForwarding`) | address visible; copy action enabled |
+| 2.2 Caps grandfathered | same household, no `householdBillingAccess` row | call `billing.getAccess` | `caps` = `households.*Cap ?? "unlimited"`; `enforced:false`; clients ignore closed gate booleans while dark | `getAccess` payload (`enforced` flag present) |
+| 2.3 Forwarding still works | unmirrored household | open Connections settings (web + mobile) | forwarding address shown/copyable; no billing lock | address visible; copy action enabled |
 | 2.4 Numeric override honored | the dev household with deliberate `emailCap:100` | read access | caps reflect `100`, not plan-config and not unlimited | `getAccess.caps.email === 100` |
-| 2.5 Comp household | Bennett `kd71q2h5…` | read access | `plan:"comp"`, `status:"active"`, `entitlementActive:true`, caps unlimited, all gates open | `getHouseholdBillingAccess` |
+| 2.5 Comp household | Bennett `kd71q2h5…` | read access | `plan:"comp"`, `status:"active"`, `entitlementActive:true`, caps unlimited, processing gates open | `getHouseholdBillingAccess` |
 
 **Acceptance bar:** with the flag off, **every** household — mirrored, comped, or neither —
 behaves like today. No forwarding address is hidden, no email is skipped, no cap shrinks.
@@ -91,17 +91,17 @@ Run this in dev with synthetic households so you can construct each state direct
 ### 3.1 Access-state truth table (the core of correctness)
 
 For each state, construct the mirror row, then read `billing.getAccess` and attempt the gated
-operations. Expected gate booleans:
+operations. Expected processing gate booleans:
 
-| `status` (mirror) | `entitlementActive` | `canActivateForwarding` | `canIngestEmail` | `canProcessLlm` | Notes |
-|---|---|---|---|---|---|
-| `comp` (manual grant) | true | ✅ | ✅ | ✅ | caps unlimited |
-| `trialing` (entitled) | true | ✅ | ✅ | ✅ | caps = household 250/75/250 |
-| `active` | true | ✅ | ✅ | ✅ | caps = household 250/75/250 |
-| `in_grace` | **true** | ❌ | ❌ | ❌ | **read-only grace** — existing reminders still fire; only *new* ingestion stops |
-| `expired` | false | ❌ | ❌ | ❌ | |
-| `canceled` | false | ❌ | ❌ | ❌ | distinct from "active until period end" — see 3.1a |
-| `none` | false | ❌ | ❌ | ❌ | brand-new unmirrored household under enforcement |
+| `status` (mirror) | `entitlementActive` | `canIngestEmail` | `canProcessLlm` | Notes |
+|---|---|---|---|---|
+| `comp` (manual grant) | true | ✅ | ✅ | caps unlimited |
+| `trialing` (entitled) | true | ✅ | ✅ | caps = household 250/75/250 |
+| `active` | true | ✅ | ✅ | caps = household 250/75/250 |
+| `in_grace` | **true** | ❌ | ❌ | **read-only grace** — existing reminders still fire; only *new* ingestion stops |
+| `expired` | false | ❌ | ❌ | |
+| `canceled` | false | ❌ | ❌ | distinct from "active until period end" — see 3.1a |
+| `none` | false | ❌ | ❌ | brand-new unmirrored household under enforcement |
 
 - **3.1a Canceled-but-active-until-period-end:** mirror with `willRenew:false` but
   `currentPeriodEnd` in the future and `status:"active"` → gates stay **open** until period end.
@@ -113,7 +113,7 @@ operations. Expected gate booleans:
 
 | ID | Gate / file | Action under enforcement, no access | Expected | Verify |
 |---|---|---|---|---|
-| 3.2.1 | Forwarding activation (`forwarding.ts`) | create a new household; inspect forwarding source | household creation **succeeds**; source is a **paused placeholder with no `forwardingAddress`** (does not throw) | source row exists, `forwardingAddress` empty; client copy-disabled |
+| 3.2.1 | Forwarding activation (`forwarding.ts`) | create a new household; inspect forwarding source | household creation **succeeds**; source is active and has a `forwardingAddress`; billing does not hide or delay the address | source row exists with `forwardingAddress`; clients may show/copy it |
 | 3.2.2 | Inbound ingestion (`resend_actions.processInboundEmailEvent`) | forward an email to an unentitled household's address | **no body/HTML/attachment fetched or stored**; only a minimal `billing_blocked` skip recorded; extraction pipeline never called | skip event present; no message body; no LLM cost event |
 | 3.2.3 | LLM extraction (`ingestion_actions.processMessageExtraction`) | force a message into extraction for unentitled household | bails on `!canProcessLlm` before the model call | no extraction output; no provider cost |
 | 3.2.4 | Attachment extraction (`attachment_actions.processMessageAttachments`) | message with attachment, unentitled | attachment LLM path bails | no attachment extraction; no cost |
@@ -232,7 +232,7 @@ this is the manual confirmation of look + flow.
 | 5.2.4 | manage | opens RC `managementUrl` in `expo-web-browser` → re-sync on return |
 | 5.2.5 | identity handoff | sign out → `logOut`; sign in as a different user → `logIn(users._id)`; SDK never stays identified as the previous user |
 | 5.2.6 | web-purchased access | user who paid on web signs into iOS → access via Convex mirror, no in-app purchase needed |
-| 5.2.7 | forwarding gate | Connections screen locks copy **only** when `enforced && !canActivateForwarding`; dark mode keeps copy enabled |
+| 5.2.7 | forwarding address | Connections screen shows/copies a forwarding address whenever one exists; billing never locks copy |
 
 **Acceptance bar:** state matrix renders correctly on both platforms; owner/non-owner copy
 differs; checkout never starts before `preparePurchase`; every return path resyncs.
@@ -254,7 +254,7 @@ Scripted runs that mimic real support tickets — the §9 drills, made concrete.
 | 6.7 | iOS: billing-retry/grace | sandbox renewal failure | grace reflected in CustomerInfo → mirror `in_grace` |
 | 6.8 | iOS: duplicate-trial attempt | user with prior trial tries again on a second household | denied (Convex trial-claims) |
 | 6.9 | Support: paid-but-capped | paid household hits email cap | banner shows; reminders/other features unaffected |
-| 6.10 | Support: comped-household | comp household | unlimited, all gates open, no billing UI pressure |
+| 6.10 | Support: comped-household | comp household | unlimited, processing gates open, no billing UI pressure |
 | 6.11 | Support: lapse → read-only grace | move to `in_grace` | **existing reminders still fire**; new ingestion stops |
 | 6.12 | Owner leaves household | owner with active sub leaves | take-over semantics: household access continues per design (verify the new-owner path) |
 
@@ -312,7 +312,8 @@ Mirrors the §8 rollout. Prod stays **dark** until the soak and gates pass.
 | 8.4.2 **5b Enforce iOS** | App Store approval of the iOS build | iOS build live (flag already on) | iOS purchase + restore verified in production; web-purchased access restored on iOS sign-in |
 
 **Post-flip smoke (prod, immediately after 8.4.1):**
-- A brand-new household cannot expose a forwarding address, store bodies, or trigger LLM cost.
+- A brand-new household can expose a forwarding address, but cannot store bodies or trigger
+  LLM cost until entitled.
 - The comp household and an existing paid/trialing household are completely unaffected.
 - Webhooks still deliver; mirror still matches RC; metrics still flow.
 

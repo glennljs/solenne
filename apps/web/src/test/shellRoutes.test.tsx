@@ -191,7 +191,6 @@ vi.mock("@/lib/convexQuery", () => ({
 					caps: { email: 250, image: 75, ai: 250 },
 					partnerInvite: false,
 					enforced: true,
-					canActivateForwarding: false,
 					canIngestEmail: false,
 					canProcessLlm: false,
 				};

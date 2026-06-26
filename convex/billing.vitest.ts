@@ -293,7 +293,6 @@ describe("billing access", () => {
 			status: "active",
 			entitlementActive: true,
 			caps: { email: "unlimited", image: "unlimited", ai: "unlimited" },
-			canActivateForwarding: true,
 			canIngestEmail: true,
 			canProcessLlm: true,
 		});
@@ -403,14 +402,12 @@ describe("billing access", () => {
 			plan: "household",
 			status: "active",
 			entitlementActive: true,
-			canActivateForwarding: true,
 			canIngestEmail: true,
 		});
 		expect(staleLagAccess).toMatchObject({
 			plan: "none",
 			status: "expired",
 			entitlementActive: false,
-			canActivateForwarding: false,
 			canIngestEmail: false,
 		});
 	});
@@ -446,14 +443,13 @@ describe("billing access", () => {
 					nowTs: seeded.now,
 				});
 
-			expect(access).toMatchObject({
-				status,
-				entitlementActive: false,
-				caps: { email: 0, image: 0, ai: 0 },
-				canActivateForwarding: false,
-				canIngestEmail: false,
-				canProcessLlm: false,
-			});
+				expect(access).toMatchObject({
+					status,
+					entitlementActive: false,
+					caps: { email: 0, image: 0, ai: 0 },
+					canIngestEmail: false,
+					canProcessLlm: false,
+				});
 		}
 	});
 });
@@ -1026,7 +1022,6 @@ describe("billing purchase prep and sync", () => {
 			status: "in_grace",
 			entitlementActive: true,
 			willRenew: false,
-			canActivateForwarding: false,
 			canIngestEmail: false,
 			canProcessLlm: false,
 		});
@@ -1056,7 +1051,6 @@ describe("billing purchase prep and sync", () => {
 			status: "active",
 			entitlementActive: true,
 			willRenew: true,
-			canActivateForwarding: true,
 			canIngestEmail: true,
 			canProcessLlm: true,
 		});

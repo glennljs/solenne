@@ -84,9 +84,9 @@ export const seoByPath: Record<StaticMarketingRoutePath, SeoMetadata> = {
 	"/pricing": {
 		canonicalPath: "/pricing",
 		description:
-			"Start Solenne with a 14-day free trial. Full Household access during trial, then $9/month unless you cancel before renewal.",
+			"Start Solenne with a 14-day free trial. Full Household access during trial, then $9.99/month or $79.99/year unless you cancel before renewal.",
 		imagePath: DEFAULT_OG_IMAGE_PATH,
-		title: "Pricing - 14-Day Free Trial, Then $9/month | Solenne",
+		title: "Pricing - 14-Day Free Trial, Then $9.99/month | Solenne",
 		type: "website",
 	},
 	"/privacy": {
@@ -347,7 +347,7 @@ export function getStructuredData(pathname: string) {
 				"@type": "Offer",
 				price: "9",
 				priceCurrency: "USD",
-				description: "14-day free trial, then $9/month.",
+				description: "14-day free trial, then $9.99/month.",
 			},
 		},
 		{

@@ -570,21 +570,15 @@ export const checkAccessTruthTable = internalMutation({
 				});
 			}
 			const access = await getHouseholdBillingAccess(ctx, householdId, args.nowTs);
-			const gatesOpen =
-				access.canActivateForwarding &&
-				access.canIngestEmail &&
-				access.canProcessLlm;
-			const gatesClosed =
-				!access.canActivateForwarding &&
-				!access.canIngestEmail &&
-				!access.canProcessLlm;
+			const processingGatesOpen = access.canIngestEmail && access.canProcessLlm;
+			const processingGatesClosed =
+				!access.canIngestEmail && !access.canProcessLlm;
 			checks.push(
 				expectCheck(
 					state.id,
 					access.entitlementActive === state.expectedEntitlementActive &&
-						(state.expectedOpen ? gatesOpen : gatesClosed),
-					`${state.status} produced entitlement=${access.entitlementActive}, gates=${[
-						access.canActivateForwarding,
+						(state.expectedOpen ? processingGatesOpen : processingGatesClosed),
+					`${state.status} produced entitlement=${access.entitlementActive}, processingGates=${[
 						access.canIngestEmail,
 						access.canProcessLlm,
 					].join("/")}`,

@@ -21,6 +21,7 @@ import {
 	TRIAL_LENGTH_DAYS,
 	trialDaysLeft,
 } from "@/lib/billingPlan";
+import { marketingPricingNoteUrl } from "@/lib/marketingUrl";
 import {
 	ensureRevenueCatConfigured,
 	getOfferingPackages,
@@ -86,15 +87,9 @@ const getPlanLabel = (plan: BillingPlan): string => {
 	return "Household";
 };
 
-const getForwardingDescription = (
-	forwardingActive: boolean,
-	forwardingLocked: boolean,
-): string => {
+const getForwardingDescription = (forwardingActive: boolean): string => {
 	if (forwardingActive) return "Your forwarding address is active.";
-	if (forwardingLocked) {
-		return "Forwarding is locked until this household has trial, paid, or comp access.";
-	}
-	return "Forwarding can be activated for this household.";
+	return "Forwarding address is being prepared for this household.";
 };
 
 type PendingAction = "checkout" | "restore" | null;
@@ -184,7 +179,6 @@ export const BillingSettingsScreen = () => {
 	const forwardingActive =
 		forwardingInbox?.status === "active" &&
 		Boolean(forwardingInbox?.forwardingAddress);
-	const forwardingLocked = access.enforced && !access.canActivateForwarding;
 	// A lapsed owner (expired/canceled) can re-subscribe through the same purchase
 	// flow; the App Store decides intro eligibility and `preparePurchase` no longer
 	// blocks a same-household repurchase.
@@ -594,26 +588,29 @@ export const BillingSettingsScreen = () => {
 				) : null}
 				<SettingsRow
 					label="Forwarding access"
-					description={getForwardingDescription(
-						forwardingActive,
-						forwardingLocked,
-					)}
-					value={
-						forwardingActive ? "Active" : forwardingLocked ? "Locked" : "Ready"
-					}
+					description={getForwardingDescription(forwardingActive)}
+					value={forwardingActive ? "Active" : "Ready"}
 					rightSlot={
 						!forwardingActive ? (
 							<Feather
-								name={forwardingLocked ? "lock" : "check-circle"}
+								name="check-circle"
 								size={16}
-								color={
-									forwardingLocked
-										? solenneColors.espresso50
-										: solenneColors.sageDark
-								}
+								color={solenneColors.sageDark}
 							/>
 						) : null
 					}
+				/>
+				<SettingsRow
+					label="About our pricing"
+					description="Why Solenne is $9.99/month, in plain terms."
+					onPress={() => {
+						trackEvent("billing_pricing_note_clicked", {
+							surface: "ios",
+							source: "settings",
+						});
+						void WebBrowser.openBrowserAsync(marketingPricingNoteUrl());
+					}}
+					showChevron
 				/>
 			</SettingsGroup>
 		</SettingsSubScreen>

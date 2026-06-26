@@ -1,13 +1,13 @@
 // Single source of truth for in-app billing copy/pricing on web. The live price
 // is read from the RevenueCat package when checkout is configured; these values
 // are the fallback shown before the SDK loads and must match marketing
-// (`apps/marketing` — "14-day free trial, then $9/month").
+// (`apps/marketing` — "14-day free trial, then $9.99/month").
 
 export type UsageCap = "unlimited" | number;
 export type BillingPeriod = "monthly" | "annual";
 
 export const PLAN_NAME = "Household";
-export const MONTHLY_PRICE_FALLBACK = "$9";
+export const MONTHLY_PRICE_FALLBACK = "$9.99";
 export const MONTHLY_PERIOD_LABEL = "month";
 export const TRIAL_LENGTH_DAYS = 14;
 export const SUPPORT_EMAIL = "support@solenne.life";

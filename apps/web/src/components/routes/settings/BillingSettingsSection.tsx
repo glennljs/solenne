@@ -7,7 +7,6 @@ import {
 	CreditCard,
 	ExternalLink,
 	LifeBuoy,
-	Lock,
 	Receipt,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -26,6 +25,7 @@ import {
 	trialDaysLeft,
 } from "../../../lib/billingPlan";
 import { useConvexQuery as useQuery } from "../../../lib/convexQuery";
+import { marketingPricingNoteUrl } from "../../../lib/marketingUrl";
 import {
 	ensureRevenueCatPurchases,
 	getOfferingPackages,
@@ -85,15 +85,9 @@ const getPlanLabel = (plan: "household" | "comp" | "none"): string => {
 	return "Household";
 };
 
-const getForwardingDescription = (
-	forwardingActive: boolean,
-	forwardingLocked: boolean,
-): string => {
+const getForwardingDescription = (forwardingActive: boolean): string => {
 	if (forwardingActive) return "Forwarding address is active.";
-	if (forwardingLocked) {
-		return "Forwarding is locked until this household has trial, paid, or comp access.";
-	}
-	return "Forwarding can be activated for this household.";
+	return "Forwarding address is being prepared for this household.";
 };
 
 export const BillingSettingsSection = () => {
@@ -209,11 +203,7 @@ export const BillingSettingsSection = () => {
 	const trialEnds = formatDate(access.trialEndsAt);
 	const renewalDate = formatDate(access.currentPeriodEnd);
 	const planLabel = getPlanLabel(access.plan);
-	const forwardingLocked = access.enforced && !access.canActivateForwarding;
-	const forwardingDescription = getForwardingDescription(
-		forwardingActive,
-		forwardingLocked,
-	);
+	const forwardingDescription = getForwardingDescription(forwardingActive);
 
 	const monthlyInfo = offeringPackages?.monthly ?? null;
 	const annualInfo = offeringPackages?.annual ?? null;
@@ -651,19 +641,34 @@ export const BillingSettingsSection = () => {
 										Active
 									</span>
 								) : (
-									<span
-										className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-											forwardingLocked ? "text-espresso-50" : "text-sage-dark"
-										}`}
-									>
-										{forwardingLocked ? (
-											<Lock className="h-3.5 w-3.5" />
-										) : (
-											<CheckCircle2 className="h-3.5 w-3.5" />
-										)}
-										{forwardingLocked ? "Locked" : "Ready"}
+									<span className="inline-flex items-center gap-1.5 text-xs font-medium text-sage-dark">
+										<CheckCircle2 className="h-3.5 w-3.5" />
+										Ready
 									</span>
 								)
+							}
+						/>
+						<SettingsRow
+							title="About our pricing"
+							description="Why Solenne is $9.99/month, in plain terms."
+							action={
+								<a
+									href={marketingPricingNoteUrl()}
+									target="_blank"
+									rel="noopener noreferrer"
+									onClick={() =>
+										trackEvent("billing_pricing_note_clicked", {
+											surface: "web",
+											source: "settings",
+										})
+									}
+									className={`su-button ${settingsSmallButtonClass} gap-1.5`}
+									data-size="sm"
+									data-variant="outline"
+								>
+									<ExternalLink className="h-3.5 w-3.5" />
+									Learn more
+								</a>
 							}
 						/>
 						<SettingsRow

@@ -32,12 +32,12 @@ jest.mock("@/convex/api", () => ({
 
 const mockPresentPaywall = jest.fn(() => Promise.resolve("PURCHASED"));
 const mockEnsureConfigured = jest.fn();
-const mockLogIn = jest.fn(() => Promise.resolve());
+const mockLogIn = jest.fn((_appUserId: string) => Promise.resolve());
 
 jest.mock("@/lib/revenueCatNative", () => ({
 	getRevenueCatIosKey: () => "appl_key",
 	ensureRevenueCatConfigured: (key: string) => mockEnsureConfigured(key),
-	logInRevenueCat: (_: string) => mockLogIn(),
+	logInRevenueCat: (appUserId: string) => mockLogIn(appUserId),
 	presentTrialPaywall: () => mockPresentPaywall(),
 	getRevenueCatErrorMessage: () => "Billing could not be started.",
 	PAYWALL_RESULT: {

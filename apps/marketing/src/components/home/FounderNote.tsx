@@ -17,21 +17,20 @@ export function FounderNote() {
 				</p>
 				<div className="mt-5 space-y-5 font-display text-xl leading-[1.6] text-espresso-75 md:text-[1.35rem]">
 					<p className="m-0">
-						In most households, one person quietly becomes the system — the one
-						who reads every email, catches every date, remembers every form.
-						Solenne exists so that job stops living in someone&rsquo;s head.
+						In most households, one person becomes the system — reading every
+						email, catching every date. Solenne exists so that job stops living
+						in someone&rsquo;s head.
 					</p>
 					<p className="m-0">
-						I&rsquo;m building it as one person too: carefully, without a growth
-						team, for households that just need it to work. If something&rsquo;s
-						off,{" "}
+						I built it for myself and for families that just need it to work. If
+						something&rsquo;s off,{" "}
 						<a
 							href="mailto:support@solenne.life"
 							className="text-espresso underline decoration-oat decoration-2 underline-offset-4 transition-colors hover:decoration-sage"
 						>
 							email me
 						</a>{" "}
-						— I&rsquo;m the one who answers.
+						&mdash; I&rsquo;ll answer personally.
 					</p>
 				</div>
 				<p className="mb-0 mt-8 font-display text-2xl italic text-espresso">

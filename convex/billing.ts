@@ -80,10 +80,8 @@ const billingAccessValidator = v.object({
 	partnerInvite: v.boolean(),
 	// Whether billing enforcement is on. While dark (`ENFORCE_BILLING` off) the
 	// gate booleans below still reflect entitlement, but the backend lets writes
-	// through regardless — clients must consult `enforced` before treating a
-	// false gate as a hard lock.
+	// through regardless.
 	enforced: v.boolean(),
-	canActivateForwarding: v.boolean(),
 	canIngestEmail: v.boolean(),
 	canProcessLlm: v.boolean(),
 	trialEndsAt: v.optional(v.number()),
@@ -150,7 +148,6 @@ type BillingAccess = {
 	};
 	partnerInvite: boolean;
 	enforced: boolean;
-	canActivateForwarding: boolean;
 	canIngestEmail: boolean;
 	canProcessLlm: boolean;
 	trialEndsAt?: number;
@@ -259,7 +256,7 @@ function serializeAccess(args: {
 	const caps = getPlanCaps(args.plan, args.household, {
 		legacyUnmirrored: args.legacyUnmirrored,
 	});
-	const canUsePaidWriteFeatures =
+	const canUsePaidProcessingFeatures =
 		args.source === "manual_comp" ||
 		(args.entitlementActive &&
 			(args.status === "trialing" || args.status === "active"));
@@ -272,9 +269,8 @@ function serializeAccess(args: {
 		caps,
 		partnerInvite: PLAN_CONFIG[args.plan].partnerInvite,
 		enforced: isBillingEnforcementEnabled(),
-		canActivateForwarding: canUsePaidWriteFeatures,
-		canIngestEmail: canUsePaidWriteFeatures,
-		canProcessLlm: canUsePaidWriteFeatures,
+		canIngestEmail: canUsePaidProcessingFeatures,
+		canProcessLlm: canUsePaidProcessingFeatures,
 		trialEndsAt: args.trialEndsAt,
 		currentPeriodEnd: args.currentPeriodEnd,
 		willRenew: args.willRenew,

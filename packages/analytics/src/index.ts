@@ -125,6 +125,10 @@ export type AnalyticsEvents = {
 	};
 	billing_manage_opened: { surface: "web" | "ios"; source: "settings" };
 	billing_support_clicked: { surface: "web"; source: "settings" };
+	billing_pricing_note_clicked: {
+		surface: "web" | "ios";
+		source: "settings" | "onboarding";
+	};
 	page_viewed: { path: string; title?: string };
 	inbox_candidate_filter_changed: { filter: string };
 	inbox_candidate_opened: { itemType: string };

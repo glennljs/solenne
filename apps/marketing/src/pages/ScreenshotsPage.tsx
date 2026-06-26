@@ -236,7 +236,7 @@ It all lands on one calendar your whole family shares.
 
 Picture day, permission slips, field trips, that $12 museum fee — caught before they turn into "yesterday."
 
-Start with a 14-day free trial, then $9/month unless you cancel before renewal.`,
+Start with a 14-day free trial, then $9.99/month unless you cancel before renewal.`,
 	},
 ];
 

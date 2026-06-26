@@ -90,7 +90,7 @@ export function AboutPage() {
 							Ready to clear your family inbox?
 						</h2>
 						<p className="mt-3 text-base leading-relaxed text-espresso-50">
-							Start with a 14-day free trial, then $9/month.
+							Start with a 14-day free trial, then $9.99/month.
 						</p>
 						<a
 							href={appSignUpUrl()}

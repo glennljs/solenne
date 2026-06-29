@@ -3,7 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internalMutation, query } from "./_generated/server";
 import { getHouseholdBillingAccess } from "./billing";
-import { requireHouseholdMember } from "./lib/helpers";
+import { requireHouseholdMemberForQuery } from "./lib/helpers";
 
 const usageCapValidator = v.union(v.literal("unlimited"), v.number());
 const aiUsageKind = v.union(
@@ -395,16 +395,20 @@ export const getHouseholdAiUsage = query({
 		householdId: v.id("households"),
 		nowTs: v.optional(v.number()),
 	},
-	returns: v.object({
-		householdId: v.id("households"),
-		period: v.string(),
-		cap: usageCapValidator,
-		completedUnits: v.number(),
-		reservedUnits: v.number(),
-		remainingUnits: v.union(v.literal("unlimited"), v.number()),
-	}),
+	returns: v.union(
+		v.null(),
+		v.object({
+			householdId: v.id("households"),
+			period: v.string(),
+			cap: usageCapValidator,
+			completedUnits: v.number(),
+			reservedUnits: v.number(),
+			remainingUnits: v.union(v.literal("unlimited"), v.number()),
+		}),
+	),
 	handler: async (ctx, args) => {
-		await requireHouseholdMember(ctx, args.householdId);
+		if (!(await requireHouseholdMemberForQuery(ctx, args.householdId)))
+			return null;
 		const period = getUsagePeriod(args.nowTs ?? Date.now());
 		const usage = await getUsageForPeriod(ctx, args.householdId, period);
 		const bucket: UsageBucket = "aiRequest";

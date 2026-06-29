@@ -20,7 +20,7 @@ import {
 	type UsageCap,
 } from "./lib/billing_plans";
 import {
-	requireHouseholdMember,
+	requireHouseholdMemberForQuery,
 	requireHouseholdOwner,
 	requireUser,
 } from "./lib/helpers";
@@ -725,9 +725,10 @@ export const getAccess = query({
 		householdId: v.id("households"),
 		nowTs: v.optional(v.number()),
 	},
-	returns: billingAccessValidator,
+	returns: v.union(v.null(), billingAccessValidator),
 	handler: async (ctx, args) => {
-		await requireHouseholdMember(ctx, args.householdId);
+		if (!(await requireHouseholdMemberForQuery(ctx, args.householdId)))
+			return null;
 		return await getHouseholdBillingAccess(
 			ctx,
 			args.householdId,

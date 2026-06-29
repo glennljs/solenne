@@ -270,6 +270,7 @@ describe("billing access", () => {
 				householdId: seeded.householdId,
 				nowTs: seeded.now,
 			});
+		if (!access) throw new Error("expected billing access");
 		expect(access.caps).toEqual({ email: 250, image: 7, ai: 250 });
 	});
 
@@ -362,6 +363,7 @@ describe("billing access", () => {
 				nowTs: seeded.now + 4 * 24 * 60 * 60 * 1000,
 			});
 
+		if (!failOpen || !failClosed) throw new Error("expected billing access");
 		expect(failOpen.entitlementActive).toBe(true);
 		expect(failOpen.canIngestEmail).toBe(true);
 		expect(failClosed.entitlementActive).toBe(false);
@@ -443,13 +445,13 @@ describe("billing access", () => {
 					nowTs: seeded.now,
 				});
 
-				expect(access).toMatchObject({
-					status,
-					entitlementActive: false,
-					caps: { email: 0, image: 0, ai: 0 },
-					canIngestEmail: false,
-					canProcessLlm: false,
-				});
+			expect(access).toMatchObject({
+				status,
+				entitlementActive: false,
+				caps: { email: 0, image: 0, ai: 0 },
+				canIngestEmail: false,
+				canProcessLlm: false,
+			});
 		}
 	});
 });

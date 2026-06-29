@@ -8,7 +8,7 @@ import {
 	query,
 } from "./_generated/server";
 import { safeRecordBillingMetricEventForMutation } from "./billing_metrics";
-import { requireHouseholdMember } from "./lib/helpers";
+import { requireHouseholdMemberForQuery } from "./lib/helpers";
 
 const sourceStatus = v.union(
 	v.literal("active"),
@@ -206,7 +206,8 @@ export const getCurrentHouseholdForwardingInbox = query({
 	args: { householdId: v.id("households") },
 	returns: v.union(v.null(), forwardingInboxView),
 	handler: async (ctx, args) => {
-		await requireHouseholdMember(ctx, args.householdId);
+		if (!(await requireHouseholdMemberForQuery(ctx, args.householdId)))
+			return null;
 		const [source] = await ctx.db
 			.query("sources")
 			.withIndex("by_householdId_and_kind", (q) =>

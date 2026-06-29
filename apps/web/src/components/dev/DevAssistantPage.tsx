@@ -60,7 +60,7 @@ function MeterStrip({ householdId }: { householdId: Id<"households"> }) {
 		<Card padding="sm">
 			<div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
 				<span className="font-medium text-espresso">AI usage meter</span>
-				{meter === undefined ? (
+				{!meter ? (
 					<span className="text-espresso-50">loading…</span>
 				) : (
 					<>

@@ -1,12 +1,16 @@
 import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
-import { requireHouseholdMember, requireHouseholdOwner } from "./lib/helpers";
+import {
+	requireHouseholdMemberForQuery,
+	requireHouseholdOwner,
+} from "./lib/helpers";
 import { getHouseholdMemberProfileSnapshot } from "./lib/householdMemberProfiles";
 
 export const getMembers = query({
 	args: { householdId: v.id("households") },
 	handler: async (ctx, args) => {
-		await requireHouseholdMember(ctx, args.householdId);
+		if (!(await requireHouseholdMemberForQuery(ctx, args.householdId)))
+			return [];
 		return await ctx.db
 			.query("householdMembers")
 			.withIndex("by_householdId", (q) => q.eq("householdId", args.householdId))
@@ -17,7 +21,8 @@ export const getMembers = query({
 export const getMembersWithUsers = query({
 	args: { householdId: v.id("households") },
 	handler: async (ctx, args) => {
-		await requireHouseholdMember(ctx, args.householdId);
+		if (!(await requireHouseholdMemberForQuery(ctx, args.householdId)))
+			return [];
 		const members = await ctx.db
 			.query("householdMembers")
 			.withIndex("by_householdId", (q) => q.eq("householdId", args.householdId))

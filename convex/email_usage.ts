@@ -4,7 +4,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internalMutation, query } from "./_generated/server";
 import { getHouseholdBillingAccess } from "./billing";
-import { requireHouseholdMember } from "./lib/helpers";
+import { requireHouseholdMemberForQuery } from "./lib/helpers";
 
 const usageCapValidator = v.union(v.literal("unlimited"), v.number());
 
@@ -194,16 +194,20 @@ export const getHouseholdEmailUsage = query({
 		householdId: v.id("households"),
 		nowTs: v.optional(v.number()),
 	},
-	returns: v.object({
-		householdId: v.id("households"),
-		period: v.string(),
-		cap: usageCapValidator,
-		completedCount: v.number(),
-		reservedCount: v.number(),
-		remainingCount: v.union(v.literal("unlimited"), v.number()),
-	}),
+	returns: v.union(
+		v.null(),
+		v.object({
+			householdId: v.id("households"),
+			period: v.string(),
+			cap: usageCapValidator,
+			completedCount: v.number(),
+			reservedCount: v.number(),
+			remainingCount: v.union(v.literal("unlimited"), v.number()),
+		}),
+	),
 	handler: async (ctx, args) => {
-		await requireHouseholdMember(ctx, args.householdId);
+		if (!(await requireHouseholdMemberForQuery(ctx, args.householdId)))
+			return null;
 		const period = getUsagePeriod(args.nowTs ?? Date.now());
 		const usage = await getAiUsageForPeriod(ctx, args.householdId, period);
 		const cap = await getHouseholdCap(ctx, args.householdId);
@@ -234,13 +238,17 @@ export const getHouseholdCappedEmailNotice = query({
 		householdId: v.id("households"),
 		nowTs: v.optional(v.number()),
 	},
-	returns: v.object({
-		period: v.string(),
-		cap: usageCapValidator,
-		cappedCount: v.number(),
-	}),
+	returns: v.union(
+		v.null(),
+		v.object({
+			period: v.string(),
+			cap: usageCapValidator,
+			cappedCount: v.number(),
+		}),
+	),
 	handler: async (ctx, args) => {
-		await requireHouseholdMember(ctx, args.householdId);
+		if (!(await requireHouseholdMemberForQuery(ctx, args.householdId)))
+			return null;
 		const period = getUsagePeriod(args.nowTs ?? Date.now());
 		const cap = await getHouseholdCap(ctx, args.householdId);
 		// Scope to the current period via the compound index so this stays bounded

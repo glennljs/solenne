@@ -862,6 +862,7 @@ describe("email usage caps", () => {
 				householdId,
 				nowTs: Date.UTC(2026, 5, 1),
 			});
+		if (!nextMonth) throw new Error("expected capped email notice");
 		expect(nextMonth.cappedCount).toBe(0);
 	});
 });

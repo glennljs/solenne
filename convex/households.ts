@@ -4,7 +4,7 @@ import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
 import { ensureForwardingSourceForHousehold } from "./forwarding";
 import {
-	requireHouseholdMember,
+	requireHouseholdMemberForQuery,
 	requireHouseholdOwner,
 	requireUser,
 } from "./lib/helpers";
@@ -112,7 +112,8 @@ export const getCurrentHousehold = query({
 export const getHousehold = query({
 	args: { householdId: v.id("households") },
 	handler: async (ctx, args) => {
-		await requireHouseholdMember(ctx, args.householdId);
+		if (!(await requireHouseholdMemberForQuery(ctx, args.householdId)))
+			return null;
 		return await ctx.db.get(args.householdId);
 	},
 });

@@ -12,6 +12,7 @@ import {
 	getSoleActiveHouseholdMemberUserId,
 	requireAssignableOwner,
 	requireHouseholdMember,
+	requireHouseholdMemberForQuery,
 	requireUser,
 } from "./lib/helpers";
 import {
@@ -421,7 +422,8 @@ export const listByHouseholdAndDateRange = query({
 		rangeEnd: v.number(),
 	},
 	handler: async (ctx, args) => {
-		await requireHouseholdMember(ctx, args.householdId);
+		if (!(await requireHouseholdMemberForQuery(ctx, args.householdId)))
+			return [];
 		const items = await listVisibleItemsByDateRange(
 			ctx,
 			args.householdId,
@@ -443,7 +445,8 @@ export const listByHousehold = query({
 		includeOpenItems: v.optional(v.boolean()),
 	},
 	handler: async (ctx, args) => {
-		await requireHouseholdMember(ctx, args.householdId);
+		if (!(await requireHouseholdMemberForQuery(ctx, args.householdId)))
+			return [];
 		const limit = args.limit ?? 100;
 		const items = await listVisibleItems(ctx, args.householdId, limit, {
 			includeOpenItems: args.includeOpenItems === true,
@@ -460,7 +463,8 @@ export const getById = query({
 		const item = await ctx.db.get(args.itemId);
 		if (!item) return null;
 
-		await requireHouseholdMember(ctx, item.householdId);
+		if (!(await requireHouseholdMemberForQuery(ctx, item.householdId)))
+			return null;
 
 		const message = item.messageId ? await ctx.db.get(item.messageId) : null;
 		return {

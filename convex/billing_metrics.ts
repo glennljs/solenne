@@ -3,7 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internalMutation, query } from "./_generated/server";
 import { getHouseholdBillingAccess } from "./billing";
-import { requireHouseholdMember } from "./lib/helpers";
+import { requireHouseholdMemberForQuery } from "./lib/helpers";
 
 const ESTIMATED_MONTHLY_REVENUE_USD = 9;
 const EVENT_SCAN_LIMIT = 512;
@@ -495,7 +495,8 @@ export const getHouseholdSnapshot = query({
 		}),
 	),
 	handler: async (ctx, args) => {
-		await requireHouseholdMember(ctx, args.householdId);
+		if (!(await requireHouseholdMemberForQuery(ctx, args.householdId)))
+			return null;
 		const period =
 			args.period ?? getBillingMetricsPeriod(args.nowTs ?? Date.now());
 		const snapshot = await ctx.db

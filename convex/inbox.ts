@@ -3,7 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { query } from "./_generated/server";
 import { normalizeActionability } from "./lib/actionability";
-import { requireHouseholdMember } from "./lib/helpers";
+import { requireHouseholdMemberForQuery } from "./lib/helpers";
 
 const DAY_MS = 86_400_000;
 const UPCOMING_WINDOW_DAYS = 7;
@@ -145,7 +145,13 @@ export const getActionableBadgeCount = query({
 		householdId: v.id("households"),
 	},
 	handler: async (ctx, args): Promise<BadgeCounts> => {
-		await requireHouseholdMember(ctx, args.householdId);
+		if (!(await requireHouseholdMemberForQuery(ctx, args.householdId)))
+			return {
+				count: 0,
+				candidateCount: 0,
+				overdueCount: 0,
+				needsActionCount: 0,
+			};
 		const household = await ctx.db.get(args.householdId);
 		const timezone = getSafeTimezone(household?.timezone);
 		const now = Date.now();

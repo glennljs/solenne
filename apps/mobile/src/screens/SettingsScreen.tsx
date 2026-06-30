@@ -55,6 +55,7 @@ const getNotificationSummary = (
 type BillingAccess = FunctionReturnType<typeof api.billing.getAccess>;
 
 const getBillingSummary = (access: BillingAccess): string => {
+	if (!access) return "No plan";
 	if (access.plan === "comp") return "Comped";
 	switch (access.status) {
 		case "trialing":

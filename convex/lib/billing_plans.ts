@@ -1,10 +1,12 @@
+import { HOUSEHOLD_PLAN_CAPS } from "@solenne/constants";
+
 export const BILLING_PLAN_VERSION = 1;
 
 export const PLAN_CONFIG = {
 	household: {
-		emailCap: 250,
-		imageCap: 75,
-		aiCap: 250,
+		emailCap: HOUSEHOLD_PLAN_CAPS.email,
+		imageCap: HOUSEHOLD_PLAN_CAPS.image,
+		aiCap: HOUSEHOLD_PLAN_CAPS.ai,
 		partnerInvite: true,
 	},
 	comp: {

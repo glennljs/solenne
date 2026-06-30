@@ -1,3 +1,7 @@
+import {
+	REVENUECAT_HOUSEHOLD_ENTITLEMENT_ID,
+	RESTORE_LINKED_ELSEWHERE_CODE,
+} from "@solenne/constants";
 import Purchases, {
 	type PurchasesOffering,
 	type PurchasesPackage,
@@ -8,9 +12,6 @@ import { getMobileEnv } from "@/env";
 
 export { PAYWALL_RESULT };
 
-// The entitlement that unlocks paid write features (forwarding, ingestion, AI).
-// Mirrors the backend constant in convex/billing.ts.
-export const HOUSEHOLD_ENTITLEMENT_ID = "household";
 export const RESTORE_LINKED_ELSEWHERE_MESSAGE =
 	"This App Store purchase is linked to another Solenne account. Sign in with that account or contact support.";
 
@@ -141,7 +142,7 @@ export const restoreRevenueCatPurchases = async (): Promise<void> => {
  */
 export const presentTrialPaywall = async (): Promise<PAYWALL_RESULT> =>
 	await RevenueCatUI.presentPaywallIfNeeded({
-		requiredEntitlementIdentifier: HOUSEHOLD_ENTITLEMENT_ID,
+		requiredEntitlementIdentifier: REVENUECAT_HOUSEHOLD_ENTITLEMENT_ID,
 	});
 
 /**
@@ -196,7 +197,7 @@ export const isRestoreLinkedElsewhereError = (error: unknown): boolean => {
 	const dataText = JSON.stringify(getErrorData(error) ?? {}).toLowerCase();
 	const searchText = `${message} ${code} ${dataText}`;
 	return (
-		searchText.includes("restore_linked_elsewhere") ||
+		searchText.includes(RESTORE_LINKED_ELSEWHERE_CODE) ||
 		searchText.includes("linked to another solenne account") ||
 		searchText.includes("already associated with a different") ||
 		(searchText.includes("receipt") && searchText.includes("already")) ||

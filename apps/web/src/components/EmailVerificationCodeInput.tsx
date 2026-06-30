@@ -1,3 +1,4 @@
+import { EMAIL_VERIFICATION_CODE_LENGTH } from "@solenne/constants";
 import {
 	type ClipboardEvent,
 	type FormEvent,
@@ -6,7 +7,7 @@ import {
 	useRef,
 } from "react";
 
-export const VERIFICATION_CODE_LENGTH = 6;
+export const VERIFICATION_CODE_LENGTH = EMAIL_VERIFICATION_CODE_LENGTH;
 
 type EmailVerificationCodeInputProps = {
 	value: string;

@@ -8,6 +8,7 @@ import {
 	type GenericActionCtxWithAuthConfig,
 } from "@convex-dev/auth/server";
 import { Resend } from "@convex-dev/resend";
+import { EMAIL_VERIFICATION_CODE_LENGTH } from "@solenne/constants";
 import { components, internal } from "./_generated/api";
 import type { DataModel, Id } from "./_generated/dataModel";
 import { env, type MutationCtx } from "./_generated/server";
@@ -30,7 +31,10 @@ const resend = new Resend(components.resend, {
 });
 
 const PASSWORD_VERIFICATION_MAX_AGE_SECONDS = 15 * 60;
-const PASSWORD_VERIFICATION_CODE_DIGITS = 6;
+const PASSWORD_VERIFICATION_CODE_DIGITS = EMAIL_VERIFICATION_CODE_LENGTH;
+const PASSWORD_VERIFICATION_CODE_PATTERN = new RegExp(
+	`^\\d{${PASSWORD_VERIFICATION_CODE_DIGITS}}$`,
+);
 const PASSWORD_VERIFICATION_CODE_LIMIT =
 	10 ** PASSWORD_VERIFICATION_CODE_DIGITS;
 const PASSWORD_VERIFICATION_CODE_REJECTION_LIMIT =
@@ -42,9 +46,9 @@ const TEST_PASSWORD_VERIFICATION_TOKEN_ENV =
 export async function generatePasswordVerificationToken() {
 	const testToken = process.env[TEST_PASSWORD_VERIFICATION_TOKEN_ENV];
 	if (isTestEnv && testToken !== undefined) {
-		if (!/^\d{6}$/.test(testToken)) {
+		if (!PASSWORD_VERIFICATION_CODE_PATTERN.test(testToken)) {
 			throw new Error(
-				`${TEST_PASSWORD_VERIFICATION_TOKEN_ENV} must be a 6-digit code`,
+				`${TEST_PASSWORD_VERIFICATION_TOKEN_ENV} must be a ${PASSWORD_VERIFICATION_CODE_DIGITS}-digit code`,
 			);
 		}
 		return testToken;

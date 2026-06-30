@@ -1,3 +1,4 @@
+import { WEB_APP_URL } from "@solenne/constants";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { env, internalMutation } from "./_generated/server";
@@ -13,7 +14,7 @@ export const sendInviteEmail = internalMutation({
 		idempotencyKey: v.optional(v.string()),
 	},
 	handler: async (ctx, args) => {
-		const siteUrl = env.SITE_URL ?? "https://app.solenne.life";
+		const siteUrl = env.SITE_URL ?? WEB_APP_URL;
 		const acceptUrl = new URL("/accept-invite", siteUrl);
 		acceptUrl.searchParams.set("token", args.token);
 

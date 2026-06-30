@@ -14,3 +14,79 @@ export const WITHHELD_RETENTION_DAYS = 30;
  * kept; older ones are dropped at insert time.
  */
 export const WITHHELD_MAX_PER_HOUSEHOLD = 100;
+
+// Milliseconds in one day.
+export const DAY_MS = 86_400_000;
+
+// Days shown as upcoming in inbox views.
+export const UPCOMING_WINDOW_DAYS = 7;
+
+// Digits in emailed auth verification codes.
+export const EMAIL_VERIFICATION_CODE_LENGTH = 6;
+
+// Public support inbox for customer help.
+export const SUPPORT_EMAIL = "support@solenne.life";
+
+// Default sender inbox for product emails.
+export const NOREPLY_EMAIL = "noreply@solenne.life";
+
+// Default founder inbox for welcome emails.
+export const GLENN_EMAIL = "glenn@solenne.life";
+
+// Public marketing-site base URL.
+export const MARKETING_SITE_URL = "https://solenne.life";
+
+// Signed-in web app base URL.
+export const WEB_APP_URL = "https://app.solenne.life";
+
+// Public Terms page path.
+export const MARKETING_TERMS_PATH = "/terms";
+
+// Public Privacy page path.
+export const MARKETING_PRIVACY_PATH = "/privacy";
+
+// Public pricing note path.
+export const MARKETING_PRICING_NOTE_PATH = "/pricing#note-on-pricing";
+
+// Public Terms page URL.
+export const MARKETING_TERMS_URL = `${MARKETING_SITE_URL}${MARKETING_TERMS_PATH}`;
+
+// Public Privacy page URL.
+export const MARKETING_PRIVACY_URL = `${MARKETING_SITE_URL}${MARKETING_PRIVACY_PATH}`;
+
+// Customer-facing paid plan name.
+export const HOUSEHOLD_PLAN_NAME = "Household";
+
+// Fallback monthly price before store pricing loads.
+export const HOUSEHOLD_MONTHLY_PRICE_FALLBACK = "$9.99";
+
+// Default free-trial duration for a household plan.
+export const HOUSEHOLD_TRIAL_LENGTH_DAYS = 14;
+
+// Default monthly usage caps for the paid household plan.
+export const HOUSEHOLD_PLAN_CAPS = {
+	email: 250,
+	image: 75,
+	ai: 250,
+} as const;
+
+// Features shown for the paid household plan.
+export const HOUSEHOLD_PLAN_INCLUDED_FEATURES = [
+	"Email forwarding with automatic extraction",
+	"Sol, your AI assistant",
+	"Shared household calendar & reminders",
+] as const;
+
+// Feature label for the partner invite limit.
+export const HOUSEHOLD_PARTNER_INVITE_FEATURE = "Partner / co-parent access";
+
+// RevenueCat entitlement that unlocks household access.
+export const REVENUECAT_HOUSEHOLD_ENTITLEMENT_ID = "household";
+
+// RevenueCat offering used for checkout.
+export const REVENUECAT_DEFAULT_OFFERING_ID = "default";
+
+// Error code when a restored purchase belongs elsewhere.
+export const RESTORE_LINKED_ELSEWHERE_CODE = "restore_linked_elsewhere";
+
+export type UsageCap = "unlimited" | number;

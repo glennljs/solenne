@@ -1,5 +1,6 @@
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import { REVENUECAT_DEFAULT_OFFERING_ID } from "@solenne/constants";
 import { Button, Card } from "@solenne/ui";
 import { useAction, useMutation } from "convex/react";
 import { Check } from "lucide-react";
@@ -22,8 +23,6 @@ import {
 	type RevenueCatPackageInfo,
 } from "../../../lib/revenueCatWeb";
 import { Logo } from "../../shell/Logo";
-
-const DEFAULT_OFFERING_ID = "default";
 
 type OnboardingPaywallProps = {
 	householdId: Id<"households">;
@@ -74,7 +73,7 @@ export const OnboardingPaywall = ({
 				});
 				const packages = await getOfferingPackages(
 					purchases,
-					DEFAULT_OFFERING_ID,
+					REVENUECAT_DEFAULT_OFFERING_ID,
 				);
 				if (!cancelled) setOfferingPackages(packages);
 			} catch {

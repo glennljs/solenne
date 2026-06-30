@@ -1,4 +1,5 @@
 import { Resend } from "@convex-dev/resend";
+import { DAY_MS, MARKETING_PRIVACY_URL, WEB_APP_URL } from "@solenne/constants";
 import { ConvexError, v } from "convex/values";
 import { components, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -27,7 +28,6 @@ import {
 
 const resend = new Resend(components.resend, { testMode: false });
 
-const DAY_MS = 86_400_000;
 const MAX_QUEUE_BATCH = 20;
 const MAX_METADATA_ITEMS = 25;
 
@@ -105,7 +105,7 @@ type EnqueueArgs = {
 };
 
 function getSiteUrl() {
-	return env.SITE_URL ?? "https://app.solenne.life";
+	return env.SITE_URL ?? WEB_APP_URL;
 }
 
 function getAppUrl(path = "/") {
@@ -790,8 +790,7 @@ async function sendEvent(ctx: MutationCtx, eventId: Id<"notificationEvents">) {
 
 		if (emailAllowed) {
 			const preferencesUrl = `${getAppUrl("/settings")}?tab=notifications`;
-			const privacyUrl =
-				env.PRIVACY_URL ?? "https://solenne.life/privacy";
+			const privacyUrl = env.PRIVACY_URL ?? MARKETING_PRIVACY_URL;
 			const itemRows = await buildItemRows(ctx, event);
 			const rendered = renderNotificationEmail({
 				event: {

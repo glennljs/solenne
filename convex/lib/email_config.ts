@@ -1,8 +1,9 @@
+import { GLENN_EMAIL, NOREPLY_EMAIL, SUPPORT_EMAIL } from "@solenne/constants";
 import { env } from "../_generated/server";
 
-const DEFAULT_GLENN_EMAIL = "glenn@solenne.life";
-const DEFAULT_NOREPLY_EMAIL = "noreply@solenne.life";
-const DEFAULT_SUPPORT_EMAIL = "support@solenne.life";
+const DEFAULT_GLENN_EMAIL = GLENN_EMAIL;
+const DEFAULT_NOREPLY_EMAIL = NOREPLY_EMAIL;
+const DEFAULT_SUPPORT_EMAIL = SUPPORT_EMAIL;
 
 function envAddress(value: string | undefined, fallback: string) {
 	const trimmed = value?.trim();

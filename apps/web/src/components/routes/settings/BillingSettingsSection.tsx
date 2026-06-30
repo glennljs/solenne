@@ -1,4 +1,5 @@
 import { api } from "@convex/_generated/api";
+import { REVENUECAT_DEFAULT_OFFERING_ID } from "@solenne/constants";
 import { Button, StatusPill } from "@solenne/ui";
 import { useAction, useMutation } from "convex/react";
 import {
@@ -67,7 +68,6 @@ const statusTone = (status: BillingStatus): StatusTone => {
 	return "neutral";
 };
 
-const DEFAULT_OFFERING_ID = "default";
 const CUSTOMER_CENTER_SYNC_FALLBACK_MS = 60_000;
 
 const formatDate = (timestamp: number | undefined): string | undefined => {
@@ -157,7 +157,7 @@ export const BillingSettingsSection = () => {
 				});
 				const packages = await getOfferingPackages(
 					purchases,
-					DEFAULT_OFFERING_ID,
+					REVENUECAT_DEFAULT_OFFERING_ID,
 				);
 				if (!cancelled) setOfferingPackages(packages);
 			} catch {

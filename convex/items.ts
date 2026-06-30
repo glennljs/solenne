@@ -1,3 +1,4 @@
+import { WEB_APP_URL } from "@solenne/constants";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -404,7 +405,7 @@ export async function applyAssign(
 			metadata: {
 				householdName: household?.name,
 				itemTitle: args.item.title,
-				appUrl: `${env.SITE_URL ?? "https://app.solenne.life"}/inbox`,
+				appUrl: `${env.SITE_URL ?? WEB_APP_URL}/inbox`,
 			},
 		});
 		await ctx.runMutation(internal.notifications.flushEmailQueue, {

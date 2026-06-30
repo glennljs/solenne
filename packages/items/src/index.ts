@@ -1,3 +1,7 @@
+import { DAY_MS, UPCOMING_WINDOW_DAYS } from "@solenne/constants";
+
+export { DAY_MS, UPCOMING_WINDOW_DAYS };
+
 export const ITEM_TYPE_ORDER = [
 	"task",
 	"event",
@@ -66,8 +70,6 @@ export type ItemDateDisplayLike = PrimaryDateLike & {
 	allDay?: boolean;
 };
 
-export const DAY_MS = 86_400_000;
-export const UPCOMING_WINDOW_DAYS = 7;
 export const DONE_WINDOW_DAYS = 14;
 
 export const getStartOfDay = (timestamp: number) => {

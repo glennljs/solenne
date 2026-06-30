@@ -305,7 +305,7 @@ function getStatusCopy({
 	}
 	if (status === "awaiting-code") {
 		return {
-			title: "Enter your 6-digit code",
+			title: `Enter your ${VERIFICATION_CODE_LENGTH}-digit code`,
 			body: "We sent a code to the email below. You can also tap the link in the email instead.",
 		};
 	}

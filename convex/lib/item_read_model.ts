@@ -1,3 +1,4 @@
+import { DAY_MS } from "@solenne/constants";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { normalizeActionability } from "./actionability";
@@ -7,7 +8,7 @@ import {
 	UNDATED_VISIBLE_PRIMARY_DATE_AT,
 } from "./itemVisibility";
 
-export const DAY_MS = 24 * 60 * 60 * 1_000;
+export { DAY_MS };
 export const DEFAULT_DUE_SOON_DAYS = 2;
 export const MAX_CALENDAR_ITEMS = 1_000;
 

@@ -1,3 +1,8 @@
+import {
+	REVENUECAT_DEFAULT_OFFERING_ID,
+	REVENUECAT_HOUSEHOLD_ENTITLEMENT_ID,
+	RESTORE_LINKED_ELSEWHERE_CODE,
+} from "@solenne/constants";
 import { paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
@@ -26,12 +31,9 @@ import {
 } from "./lib/helpers";
 
 const REVENUECAT_API_BASE_URL = "https://api.revenuecat.com/v1";
-const HOUSEHOLD_ENTITLEMENT_ID = "household";
-const DEFAULT_OFFERING_ID = "default";
 const TRIAL_RESERVATION_TTL_MS = 30 * 60 * 1000;
 const FAIL_OPEN_TTL_MS = 72 * 60 * 60 * 1000;
 const PROVIDER_ACTIVE_SYNC_LAG_MS = 10 * 60 * 1000;
-const RESTORE_LINKED_ELSEWHERE_CODE = "restore_linked_elsewhere";
 const RESTORE_LINKED_ELSEWHERE_MESSAGE =
 	"This App Store purchase is linked to another Solenne account";
 
@@ -942,12 +944,12 @@ export const preparePurchase = mutation({
 			source: "convex",
 			idempotencyKey: `checkout_prepared:${householdId}:${customer.revenueCatAppUserId}:${nowTs}`,
 			createdAt: nowTs,
-			metadata: { offeringId: DEFAULT_OFFERING_ID },
+			metadata: { offeringId: REVENUECAT_DEFAULT_OFFERING_ID },
 		});
 
 		return {
 			appUserId: customer.revenueCatAppUserId,
-			offeringId: DEFAULT_OFFERING_ID,
+			offeringId: REVENUECAT_DEFAULT_OFFERING_ID,
 		};
 	},
 });
@@ -1212,7 +1214,7 @@ function getProviderPurchaseInfo(
 function deriveProviderState(payload: unknown, nowTs: number): ProviderState {
 	const subscriber = getSubscriber(payload);
 	const entitlements = getRecordMap(subscriber.entitlements);
-	const entitlement = entitlements[HOUSEHOLD_ENTITLEMENT_ID];
+	const entitlement = entitlements[REVENUECAT_HOUSEHOLD_ENTITLEMENT_ID];
 	const subscription = getRelevantSubscription(subscriber, entitlement);
 	const productIdentifier = getRelevantProductIdentifier(
 		subscriber,

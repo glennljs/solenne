@@ -191,7 +191,7 @@ export const EmailVerificationScreen = () => {
 		: hasLinkCredentials
 			? "Verifying your email"
 			: hasEmail
-				? "Enter your 6-digit code"
+				? `Enter your ${VERIFICATION_CODE_LENGTH}-digit code`
 				: "This verification link is incomplete";
 
 	const body = waitingForSession

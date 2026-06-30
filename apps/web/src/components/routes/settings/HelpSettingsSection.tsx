@@ -1,4 +1,5 @@
 import { api } from "@convex/_generated/api";
+import { SUPPORT_EMAIL } from "@solenne/constants";
 import { Button } from "@solenne/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
@@ -47,10 +48,10 @@ export const HelpSettingsSection = () => {
 				/>
 				<SettingsRow
 					title="Contact support"
-					description="Email support@solenne.life with any issues, questions, or feedback."
+					description={`Email ${SUPPORT_EMAIL} with any issues, questions, or feedback.`}
 					action={
 						<a
-							href="mailto:support@solenne.life"
+							href={`mailto:${SUPPORT_EMAIL}`}
 							className={`su-button ${settingsTextActionClass}`}
 							data-size="sm"
 							data-variant="accent"

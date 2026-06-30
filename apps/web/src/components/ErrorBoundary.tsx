@@ -1,3 +1,4 @@
+import { SUPPORT_EMAIL } from "@solenne/constants";
 import { Button, Card } from "@solenne/ui";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { log } from "../lib/logger";
@@ -35,8 +36,7 @@ export class ErrorBoundary extends Component<Props, State> {
 							<p className="text-sm leading-6 text-[var(--ui-color-espresso-50)]">
 								We ran into a problem loading this page. Try again, or refresh
 								if it keeps happening. If the problem persists, please reach out
-								to{" "}
-								<a href="mailto:support@solenne.life">support@solenne.life</a>.
+								to <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
 							</p>
 							<Button
 								variant="outline"

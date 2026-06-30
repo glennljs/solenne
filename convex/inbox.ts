@@ -1,12 +1,10 @@
+import { DAY_MS, UPCOMING_WINDOW_DAYS } from "@solenne/constants";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { query } from "./_generated/server";
 import { normalizeActionability } from "./lib/actionability";
 import { requireHouseholdMemberForQuery } from "./lib/helpers";
-
-const DAY_MS = 86_400_000;
-const UPCOMING_WINDOW_DAYS = 7;
 
 type BadgeCounts = {
 	count: number;

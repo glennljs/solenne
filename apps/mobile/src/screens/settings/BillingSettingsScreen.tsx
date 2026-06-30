@@ -1,5 +1,6 @@
 import type { Id } from "@convex/_generated/dataModel";
 import { Feather } from "@expo/vector-icons";
+import { REVENUECAT_DEFAULT_OFFERING_ID } from "@solenne/constants";
 import { useAction, useMutation, useQuery } from "convex/react";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useMemo, useState } from "react";
@@ -18,6 +19,7 @@ import {
 	MONTHLY_PRICE_FALLBACK,
 	PARTNER_INVITE_FEATURE,
 	PLAN_INCLUDED_FEATURES,
+	SUPPORT_EMAIL,
 	TRIAL_LENGTH_DAYS,
 	trialDaysLeft,
 } from "@/lib/billingPlan";
@@ -51,8 +53,6 @@ type BillingStatus =
 	| "none";
 
 type BillingPlan = "household" | "comp" | "none";
-
-const DEFAULT_OFFERING_ID = "default";
 
 const statusLabels: Record<BillingStatus, string> = {
 	trialing: "Trialing",
@@ -139,7 +139,9 @@ export const BillingSettingsScreen = () => {
 		void (async () => {
 			try {
 				ensureRevenueCatConfigured(iosKey);
-				const packages = await getOfferingPackages(DEFAULT_OFFERING_ID);
+				const packages = await getOfferingPackages(
+					REVENUECAT_DEFAULT_OFFERING_ID,
+				);
 				if (!cancelled) setOfferingPackages(packages);
 			} catch {
 				// Keep the fallback price if offerings fail to load.
@@ -577,7 +579,7 @@ export const BillingSettingsScreen = () => {
 
 			<SettingsGroup
 				title="Access"
-				footer="Questions about payment, access, or a comped household? Email support@solenne.life."
+				footer={`Questions about payment, access, or a comped household? Email ${SUPPORT_EMAIL}.`}
 			>
 				{access.billingPeriod ? (
 					<SettingsRow

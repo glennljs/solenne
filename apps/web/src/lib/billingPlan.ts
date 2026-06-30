@@ -3,23 +3,30 @@
 // are the fallback shown before the SDK loads and must match marketing
 // (`apps/marketing` — "14-day free trial, then $9.99/month").
 
-export type UsageCap = "unlimited" | number;
+import {
+	DAY_MS,
+	HOUSEHOLD_MONTHLY_PRICE_FALLBACK,
+	HOUSEHOLD_PARTNER_INVITE_FEATURE,
+	HOUSEHOLD_PLAN_CAPS as SHARED_HOUSEHOLD_PLAN_CAPS,
+	HOUSEHOLD_PLAN_INCLUDED_FEATURES,
+	HOUSEHOLD_PLAN_NAME,
+	HOUSEHOLD_TRIAL_LENGTH_DAYS,
+	SUPPORT_EMAIL as SHARED_SUPPORT_EMAIL,
+	type UsageCap,
+} from "@solenne/constants";
+
+export type { UsageCap };
 export type BillingPeriod = "monthly" | "annual";
 
-export const PLAN_NAME = "Household";
-export const MONTHLY_PRICE_FALLBACK = "$9.99";
+export const PLAN_NAME = HOUSEHOLD_PLAN_NAME;
+export const MONTHLY_PRICE_FALLBACK = HOUSEHOLD_MONTHLY_PRICE_FALLBACK;
 export const MONTHLY_PERIOD_LABEL = "month";
-export const TRIAL_LENGTH_DAYS = 14;
-export const SUPPORT_EMAIL = "support@solenne.life";
+export const TRIAL_LENGTH_DAYS = HOUSEHOLD_TRIAL_LENGTH_DAYS;
+export const SUPPORT_EMAIL = SHARED_SUPPORT_EMAIL;
 
-// Default Household caps, mirrored from `convex/lib/billing_plans.ts` PLAN_CONFIG.
-// Used to show what the plan offers to households that aren't subscribed yet
-// (whose live `caps` are 0). Keep in sync with the backend plan config.
-export const HOUSEHOLD_PLAN_CAPS = {
-	email: 250,
-	image: 75,
-	ai: 1000,
-} as const;
+// Default Household caps from @solenne/constants; the backend plan config uses
+// the same values.
+export const HOUSEHOLD_PLAN_CAPS = SHARED_HOUSEHOLD_PLAN_CAPS;
 
 export const formatCap = (cap: UsageCap, suffix = ""): string =>
 	cap === "unlimited" ? "Unlimited" : `${cap.toLocaleString()}${suffix}`;
@@ -41,13 +48,9 @@ export const getPlanLimits = (caps: {
 ];
 
 /** Qualitative features that every Household plan includes. */
-export const PLAN_INCLUDED_FEATURES = [
-	"Email forwarding with automatic extraction",
-	"Sol, your AI assistant",
-	"Shared household calendar & reminders",
-] as const;
+export const PLAN_INCLUDED_FEATURES = HOUSEHOLD_PLAN_INCLUDED_FEATURES;
 
-export const PARTNER_INVITE_FEATURE = "Partner / co-parent access";
+export const PARTNER_INVITE_FEATURE = HOUSEHOLD_PARTNER_INVITE_FEATURE;
 
 export const formatPeriodLabel = (
 	period: BillingPeriod | undefined,
@@ -56,8 +59,6 @@ export const formatPeriodLabel = (
 	if (period === "annual") return "Billed annually";
 	return undefined;
 };
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Whole days remaining until the trial ends (0 once elapsed, undefined if no trial). */
 export const trialDaysLeft = (

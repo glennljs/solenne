@@ -18,6 +18,9 @@
       "@solenne/calendar": [
         "../../packages/calendar/src/index.ts"
       ],
+      "@solenne/constants": [
+        "../../packages/constants/src/index.ts"
+      ],
       "@solenne/invites": [
         "../../packages/invites/src/index.ts"
       ],

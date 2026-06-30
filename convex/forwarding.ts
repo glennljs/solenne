@@ -1,3 +1,7 @@
+import {
+	WITHHELD_MAX_PER_HOUSEHOLD,
+	WITHHELD_RETENTION_DAYS,
+} from "@solenne/constants";
 import { ConvexError, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
@@ -65,6 +69,37 @@ export const FORWARDING_SOURCE_KIND = "forwardingEmail" as const;
 export const FORWARDING_SOURCE_LABEL = "Forwarding Email";
 const MAX_ALIAS_SLUG_LENGTH = 24;
 const MAX_FORWARDING_ADDRESS_ATTEMPTS = 10;
+
+// Read-only households can accumulate stored-but-unprocessed ("withheld") emails
+// indefinitely if they never subscribe. We bound the storage so we don't retain
+// arbitrary inbound content for non-paying accounts (privacy + cost + abuse of a
+// free alias): the most-recent WITHHELD_MAX_PER_HOUSEHOLD per household are kept,
+// and a daily cron prunes by age (WITHHELD_RETENTION_DAYS, see
+// pruneExpiredWithheldEmails). Both values live in @solenne/constants so the UI
+// copy that quotes the retention window stays in sync.
+//
+// Withheld messages never reach extraction, so they have no attachment blobs or
+// extraction runs to clean up — deleting the row is sufficient.
+async function enforceWithheldRetentionCap(
+	ctx: MutationCtx,
+	householdId: Doc<"households">["_id"],
+): Promise<void> {
+	const withheld = await ctx.db
+		.query("messages")
+		.withIndex("by_householdId_and_status", (q) =>
+			q.eq("householdId", householdId).eq("status", "withheld"),
+		)
+		.collect();
+	if (withheld.length <= WITHHELD_MAX_PER_HOUSEHOLD) return;
+	// The index returns ascending by _creationTime, so the oldest are first.
+	const excess = withheld.slice(
+		0,
+		withheld.length - WITHHELD_MAX_PER_HOUSEHOLD,
+	);
+	for (const message of excess) {
+		await ctx.db.delete(message._id);
+	}
+}
 
 function normalizeSlug(value: string): string {
 	const normalized = value
@@ -317,6 +352,10 @@ export const upsertForwardedMessage = internalMutation({
 		receivedAt: v.number(),
 		receivedAtOffsetMinutes: v.optional(v.number()),
 		processedAt: v.optional(v.number()),
+		// When true, the household is in read-only mode: persist the body but mark
+		// it "withheld" so the inbound handler skips extraction. Defaults to a
+		// normal "received" message that flows into processing.
+		withheld: v.optional(v.boolean()),
 	},
 	returns: v.id("messages"),
 	handler: async (ctx, args) => {
@@ -331,6 +370,7 @@ export const upsertForwardedMessage = internalMutation({
 			);
 		}
 
+		const messageStatus = args.withheld ? "withheld" : "received";
 		const attachmentDescriptors = args.attachmentDescriptors.slice(0, 25);
 		const existing = await ctx.db
 			.query("messages")
@@ -344,7 +384,7 @@ export const upsertForwardedMessage = internalMutation({
 		const record: Partial<Doc<"messages">> = {
 			householdId: args.householdId,
 			sourceId: args.sourceId,
-			status: "received",
+			status: messageStatus,
 			subject: args.subject,
 			fromName: args.fromName,
 			fromAddress: args.fromAddress,
@@ -375,7 +415,7 @@ export const upsertForwardedMessage = internalMutation({
 		const messageId = await ctx.db.insert("messages", {
 			householdId: args.householdId,
 			sourceId: args.sourceId,
-			status: "received",
+			status: messageStatus,
 			subject: args.subject,
 			fromName: args.fromName,
 			fromAddress: args.fromAddress,
@@ -408,6 +448,20 @@ export const upsertForwardedMessage = internalMutation({
 				attachmentCount: args.attachmentCount,
 			},
 		});
+		if (args.withheld) {
+			// Preserve the funnel signal previously emitted by the drop path
+			// (recordInboundEmailSkip): an inbound email arrived while the
+			// household was unpaid. It's now stored rather than discarded.
+			await safeRecordBillingMetricEventForMutation(ctx, {
+				householdId: args.householdId,
+				name: "unpaid_inbound_skipped",
+				source: "convex",
+				idempotencyKey: `unpaid_inbound_skipped:${args.sourceId}:${args.externalMessageId}`,
+				createdAt: args.receivedAt,
+				metadata: { subjectPresent: Boolean(args.subject) },
+			});
+			await enforceWithheldRetentionCap(ctx, args.householdId);
+		}
 		return messageId;
 	},
 });
@@ -470,5 +524,34 @@ export const recordInboundEmailSkip = internalMutation({
 			});
 		}
 		return null;
+	},
+});
+
+// Daily TTL prune for withheld (stored-but-unprocessed) emails. The per-insert
+// cap (enforceWithheldRetentionCap) bounds count; this bounds age. Withheld
+// volume per household is already small, so a single-pass sweep is sufficient at
+// launch scale — revisit with pagination if household count grows large.
+export const pruneExpiredWithheldEmails = internalMutation({
+	args: {},
+	returns: v.object({ deleted: v.number() }),
+	handler: async (ctx) => {
+		const cutoff = Date.now() - WITHHELD_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+		let deleted = 0;
+		const households = await ctx.db.query("households").collect();
+		for (const household of households) {
+			const withheld = await ctx.db
+				.query("messages")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", household._id).eq("status", "withheld"),
+				)
+				.collect();
+			for (const message of withheld) {
+				if (message.receivedAt < cutoff) {
+					await ctx.db.delete(message._id);
+					deleted += 1;
+				}
+			}
+		}
+		return { deleted };
 	},
 });

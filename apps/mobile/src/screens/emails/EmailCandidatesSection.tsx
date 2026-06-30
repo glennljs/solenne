@@ -1,8 +1,16 @@
 import type { Id } from "@convex/_generated/dataModel";
 import { Feather } from "@expo/vector-icons";
+import { WITHHELD_RETENTION_DAYS } from "@solenne/constants";
 import type { FunctionReturnType } from "convex/server";
+import { useRouter } from "expo-router";
 import { Fragment } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import {
+	ActivityIndicator,
+	Pressable,
+	StyleSheet,
+	Text,
+	View,
+} from "react-native";
 
 import type { api } from "@/convex/api";
 import { fontFamilies } from "@/design/fonts";
@@ -21,6 +29,7 @@ type EmailCandidatesSectionProps = {
 	candidates: EmailDetail["candidates"];
 	extractionRun: EmailDetail["extractionRun"];
 	isExtractionProcessing: boolean;
+	isWithheld: boolean;
 	missedExtractionFeedbackSubmitted: boolean;
 	inflightCandidateId: Id<"extractionCandidates"> | null;
 	onApproveCandidate: (candidateId: Id<"extractionCandidates">) => void;
@@ -55,6 +64,7 @@ export const EmailCandidatesSection = ({
 	candidates,
 	extractionRun,
 	isExtractionProcessing,
+	isWithheld,
 	missedExtractionFeedbackSubmitted,
 	inflightCandidateId,
 	onApproveCandidate,
@@ -62,7 +72,52 @@ export const EmailCandidatesSection = ({
 	onReviewCandidate,
 	onOpenPromotedItem,
 }: EmailCandidatesSectionProps) => {
+	const router = useRouter();
 	if (candidates.length === 0) {
+		// A withheld email was stored but never processed (read-only mode), so it
+		// has no extraction run — show why instead of "no items found".
+		if (isWithheld) {
+			return (
+				<View className="rounded-lg border border-oat bg-oat-light gap-2 px-4 py-4">
+					<View className="items-center flex-row gap-2">
+						<Feather name="lock" size={14} color={solenneColors.espresso50} />
+						<Text
+							style={[{ fontFamily: fontFamilies.bodyBold }]}
+							className="text-espresso text-[13px] leading-[18px]"
+						>
+							Held — not processed yet
+						</Text>
+					</View>
+					<Text
+						style={[{ fontFamily: fontFamilies.bodyRegular }]}
+						className="text-espresso-75 text-[12px] leading-[17px]"
+					>
+						This email is saved but won't be turned into reminders, events, and
+						tasks until you subscribe.
+					</Text>
+					<Pressable
+						accessibilityRole="button"
+						onPress={() => router.push("/settings/billing")}
+						className="items-center flex-row gap-1 pt-1"
+					>
+						<Text className="text-sage-dark font-body-medium text-[13px] leading-[18px]">
+							Subscribe to process it
+						</Text>
+						<Feather
+							name="arrow-up-right"
+							size={14}
+							color={solenneColors.sageDark}
+						/>
+					</Pressable>
+					<Text
+						style={[{ fontFamily: fontFamilies.bodyRegular }]}
+						className="text-espresso-50 text-[12px] leading-[16px]"
+					>
+						Held emails are kept for {WITHHELD_RETENTION_DAYS} days.
+					</Text>
+				</View>
+			);
+		}
 		if (isExtractionProcessing) {
 			return (
 				<View

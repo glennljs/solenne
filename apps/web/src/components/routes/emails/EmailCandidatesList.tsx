@@ -1,8 +1,10 @@
 import type { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import { WITHHELD_RETENTION_DAYS } from "@solenne/constants";
 import { IconButton, TypeBadge } from "@solenne/ui";
+import { Link } from "@tanstack/react-router";
 import type { FunctionReturnType } from "convex/server";
-import { Check, Loader2, Paperclip, Sparkles, X } from "lucide-react";
+import { Check, Loader2, Lock, Paperclip, Sparkles, X } from "lucide-react";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
 import { getItemType } from "@/lib/itemTypeConfig";
 import { EmailExtractionFeedback } from "./EmailExtractionFeedback";
@@ -20,6 +22,7 @@ type EmailCandidatesListProps = {
 	candidates: CandidateSummary[];
 	extractionRun: ExtractionRunSummary | null;
 	isExtractionProcessing: boolean;
+	isWithheld: boolean;
 	missedExtractionFeedbackSubmitted: boolean;
 	inflightCandidateId: Id<"extractionCandidates"> | null;
 	onReviewCandidate: (candidate: CandidateReviewItemData) => void;
@@ -90,6 +93,7 @@ export const EmailCandidatesList = ({
 	candidates,
 	extractionRun,
 	isExtractionProcessing,
+	isWithheld,
 	missedExtractionFeedbackSubmitted,
 	inflightCandidateId,
 	onReviewCandidate,
@@ -98,6 +102,35 @@ export const EmailCandidatesList = ({
 	onDismissCandidate,
 }: EmailCandidatesListProps) => {
 	if (candidates.length === 0) {
+		// A withheld email was stored but never processed (read-only mode), so it
+		// has no extraction run — show why instead of "no items found".
+		if (isWithheld) {
+			return (
+				<div className="rounded-xl border border-oat bg-oat-light px-5 py-6">
+					<div className="flex items-center gap-2">
+						<Lock className="h-4 w-4 shrink-0 text-espresso-50" aria-hidden />
+						<p className="m-0 text-sm font-medium text-espresso">
+							Held — not processed yet
+						</p>
+					</div>
+					<p className="m-0 mt-1 text-xs leading-relaxed text-espresso-75">
+						This email is saved but won't be turned into reminders, events, and
+						tasks until you subscribe.{" "}
+						<Link
+							to="/settings"
+							search={{ tab: "billing" }}
+							className="font-medium text-sage-dark underline"
+						>
+							Subscribe to process it
+						</Link>
+						.
+					</p>
+					<p className="m-0 mt-2 text-xs text-espresso-50">
+						Held emails are kept for {WITHHELD_RETENTION_DAYS} days.
+					</p>
+				</div>
+			);
+		}
 		if (isExtractionProcessing) {
 			return (
 				<div className="rounded-xl border border-dashed border-stone/60 px-5 py-6">

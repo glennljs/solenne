@@ -26,6 +26,7 @@
     "@gorhom/bottom-sheet": "^5.2.14",
     "@solenne/analytics": "workspace:*",
     "@solenne/calendar": "workspace:*",
+    "@solenne/constants": "workspace:*",
     "@solenne/invites": "workspace:*",
     "@solenne/items": "workspace:*",
     "@solenne/planning": "workspace:*",

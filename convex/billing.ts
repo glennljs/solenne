@@ -215,6 +215,16 @@ function isActiveBillingStatus(status: BillingStatus): boolean {
 	return status === "trialing" || status === "active" || status === "in_grace";
 }
 
+// Mirrors serializeAccess's canIngestEmail gate (note: NOT in_grace) — the state
+// in which a household can process inbound email. Used to detect the transition
+// into ingest-capable so we can drain withheld emails.
+function isIngestableBillingState(
+	status: BillingStatus,
+	entitlementActive: boolean,
+): boolean {
+	return entitlementActive && (status === "trialing" || status === "active");
+}
+
 function asRevenueCatAppUserId(userId: Id<"users">): string {
 	return userId;
 }
@@ -791,6 +801,13 @@ export const grantComp = internalMutation({
 			lastProviderSyncFailedAt: undefined,
 			lastProviderSyncError: undefined,
 		});
+		// A comp grant makes the household ingest-capable, so drain any withheld
+		// emails. Idempotent — a no-op when there's nothing stored.
+		await ctx.scheduler.runAfter(
+			0,
+			internal.ingestion.reingestWithheldForHousehold,
+			{ householdId: args.householdId },
+		);
 		return null;
 	},
 });
@@ -1452,6 +1469,27 @@ export const applyRevenueCatSync = internalMutation({
 			state: args.state,
 			syncedAt: args.syncedAt,
 		});
+
+		// When the household transitions into ingest-capable (e.g. starts a trial
+		// or subscribes), drain any emails that were stored-but-withheld while it
+		// was read-only.
+		const wasIngestable = previousAccessRow
+			? isIngestableBillingState(
+					previousAccessRow.status,
+					previousAccessRow.entitlementActive,
+				)
+			: false;
+		const nowIngestable = isIngestableBillingState(
+			args.state.status,
+			args.state.entitlementActive,
+		);
+		if (!wasIngestable && nowIngestable) {
+			await ctx.scheduler.runAfter(
+				0,
+				internal.ingestion.reingestWithheldForHousehold,
+				{ householdId },
+			);
+		}
 
 		return await getHouseholdBillingAccess(ctx, householdId, args.syncedAt);
 	},

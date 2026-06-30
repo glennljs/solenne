@@ -43,6 +43,11 @@ const messageStatus = v.union(
 	v.literal("needsReview"),
 	v.literal("archived"),
 	v.literal("capped"),
+	// Stored but intentionally not processed: the household is in read-only mode
+	// (billing enforced, no active entitlement) so we persist the email body but
+	// skip extraction. Distinct from "capped", which is the post-reservation
+	// numeric-cap path. Drained by reingest once the household subscribes.
+	v.literal("withheld"),
 	v.literal("error"),
 );
 const gmailForwardingVerificationStatus = v.union(

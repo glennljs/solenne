@@ -18,6 +18,7 @@
 		"@revenuecat/purchases-js": "^1.43.0",
 		"@solenne/analytics": "workspace:*",
 		"@solenne/calendar": "workspace:*",
+		"@solenne/constants": "workspace:*",
 		"@solenne/invites": "workspace:*",
 		"@solenne/items": "workspace:*",
 		"@solenne/planning": "workspace:*",

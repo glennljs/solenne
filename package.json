@@ -48,6 +48,7 @@
 		"@convex-dev/migrations": "^0.3.3",
 		"@convex-dev/resend": "^0.2.3",
 		"@openrouter/ai-sdk-provider": "^2.9.0",
+		"@solenne/constants": "workspace:*",
 		"@solenne/email-extraction-core": "workspace:*",
 		"ai": "^6.0.195",
 		"convex": "^1.39.0",

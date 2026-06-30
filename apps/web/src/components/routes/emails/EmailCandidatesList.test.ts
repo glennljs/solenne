@@ -62,6 +62,7 @@ describe("EmailCandidatesList", () => {
 				candidates: [promotedCandidate],
 				extractionRun: null,
 				isExtractionProcessing: false,
+				isWithheld: false,
 				missedExtractionFeedbackSubmitted: false,
 				inflightCandidateId: null,
 				onReviewCandidate: vi.fn(),

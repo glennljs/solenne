@@ -116,6 +116,7 @@ export const EmailDetailPage = ({
 				candidates={message.candidates}
 				extractionRun={message.extractionRun}
 				isExtractionProcessing={message.isExtractionProcessing}
+				isWithheld={message.status === "withheld"}
 				missedExtractionFeedbackSubmitted={
 					message.missedExtractionFeedbackSubmitted
 				}

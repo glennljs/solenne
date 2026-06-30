@@ -262,7 +262,7 @@ export const OnboardingPaywall = ({
 							type="button"
 							disabled={isWorking}
 							onClick={() => void handleSkip()}
-							className="mt-3 w-full text-center text-sm font-medium text-espresso-50 hover:text-espresso"
+							className="mt-3 w-full text-center text-sm font-medium text-espresso-50 hover:text-espresso cursor-pointer"
 						>
 							Maybe later
 						</button>

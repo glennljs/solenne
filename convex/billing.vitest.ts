@@ -1275,12 +1275,23 @@ describe("billing webhook and dark enforcement", () => {
 		});
 	});
 
-	test("inbound billing block records a skip before fetching email body", async () => {
+	test("inbound in read-only mode stores the email as withheld but does not process it", async () => {
 		const { t, seeded } = await seedHousehold();
 		vi.stubEnv("ENFORCE_BILLING", "true");
-		const fetchMock = vi.fn(async () => {
-			throw new Error("body fetch should not run");
-		});
+		// The body IS fetched now so we can store it; only extraction is skipped.
+		const fetchMock = vi.fn(async () => ({
+			ok: true,
+			text: async () => "",
+			json: async () => ({
+				object: "email",
+				id: "resend-email-1",
+				from: "Parent <parent@example.com>",
+				to: ["oak@inbox.solenne.test"],
+				subject: "School lunch",
+				text: "Lunch is at noon on Friday.",
+				created_at: new Date(seeded.now).toISOString(),
+			}),
+		}));
 		vi.stubGlobal("fetch", fetchMock);
 		const sourceId = await t.run(async (ctx) => {
 			return await ctx.db.insert("sources", {
@@ -1307,21 +1318,65 @@ describe("billing webhook and dark enforcement", () => {
 			},
 		);
 
-		expect(result).toEqual({ status: "ignored" });
-		expect(fetchMock).not.toHaveBeenCalled();
+		expect(result.status).toBe("withheld");
+		expect(fetchMock).toHaveBeenCalled();
 		await t.run(async (ctx) => {
-			const skips = await ctx.db
-				.query("inboundEmailSkips")
+			const messages = await ctx.db
+				.query("messages")
 				.withIndex("by_sourceId_and_externalMessageId", (q) =>
 					q.eq("sourceId", sourceId).eq("externalMessageId", "resend-email-1"),
 				)
 				.take(10);
-			expect(skips).toHaveLength(1);
-			expect(skips[0]).toMatchObject({
-				externalMessageId: "resend-email-1",
-				reason: "billing_blocked",
+			expect(messages).toHaveLength(1);
+			expect(messages[0]).toMatchObject({
+				status: "withheld",
 				subject: "School lunch",
 			});
+			expect(messages[0]?.normalizedText).toContain("Lunch is at noon");
+			// Extraction must not have been scheduled for a withheld message.
+			const runs = await ctx.db
+				.query("messageExtractionRuns")
+				.withIndex("by_messageId", (q) => q.eq("messageId", messages[0]._id))
+				.take(10);
+			expect(runs).toHaveLength(0);
+		});
+	});
+
+	test("subscribing reingests withheld emails", async () => {
+		const { t, seeded } = await seedHousehold();
+		const sourceId = await t.run(async (ctx) => {
+			return await ctx.db.insert("sources", {
+				householdId: seeded.householdId,
+				kind: "forwardingEmail",
+				status: "active",
+				forwardingAddress: "oak2@inbox.solenne.test",
+				createdAt: seeded.now,
+				updatedAt: seeded.now,
+			});
+		});
+		const messageId = await t.run(async (ctx) => {
+			return await ctx.db.insert("messages", {
+				householdId: seeded.householdId,
+				sourceId,
+				status: "withheld",
+				subject: "Held email",
+				externalMessageId: "held-1",
+				contentTruncated: false,
+				attachmentDescriptors: [],
+				hasAttachments: false,
+				attachmentCount: 0,
+				receivedAt: seeded.now,
+			});
+		});
+
+		await t.mutation(internal.ingestion.reingestWithheldForHousehold, {
+			householdId: seeded.householdId,
+		});
+
+		await t.run(async (ctx) => {
+			const message = await ctx.db.get(messageId);
+			// Flipped off "withheld" so the standard pipeline can process it.
+			expect(message?.status).not.toBe("withheld");
 		});
 	});
 });

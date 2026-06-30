@@ -5,20 +5,35 @@ import { describe, expect, test, vi } from "vitest";
 import { InboxReadOnlyNotice } from "./InboxReadOnlyNotice";
 
 const mockedApi = vi.hoisted(() => ({
+	households: { getCurrentHousehold: { name: "getCurrentHousehold" } },
 	billing: { getAccess: { name: "getAccess" } },
+	ingestion: { getWithheldEmailCount: { name: "getWithheldEmailCount" } },
 }));
 
 const queryState = vi.hoisted(() => ({
+	household: { _id: "household1" } as
+		| { _id: Id<"households"> }
+		| null
+		| undefined,
 	access: undefined as
 		| undefined
 		| { enforced: boolean; entitlementActive: boolean; status?: string },
+	withheldCount: undefined as number | undefined,
 }));
 
 const trackEvent = vi.hoisted(() => vi.fn());
 
 vi.mock("@convex/_generated/api", () => ({ api: mockedApi }));
 vi.mock("@/lib/convexQuery", () => ({
-	useConvexQuery: () => queryState.access,
+	// Dispatch on the query reference so each of the three queries the component
+	// issues resolves to its own mocked value.
+	useConvexQuery: (query: { name: string }) => {
+		if (query === mockedApi.households.getCurrentHousehold)
+			return queryState.household;
+		if (query === mockedApi.ingestion.getWithheldEmailCount)
+			return queryState.withheldCount;
+		return queryState.access;
+	},
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent }));
 vi.mock("@tanstack/react-router", () => ({
@@ -27,30 +42,23 @@ vi.mock("@tanstack/react-router", () => ({
 	),
 }));
 
-const householdId = "household1" as Id<"households">;
-
 describe("InboxReadOnlyNotice", () => {
 	test("renders nothing while access is loading", () => {
 		queryState.access = undefined;
-		const { container } = render(
-			<InboxReadOnlyNotice householdId={householdId} />,
-		);
+		queryState.withheldCount = undefined;
+		const { container } = render(<InboxReadOnlyNotice />);
 		expect(container).toBeEmptyDOMElement();
 	});
 
 	test("renders nothing when the household is entitled", () => {
 		queryState.access = { enforced: true, entitlementActive: true };
-		const { container } = render(
-			<InboxReadOnlyNotice householdId={householdId} />,
-		);
+		const { container } = render(<InboxReadOnlyNotice />);
 		expect(container).toBeEmptyDOMElement();
 	});
 
 	test("renders nothing while billing enforcement is dark", () => {
 		queryState.access = { enforced: false, entitlementActive: false };
-		const { container } = render(
-			<InboxReadOnlyNotice householdId={householdId} />,
-		);
+		const { container } = render(<InboxReadOnlyNotice />);
 		expect(container).toBeEmptyDOMElement();
 	});
 
@@ -60,10 +68,13 @@ describe("InboxReadOnlyNotice", () => {
 			entitlementActive: false,
 			status: "none",
 		};
-		render(<InboxReadOnlyNotice householdId={householdId} />);
+		queryState.withheldCount = 0;
+		render(<InboxReadOnlyNotice />);
 
 		expect(screen.getByText(/read-only mode/i)).toBeInTheDocument();
-		expect(screen.getByText(/start your 14-day free trial/i)).toBeInTheDocument();
+		expect(
+			screen.getByText(/start your 14-day free trial/i),
+		).toBeInTheDocument();
 		const link = screen.getByRole("link", { name: /start free trial/i });
 		expect(link).toHaveAttribute("href", "/settings");
 	});
@@ -74,11 +85,29 @@ describe("InboxReadOnlyNotice", () => {
 			entitlementActive: false,
 			status: "expired",
 		};
-		render(<InboxReadOnlyNotice householdId={householdId} />);
+		queryState.withheldCount = 0;
+		render(<InboxReadOnlyNotice />);
 
 		expect(screen.getByText(/read-only mode/i)).toBeInTheDocument();
 		expect(screen.queryByText(/free trial/i)).not.toBeInTheDocument();
 		const link = screen.getByRole("link", { name: /resubscribe/i });
+		expect(link).toHaveAttribute("href", "/settings");
+	});
+
+	test("leads with the waiting count when emails are held", () => {
+		queryState.access = {
+			enforced: true,
+			entitlementActive: false,
+			status: "none",
+		};
+		queryState.withheldCount = 12;
+		render(<InboxReadOnlyNotice />);
+
+		expect(
+			screen.getByText(/12 emails are waiting to be processed/i),
+		).toBeInTheDocument();
+		expect(screen.queryByText(/read-only mode/i)).not.toBeInTheDocument();
+		const link = screen.getByRole("link", { name: /start free trial/i });
 		expect(link).toHaveAttribute("href", "/settings");
 	});
 });

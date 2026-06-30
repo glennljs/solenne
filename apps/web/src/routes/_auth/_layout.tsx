@@ -1,6 +1,11 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	Outlet,
+	useRouterState,
+} from "@tanstack/react-router";
 import { BetaFeedbackToast } from "../../components/BetaFeedbackToast";
 import { ProductTourProvider } from "../../components/ProductTour";
+import { InboxReadOnlyNotice } from "../../components/routes/inbox/InboxReadOnlyNotice";
 import { HeaderActionsProvider } from "../../components/shell/HeaderActions";
 import {
 	MobileNavProvider,
@@ -27,6 +32,10 @@ function AppShellLayout() {
 
 function AppShellInner() {
 	const { open, setOpen } = useMobileNav();
+	const pathname = useRouterState({ select: (s) => s.location.pathname });
+	// The read-only notice links to the billing settings tab, so suppress it
+	// there to avoid a redundant "subscribe" prompt on the page it points to.
+	const showReadOnlyNotice = !pathname.startsWith("/settings");
 	return (
 		<div className="flex min-h-screen bg-oat-light">
 			<Sidebar mobileOpen={open} onMobileClose={() => setOpen(false)} />
@@ -34,6 +43,7 @@ function AppShellInner() {
 				<MobileTopBar onOpenMenu={() => setOpen(true)} />
 				<div className="h-16 shrink-0" />
 				<main className="min-w-0 flex-1 p-4 md:p-5">
+					{showReadOnlyNotice ? <InboxReadOnlyNotice /> : null}
 					<Outlet />
 				</main>
 			</div>

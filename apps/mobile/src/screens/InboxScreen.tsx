@@ -68,6 +68,10 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 	);
 	const showReadOnlyBanner =
 		Boolean(access?.enforced) && access?.entitlementActive === false;
+	const withheldCount = useQuery(
+		api.ingestion.getWithheldEmailCount,
+		household && showReadOnlyBanner ? { householdId: household._id } : "skip",
+	);
 	const showApproveTip =
 		currentUser !== undefined &&
 		currentUser !== null &&
@@ -123,7 +127,7 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 			</View>
 
 			{showReadOnlyBanner && access ? (
-				<ReadOnlyBanner status={access.status} />
+				<ReadOnlyBanner status={access.status} withheldCount={withheldCount} />
 			) : null}
 
 			{forwardingInbox?.forwardingAddress ? (

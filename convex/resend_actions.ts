@@ -225,8 +225,17 @@ export const processInboundEmailEvent = internalAction({
 	returns: v.union(
 		v.object({ status: v.literal("ignored") }),
 		v.object({ status: v.literal("processed"), messageId: v.id("messages") }),
+		// Read-only mode: the email was stored but intentionally not processed.
+		v.object({ status: v.literal("withheld"), messageId: v.id("messages") }),
 	),
-	handler: async (ctx, args) => {
+	handler: async (
+		ctx,
+		args,
+	): Promise<
+		| { status: "ignored" }
+		| { status: "processed"; messageId: Id<"messages"> }
+		| { status: "withheld"; messageId: Id<"messages"> }
+	> => {
 		const nowTs = Date.now();
 		const event = args.event;
 		const emailId = event.data.email_id;
@@ -250,6 +259,11 @@ export const processInboundEmailEvent = internalAction({
 			return { status: "ignored" as const };
 		}
 
+		// In read-only mode (billing enforced, no active entitlement) we still
+		// store the email body but skip extraction — the message lands as
+		// "withheld" and is drained later by reingest once the household
+		// subscribes. Outside enforcement, everything processes normally.
+		let canIngestEmail = true;
 		if (isBillingEnforcementEnabled()) {
 			const access = await ctx.runQuery(
 				internal.billing.getAccessForHousehold,
@@ -258,17 +272,7 @@ export const processInboundEmailEvent = internalAction({
 					nowTs,
 				},
 			);
-			if (!access.canIngestEmail) {
-				await ctx.runMutation(internal.forwarding.recordInboundEmailSkip, {
-					householdId: source.householdId,
-					sourceId: source._id,
-					externalMessageId: emailId,
-					reason: "billing_blocked",
-					subject: event.data.subject ?? undefined,
-					receivedAt: nowTs,
-				});
-				return { status: "ignored" as const };
-			}
+			canIngestEmail = access.canIngestEmail;
 		}
 
 		try {
@@ -317,12 +321,18 @@ export const processInboundEmailEvent = internalAction({
 					receivedAt: normalized.receivedAt,
 					receivedAtOffsetMinutes: normalized.receivedAtOffsetMinutes,
 					processedAt: undefined,
+					withheld: !canIngestEmail,
 				},
 			);
 
-			await ctx.runMutation(internal.ingestion.onMessageIngested, {
-				messageId,
-			});
+			// Only kick off extraction (attachment download + LLM) when the
+			// household can process email. Withheld messages stay stored until a
+			// later reingest sweep runs them through onMessageIngested.
+			if (canIngestEmail) {
+				await ctx.runMutation(internal.ingestion.onMessageIngested, {
+					messageId,
+				});
+			}
 			await ctx.runMutation(internal.forwarding.patchForwardingSourceState, {
 				sourceId: source._id,
 				status: "active",
@@ -330,7 +340,9 @@ export const processInboundEmailEvent = internalAction({
 				nowTs,
 			});
 
-			return { status: "processed" as const, messageId };
+			return canIngestEmail
+				? { status: "processed" as const, messageId }
+				: { status: "withheld" as const, messageId };
 		} catch (error) {
 			const message =
 				error instanceof Error ? error.message : "inbound_processing_failed";

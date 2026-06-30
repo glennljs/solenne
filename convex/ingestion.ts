@@ -130,6 +130,9 @@ const isExtractionProcessing = (
 		return latestExtractionRun.status === "running";
 	}
 
+	// "withheld" is stored-but-intentionally-not-processed (read-only mode), so it
+	// must never render as a processing spinner — only genuine in-flight
+	// "received" messages do.
 	return message.status === "received";
 };
 
@@ -288,6 +291,33 @@ export const markMessageBillingBlocked = internalMutation({
 			processedAt: args.nowTs,
 		});
 		return null;
+	},
+});
+
+// Drains the backlog of stored-but-unprocessed ("withheld") emails after a
+// household becomes able to process email (e.g. starts a trial or subscribes).
+// Each message is flipped back to "received" so the UI shows normal processing,
+// then run through the standard pipeline via onMessageIngested. Extraction-run
+// dedup makes this safe to run more than once, and onMessageIngested re-applies
+// the household's numeric cap (flipping overflow to "capped" rather than
+// over-charging). Scheduled from the billing activation path.
+export const reingestWithheldForHousehold = internalMutation({
+	args: { householdId: v.id("households") },
+	returns: v.object({ reingested: v.number() }),
+	handler: async (ctx, args) => {
+		const withheld = await ctx.db
+			.query("messages")
+			.withIndex("by_householdId_and_status", (q) =>
+				q.eq("householdId", args.householdId).eq("status", "withheld"),
+			)
+			.collect();
+		for (const message of withheld) {
+			await ctx.db.patch(message._id, { status: "received" });
+			await ctx.scheduler.runAfter(0, internal.ingestion.onMessageIngested, {
+				messageId: message._id,
+			});
+		}
+		return { reingested: withheld.length };
 	},
 });
 
@@ -727,6 +757,27 @@ export const listMessagesByHousehold = query({
 			isDone: page.isDone,
 			continueCursor: page.continueCursor,
 		};
+	},
+});
+
+// Count of stored-but-unprocessed ("withheld") emails for a household, powering
+// the read-only banner hook ("N emails are waiting"). Bounded scan — the count
+// is only used to display "N" (capped at 99+ by the UI), so we don't need an
+// exact value beyond the cap.
+export const WITHHELD_COUNT_DISPLAY_CAP = 99;
+
+export const getWithheldEmailCount = query({
+	args: { householdId: v.id("households") },
+	returns: v.number(),
+	handler: async (ctx, args) => {
+		await requireHouseholdMember(ctx, args.householdId);
+		const withheld = await ctx.db
+			.query("messages")
+			.withIndex("by_householdId_and_status", (q) =>
+				q.eq("householdId", args.householdId).eq("status", "withheld"),
+			)
+			.take(WITHHELD_COUNT_DISPLAY_CAP + 1);
+		return withheld.length;
 	},
 });
 

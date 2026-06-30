@@ -37,6 +37,7 @@ Do not run dev servers to test implementations, I am always running dev servers 
 - `evals/`: standalone offline evaluation harnesses, synthetic corpora, and model-selection tooling. These do not define production runtime behavior.
 - `maestro/`: future installed-mobile-app smoke flow documentation and flow files for Maestro.
 - `prototype/`: static HTML prototypes and reference artifacts. These are not the live app.
+- `constants/`: shared constant variables
 - root config files: workspace-wide tooling, formatting, TypeScript base config, shared env defaults, and deployment config such as `netlify.toml`.
 
 ## What Belongs Here

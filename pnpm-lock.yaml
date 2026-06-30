@@ -35,6 +35,9 @@ importers:
       '@openrouter/ai-sdk-provider':
         specifier: ^2.9.0
         version: 2.9.0(ai@6.0.195(zod@4.3.6))(zod@4.3.6)
+      '@solenne/constants':
+        specifier: workspace:*
+        version: link:packages/constants
       '@solenne/email-extraction-core':
         specifier: workspace:*
         version: link:packages/email-extraction-core
@@ -206,6 +209,9 @@ importers:
       '@solenne/calendar':
         specifier: workspace:*
         version: link:../../packages/calendar
+      '@solenne/constants':
+        specifier: workspace:*
+        version: link:../../packages/constants
       '@solenne/invites':
         specifier: workspace:*
         version: link:../../packages/invites
@@ -456,6 +462,9 @@ importers:
       '@solenne/calendar':
         specifier: workspace:*
         version: link:../../packages/calendar
+      '@solenne/constants':
+        specifier: workspace:*
+        version: link:../../packages/constants
       '@solenne/invites':
         specifier: workspace:*
         version: link:../../packages/invites
@@ -569,6 +578,8 @@ importers:
   packages/analytics: {}
 
   packages/calendar: {}
+
+  packages/constants: {}
 
   packages/email-extraction-core:
     dependencies:

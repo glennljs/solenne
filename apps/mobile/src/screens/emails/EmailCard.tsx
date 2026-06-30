@@ -13,7 +13,8 @@ export type EmailCardMessage = {
 		| "needsReview"
 		| "archived"
 		| "error"
-		| "capped";
+		| "capped"
+		| "withheld";
 	subject?: string | null;
 	snippet?: string | null;
 	dateLabel: string;
@@ -55,27 +56,39 @@ export const EmailCard = ({ message, onPress }: EmailCardProps) => {
 	const snippet = stripGreeting(message.snippet);
 
 	// Pick a single most-informative status chip to keep the row compact.
-	const primaryChip = message.isExtractionProcessing
-		? { tone: "processing" as const, label: "Processing" }
-		: message.pendingCount > 0
-			? { tone: "pending" as const, label: `${message.pendingCount} pending` }
-			: message.promotedCount > 0
-				? { tone: "added" as const, label: `${message.promotedCount} added` }
-				: message.dismissedCount > 0
+	const primaryChip =
+		message.status === "withheld"
+			? { tone: "withheld" as const, label: "Held — subscribe" }
+			: message.isExtractionProcessing
+				? { tone: "processing" as const, label: "Processing" }
+				: message.pendingCount > 0
 					? {
-							tone: "dismissed" as const,
-							label: `${message.dismissedCount} dismissed`,
+							tone: "pending" as const,
+							label: `${message.pendingCount} pending`,
 						}
-					: null;
+					: message.promotedCount > 0
+						? {
+								tone: "added" as const,
+								label: `${message.promotedCount} added`,
+							}
+						: message.dismissedCount > 0
+							? {
+									tone: "dismissed" as const,
+									label: `${message.dismissedCount} dismissed`,
+								}
+							: null;
 
 	// Leading dot for at-a-glance status.
-	const dotColor = message.isExtractionProcessing
-		? solenneColors.typePayment
-		: message.pendingCount > 0
-			? solenneColors.typePayment
-			: message.promotedCount > 0
-				? solenneColors.sageDark
-				: null;
+	const dotColor =
+		message.status === "withheld"
+			? solenneColors.espresso50
+			: message.isExtractionProcessing
+				? solenneColors.typePayment
+				: message.pendingCount > 0
+					? solenneColors.typePayment
+					: message.promotedCount > 0
+						? solenneColors.sageDark
+						: null;
 
 	return (
 		<Pressable

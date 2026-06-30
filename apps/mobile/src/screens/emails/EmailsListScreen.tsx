@@ -11,6 +11,7 @@ import { solenneColors } from "@/design/tokens";
 import { typography } from "@/design/typography";
 import { trackEvent } from "@/lib/analytics";
 import { ForwardingHint } from "@/screens/inbox/ForwardingHint";
+import { ReadOnlyBanner } from "@/screens/inbox/ReadOnlyBanner";
 
 import { EmailCard, type EmailCardMessage } from "./EmailCard";
 
@@ -65,6 +66,16 @@ export const EmailsListScreen = () => {
 		api.forwarding.getCurrentHouseholdForwardingInbox,
 		household ? { householdId: household._id } : "skip",
 	);
+	const access = useQuery(
+		api.billing.getAccess,
+		household ? { householdId: household._id } : "skip",
+	);
+	const showReadOnlyBanner =
+		Boolean(access?.enforced) && access?.entitlementActive === false;
+	const withheldCount = useQuery(
+		api.ingestion.getWithheldEmailCount,
+		household && showReadOnlyBanner ? { householdId: household._id } : "skip",
+	);
 	const pagination = usePaginatedQuery(
 		api.ingestion.listMessagesByHousehold,
 		household ? { householdId: household._id } : "skip",
@@ -82,6 +93,10 @@ export const EmailsListScreen = () => {
 				<Text style={typography.eyebrow}>Ingested emails</Text>
 				<Text style={typography.title}>Emails</Text>
 			</View>
+
+			{showReadOnlyBanner && access ? (
+				<ReadOnlyBanner status={access.status} withheldCount={withheldCount} />
+			) : null}
 
 			{household === undefined || isLoadingInitial ? (
 				<Text className="text-espresso-50 font-body text-[14px] leading-[20px]">

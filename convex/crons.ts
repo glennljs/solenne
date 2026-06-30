@@ -31,4 +31,11 @@ crons.interval(
 	{},
 );
 
+crons.interval(
+	"prune expired withheld emails",
+	{ hours: 24 },
+	internal.forwarding.pruneExpiredWithheldEmails,
+	{},
+);
+
 export default crons;

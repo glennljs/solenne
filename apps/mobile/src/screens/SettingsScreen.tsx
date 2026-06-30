@@ -4,12 +4,15 @@ import type { FunctionReturnType } from "convex/server";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
+import { storeUrl } from "expo-store-review";
 import { Pressable, Text, View } from "react-native";
 import { useMobileSignOut } from "@/auth/useMobileSignOut";
 import { api } from "@/convex/api";
 import { Avatar } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { typography } from "@/design/typography";
+import { trackEvent } from "@/lib/analytics";
+import { openWriteReview } from "@/lib/storeReview";
 
 import { SettingsGroup } from "./settings/SettingsGroup";
 import { SettingsRow } from "./settings/SettingsRow";
@@ -120,6 +123,8 @@ export const SettingsScreen = () => {
 					? "Needs attention"
 					: "Pending";
 
+	const storeLink = storeUrl();
+
 	return (
 		<View className="gap-5">
 			<View className="px-1 pt-2">
@@ -197,6 +202,19 @@ export const SettingsScreen = () => {
 			</SettingsGroup>
 
 			<SettingsGroup title="About">
+				{storeLink && (
+					<SettingsRow
+						icon="star"
+						iconBackground={mixColor(solenneColors.sage, 0.16)}
+						iconColor={solenneColors.sageDark}
+						label="Rate Solenne"
+						showChevron
+						onPress={() => {
+							trackEvent("rating_settings_rate_tapped", { surface: "ios" });
+							void openWriteReview();
+						}}
+					/>
+				)}
 				<SettingsRow
 					icon="info"
 					iconBackground={solenneColors.oatLight}

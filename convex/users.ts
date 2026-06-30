@@ -196,6 +196,43 @@ export const markFirstCandidateBannerSeen = mutation({
 	},
 });
 
+// Records a mobile email-extraction approval for the signed-in user and reports
+// whether the native review prompt should fire now. We use `>= 2` (not `=== 2`)
+// so that if requestReview() throws or the OS is unavailable on the second
+// approval, a later approval still gets the chance — the requestedAt latch in
+// markMobileRatingPromptRequested guarantees it only ever fires once.
+export const recordMobileEmailApproval = mutation({
+	args: {},
+	returns: v.object({ shouldRequestReview: v.boolean() }),
+	handler: async (ctx) => {
+		const { userId } = await requireUser(ctx);
+		const user = await ctx.db.get(userId);
+		if (!user) return { shouldRequestReview: false };
+		const nextCount = (user.mobileEmailExtractionApprovalCount ?? 0) + 1;
+		await ctx.db.patch(userId, {
+			mobileEmailExtractionApprovalCount: nextCount,
+		});
+		const shouldRequestReview =
+			nextCount >= 2 && user.mobileRatingPromptRequestedAt === undefined;
+		return { shouldRequestReview };
+	},
+});
+
+export const markMobileRatingPromptRequested = mutation({
+	args: {},
+	returns: v.null(),
+	handler: async (ctx) => {
+		const { userId } = await requireUser(ctx);
+		const user = await ctx.db.get(userId);
+		if (user && user.mobileRatingPromptRequestedAt === undefined) {
+			await ctx.db.patch(userId, {
+				mobileRatingPromptRequestedAt: Date.now(),
+			});
+		}
+		return null;
+	},
+});
+
 export const markMobileIntroSeen = mutation({
 	args: {},
 	returns: v.null(),

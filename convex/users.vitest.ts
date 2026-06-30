@@ -109,6 +109,104 @@ describe("users", () => {
 		});
 	});
 
+	test("recordMobileEmailApproval requests a review only on the second approval", async () => {
+		const { t, seeded } = await seedUserHousehold();
+		const authed = t.withIdentity(asUserIdentity(seeded.userId));
+
+		await expect(
+			authed.mutation(api.users.recordMobileEmailApproval, {}),
+		).resolves.toEqual({ shouldRequestReview: false });
+		await expect(
+			authed.mutation(api.users.recordMobileEmailApproval, {}),
+		).resolves.toEqual({ shouldRequestReview: true });
+
+		await t.run(async (ctx) => {
+			const user = await ctx.db.get(seeded.userId);
+			expect(user?.mobileEmailExtractionApprovalCount).toBe(2);
+		});
+	});
+
+	test("recordMobileEmailApproval stops requesting once the prompt is marked requested", async () => {
+		const { t, seeded } = await seedUserHousehold();
+		const authed = t.withIdentity(asUserIdentity(seeded.userId));
+
+		await authed.mutation(api.users.recordMobileEmailApproval, {});
+		await authed.mutation(api.users.recordMobileEmailApproval, {});
+		await authed.mutation(api.users.markMobileRatingPromptRequested, {});
+
+		await expect(
+			authed.mutation(api.users.recordMobileEmailApproval, {}),
+		).resolves.toEqual({ shouldRequestReview: false });
+		await t.run(async (ctx) => {
+			const user = await ctx.db.get(seeded.userId);
+			expect(user?.mobileEmailExtractionApprovalCount).toBe(3);
+		});
+	});
+
+	test("recordMobileEmailApproval stays eligible at count >= 2 until requested", async () => {
+		const { t, seeded } = await seedUserHousehold();
+		const authed = t.withIdentity(asUserIdentity(seeded.userId));
+
+		await authed.mutation(api.users.recordMobileEmailApproval, {});
+		// Simulate requestReview() failing on the 2nd approval (we never mark it
+		// requested), so a later approval must still be eligible to retry.
+		await expect(
+			authed.mutation(api.users.recordMobileEmailApproval, {}),
+		).resolves.toEqual({ shouldRequestReview: true });
+		await expect(
+			authed.mutation(api.users.recordMobileEmailApproval, {}),
+		).resolves.toEqual({ shouldRequestReview: true });
+	});
+
+	test("recordMobileEmailApproval is per-user and requires authentication", async () => {
+		const { t, seeded } = await seedUserHousehold();
+		const otherUserId = await t.run(async (ctx) =>
+			ctx.db.insert("users", {
+				name: "Sam Other",
+				tokenIdentifier: "test|users-sam",
+				createdAt: 1_712_600_000_000,
+				updatedAt: 1_712_600_000_000,
+			}),
+		);
+
+		await t
+			.withIdentity(asUserIdentity(seeded.userId))
+			.mutation(api.users.recordMobileEmailApproval, {});
+		await t
+			.withIdentity(asUserIdentity(seeded.userId))
+			.mutation(api.users.recordMobileEmailApproval, {});
+
+		// The other user has approved nothing of their own.
+		await expect(
+			t
+				.withIdentity(asUserIdentity(otherUserId))
+				.mutation(api.users.recordMobileEmailApproval, {}),
+		).resolves.toEqual({ shouldRequestReview: false });
+
+		await expect(
+			t.mutation(api.users.recordMobileEmailApproval, {}),
+		).rejects.toThrow();
+	});
+
+	test("markMobileRatingPromptRequested is idempotent and keeps the first timestamp", async () => {
+		const { t, seeded } = await seedUserHousehold();
+		const authed = t.withIdentity(asUserIdentity(seeded.userId));
+
+		await authed.mutation(api.users.markMobileRatingPromptRequested, {});
+		const first = await t.run(
+			async (ctx) =>
+				(await ctx.db.get(seeded.userId))?.mobileRatingPromptRequestedAt,
+		);
+		expect(first).toBeTypeOf("number");
+
+		await authed.mutation(api.users.markMobileRatingPromptRequested, {});
+		const second = await t.run(
+			async (ctx) =>
+				(await ctx.db.get(seeded.userId))?.mobileRatingPromptRequestedAt,
+		);
+		expect(second).toBe(first);
+	});
+
 	test("updateProfile trims names and syncs denormalized household member profiles", async () => {
 		const { t, seeded } = await seedUserHousehold();
 

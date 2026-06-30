@@ -16,6 +16,7 @@ import {
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
 import { log } from "@/lib/logger";
 import type { AssigneeFilterMember } from "@/screens/AssigneeFilterToggle";
+import { useMobileRatingPrompt } from "@/screens/useMobileRatingPrompt";
 import { useTaskNavigator } from "@/screens/useTaskNavigator";
 
 import {
@@ -68,6 +69,7 @@ export const useMobileInboxController = ({
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
 	const setItemStatus = useMutation(api.items.setStatus);
 	const { openCandidateTask, openItemTask } = useTaskNavigator();
+	const maybeRequestReview = useMobileRatingPrompt();
 	const [busyCandidateId, setBusyCandidateId] =
 		useState<Id<"extractionCandidates"> | null>(null);
 	const [busyItemId, setBusyItemId] = useState<Id<"items"> | null>(null);
@@ -218,6 +220,7 @@ export const useMobileInboxController = ({
 				});
 			}
 			hapticSuccess();
+			void maybeRequestReview();
 		} catch (e) {
 			log.error("Approve candidate failed", {
 				candidateId,

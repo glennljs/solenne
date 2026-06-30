@@ -332,6 +332,13 @@ export default defineSchema({
 		// Distinct from onboardingCompletedAt, which fires earlier (at the forwarding
 		// step) and gates the web product tour / beta-feedback eligibility.
 		mobileOnboardingCompletedAt: v.optional(v.number()),
+		// Count of email-extraction candidates this user has approved *from mobile*.
+		// Incremented only by the mobile approval path (recordMobileEmailApproval),
+		// never by web approvals, so it gates the mobile-only rating prompt.
+		mobileEmailExtractionApprovalCount: v.optional(v.number()),
+		// One-way latch: set the first time we fire the native review prompt for this
+		// user. Once set, the contextual prompt never fires again on any device.
+		mobileRatingPromptRequestedAt: v.optional(v.number()),
 		accountDeletionRequestedAt: v.optional(v.number()),
 		accountDeletionScheduledAt: v.optional(v.number()),
 	})

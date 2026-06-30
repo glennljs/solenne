@@ -10,6 +10,7 @@ import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors, solenneSpacing } from "@/design/tokens";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
 import { HeaderBackButton } from "@/navigation/HeaderBackButton";
+import { useMobileRatingPrompt } from "@/screens/useMobileRatingPrompt";
 import { useTaskNavigator } from "@/screens/useTaskNavigator";
 
 import { EmailBodyViewer } from "./EmailBodyViewer";
@@ -43,6 +44,7 @@ export const EmailDetailScreen = ({
 	const approveCandidate = useMutation(api.ingestion.approveCandidate);
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
 	const { openCandidateTask, openItemTask } = useTaskNavigator();
+	const maybeRequestReview = useMobileRatingPrompt();
 	const [inflightCandidateId, setInflightCandidateId] =
 		useState<Id<"extractionCandidates"> | null>(null);
 	const [candidateError, setCandidateError] = useState<string | null>(null);
@@ -233,6 +235,7 @@ export const EmailDetailScreen = ({
 					void approveCandidate({ candidateId })
 						.then(() => {
 							hapticSuccess();
+							void maybeRequestReview();
 						})
 						.catch((error) => {
 							setCandidateError(

@@ -203,6 +203,12 @@ export type AnalyticsEvents = {
 			| "bulkItemAction"
 			| "restoreItems";
 	};
+	// Mobile app-rating funnel. The native prompt is OS-throttled and reports no
+	// result, so these only capture our side of the interaction, not whether the
+	// dialog showed or the user rated.
+	rating_prompt_requested: { surface: "ios" };
+	rating_prompt_unavailable: { surface: "ios" };
+	rating_settings_rate_tapped: { surface: "ios" };
 };
 
 export type AnalyticsEventName = keyof AnalyticsEvents;

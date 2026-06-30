@@ -31,6 +31,7 @@ import {
 	ensurePickerDefaultValues,
 } from "./TaskSession";
 import { consumeTaskResolver } from "./taskRouteResolvers";
+import { useMobileRatingPrompt } from "./useMobileRatingPrompt";
 
 type UseTaskEditorStateProps = {
 	onClose: () => void;
@@ -62,6 +63,7 @@ export const useTaskEditorState = ({
 	const approveCandidate = useMutation(api.ingestion.approveCandidate);
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
 	const flagCandidate = useMutation(api.ingestion.flagCandidate);
+	const maybeRequestReview = useMobileRatingPrompt();
 
 	const [form, setForm] = useState<MobilePlanningFormState>(() => initialForm);
 	const [baselineForm, setBaselineForm] = useState<MobilePlanningFormState>(
@@ -390,6 +392,7 @@ export const useTaskEditorState = ({
 				itemType: payload.type,
 			});
 			hapticSuccess();
+			void maybeRequestReview();
 			onClose();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");

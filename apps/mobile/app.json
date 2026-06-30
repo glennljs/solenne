@@ -28,7 +28,8 @@
         "ITSAppUsesNonExemptEncryption": false
       },
       "appleTeamId": "78DMM8VQ8F",
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "appStoreUrl": "https://apps.apple.com/app/id6770762233"
     },
     "android": {
       "package": "life.solenne.mobile",

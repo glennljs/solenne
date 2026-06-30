@@ -1,9 +1,9 @@
 import { api } from "@convex/_generated/api";
 import { useAction, useConvexAuth, useMutation } from "convex/react";
 import { useEffect, useRef } from "react";
+import { useConvexQuery as useQuery } from "../lib/convexQuery";
 import { getMetaBrowserAttribution } from "../lib/metaAttribution";
 import { trackMetaCompleteRegistration } from "../lib/metaPixel";
-import { useConvexQuery as useQuery } from "../lib/convexQuery";
 
 export const MetaSignupConversionBridge = () => {
 	const { isAuthenticated, isLoading } = useConvexAuth();

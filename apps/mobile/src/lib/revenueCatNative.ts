@@ -1,6 +1,6 @@
 import {
-	REVENUECAT_HOUSEHOLD_ENTITLEMENT_ID,
 	RESTORE_LINKED_ELSEWHERE_CODE,
+	REVENUECAT_HOUSEHOLD_ENTITLEMENT_ID,
 } from "@solenne/constants";
 import Purchases, {
 	type PurchasesOffering,

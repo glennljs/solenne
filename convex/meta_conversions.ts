@@ -104,7 +104,8 @@ function getGraphApiVersion() {
 
 function getConversionStartAtMs() {
 	const raw = cleanOptional(env.META_CONVERSION_START_AT_MS);
-	if (!raw) return { ok: false as const, reason: "start_gate_missing" as const };
+	if (!raw)
+		return { ok: false as const, reason: "start_gate_missing" as const };
 	const value = Number(raw);
 	if (!Number.isFinite(value) || value < 0) {
 		return { ok: false as const, reason: "start_gate_invalid" as const };

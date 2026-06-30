@@ -26,8 +26,8 @@ export const InboxCapNotice = ({ householdId }: InboxCapNoticeProps) => {
 					You've reached this month's email limit{capLabel}.
 				</span>{" "}
 				{notice.cappedCount} forwarded {isSingle ? "email" : "emails"}{" "}
-				{isSingle ? "wasn't" : "weren't"} processed, so no items were created from{" "}
-				{isSingle ? "it" : "them"}. Processing resumes next month, or{" "}
+				{isSingle ? "wasn't" : "weren't"} processed, so no items were created
+				from {isSingle ? "it" : "them"}. Processing resumes next month, or{" "}
 				<Link
 					to="/settings"
 					search={{ tab: "billing" }}

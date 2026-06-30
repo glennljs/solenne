@@ -133,9 +133,7 @@ export function getMetaBrowserAttribution() {
 	const fbclid = currentParams.fbclid ?? stored?.params.fbclid;
 	const fbc =
 		readCookie("_fbc") ??
-		(fbclid
-			? `fb.1.${stored?.capturedAt ?? Date.now()}.${fbclid}`
-			: undefined);
+		(fbclid ? `fb.1.${stored?.capturedAt ?? Date.now()}.${fbclid}` : undefined);
 
 	return {
 		eventSourceUrl: getSanitizedEventSourceUrl(),

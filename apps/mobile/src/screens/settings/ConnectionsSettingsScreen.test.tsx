@@ -38,7 +38,11 @@ jest.mock("expo-clipboard", () => ({
 	setStringAsync: jest.fn(() => Promise.resolve()),
 }));
 
-const setQueries = ({ forwarding }: { forwarding: Record<string, unknown> }) => {
+const setQueries = ({
+	forwarding,
+}: {
+	forwarding: Record<string, unknown>;
+}) => {
 	mockUseQuery.mockImplementation((ref: string) => {
 		switch (ref) {
 			case "getCurrentHousehold":

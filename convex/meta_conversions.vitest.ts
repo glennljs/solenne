@@ -59,16 +59,16 @@ async function readConversionEvent(
 	t: ReturnType<typeof convexTest>,
 	userId: Id<"users">,
 ) {
-	return await t.run(async (ctx) =>
-		(
-			(await ctx.db
-				.query("metaConversionEvents")
-				.collect()) as MetaConversionEventDoc[]
-		).find(
-			(event) =>
-				event.userId === userId &&
-				event.eventName === "CompleteRegistration",
-		) ?? null,
+	return await t.run(
+		async (ctx) =>
+			(
+				(await ctx.db
+					.query("metaConversionEvents")
+					.collect()) as MetaConversionEventDoc[]
+			).find(
+				(event) =>
+					event.userId === userId && event.eventName === "CompleteRegistration",
+			) ?? null,
 	);
 }
 
@@ -194,8 +194,9 @@ describe("Meta CompleteRegistration conversions", () => {
 			email: " Parent@Example.COM ",
 		});
 		const authed = t.withIdentity(asUserIdentity(userId));
-		const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
-			new Response("{}", { status: 200 }),
+		const fetchMock = vi.fn(
+			async (_url: string, _init?: RequestInit) =>
+				new Response("{}", { status: 200 }),
 		);
 		vi.stubGlobal("fetch", fetchMock);
 		const reservation = await authed.mutation(
@@ -270,8 +271,9 @@ describe("Meta CompleteRegistration conversions", () => {
 		const t = convexTest(schema, modules);
 		const userId = await seedUser(t, { createdAt: 1_790_000_000_000 });
 		const authed = t.withIdentity(asUserIdentity(userId));
-		const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
-			new Response("{}", { status: 200 }),
+		const fetchMock = vi.fn(
+			async (_url: string, _init?: RequestInit) =>
+				new Response("{}", { status: 200 }),
 		);
 		vi.stubGlobal("fetch", fetchMock);
 		const reservation = await authed.mutation(

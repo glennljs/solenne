@@ -41,9 +41,7 @@ describe("InboxCapNotice", () => {
 
 	test("surfaces the capped count, the cap, and a link to manage the plan", () => {
 		queryState.notice = { period: "2026-06", cap: 250, cappedCount: 3 };
-		const { container } = render(
-			<InboxCapNotice householdId={householdId} />,
-		);
+		const { container } = render(<InboxCapNotice householdId={householdId} />);
 
 		expect(
 			screen.getByText(/reached this month's email limit/i),
@@ -58,9 +56,7 @@ describe("InboxCapNotice", () => {
 
 	test("uses singular copy for a single capped email", () => {
 		queryState.notice = { period: "2026-06", cap: 250, cappedCount: 1 };
-		const { container } = render(
-			<InboxCapNotice householdId={householdId} />,
-		);
+		const { container } = render(<InboxCapNotice householdId={householdId} />);
 		expect(container.textContent).toContain("1 forwarded email ");
 		expect(container.textContent).toContain("wasn't processed");
 	});

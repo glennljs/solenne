@@ -56,9 +56,10 @@ describe("captureAiGeneration", () => {
 	test("captures with POSTHOG_KEY and the AI observability payload shape", async () => {
 		process.env.POSTHOG_KEY = " phc_project_key ";
 		process.env.POSTHOG_HOST = " https://us.i.posthog.com/ ";
-		const fetchMock = vi.fn(
-			async (_url: string, _init: RequestInit) => ({ ok: true, status: 200 }),
-		);
+		const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => ({
+			ok: true,
+			status: 200,
+		}));
 		vi.stubGlobal("fetch", fetchMock);
 
 		await captureAiGeneration(baseEvent());

@@ -6,7 +6,9 @@ export const MetaAttributionCapture = () => {
 	const href = useRouterState({ select: (state) => state.location.href });
 
 	useEffect(() => {
-		persistMetaAttributionFromCurrentUrl();
+		if (href) {
+			persistMetaAttributionFromCurrentUrl();
+		}
 	}, [href]);
 
 	return null;

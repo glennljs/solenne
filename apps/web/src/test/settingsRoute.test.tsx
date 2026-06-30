@@ -82,7 +82,9 @@ vi.mock("@convex/_generated/api", () => ({
 	api: {
 		users: {
 			getCurrentUser: queryRefs.currentUser,
-			cancelScheduledAccountDeletion: { name: "cancelScheduledAccountDeletion" },
+			cancelScheduledAccountDeletion: {
+				name: "cancelScheduledAccountDeletion",
+			},
 		},
 		households: {
 			getCurrentHousehold: queryRefs.currentHousehold,
@@ -663,7 +665,9 @@ describe("settings route", () => {
 		expect(await screen.findByText("Forwarding access")).toBeInTheDocument();
 		expect(screen.getByText("Ready")).toBeInTheDocument();
 		expect(
-			screen.getByText("Forwarding address is being prepared for this household."),
+			screen.getByText(
+				"Forwarding address is being prepared for this household.",
+			),
 		).toBeInTheDocument();
 		expect(screen.queryByText("Locked")).not.toBeInTheDocument();
 	});

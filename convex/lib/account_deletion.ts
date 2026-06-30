@@ -1100,7 +1100,9 @@ const accountCleanupPlan = [
 		step: "userBillingCustomers",
 		nextStep: "userBillingTrialClaims",
 		run: async (ctx, { userId }: { userId: Id<"users"> }) =>
-			(await deleteUserBillingCustomersBatch(ctx, userId)) ? "repeat" : "advance",
+			(await deleteUserBillingCustomersBatch(ctx, userId))
+				? "repeat"
+				: "advance",
 	},
 	{
 		step: "userBillingTrialClaims",

@@ -35,7 +35,9 @@ export const ForceUpdateScreen = ({ policy }: ForceUpdateScreenProps) => {
 							S
 						</Text>
 					</View>
-					<Text className="text-espresso font-display text-[20px]">Solenne</Text>
+					<Text className="text-espresso font-display text-[20px]">
+						Solenne
+					</Text>
 				</View>
 
 				<View className="flex-1 justify-center gap-7">
@@ -102,7 +104,11 @@ export const ForceUpdateScreen = ({ policy }: ForceUpdateScreenProps) => {
 						disabled={!storeUrl}
 						size="lg"
 						trailingIcon={
-							<Feather name="arrow-up-right" size={18} color={solenneColors.surface} />
+							<Feather
+								name="arrow-up-right"
+								size={18}
+								color={solenneColors.surface}
+							/>
 						}
 						onPress={() => {
 							if (storeUrl) void openExternalUrl(storeUrl);

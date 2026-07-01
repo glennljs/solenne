@@ -254,6 +254,19 @@ export const backfillHouseholdAiUsageBuckets = migrations.define({
 	},
 });
 
+// Ran on dev 2026-07-02. Still needed once in prod (existing prod rows carry
+// changeSummaryEnabled from when it was required); delete this and the
+// schema field after that run.
+export const clearDeprecatedNotificationPrefFields = migrations.define({
+	table: "notificationPrefs",
+	migrateOne: async (_ctx, prefs) => {
+		if (prefs.changeSummaryEnabled === undefined) {
+			return;
+		}
+		return { changeSummaryEnabled: undefined };
+	},
+});
+
 export const run = migrations.runner();
 
 export const runBackfillItemPrimaryDateAt = migrations.runner(
@@ -290,4 +303,8 @@ export const runBackfillEmailAiUsageReservations = migrations.runner(
 
 export const runBackfillHouseholdAiUsageBuckets = migrations.runner(
 	internal.migrations.backfillHouseholdAiUsageBuckets,
+);
+
+export const runClearDeprecatedNotificationPrefFields = migrations.runner(
+	internal.migrations.clearDeprecatedNotificationPrefFields,
 );

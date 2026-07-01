@@ -1,5 +1,10 @@
 import { Bell, CreditCard, HelpCircle, Mail, User, Users } from "lucide-react";
 
+export {
+	DEFAULT_REMINDER_HOUR,
+	formatReminderHourLabel,
+	REMINDER_HOUR_OPTIONS,
+} from "@solenne/constants";
 export { formatTimezoneLabel, TIMEZONES } from "@solenne/timezones";
 
 import type { SettingsTabOption } from "./settingsTypes";

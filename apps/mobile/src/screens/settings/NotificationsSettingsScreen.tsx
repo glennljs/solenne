@@ -1,18 +1,26 @@
+import clsx from "clsx";
 import { useMutation, useQuery } from "convex/react";
 import * as Notifications from "expo-notifications";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState } from "react-native";
+import { AppState, Pressable, Text, View } from "react-native";
 
 import { api } from "@/convex/api";
-import { Button } from "@/design/primitives";
+import { fontFamilies } from "@/design/fonts";
+import { Button, Sheet } from "@/design/primitives";
+import type { SheetRef } from "@/design/primitives/Sheet";
 import { trackEvent } from "@/lib/analytics";
 import { promptOpenNotificationSettings } from "@/notifications/openNotificationSettings";
 import { registerPushNotifications } from "@/notifications/registerPushNotifications";
-
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsRow } from "./SettingsRow";
 import { SettingsSubScreen } from "./SettingsSubScreen";
 import { SettingsToggleRow } from "./SettingsToggleRow";
+import {
+	DEFAULT_REMINDER_HOUR,
+	formatReminderHourLabel,
+	formatTimezoneLabel,
+	REMINDER_HOUR_OPTIONS,
+} from "./settingsData";
 
 const getPushUnavailableMessage = (reason: string) => {
 	if (reason === "missing_ios_push_entitlement") {
@@ -33,6 +41,8 @@ export const NotificationsSettingsScreen = () => {
 		api.notifications.markPushPermissionPrompted,
 	);
 	const hasEnabledPushDevice = useQuery(api.notifications.hasEnabledPushDevice);
+	const household = useQuery(api.households.getCurrentHousehold);
+	const reminderTimeSheetRef = useRef<SheetRef>(null);
 	const [savingKey, setSavingKey] = useState<string | null>(null);
 	const [pushStatus, setPushStatus] = useState<string | null>(null);
 	// OS-level permission, tracked separately from the Convex pref so we can
@@ -110,6 +120,20 @@ export const NotificationsSettingsScreen = () => {
 		}
 	};
 
+	const updateReminderHour = async (hour: number) => {
+		setSavingKey("reminderHour");
+		try {
+			await updatePrefs({ reminderHour: hour });
+		} catch (error) {
+			console.warn("Notification preference update failed", {
+				key: "reminderHour",
+				error: error instanceof Error ? error.message : String(error),
+			});
+		} finally {
+			setSavingKey(null);
+		}
+	};
+
 	const updatePush = async (value: boolean) => {
 		setSavingKey("pushEnabled");
 		setPushStatus(null);
@@ -167,6 +191,10 @@ export const NotificationsSettingsScreen = () => {
 
 	const emailEnabled = prefs?.emailEnabled ?? false;
 	const pushEnabled = pushEnabledPref;
+	const reminderHour =
+		prefs && "reminderHour" in prefs
+			? (prefs.reminderHour ?? DEFAULT_REMINDER_HOUR)
+			: DEFAULT_REMINDER_HOUR;
 	const notificationTypesDisabled = !emailEnabled && !pushEnabled;
 	// Push is on in the pref but the OS is blocking it — delivery silently fails
 	// until this is resolved, so surface it.
@@ -222,7 +250,7 @@ export const NotificationsSettingsScreen = () => {
 				) : null}
 			</SettingsGroup>
 
-			<SettingsGroup title="What to send">
+			<SettingsGroup title="What you get">
 				<SettingsToggleRow
 					label="Processing receipts"
 					description="Confirm when Solenne processes forwarded email."
@@ -264,6 +292,63 @@ export const NotificationsSettingsScreen = () => {
 					disabled={notificationTypesDisabled || savingKey === "digestEnabled"}
 				/>
 			</SettingsGroup>
+
+			<SettingsGroup
+				title="When"
+				footer={
+					household?.timezone
+						? `Times use your household timezone (${formatTimezoneLabel(household.timezone)}).`
+						: "Times use your household timezone."
+				}
+			>
+				<SettingsRow
+					label="Reminder time"
+					description="Due reminders and your weekly digest"
+					value={formatReminderHourLabel(reminderHour)}
+					showChevron
+					disabled={savingKey === "reminderHour"}
+					onPress={() => reminderTimeSheetRef.current?.present()}
+				/>
+			</SettingsGroup>
+
+			<Sheet ref={reminderTimeSheetRef} title="Reminder time" scrollable>
+				<View className="gap-2">
+					{REMINDER_HOUR_OPTIONS.map((option) => {
+						const selected = option.value === reminderHour;
+
+						return (
+							<Pressable
+								key={option.value}
+								accessibilityRole="button"
+								className={clsx(
+									"rounded-md px-4 py-3",
+									selected && "bg-sage-light",
+								)}
+								onPress={() => {
+									reminderTimeSheetRef.current?.dismiss();
+									if (option.value !== reminderHour) {
+										void updateReminderHour(option.value);
+									}
+								}}
+							>
+								<Text
+									className={clsx(
+										"text-espresso text-[16px]",
+										selected && "text-sage-dark",
+									)}
+									style={{
+										fontFamily: selected
+											? fontFamilies.bodyBold
+											: fontFamilies.bodyRegular,
+									}}
+								>
+									{option.label}
+								</Text>
+							</Pressable>
+						);
+					})}
+				</View>
+			</Sheet>
 		</SettingsSubScreen>
 	);
 };

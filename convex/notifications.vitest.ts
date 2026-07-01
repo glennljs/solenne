@@ -50,6 +50,58 @@ const seedHousehold = async (t: ReturnType<typeof convexTest>, now: number) =>
 		return { ownerId, memberId, householdId };
 	});
 
+const seedPrefs = async (
+	t: ReturnType<typeof convexTest>,
+	args: {
+		householdId: Id<"households">;
+		userId: Id<"users">;
+		now: number;
+		reminderHour?: number;
+	},
+) =>
+	t.run(async (ctx) => {
+		await ctx.db.insert("notificationPrefs", {
+			householdId: args.householdId,
+			userId: args.userId,
+			emailEnabled: true,
+			pushEnabled: false,
+			digestEnabled: true,
+			dueSoonEnabled: true,
+			ingestionReceiptEnabled: true,
+			reminderHour: args.reminderHour,
+			createdAt: args.now,
+			updatedAt: args.now,
+		});
+	});
+
+const seedDueItem = async (
+	t: ReturnType<typeof convexTest>,
+	args: {
+		householdId: Id<"households">;
+		ownerUserId?: Id<"users">;
+		title: string;
+		dueAt: number;
+		now: number;
+	},
+) =>
+	t.run(async (ctx) => {
+		await ctx.db.insert("items", {
+			householdId: args.householdId,
+			ownerUserId: args.ownerUserId,
+			status: "active",
+			actionability: "action",
+			type: "task",
+			origin: "manual",
+			changeState: "none",
+			needsReview: false,
+			title: args.title,
+			dueAt: args.dueAt,
+			visiblePrimaryDateAt: args.dueAt,
+			createdAt: args.now,
+			updatedAt: args.now,
+		});
+	});
+
 afterEach(() => {
 	vi.unstubAllEnvs();
 	vi.useRealTimers();
@@ -201,7 +253,6 @@ describe("notifications", () => {
 				digestEnabled: true,
 				dueSoonEnabled: true,
 				ingestionReceiptEnabled: false,
-				changeSummaryEnabled: true,
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -303,7 +354,6 @@ describe("notifications", () => {
 				dueSoonEnabled: true,
 				ingestionReceiptEnabled: true,
 				assignmentAlertEnabled: false,
-				changeSummaryEnabled: true,
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -394,7 +444,7 @@ describe("notifications", () => {
 			dueSoonEnabled: true,
 			ingestionReceiptEnabled: true,
 			assignmentAlertEnabled: false,
-			changeSummaryEnabled: true,
+			reminderHour: 8,
 			pushEnabled: false,
 		});
 
@@ -517,7 +567,6 @@ describe("notifications", () => {
 				digestEnabled: true,
 				dueSoonEnabled: true,
 				ingestionReceiptEnabled: true,
-				changeSummaryEnabled: true,
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -639,7 +688,6 @@ describe("notifications", () => {
 				digestEnabled: true,
 				dueSoonEnabled: true,
 				ingestionReceiptEnabled: true,
-				changeSummaryEnabled: true,
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -820,7 +868,6 @@ describe("notifications", () => {
 				digestEnabled: true,
 				dueSoonEnabled: true,
 				ingestionReceiptEnabled: true,
-				changeSummaryEnabled: true,
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -1033,6 +1080,254 @@ describe("notifications", () => {
 				expect(event.metadata.itemTitles).toEqual(["Sports day"]);
 			}
 		});
+	});
+
+	test("due reminders skip hours other than the default when no hour is set", async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date("2026-05-18T10:00:00.000Z"));
+		const t = convexTest(schema, modules);
+		const now = Date.now();
+		const { householdId, memberId } = await seedHousehold(t, now);
+		await seedDueItem(t, {
+			householdId,
+			ownerUserId: memberId,
+			title: "Return camp form",
+			dueAt: now,
+			now,
+		});
+
+		await t.mutation(internal.notifications.enqueueDueReminderDigests, {});
+
+		await t.run(async (ctx) => {
+			const events = await ctx.db
+				.query("notificationEvents")
+				.withIndex("by_type_and_status", (q) =>
+					q.eq("type", "dueReminder").eq("status", "pending"),
+				)
+				.collect();
+			expect(events).toHaveLength(0);
+		});
+	});
+
+	test("due reminders honor a custom per-member reminder hour", async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date("2026-05-18T20:00:00.000Z"));
+		const t = convexTest(schema, modules);
+		const now = Date.now();
+		const { householdId, ownerId, memberId } = await seedHousehold(t, now);
+		await seedPrefs(t, {
+			householdId,
+			userId: memberId,
+			now,
+			reminderHour: 20,
+		});
+		await seedDueItem(t, {
+			householdId,
+			ownerUserId: memberId,
+			title: "Return camp form",
+			dueAt: now,
+			now,
+		});
+		// Unowned item routes to household owners, who are still on the 8 AM default.
+		await seedDueItem(t, {
+			householdId,
+			title: "Pay lunch invoice",
+			dueAt: now,
+			now,
+		});
+
+		await t.mutation(internal.notifications.enqueueDueReminderDigests, {});
+
+		await t.run(async (ctx) => {
+			const events = await ctx.db
+				.query("notificationEvents")
+				.withIndex("by_type_and_status", (q) =>
+					q.eq("type", "dueReminder").eq("status", "pending"),
+				)
+				.collect();
+			expect(events).toHaveLength(1);
+			expect(events[0].userId).toBe(memberId);
+			expect(events[0].metadata.itemTitles).toEqual(["Return camp form"]);
+			expect(ownerId).not.toBe(memberId);
+		});
+	});
+
+	test("mixed reminder hours fire independently without double-sending", async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date("2026-05-18T08:00:00.000Z"));
+		const t = convexTest(schema, modules);
+		const now = Date.now();
+		const { householdId, ownerId, memberId } = await seedHousehold(t, now);
+		await seedPrefs(t, {
+			householdId,
+			userId: memberId,
+			now,
+			reminderHour: 20,
+		});
+		await seedDueItem(t, {
+			householdId,
+			ownerUserId: memberId,
+			title: "Return camp form",
+			dueAt: now,
+			now,
+		});
+		await seedDueItem(t, {
+			householdId,
+			title: "Pay lunch invoice",
+			dueAt: now,
+			now,
+		});
+
+		await t.mutation(internal.notifications.enqueueDueReminderDigests, {});
+
+		await t.run(async (ctx) => {
+			const events = await ctx.db
+				.query("notificationEvents")
+				.withIndex("by_type_and_status", (q) =>
+					q.eq("type", "dueReminder").eq("status", "pending"),
+				)
+				.collect();
+			expect(events).toHaveLength(1);
+			expect(events[0].userId).toBe(ownerId);
+		});
+
+		vi.setSystemTime(new Date("2026-05-18T20:00:00.000Z"));
+		await t.mutation(internal.notifications.enqueueDueReminderDigests, {});
+		// Re-running at the same hour must not duplicate the member's event.
+		await t.mutation(internal.notifications.enqueueDueReminderDigests, {});
+
+		await t.run(async (ctx) => {
+			const events = await ctx.db
+				.query("notificationEvents")
+				.withIndex("by_type_and_status", (q) =>
+					q.eq("type", "dueReminder").eq("status", "pending"),
+				)
+				.collect();
+			expect(events).toHaveLength(2);
+			const userIds = events.map((event) => event.userId).sort();
+			expect(userIds).toEqual([ownerId, memberId].sort());
+		});
+	});
+
+	test("changing the reminder hour after the daily send does not resend", async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date("2026-05-18T08:00:00.000Z"));
+		const t = convexTest(schema, modules);
+		const now = Date.now();
+		const { householdId, ownerId, memberId } = await seedHousehold(t, now);
+		await seedDueItem(t, {
+			householdId,
+			ownerUserId: memberId,
+			title: "Return camp form",
+			dueAt: now,
+			now,
+		});
+
+		await t.mutation(internal.notifications.enqueueDueReminderDigests, {});
+		await seedPrefs(t, {
+			householdId,
+			userId: memberId,
+			now,
+			reminderHour: 20,
+		});
+		vi.setSystemTime(new Date("2026-05-18T20:00:00.000Z"));
+		await t.mutation(internal.notifications.enqueueDueReminderDigests, {});
+
+		await t.run(async (ctx) => {
+			const events = await ctx.db
+				.query("notificationEvents")
+				.withIndex("by_type_and_status", (q) =>
+					q.eq("type", "dueReminder").eq("status", "pending"),
+				)
+				.collect();
+			expect(events).toHaveLength(1);
+			expect(events[0].userId).toBe(memberId);
+			expect(ownerId).not.toBe(memberId);
+		});
+	});
+
+	test("weekly digest follows the member's reminder hour", async () => {
+		vi.useFakeTimers();
+		// 2026-05-18 is a Monday.
+		vi.setSystemTime(new Date("2026-05-18T20:00:00.000Z"));
+		const t = convexTest(schema, modules);
+		const now = Date.now();
+		const { householdId, memberId } = await seedHousehold(t, now);
+		await seedPrefs(t, {
+			householdId,
+			userId: memberId,
+			now,
+			reminderHour: 20,
+		});
+		await seedDueItem(t, {
+			householdId,
+			ownerUserId: memberId,
+			title: "Sports day",
+			dueAt: now + 2 * 86_400_000,
+			now,
+		});
+
+		await t.mutation(internal.notifications.enqueueWeeklyDigests, {});
+
+		await t.run(async (ctx) => {
+			const events = await ctx.db
+				.query("notificationEvents")
+				.withIndex("by_type_and_status", (q) =>
+					q.eq("type", "weeklyDigest").eq("status", "pending"),
+				)
+				.collect();
+			expect(events).toHaveLength(1);
+			expect(events[0].userId).toBe(memberId);
+		});
+
+		// Not Monday: nothing fires even at the member's hour.
+		vi.setSystemTime(new Date("2026-05-19T20:00:00.000Z"));
+		await t.mutation(internal.notifications.enqueueWeeklyDigests, {});
+		await t.run(async (ctx) => {
+			const events = await ctx.db
+				.query("notificationEvents")
+				.withIndex("by_type_and_status", (q) =>
+					q.eq("type", "weeklyDigest").eq("status", "pending"),
+				)
+				.collect();
+			expect(events).toHaveLength(1);
+		});
+	});
+
+	test("updateCurrentPreferences validates and persists the reminder hour", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_711_240_000_000;
+		const { ownerId } = await seedHousehold(t, now);
+		const authed = t.withIdentity({
+			subject: `${ownerId}|test-session`,
+			tokenIdentifier: `test|${ownerId}`,
+		});
+
+		await expect(
+			authed.mutation(api.notifications.updateCurrentPreferences, {
+				reminderHour: 24,
+			}),
+		).rejects.toThrow("reminderHour must be an integer between 0 and 23");
+		await expect(
+			authed.mutation(api.notifications.updateCurrentPreferences, {
+				reminderHour: 7.5,
+			}),
+		).rejects.toThrow("reminderHour must be an integer between 0 and 23");
+
+		await authed.mutation(api.notifications.updateCurrentPreferences, {
+			reminderHour: 20,
+		});
+		await expect(
+			authed.query(api.notifications.getCurrentPreferences, {}),
+		).resolves.toMatchObject({ reminderHour: 20 });
+
+		// An old-client call without reminderHour must not clobber the stored value.
+		await authed.mutation(api.notifications.updateCurrentPreferences, {
+			dueSoonEnabled: false,
+		});
+		await expect(
+			authed.query(api.notifications.getCurrentPreferences, {}),
+		).resolves.toMatchObject({ reminderHour: 20, dueSoonEnabled: false });
 	});
 
 	test("renders non-transactional email with text and settings footer", () => {

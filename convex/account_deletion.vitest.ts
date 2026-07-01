@@ -267,7 +267,6 @@ describe("users.deleteAccount", () => {
 				pushEnabled: true,
 				digestEnabled: true,
 				dueSoonEnabled: true,
-				changeSummaryEnabled: true,
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -278,7 +277,6 @@ describe("users.deleteAccount", () => {
 				pushEnabled: false,
 				digestEnabled: false,
 				dueSoonEnabled: true,
-				changeSummaryEnabled: false,
 				createdAt: now,
 				updatedAt: now,
 			});
@@ -746,7 +744,6 @@ describe("users.deleteAccount", () => {
 				pushEnabled: true,
 				digestEnabled: false,
 				dueSoonEnabled: false,
-				changeSummaryEnabled: true,
 				createdAt: now,
 				updatedAt: now,
 			});

@@ -90,3 +90,25 @@ export const REVENUECAT_DEFAULT_OFFERING_ID = "default";
 export const RESTORE_LINKED_ELSEWHERE_CODE = "restore_linked_elsewhere";
 
 export type UsageCap = "unlimited" | number;
+
+// Local hour (0-23, household timezone) when due reminders and the weekly
+// digest are sent if the user hasn't picked one. Must match what the backend
+// assumes for notificationPrefs rows without a reminderHour.
+export const DEFAULT_REMINDER_HOUR = 8;
+
+// Formats an hour of day as e.g. "6:00 AM" / "10:00 PM" for reminder-time UI.
+export const formatReminderHourLabel = (hour: number): string => {
+	const normalized = ((hour % 24) + 24) % 24;
+	const period = normalized < 12 ? "AM" : "PM";
+	const display = normalized % 12 === 0 ? 12 : normalized % 12;
+	return `${display}:00 ${period}`;
+};
+
+// Reminder-time choices offered in settings: 6 AM through 10 PM. The backend
+// accepts 0-23, but the UI skips the small hours (also avoids offering times
+// DST transitions can skip).
+export const REMINDER_HOUR_OPTIONS: Array<{ value: number; label: string }> =
+	Array.from({ length: 17 }, (_, index) => {
+		const hour = index + 6;
+		return { value: hour, label: formatReminderHourLabel(hour) };
+	});

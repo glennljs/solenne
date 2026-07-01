@@ -1009,9 +1009,13 @@ export default defineSchema({
 		dueSoonEnabled: v.boolean(),
 		ingestionReceiptEnabled: v.optional(v.boolean()),
 		assignmentAlertEnabled: v.optional(v.boolean()),
-		changeSummaryEnabled: v.boolean(),
-		quietHoursStart: v.optional(v.string()),
-		quietHoursEnd: v.optional(v.string()),
+		// Local hour (0-23, household timezone) when due reminders and the
+		// weekly digest are sent. Absent means 8 AM.
+		reminderHour: v.optional(v.number()),
+		// Deprecated and unused, but still present on existing prod rows
+		// (it was required until 2026-07-02). Remove only after
+		// clearDeprecatedNotificationPrefFields has run in prod.
+		changeSummaryEnabled: v.optional(v.boolean()),
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	})

@@ -1,5 +1,10 @@
 import { Resend } from "@convex-dev/resend";
-import { DAY_MS, MARKETING_PRIVACY_URL, WEB_APP_URL } from "@solenne/constants";
+import {
+	DAY_MS,
+	DEFAULT_REMINDER_HOUR,
+	MARKETING_PRIVACY_URL,
+	WEB_APP_URL,
+} from "@solenne/constants";
 import { ConvexError, v } from "convex/values";
 import { components, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -459,8 +464,18 @@ function defaultPrefs() {
 		dueSoonEnabled: true,
 		ingestionReceiptEnabled: true,
 		assignmentAlertEnabled: false,
-		changeSummaryEnabled: true,
+		reminderHour: DEFAULT_REMINDER_HOUR,
 	};
+}
+
+function reminderHourOf(prefs: { reminderHour?: number } | null | undefined) {
+	const hour = prefs?.reminderHour;
+	return typeof hour === "number" &&
+		Number.isInteger(hour) &&
+		hour >= 0 &&
+		hour <= 23
+		? hour
+		: DEFAULT_REMINDER_HOUR;
 }
 
 function normalizePrefs(
@@ -474,7 +489,7 @@ function normalizePrefs(
 		dueSoonEnabled: prefs.dueSoonEnabled,
 		ingestionReceiptEnabled: prefs.ingestionReceiptEnabled ?? true,
 		assignmentAlertEnabled: prefs.assignmentAlertEnabled ?? false,
-		changeSummaryEnabled: prefs.changeSummaryEnabled,
+		reminderHour: reminderHourOf(prefs),
 	};
 }
 
@@ -1348,13 +1363,21 @@ export const updateCurrentPreferences = mutation({
 		dueSoonEnabled: v.optional(v.boolean()),
 		ingestionReceiptEnabled: v.optional(v.boolean()),
 		assignmentAlertEnabled: v.optional(v.boolean()),
-		changeSummaryEnabled: v.optional(v.boolean()),
+		reminderHour: v.optional(v.number()),
 	},
 	returns: v.null(),
 	handler: async (ctx, args) => {
 		const { userId } = await requireUser(ctx);
 		const householdId = await getCurrentHouseholdForUser(ctx, userId);
 		if (!householdId) throw new ConvexError("No household found");
+		if (
+			args.reminderHour !== undefined &&
+			(!Number.isInteger(args.reminderHour) ||
+				args.reminderHour < 0 ||
+				args.reminderHour > 23)
+		) {
+			throw new ConvexError("reminderHour must be an integer between 0 and 23");
+		}
 		const existing = await getPrefs(ctx, householdId, userId);
 		const now = Date.now();
 		const patch = {
@@ -1370,8 +1393,7 @@ export const updateCurrentPreferences = mutation({
 				args.assignmentAlertEnabled ??
 				existing?.assignmentAlertEnabled ??
 				false,
-			changeSummaryEnabled:
-				args.changeSummaryEnabled ?? existing?.changeSummaryEnabled ?? true,
+			reminderHour: args.reminderHour ?? existing?.reminderHour,
 			updatedAt: now,
 		};
 		if (existing) {
@@ -1457,10 +1479,18 @@ export const enqueueDueReminderDigests = internalMutation({
 		const households = await ctx.db.query("households").take(100);
 		for (const household of households) {
 			const timezone = household.timezone || "UTC";
-			if (getLocalHour(now, timezone) !== 8) continue;
+			const currentHour = getLocalHour(now, timezone);
+			const activeMembers = await getActiveMembers(ctx, household._id);
+			const dueNowUserIds = new Set<Id<"users">>();
+			for (const member of activeMembers) {
+				const prefs = await getPrefs(ctx, household._id, member.userId);
+				if (reminderHourOf(prefs) === currentHour) {
+					dueNowUserIds.add(member.userId);
+				}
+			}
+			if (dueNowUserIds.size === 0) continue;
 			const todayKey = getLocalDateKey(now, timezone);
 			const tomorrowKey = getLocalDateKey(now + DAY_MS, timezone);
-			const activeMembers = await getActiveMembers(ctx, household._id);
 			const items = [
 				...(await ctx.db
 					.query("items")
@@ -1505,6 +1535,7 @@ export const enqueueDueReminderDigests = internalMutation({
 				}
 			}
 			for (const [userId, group] of byUser) {
+				if (!dueNowUserIds.has(userId)) continue;
 				await enqueueNotification(ctx, {
 					type: "dueReminder",
 					idempotencyKey: `dueReminder:${household._id}:${userId}:${todayKey}:summary`,
@@ -1532,11 +1563,19 @@ export const enqueueWeeklyDigests = internalMutation({
 		const households = await ctx.db.query("households").take(100);
 		for (const household of households) {
 			const timezone = household.timezone || "UTC";
-			if (getLocalHour(now, timezone) !== 8) continue;
 			if (getLocalWeekday(now, timezone) !== "Mon") continue;
+			const currentHour = getLocalHour(now, timezone);
+			const activeMembers = await getActiveMembers(ctx, household._id);
+			const dueNowUserIds = new Set<Id<"users">>();
+			for (const member of activeMembers) {
+				const prefs = await getPrefs(ctx, household._id, member.userId);
+				if (reminderHourOf(prefs) === currentHour) {
+					dueNowUserIds.add(member.userId);
+				}
+			}
+			if (dueNowUserIds.size === 0) continue;
 			const dateKey = getLocalDateKey(now, timezone);
 			const weekKey = getIsoWeekKey(dateKey);
-			const activeMembers = await getActiveMembers(ctx, household._id);
 			const items = await ctx.db
 				.query("items")
 				.withIndex("by_householdId_and_visiblePrimaryDateAt", (q) =>
@@ -1549,6 +1588,7 @@ export const enqueueWeeklyDigests = internalMutation({
 			const titles = visibleItems.map((item) => item.title);
 			const digestItemIds = visibleItems.map((item) => item._id);
 			for (const member of activeMembers) {
+				if (!dueNowUserIds.has(member.userId)) continue;
 				await enqueueNotification(ctx, {
 					type: "weeklyDigest",
 					idempotencyKey: `weeklyDigest:${household._id}:${member.userId}:${weekKey}`,

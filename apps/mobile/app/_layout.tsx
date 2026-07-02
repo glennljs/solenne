@@ -25,6 +25,7 @@ import { FullScreenStatus } from "@/navigation/FullScreenStatus";
 import { HeaderBackButton } from "@/navigation/HeaderBackButton";
 import { LoadingFonts } from "@/navigation/LoadingFonts";
 import { MissingConfig } from "@/navigation/MissingConfig";
+import { UndoToastHost } from "@/navigation/UndoToastHost";
 import { PushNotificationBridge } from "@/notifications/PushNotificationBridge";
 import { MobilePostHogProvider } from "@/telemetry/MobilePostHogProvider";
 import { TelemetryBridge } from "@/telemetry/TelemetryBridge";
@@ -181,6 +182,13 @@ export default function RootLayout() {
 													}}
 												/>
 												<Stack.Screen
+													name="search"
+													options={{
+														presentation: "fullScreenModal",
+														animation: "slide_from_bottom",
+													}}
+												/>
+												<Stack.Screen
 													name="verify-email"
 													options={{ animation: "none" }}
 												/>
@@ -229,6 +237,7 @@ export default function RootLayout() {
 													}}
 												/>
 											</Stack>
+											<UndoToastHost />
 										</BottomSheetModalProvider>
 									</ConvexAuthProvider>
 								</AppErrorBoundary>

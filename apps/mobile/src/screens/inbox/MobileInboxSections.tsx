@@ -18,8 +18,8 @@ type MobileInboxSectionsProps = {
 	getAssigneeLabel: (item: { ownerUserId?: Id<"users"> }) => string | null;
 	isMine: (item: { ownerUserId?: Id<"users"> }) => boolean;
 	onOpenItem: (itemId: Id<"items">) => void;
-	buildOpenActions: (itemId: Id<"items">) => QuickAction[];
-	buildReopenActions: (itemId: Id<"items">) => QuickAction[];
+	buildOpenActions: (item: InboxItem) => QuickAction[];
+	buildReopenActions: (item: InboxItem) => QuickAction[];
 };
 
 export const MobileInboxSections = ({
@@ -60,7 +60,7 @@ export const MobileInboxSections = ({
 							/>
 						</>
 					}
-					actions={buildOpenActions(item._id)}
+					actions={buildOpenActions(item)}
 				/>
 			))}
 		</InboxSection>
@@ -85,7 +85,7 @@ export const MobileInboxSections = ({
 							label={item.dueAt ? formatRelativeDay(item.dueAt) : "No date"}
 						/>
 					}
-					actions={buildOpenActions(item._id)}
+					actions={buildOpenActions(item)}
 				/>
 			))}
 		</InboxSection>
@@ -126,7 +126,7 @@ export const MobileInboxSections = ({
 								label={formatCompletedLabel(item.completedAt)}
 							/>
 						}
-						actions={buildReopenActions(item._id)}
+						actions={buildReopenActions(item)}
 					/>
 				))}
 			</InboxSection>

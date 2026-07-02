@@ -2,7 +2,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMutation } from "convex/react";
-import { Check, RotateCcw } from "lucide-react";
+import { Check, Clock, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useProductTour } from "@/components/ProductTour";
 import { trackEvent } from "@/lib/analytics";
@@ -16,6 +16,7 @@ import {
 } from "@/lib/assigneeFilter";
 import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { log } from "@/lib/logger";
+import { showUndoToast } from "@/lib/undoToast";
 import type { InboxRowQuickAction } from "./InboxItemRow";
 import type { InboxDrawerState } from "./InboxPlanningDrawerHost";
 import { hasReceivedForwardedEmail } from "./inboxDisplay";
@@ -32,6 +33,7 @@ type StatusChange = "done" | "active";
 export const useOperationalInboxController = () => {
 	const queryClient = useQueryClient();
 	const setItemStatus = useMutation(api.items.setStatus);
+	const snoozeItem = useMutation(api.items.snooze);
 	const tour = useProductTour();
 	const currentUser = useQuery(api.users.getCurrentUser);
 	const household = useQuery(api.households.getCurrentHousehold);
@@ -253,6 +255,7 @@ export const useOperationalInboxController = () => {
 	const handleStatusChange = async (
 		itemId: Id<"items">,
 		status: StatusChange,
+		priorStatus?: "new" | "active",
 	) => {
 		if (pendingStatusItemId) return;
 		setPendingStatusItemId(itemId);
@@ -262,6 +265,14 @@ export const useOperationalInboxController = () => {
 				source: "quick_action",
 				status,
 			});
+			if (status === "done" && priorStatus) {
+				showUndoToast({
+					message: "Marked done",
+					onUndo: async () => {
+						await setItemStatus({ itemId, status: priorStatus });
+					},
+				});
+			}
 		} catch (error) {
 			log.error("Inbox item status update failed", {
 				itemId,
@@ -273,13 +284,74 @@ export const useOperationalInboxController = () => {
 		}
 	};
 
+	const handleSnooze = async (
+		itemId: Id<"items">,
+		preset: "tomorrow" | "nextWeek",
+	) => {
+		if (pendingStatusItemId) return;
+		setPendingStatusItemId(itemId);
+		try {
+			const result = await snoozeItem({ itemId, preset });
+			trackEvent("inbox_item_snoozed", { preset });
+			showUndoToast({
+				message:
+					preset === "tomorrow"
+						? "Snoozed to tomorrow"
+						: "Snoozed to next week",
+				onUndo: async () => {
+					await snoozeItem({
+						itemId,
+						dueAt: result.previousDueAt,
+						allDay: result.previousAllDay,
+					});
+				},
+			});
+		} catch (error) {
+			log.error("Snooze item failed", {
+				itemId,
+				preset,
+				error: error instanceof Error ? error.message : String(error),
+			});
+		} finally {
+			setPendingStatusItemId(null);
+		}
+	};
+
 	const buildOpenActions = (item: InboxItem): InboxRowQuickAction[] => [
+		...(item.startAt === undefined
+			? ([
+					{
+						key: "snooze",
+						label: "Snooze",
+						icon: Clock,
+						tone: "neutral",
+						pending: pendingStatusItemId === item._id,
+						menu: [
+							{
+								key: "tomorrow",
+								label: "Tomorrow",
+								onSelect: (id) => void handleSnooze(id, "tomorrow"),
+							},
+							{
+								key: "nextWeek",
+								label: "Next week",
+								onSelect: (id) => void handleSnooze(id, "nextWeek"),
+							},
+						],
+					},
+				] satisfies InboxRowQuickAction[])
+			: []),
 		{
 			key: "done",
 			label: "Mark done",
 			icon: Check,
 			tone: "success",
-			onClick: (id) => void handleStatusChange(id, "done"),
+			onClick: (id) =>
+				void handleStatusChange(
+					id,
+					"done",
+					item.status === "active" ? "active" : "new",
+				),
 			pending: pendingStatusItemId === item._id,
 		},
 	];

@@ -1,13 +1,21 @@
 import type { Id } from "@convex/_generated/dataModel";
 import type { ComponentType, ReactNode } from "react";
+import { InboxRowActionMenu } from "./InboxRowActionMenu";
 import { getDotClass } from "./inboxDisplay";
 import type { InboxItem } from "./inboxTypes";
+
+export type InboxRowQuickActionMenuOption = {
+	key: string;
+	label: string;
+	onSelect: (itemId: Id<"items">) => void;
+};
 
 export type InboxRowQuickAction = {
 	key: string;
 	label: string;
 	icon: ComponentType<{ className?: string }>;
-	onClick: (itemId: Id<"items">) => void;
+	onClick?: (itemId: Id<"items">) => void;
+	menu?: InboxRowQuickActionMenuOption[];
 	tone?: "neutral" | "success" | "muted";
 	disabled?: boolean;
 	pending?: boolean;
@@ -77,6 +85,16 @@ export const InboxItemRow = ({
 					{quickActions.map((action) => {
 						const Icon = action.icon;
 						const tone = ACTION_TONE[action.tone ?? "neutral"];
+						if (action.menu) {
+							return (
+								<InboxRowActionMenu
+									key={action.key}
+									action={action}
+									itemId={item._id}
+									toneClass={tone}
+								/>
+							);
+						}
 						return (
 							<button
 								key={action.key}
@@ -89,7 +107,7 @@ export const InboxItemRow = ({
 								onTouchStart={handlePrefetch}
 								onClick={(event) => {
 									event.stopPropagation();
-									action.onClick(item._id);
+									action.onClick?.(item._id);
 								}}
 								className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-none bg-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${tone}`}
 							>

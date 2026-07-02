@@ -886,6 +886,28 @@ export const dismissCandidate = mutation({
 	},
 });
 
+export const restoreCandidate = mutation({
+	args: {
+		candidateId: v.id("extractionCandidates"),
+	},
+	handler: async (ctx, args) => {
+		const candidate = await ctx.db.get(args.candidateId);
+		if (!candidate) throw new ConvexError("Candidate not found");
+		if (candidate.status !== "dismissed") {
+			throw new ConvexError("Candidate is not dismissed");
+		}
+
+		await requireHouseholdMember(ctx, candidate.householdId);
+
+		await ctx.db.patch(args.candidateId, {
+			status: "pendingReview",
+			updatedAt: Date.now(),
+		});
+
+		return { candidateId: args.candidateId };
+	},
+});
+
 export const flagCandidate = mutation({
 	args: {
 		candidateId: v.id("extractionCandidates"),

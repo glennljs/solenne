@@ -3,6 +3,7 @@ import {
 	Outlet,
 	useRouterState,
 } from "@tanstack/react-router";
+import { Toaster } from "sonner";
 import { BetaFeedbackToast } from "../../components/BetaFeedbackToast";
 import { ProductTourProvider } from "../../components/ProductTour";
 import { InboxReadOnlyNotice } from "../../components/routes/inbox/InboxReadOnlyNotice";
@@ -48,6 +49,20 @@ function AppShellInner() {
 				</main>
 			</div>
 			<BetaFeedbackToast />
+			<Toaster
+				position="bottom-right"
+				toastOptions={{
+					style: {
+						background: "var(--color-surface)",
+						border: "1px solid var(--color-oat)",
+						color: "var(--color-espresso)",
+					},
+					actionButtonStyle: {
+						background: "var(--color-sage)",
+						color: "white",
+					},
+				}}
+			/>
 		</div>
 	);
 }

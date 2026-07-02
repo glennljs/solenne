@@ -15,6 +15,7 @@ import {
 } from "@/lib/assigneeFilter";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
 import { log } from "@/lib/logger";
+import { showUndoToast } from "@/lib/undoToast";
 import type { AssigneeFilterMember } from "@/screens/AssigneeFilterToggle";
 import { useMobileRatingPrompt } from "@/screens/useMobileRatingPrompt";
 import { useTaskNavigator } from "@/screens/useTaskNavigator";
@@ -67,12 +68,16 @@ export const useMobileInboxController = ({
 	);
 	const approveCandidate = useMutation(api.ingestion.approveCandidate);
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
+	const restoreCandidate = useMutation(api.ingestion.restoreCandidate);
 	const setItemStatus = useMutation(api.items.setStatus);
+	const snoozeItem = useMutation(api.items.snooze);
 	const { openCandidateTask, openItemTask } = useTaskNavigator();
 	const maybeRequestReview = useMobileRatingPrompt();
 	const [busyCandidateId, setBusyCandidateId] =
 		useState<Id<"extractionCandidates"> | null>(null);
 	const [busyItemId, setBusyItemId] = useState<Id<"items"> | null>(null);
+	const [snoozeTargetItemId, setSnoozeTargetItemId] =
+		useState<Id<"items"> | null>(null);
 	const [candidateFilter, setCandidateFilter] = useState("all");
 	const [assigneeFilter, setAssigneeFilter] =
 		useState<AssigneeFilterValue>("everyone");
@@ -247,6 +252,12 @@ export const useMobileInboxController = ({
 				});
 			}
 			hapticWarning();
+			showUndoToast({
+				message: "Candidate dismissed",
+				onUndo: async () => {
+					await restoreCandidate({ candidateId });
+				},
+			});
 		} catch (e) {
 			log.error("Dismiss candidate failed", {
 				candidateId,
@@ -261,6 +272,7 @@ export const useMobileInboxController = ({
 	const handleStatusChange = async (
 		itemId: Id<"items">,
 		status: ItemStatusChange,
+		priorStatus?: "new" | "active",
 	) => {
 		if (busyItemId) return;
 		try {
@@ -272,6 +284,14 @@ export const useMobileInboxController = ({
 				status,
 			});
 			hapticSuccess();
+			if (status === "done" && priorStatus) {
+				showUndoToast({
+					message: "Marked done",
+					onUndo: async () => {
+						await setItemStatus({ itemId, status: priorStatus });
+					},
+				});
+			}
 		} catch (e) {
 			log.error("Set item status failed", {
 				itemId,
@@ -284,27 +304,82 @@ export const useMobileInboxController = ({
 		}
 	};
 
-	const buildOpenActions = (itemId: Id<"items">) => [
+	const handleSnooze = async (
+		itemId: Id<"items">,
+		preset: "tomorrow" | "nextWeek",
+	) => {
+		if (busyItemId) return;
+		try {
+			setError(null);
+			setBusyItemId(itemId);
+			const result = await snoozeItem({ itemId, preset });
+			trackEvent("inbox_item_snoozed", { preset });
+			hapticSuccess();
+			showUndoToast({
+				message:
+					preset === "tomorrow"
+						? "Snoozed to tomorrow"
+						: "Snoozed to next week",
+				onUndo: async () => {
+					await snoozeItem({
+						itemId,
+						dueAt: result.previousDueAt,
+						allDay: result.previousAllDay,
+					});
+				},
+			});
+		} catch (e) {
+			log.error("Snooze item failed", {
+				itemId,
+				preset,
+				error: e instanceof Error ? e.message : String(e),
+			});
+			setError(e instanceof Error ? e.message : "Could not snooze item.");
+		} finally {
+			setBusyItemId(null);
+		}
+	};
+
+	const closeSnoozeSheet = () => setSnoozeTargetItemId(null);
+
+	const buildOpenActions = (item: InboxItem) => [
+		...(item.startAt === undefined
+			? [
+					{
+						key: "snooze",
+						icon: "clock" as const,
+						label: "Snooze",
+						disabled: busyItemId === item._id,
+						onPress: () => {
+							setSnoozeTargetItemId(item._id);
+						},
+					},
+				]
+			: []),
 		{
 			key: "done",
 			icon: "check" as const,
 			label: "Mark done",
 			tone: "success" as const,
-			disabled: busyItemId === itemId,
+			disabled: busyItemId === item._id,
 			onPress: () => {
-				void handleStatusChange(itemId, "done");
+				void handleStatusChange(
+					item._id,
+					"done",
+					item.status === "active" ? "active" : "new",
+				);
 			},
 		},
 	];
 
-	const buildReopenActions = (itemId: Id<"items">) => [
+	const buildReopenActions = (item: InboxItem) => [
 		{
 			key: "reopen",
 			icon: "rotate-ccw" as const,
 			label: "Reopen",
-			disabled: busyItemId === itemId,
+			disabled: busyItemId === item._id,
 			onPress: () => {
-				void handleStatusChange(itemId, "active");
+				void handleStatusChange(item._id, "active");
 			},
 		},
 	];
@@ -344,6 +419,9 @@ export const useMobileInboxController = ({
 		buildOpenActions,
 		buildReopenActions,
 		busyCandidateId,
+		closeSnoozeSheet,
+		handleSnooze,
+		snoozeTargetItemId,
 		candidateFilter,
 		candidates,
 		error,

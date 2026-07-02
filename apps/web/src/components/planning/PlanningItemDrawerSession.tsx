@@ -5,6 +5,7 @@ import { useState } from "react";
 import { trackEvent } from "@/lib/analytics";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { log } from "@/lib/logger";
+import { showUndoToast } from "@/lib/undoToast";
 import {
 	mapHouseholdMembersToDetailOptions,
 	PlanningItemDetailPanel,
@@ -53,7 +54,9 @@ export const PlanningItemDrawerSession = ({
 	const flagCandidate = useMutation(api.ingestion.flagCandidate);
 	const updateItem = useMutation(api.items.update);
 	const dismissItem = useMutation(api.items.dismiss);
+	const restoreItem = useMutation(api.items.restore);
 	const setItemStatus = useMutation(api.items.setStatus);
+	const restoreCandidate = useMutation(api.ingestion.restoreCandidate);
 	const householdMembers = useQuery(
 		api.household_members.getMembersWithUsers,
 		mode === "item" && item ? { householdId: item.householdId } : "skip",
@@ -210,30 +213,51 @@ export const PlanningItemDrawerSession = ({
 						onDismissCandidate={() =>
 							void runAction("dismiss", async () => {
 								if (!candidate) return;
-								await dismissCandidate({ candidateId: candidate._id });
+								const candidateId = candidate._id;
+								await dismissCandidate({ candidateId });
 								trackEvent("inbox_candidate_dismissed", {
 									itemType: candidate.itemType,
 								});
 								onOpenChange(false);
+								showUndoToast({
+									message: "Candidate dismissed",
+									onUndo: async () => {
+										await restoreCandidate({ candidateId });
+									},
+								});
 							})
 						}
 						onDismissItem={() =>
 							void runAction("dismiss", async () => {
 								if (!itemId) return;
+								const priorStatus = item?.status === "new" ? "new" : "active";
 								await dismissItem({ itemId });
 								trackEvent("item_dismissed", { source: "drawer" });
 								onOpenChange(false);
+								showUndoToast({
+									message: "Item dismissed",
+									onUndo: async () => {
+										await restoreItem({ itemId, status: priorStatus });
+									},
+								});
 							})
 						}
 						onMarkDone={() =>
 							void runAction("markDone", async () => {
 								if (!itemId) return;
+								const priorStatus = item?.status === "new" ? "new" : "active";
 								await setItemStatus({ itemId, status: "done" });
 								trackEvent("inbox_item_status_changed", {
 									source: "drawer",
 									status: "done",
 								});
 								onOpenChange(false);
+								showUndoToast({
+									message: "Marked done",
+									onUndo: async () => {
+										await setItemStatus({ itemId, status: priorStatus });
+									},
+								});
 							})
 						}
 						onReopen={() =>

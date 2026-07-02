@@ -25,6 +25,7 @@ import {
 	serializeItem,
 } from "./lib/item_read_model";
 import { getVisiblePrimaryDateAt } from "./lib/itemVisibility";
+import { computeSnoozeDueAt, getSafeTimezone } from "./lib/localDay";
 
 const editableOptionalString = v.union(v.string(), v.null());
 const editableOptionalNumber = v.union(v.number(), v.null());
@@ -456,6 +457,32 @@ export const listByHousehold = query({
 	},
 });
 
+export const searchByTitle = query({
+	args: {
+		householdId: v.id("households"),
+		text: v.string(),
+		limit: v.optional(v.number()),
+	},
+	handler: async (ctx, args) => {
+		if (!(await requireHouseholdMemberForQuery(ctx, args.householdId)))
+			return [];
+		const text = args.text.trim();
+		if (!text) return [];
+		const limit = Math.min(args.limit ?? 25, 50);
+		const matches = await ctx.db
+			.query("items")
+			.withSearchIndex("search_title", (q) =>
+				q.search("title", text).eq("householdId", args.householdId),
+			)
+			.take(limit);
+		// The search index only filters on householdId, so drop dismissed
+		// items in memory.
+		return matches
+			.filter((item) => item.status !== "dismissed")
+			.map(serializeItem);
+	},
+});
+
 export const getById = query({
 	args: {
 		itemId: v.id("items"),
@@ -591,6 +618,119 @@ export const dismiss = mutation({
 			itemId: args.itemId,
 			actorUserId: userId,
 		});
+	},
+});
+
+export const restore = mutation({
+	args: {
+		itemId: v.id("items"),
+		status: v.optional(v.union(v.literal("new"), v.literal("active"))),
+	},
+	handler: async (ctx, args) => {
+		const item = await ctx.db.get(args.itemId);
+		if (!item) throw new ConvexError("Item not found");
+
+		await requireHouseholdMember(ctx, item.householdId);
+		const { userId } = await requireUser(ctx);
+
+		return await applyRestore(ctx, {
+			item,
+			itemId: args.itemId,
+			actorUserId: userId,
+			status: args.status,
+		});
+	},
+});
+
+export const snooze = mutation({
+	args: {
+		itemId: v.id("items"),
+		preset: v.optional(v.union(v.literal("tomorrow"), v.literal("nextWeek"))),
+		// Explicit target used by undo to restore the exact prior due date
+		// (null = restore to undated) through the same audited path.
+		dueAt: v.optional(v.union(v.number(), v.null())),
+		allDay: v.optional(v.union(v.boolean(), v.null())),
+	},
+	handler: async (ctx, args) => {
+		if ((args.preset === undefined) === (args.dueAt === undefined)) {
+			throw new ConvexError("Provide either a preset or a due date");
+		}
+
+		const item = await ctx.db.get(args.itemId);
+		if (!item) throw new ConvexError("Item not found");
+
+		await requireHouseholdMember(ctx, item.householdId);
+		const { userId } = await requireUser(ctx);
+
+		if (item.status === "done" || item.status === "dismissed") {
+			throw new ConvexError("Only open items can be snoozed");
+		}
+		if (item.startAt !== undefined) {
+			throw new ConvexError("Events can't be snoozed");
+		}
+
+		let newDueAt: number | undefined;
+		let newAllDay: boolean | undefined;
+		let eventType: Doc<"itemEvents">["eventType"];
+		let eventSummary: string;
+		if (args.preset !== undefined) {
+			const household = await ctx.db.get(item.householdId);
+			const timezone = getSafeTimezone(household?.timezone);
+			const snoozed = computeSnoozeDueAt({
+				preset: args.preset,
+				now: Date.now(),
+				timezone,
+				currentDueAt: item.dueAt,
+				currentAllDay: item.allDay,
+			});
+			newDueAt = snoozed.dueAt;
+			newAllDay = snoozed.allDay;
+			eventType = "snoozed";
+			eventSummary =
+				args.preset === "tomorrow"
+					? "Snoozed to tomorrow"
+					: "Snoozed to next week";
+		} else {
+			newDueAt = args.dueAt ?? undefined;
+			newAllDay = args.allDay ?? undefined;
+			eventType = "dueDateChanged";
+			eventSummary = "Restored previous due date";
+		}
+
+		const now = Date.now();
+		await ctx.db.patch(args.itemId, {
+			dueAt: newDueAt,
+			allDay: newAllDay,
+			primaryDateAt: newDueAt,
+			visiblePrimaryDateAt: getVisiblePrimaryDateAt({
+				status: item.status,
+				primaryDateAt: newDueAt,
+				startAt: undefined,
+				dueAt: newDueAt,
+			}),
+			updatedAt: now,
+		});
+
+		await ctx.db.insert("itemEvents", {
+			householdId: item.householdId,
+			itemId: args.itemId,
+			messageId: item.messageId,
+			actorUserId: userId,
+			eventType,
+			summary: eventSummary,
+			data: {
+				previousDueAt: item.dueAt === undefined ? "" : String(item.dueAt),
+				newDueAt: newDueAt === undefined ? "" : String(newDueAt),
+			},
+			createdAt: now,
+		});
+
+		return {
+			itemId: args.itemId,
+			snoozedUntil: newDueAt ?? null,
+			previousDueAt: item.dueAt ?? null,
+			previousAllDay: item.allDay ?? null,
+		};
 	},
 });
 

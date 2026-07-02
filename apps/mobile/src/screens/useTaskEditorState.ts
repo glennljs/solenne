@@ -17,6 +17,7 @@ import { KeyboardController } from "react-native-keyboard-controller";
 import { api } from "@/convex/api";
 import { trackEvent } from "@/lib/analytics";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
+import { showUndoToast } from "@/lib/undoToast";
 import type { TaskHousehold, TaskMembers } from "./TaskEditorTypes";
 import type {
 	MobilePlanningFormState,
@@ -58,10 +59,12 @@ export const useTaskEditorState = ({
 	const parseQuickCreate = useAction(api.quickcreate.parse);
 	const updateItem = useMutation(api.items.update);
 	const dismissItem = useMutation(api.items.dismiss);
+	const restoreItem = useMutation(api.items.restore);
 	const setItemStatus = useMutation(api.items.setStatus);
 	const updateCandidate = useMutation(api.ingestion.updateCandidate);
 	const approveCandidate = useMutation(api.ingestion.approveCandidate);
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
+	const restoreCandidate = useMutation(api.ingestion.restoreCandidate);
 	const flagCandidate = useMutation(api.ingestion.flagCandidate);
 	const maybeRequestReview = useMobileRatingPrompt();
 
@@ -407,12 +410,19 @@ export const useTaskEditorState = ({
 		try {
 			setIsSaving(true);
 			resetMessages();
-			await dismissCandidate({ candidateId: request.candidate._id });
+			const candidateId = request.candidate._id;
+			await dismissCandidate({ candidateId });
 			trackEvent("inbox_candidate_dismissed", {
 				itemType: request.candidate.itemType,
 			});
 			hapticWarning();
 			onClose();
+			showUndoToast({
+				message: "Candidate dismissed",
+				onUndo: async () => {
+					await restoreCandidate({ candidateId });
+				},
+			});
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");
 		} finally {
@@ -457,10 +467,18 @@ export const useTaskEditorState = ({
 		try {
 			setIsSaving(true);
 			resetMessages();
-			await dismissItem({ itemId: request.itemId });
+			const itemId = request.itemId;
+			const priorStatus = itemDetail?.status === "new" ? "new" : "active";
+			await dismissItem({ itemId });
 			trackEvent("item_dismissed", { source: "drawer" });
 			hapticWarning();
 			onClose();
+			showUndoToast({
+				message: "Item dismissed",
+				onUndo: async () => {
+					await restoreItem({ itemId, status: priorStatus });
+				},
+			});
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");
 		} finally {
@@ -474,7 +492,9 @@ export const useTaskEditorState = ({
 		try {
 			setIsSaving(true);
 			resetMessages();
-			await setItemStatus({ itemId: request.itemId, status });
+			const itemId = request.itemId;
+			const priorStatus = itemDetail?.status === "active" ? "active" : "new";
+			await setItemStatus({ itemId, status });
 			trackEvent("inbox_item_status_changed", {
 				source: "drawer",
 				status,
@@ -484,6 +504,12 @@ export const useTaskEditorState = ({
 				setSaveMessage("Item reopened.");
 			} else {
 				onClose();
+				showUndoToast({
+					message: "Marked done",
+					onUndo: async () => {
+						await setItemStatus({ itemId, status: priorStatus });
+					},
+				});
 			}
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong.");

@@ -140,6 +140,7 @@ export type AnalyticsEvents = {
 		source: "drawer" | "quick_action";
 		status: "active" | "done";
 	};
+	inbox_item_snoozed: { preset: "tomorrow" | "nextWeek" };
 	inbox_assignee_filter_changed: { value: "mine" | "everyone" | "user" };
 	calendar_assignee_filter_changed: { value: "mine" | "everyone" | "user" };
 	item_created: { source: "calendar" | "inbox" };

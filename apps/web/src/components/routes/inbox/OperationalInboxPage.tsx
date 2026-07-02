@@ -1,6 +1,8 @@
 import { Navigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
+import { useState } from "react";
 import { AssigneeFilterToggle } from "@/components/AssigneeFilterToggle";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { LoadingScreen } from "../../LoadingScreen";
 import { ActivationChecklist } from "./ActivationChecklist";
 import { CandidateQueue } from "./CandidateQueue";
@@ -9,6 +11,8 @@ import { InboxCapNotice } from "./InboxCapNotice";
 import { InboxEmptyState } from "./InboxEmptyState";
 import { InboxForwardingHint } from "./InboxForwardingHint";
 import { InboxPlanningDrawerHost } from "./InboxPlanningDrawerHost";
+import { InboxSearchInput } from "./InboxSearchInput";
+import { InboxSearchResults } from "./InboxSearchResults";
 import { OperationalInboxSections } from "./OperationalInboxSections";
 import { useOperationalInboxController } from "./useOperationalInboxController";
 
@@ -32,6 +36,9 @@ export const OperationalInboxPage = () => {
 		setIsChecklistDismissedLocally,
 		setIsFirstCandidateBannerDismissed,
 	} = useOperationalInboxController();
+	const [searchText, setSearchText] = useState("");
+	const debouncedSearchText = useDebouncedValue(searchText.trim());
+	const isSearching = debouncedSearchText.length > 0;
 
 	if (household === null) {
 		return (
@@ -71,7 +78,7 @@ export const OperationalInboxPage = () => {
 				/>
 			) : null}
 
-			{loadedState.isInboxEmpty ? null : (
+			{loadedState.isInboxEmpty || isSearching ? null : (
 				<div data-tour-id="tour-candidate-queue" className="space-y-3">
 					{loadedState.showFirstCandidateBanner ? (
 						<FirstCandidateBanner
@@ -91,17 +98,20 @@ export const OperationalInboxPage = () => {
 				{loadedState.isInboxEmpty ? (
 					<InboxEmptyState hasReceivedEmail={loadedState.hasReceivedEmail} />
 				) : null}
-				{loadedState.showAssigneeFilter && !loadedState.isInboxEmpty ? (
-					<div className="flex items-center justify-end px-1">
-						<AssigneeFilterToggle
-							value={assigneeFilter}
-							otherMembers={loadedState.otherMembers}
-							onChange={handleAssigneeFilterChange}
-							ariaLabel="Filter inbox by assignee"
-						/>
+				{loadedState.isInboxEmpty ? null : (
+					<div className="flex flex-col gap-3 px-1 sm:flex-row sm:items-center sm:justify-end">
+						{loadedState.showAssigneeFilter && !isSearching ? (
+							<AssigneeFilterToggle
+								value={assigneeFilter}
+								otherMembers={loadedState.otherMembers}
+								onChange={handleAssigneeFilterChange}
+								ariaLabel="Filter inbox by assignee"
+							/>
+						) : null}
+						<InboxSearchInput value={searchText} onChange={setSearchText} />
 					</div>
-				) : null}
-				{loadedState.showFilterEmptyNotice ? (
+				)}
+				{loadedState.showFilterEmptyNotice && !isSearching ? (
 					<div className="rounded-xl border border-dashed border-stone/60 px-5 py-4 text-center">
 						<p className="m-0 text-sm text-espresso-50">
 							{loadedState.filterEmptyLabel} Switch to{" "}
@@ -116,15 +126,26 @@ export const OperationalInboxPage = () => {
 						</p>
 					</div>
 				) : null}
-				<OperationalInboxSections
-					sections={loadedState.sections}
-					getAssigneeLabel={getAssigneeLabel}
-					getIsMine={getIsMine}
-					onOpenItem={openItem}
-					onPrefetchItem={prefetchItem}
-					buildOpenActions={buildOpenActions}
-					buildReopenActions={buildReopenActions}
-				/>
+				{isSearching ? (
+					<InboxSearchResults
+						householdId={household._id}
+						searchText={debouncedSearchText}
+						getAssigneeLabel={getAssigneeLabel}
+						getIsMine={getIsMine}
+						onOpenItem={openItem}
+						onPrefetchItem={prefetchItem}
+					/>
+				) : (
+					<OperationalInboxSections
+						sections={loadedState.sections}
+						getAssigneeLabel={getAssigneeLabel}
+						getIsMine={getIsMine}
+						onOpenItem={openItem}
+						onPrefetchItem={prefetchItem}
+						buildOpenActions={buildOpenActions}
+						buildReopenActions={buildReopenActions}
+					/>
+				)}
 			</div>
 
 			<button

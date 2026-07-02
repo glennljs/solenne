@@ -1,6 +1,6 @@
 import { register as registerMigrationsComponent } from "@convex-dev/migrations/test";
 import { convexTest } from "convex-test";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
@@ -957,6 +957,381 @@ describe("items date semantics", () => {
 
 		expect(listItems.map((item) => item.title)).toEqual(["Visible concert"]);
 		expect(rangeItems.map((item) => item.title)).toEqual(["Visible concert"]);
+	});
+
+	test("restore returns a dismissed item to the inbox and records a reopened event", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_425_000_000;
+		const dueAt = now + 86_400_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const itemId = await t.run(async (ctx) => {
+			return await ctx.db.insert("items", {
+				householdId,
+				status: "new",
+				actionability: "action",
+				type: "task",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Fat-fingered dismiss",
+				dueAt,
+				primaryDateAt: dueAt,
+				visiblePrimaryDateAt: dueAt,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		await t.withIdentity(asUserIdentity(userId)).mutation(api.items.dismiss, {
+			itemId,
+		});
+		await t.withIdentity(asUserIdentity(userId)).mutation(api.items.restore, {
+			itemId,
+			status: "new",
+		});
+
+		await t.run(async (ctx) => {
+			const item = await ctx.db.get(itemId);
+			expect(item?.status).toBe("new");
+			expect(item?.visiblePrimaryDateAt).toBe(dueAt);
+
+			const events = await ctx.db
+				.query("itemEvents")
+				.withIndex("by_itemId", (q) => q.eq("itemId", itemId))
+				.take(10);
+			expect(events.map((event) => event.eventType)).toContain("reopened");
+		});
+
+		const listItems = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.items.listByHousehold, { householdId });
+		expect(listItems.map((item) => item.title)).toEqual([
+			"Fat-fingered dismiss",
+		]);
+	});
+
+	test("restore refuses items that are not dismissed", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_430_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const itemId = await t.run(async (ctx) => {
+			return await ctx.db.insert("items", {
+				householdId,
+				status: "active",
+				actionability: "action",
+				type: "task",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Still open",
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		await expect(
+			t.withIdentity(asUserIdentity(userId)).mutation(api.items.restore, {
+				itemId,
+			}),
+		).rejects.toThrow("Only dismissed items can be restored");
+	});
+
+	test("restore rejects users outside the household", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_435_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+		const outsider = await seedHousehold(t, now + 1);
+
+		const itemId = await t.run(async (ctx) => {
+			return await ctx.db.insert("items", {
+				householdId,
+				status: "new",
+				actionability: "action",
+				type: "task",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Private item",
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		await t.withIdentity(asUserIdentity(userId)).mutation(api.items.dismiss, {
+			itemId,
+		});
+
+		await expect(
+			t
+				.withIdentity(asUserIdentity(outsider.userId))
+				.mutation(api.items.restore, { itemId }),
+		).rejects.toThrow("Not a member of this household");
+	});
+
+	test("searchByTitle matches household items and excludes dismissed ones", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_405_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+		const other = await seedHousehold(t, now + 1);
+
+		await t.run(async (ctx) => {
+			const base = {
+				actionability: "action" as const,
+				type: "task" as const,
+				origin: "manual" as const,
+				changeState: "none" as const,
+				needsReview: false,
+				createdAt: now,
+				updatedAt: now,
+			};
+			await ctx.db.insert("items", {
+				...base,
+				householdId,
+				status: "new",
+				title: "Swim kit for Tuesday",
+			});
+			await ctx.db.insert("items", {
+				...base,
+				householdId,
+				status: "dismissed",
+				title: "Swim gala volunteers",
+			});
+			await ctx.db.insert("items", {
+				...base,
+				householdId,
+				status: "new",
+				title: "Library books",
+			});
+			await ctx.db.insert("items", {
+				...base,
+				householdId: other.householdId,
+				status: "new",
+				title: "Swim lesson invoice",
+			});
+		});
+
+		const results = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.items.searchByTitle, { householdId, text: "swim" });
+		expect(results.map((item) => item.title)).toEqual(["Swim kit for Tuesday"]);
+
+		const emptyResults = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.items.searchByTitle, { householdId, text: "   " });
+		expect(emptyResults).toEqual([]);
+	});
+
+	test("snooze moves an undated task to tomorrow in the household timezone", async () => {
+		const t = convexTest(schema, modules);
+		// 2024-04-06T13:20:00Z = 2024-04-06 21:20 in Asia/Singapore (UTC+8)
+		const now = 1_712_409_600_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const itemId = await t.run(async (ctx) => {
+			return await ctx.db.insert("items", {
+				householdId,
+				status: "new",
+				actionability: "action",
+				type: "task",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Undated chore",
+				visiblePrimaryDateAt: Number.MAX_SAFE_INTEGER,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		try {
+			const result = await t
+				.withIdentity(asUserIdentity(userId))
+				.mutation(api.items.snooze, { itemId, preset: "tomorrow" });
+
+			// Start of 2024-04-07 in Asia/Singapore = 2024-04-06T16:00:00Z
+			const expectedDueAt = 1_712_419_200_000;
+			expect(result.snoozedUntil).toBe(expectedDueAt);
+			expect(result.previousDueAt).toBe(null);
+
+			await t.run(async (ctx) => {
+				const item = await ctx.db.get(itemId);
+				expect(item?.dueAt).toBe(expectedDueAt);
+				expect(item?.allDay).toBe(true);
+				expect(item?.primaryDateAt).toBe(expectedDueAt);
+				expect(item?.visiblePrimaryDateAt).toBe(expectedDueAt);
+
+				const events = await ctx.db
+					.query("itemEvents")
+					.withIndex("by_itemId", (q) => q.eq("itemId", itemId))
+					.take(10);
+				expect(events.map((event) => event.eventType)).toContain("snoozed");
+			});
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	test("snooze keeps the local time of day for timed due dates", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_409_600_000;
+		const dueAt = now + 3_600_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const itemId = await t.run(async (ctx) => {
+			return await ctx.db.insert("items", {
+				householdId,
+				status: "active",
+				actionability: "action",
+				type: "task",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Timed task",
+				dueAt,
+				primaryDateAt: dueAt,
+				visiblePrimaryDateAt: dueAt,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		vi.useFakeTimers();
+		vi.setSystemTime(now);
+		try {
+			const result = await t
+				.withIdentity(asUserIdentity(userId))
+				.mutation(api.items.snooze, { itemId, preset: "nextWeek" });
+
+			// Asia/Singapore has a fixed UTC offset, so keeping the local time of
+			// day across a 7-day jump is exactly +7 * 24h.
+			expect(result.snoozedUntil).toBe(dueAt + 7 * 86_400_000);
+
+			await t.run(async (ctx) => {
+				const item = await ctx.db.get(itemId);
+				expect(item?.dueAt).toBe(dueAt + 7 * 86_400_000);
+				expect(item?.allDay).toBe(false);
+				expect(item?.primaryDateAt).toBe(dueAt + 7 * 86_400_000);
+				expect(item?.visiblePrimaryDateAt).toBe(dueAt + 7 * 86_400_000);
+			});
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	test("snooze undo restores the exact prior undated state", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_409_600_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const itemId = await t.run(async (ctx) => {
+			return await ctx.db.insert("items", {
+				householdId,
+				status: "new",
+				actionability: "action",
+				type: "task",
+				origin: "manual",
+				changeState: "none",
+				needsReview: false,
+				title: "Snoozed then undone",
+				visiblePrimaryDateAt: Number.MAX_SAFE_INTEGER,
+				createdAt: now,
+				updatedAt: now,
+			});
+		});
+
+		const result = await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.items.snooze, { itemId, preset: "tomorrow" });
+		await t.withIdentity(asUserIdentity(userId)).mutation(api.items.snooze, {
+			itemId,
+			dueAt: result.previousDueAt,
+			allDay: result.previousAllDay,
+		});
+
+		await t.run(async (ctx) => {
+			const item = await ctx.db.get(itemId);
+			expect(item?.dueAt).toBeUndefined();
+			expect(item?.allDay).toBeUndefined();
+			expect(item?.primaryDateAt).toBeUndefined();
+			expect(item?.visiblePrimaryDateAt).toBe(Number.MAX_SAFE_INTEGER);
+		});
+
+		const listItems = await t
+			.withIdentity(asUserIdentity(userId))
+			.query(api.items.listByHousehold, { householdId });
+		expect(listItems.map((item) => item.title)).toEqual([
+			"Snoozed then undone",
+		]);
+	});
+
+	test("snooze refuses events, closed items, and ambiguous args", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_409_600_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const [eventItemId, doneItemId, openItemId] = await t.run(async (ctx) => {
+			const base = {
+				householdId,
+				actionability: "action" as const,
+				origin: "manual" as const,
+				changeState: "none" as const,
+				needsReview: false,
+				createdAt: now,
+				updatedAt: now,
+			};
+			return [
+				await ctx.db.insert("items", {
+					...base,
+					status: "new",
+					type: "event",
+					title: "Swimming",
+					startAt: now + 86_400_000,
+					primaryDateAt: now + 86_400_000,
+					visiblePrimaryDateAt: now + 86_400_000,
+				}),
+				await ctx.db.insert("items", {
+					...base,
+					status: "done",
+					type: "task",
+					title: "Done task",
+					completedAt: now,
+				}),
+				await ctx.db.insert("items", {
+					...base,
+					status: "new",
+					type: "task",
+					title: "Open task",
+				}),
+			];
+		});
+
+		const identity = t.withIdentity(asUserIdentity(userId));
+		await expect(
+			identity.mutation(api.items.snooze, {
+				itemId: eventItemId,
+				preset: "tomorrow",
+			}),
+		).rejects.toThrow("Events can't be snoozed");
+		await expect(
+			identity.mutation(api.items.snooze, {
+				itemId: doneItemId,
+				preset: "tomorrow",
+			}),
+		).rejects.toThrow("Only open items can be snoozed");
+		await expect(
+			identity.mutation(api.items.snooze, { itemId: openItemId }),
+		).rejects.toThrow("Provide either a preset or a due date");
+		await expect(
+			identity.mutation(api.items.snooze, {
+				itemId: openItemId,
+				preset: "tomorrow",
+				dueAt: now,
+			}),
+		).rejects.toThrow("Provide either a preset or a due date");
 	});
 
 	test("setStatus marks an item done and records a completed event", async () => {

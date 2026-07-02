@@ -1,5 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -16,6 +17,7 @@ import { FirstCandidateBanner } from "./inbox/FirstCandidateBanner";
 import { ForwardingHint } from "./inbox/ForwardingHint";
 import { MobileInboxSections } from "./inbox/MobileInboxSections";
 import { ReadOnlyBanner } from "./inbox/ReadOnlyBanner";
+import { SnoozeSheet } from "./inbox/SnoozeSheet";
 import { ContextualTip } from "./onboarding/ContextualTip";
 import { useMobileInboxController } from "./useMobileInboxController";
 
@@ -25,6 +27,7 @@ type InboxScreenProps = {
 };
 
 export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
+	const router = useRouter();
 	const { openCreateTask } = useTaskNavigator();
 	const {
 		assigneeFilter,
@@ -33,6 +36,7 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 		busyCandidateId,
 		candidateFilter,
 		candidates,
+		closeSnoozeSheet,
 		error,
 		filterEmptyLabel,
 		forwardingInbox,
@@ -41,6 +45,7 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 		handleAssigneeFilterChange,
 		handleCandidateApprove,
 		handleCandidateDismiss,
+		handleSnooze,
 		hasApprovedItem,
 		hasCandidates,
 		hasHouseholdPartner,
@@ -58,6 +63,7 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 		showAssigneeFilter,
 		showFilterEmptyNotice,
 		showFirstCandidateBanner,
+		snoozeTargetItemId,
 	} = useMobileInboxController({ itemId, pushEventId });
 	const [isChecklistDismissedLocally, setIsChecklistDismissedLocally] =
 		useState(false);
@@ -112,18 +118,33 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 					<Text style={typography.eyebrow}>Today</Text>
 					<Text style={typography.title}>Inbox</Text>
 				</View>
-				<Pressable
-					accessibilityRole="button"
-					accessibilityLabel="New task"
-					hitSlop={8}
-					onPress={onManualCreate}
-					className="h-9 flex-row items-center gap-1.5 rounded-full bg-sage-light px-3"
-				>
-					<Feather name="clipboard" size={15} color={solenneColors.sageDark} />
-					<Text className="font-body-medium text-[13px] text-sage-dark">
-						New task
-					</Text>
-				</Pressable>
+				<View className="flex-row items-center gap-2">
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="Search items"
+						hitSlop={8}
+						onPress={() => router.push("/search")}
+						className="h-9 w-9 items-center justify-center rounded-full bg-sage-light"
+					>
+						<Feather name="search" size={15} color={solenneColors.sageDark} />
+					</Pressable>
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="New task"
+						hitSlop={8}
+						onPress={onManualCreate}
+						className="h-9 flex-row items-center gap-1.5 rounded-full bg-sage-light px-3"
+					>
+						<Feather
+							name="clipboard"
+							size={15}
+							color={solenneColors.sageDark}
+						/>
+						<Text className="font-body-medium text-[13px] text-sage-dark">
+							New task
+						</Text>
+					</Pressable>
+				</View>
 			</View>
 
 			{showReadOnlyBanner && access ? (
@@ -258,6 +279,14 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 				onOpenItem={openInboxItem}
 				buildOpenActions={buildOpenActions}
 				buildReopenActions={buildReopenActions}
+			/>
+
+			<SnoozeSheet
+				targetItemId={snoozeTargetItemId}
+				onSnooze={(snoozeItemId, preset) =>
+					void handleSnooze(snoozeItemId, preset)
+				}
+				onClose={closeSnoozeSheet}
 			/>
 		</View>
 	);

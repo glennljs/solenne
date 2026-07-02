@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
 import { trackEvent } from "@/lib/analytics";
 import { log } from "@/lib/logger";
+import { showUndoToast } from "@/lib/undoToast";
 import { CandidateQueueHeader } from "./CandidateQueueHeader";
 import { CandidateQueueList } from "./CandidateQueueList";
 
@@ -19,6 +20,7 @@ export const CandidateQueue = ({
 }: CandidateQueueProps) => {
 	const approve = useMutation(api.ingestion.approveCandidate);
 	const dismiss = useMutation(api.ingestion.dismissCandidate);
+	const restore = useMutation(api.ingestion.restoreCandidate);
 	const [filter, setFilter] = useState("all");
 	const [inflight, setInflight] = useState<Id<"extractionCandidates"> | null>(
 		null,
@@ -62,6 +64,12 @@ export const CandidateQueue = ({
 					itemType: candidate.itemType,
 				});
 			}
+			showUndoToast({
+				message: "Candidate dismissed",
+				onUndo: async () => {
+					await restore({ candidateId });
+				},
+			});
 		} catch (error) {
 			log.error("Dismiss candidate failed", {
 				candidateId,

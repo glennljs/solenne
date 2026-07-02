@@ -321,6 +321,53 @@ describe("ingestion candidate editing", () => {
 		).rejects.toThrow("Choose either a start date or a due date");
 	});
 
+	test("restoreCandidate returns a dismissed candidate to pending review", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_322_000_000;
+		const { userId, candidateId } = await seedCandidate(t, now);
+
+		await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.ingestion.dismissCandidate, { candidateId });
+		await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.ingestion.restoreCandidate, { candidateId });
+
+		await t.run(async (ctx) => {
+			const candidate = await ctx.db.get(candidateId);
+			expect(candidate?.status).toBe("pendingReview");
+		});
+	});
+
+	test("restoreCandidate refuses candidates that are not dismissed", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_324_000_000;
+		const { userId, candidateId } = await seedCandidate(t, now);
+
+		await expect(
+			t
+				.withIdentity(asUserIdentity(userId))
+				.mutation(api.ingestion.restoreCandidate, { candidateId }),
+		).rejects.toThrow("Candidate is not dismissed");
+	});
+
+	test("restoreCandidate rejects users outside the household", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_326_000_000;
+		const { userId, candidateId } = await seedCandidate(t, now);
+		const outsider = await seedCandidate(t, now + 1);
+
+		await t
+			.withIdentity(asUserIdentity(userId))
+			.mutation(api.ingestion.dismissCandidate, { candidateId });
+
+		await expect(
+			t
+				.withIdentity(asUserIdentity(outsider.userId))
+				.mutation(api.ingestion.restoreCandidate, { candidateId }),
+		).rejects.toThrow("Not a member of this household");
+	});
+
 	test("stores no-extraction reason for completed zero-candidate runs", async () => {
 		const t = convexTest(schema, modules);
 		const now = 1_712_330_000_000;

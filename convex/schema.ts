@@ -206,6 +206,7 @@ const itemEventType = v.union(
 	v.literal("assigned"),
 	v.literal("statusChanged"),
 	v.literal("dueDateChanged"),
+	v.literal("snoozed"),
 	v.literal("completed"),
 	v.literal("reopened"),
 	v.literal("dismissed"),

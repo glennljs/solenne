@@ -16,6 +16,7 @@ const mockedApi = vi.hoisted(() => ({
 		updateCandidate: { name: "updateCandidate" },
 		approveCandidate: { name: "approveCandidate" },
 		dismissCandidate: { name: "dismissCandidate" },
+		restoreCandidate: { name: "restoreCandidate" },
 		flagCandidate: { name: "flagCandidate" },
 	},
 	items: {
@@ -24,6 +25,7 @@ const mockedApi = vi.hoisted(() => ({
 		createFromAssistant: { name: "createFromAssistant" },
 		update: { name: "updateItem" },
 		dismiss: { name: "dismissItem" },
+		restore: { name: "restoreItem" },
 		setStatus: { name: "setItemStatus" },
 	},
 	household_members: {
@@ -80,6 +82,8 @@ const mutationSpies = vi.hoisted(() => ({
 	createFromAssistant: vi.fn(async () => ({ itemId: "item-created" })),
 	updateItem: vi.fn(async () => undefined),
 	dismissItem: vi.fn(async () => undefined),
+	restoreItem: vi.fn(async () => undefined),
+	restoreCandidate: vi.fn(async () => undefined),
 	setItemStatus: vi.fn(async () => undefined),
 }));
 
@@ -145,6 +149,10 @@ vi.mock("convex/react", () => ({
 				return mutationSpies.createFromAssistant;
 			case "dismissItem":
 				return mutationSpies.dismissItem;
+			case "restoreItem":
+				return mutationSpies.restoreItem;
+			case "restoreCandidate":
+				return mutationSpies.restoreCandidate;
 			case "setItemStatus":
 				return mutationSpies.setItemStatus;
 			default:

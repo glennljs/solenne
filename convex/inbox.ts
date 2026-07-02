@@ -5,87 +5,17 @@ import type { QueryCtx } from "./_generated/server";
 import { query } from "./_generated/server";
 import { normalizeActionability } from "./lib/actionability";
 import { requireHouseholdMemberForQuery } from "./lib/helpers";
+import {
+	getEndOfLocalDay,
+	getSafeTimezone,
+	getStartOfLocalDay,
+} from "./lib/localDay";
 
 type BadgeCounts = {
 	count: number;
 	candidateCount: number;
 	overdueCount: number;
 	needsActionCount: number;
-};
-
-const getSafeTimezone = (timezone: string | undefined) => {
-	const fallback = "UTC";
-	const candidate = timezone || fallback;
-	try {
-		new Intl.DateTimeFormat("en-US", { timeZone: candidate });
-		return candidate;
-	} catch {
-		return fallback;
-	}
-};
-
-const getLocalDateParts = (timestamp: number, timezone: string) => {
-	const parts = new Intl.DateTimeFormat("en-CA", {
-		timeZone: timezone,
-		year: "numeric",
-		month: "2-digit",
-		day: "2-digit",
-	}).formatToParts(new Date(timestamp));
-	const values = Object.fromEntries(
-		parts.map((part) => [part.type, part.value]),
-	);
-	return {
-		year: Number(values.year),
-		month: Number(values.month),
-		day: Number(values.day),
-	};
-};
-
-const getTimezoneOffset = (timestamp: number, timezone: string) => {
-	const parts = new Intl.DateTimeFormat("en-US", {
-		timeZone: timezone,
-		year: "numeric",
-		month: "2-digit",
-		day: "2-digit",
-		hour: "2-digit",
-		minute: "2-digit",
-		second: "2-digit",
-		hourCycle: "h23",
-	}).formatToParts(new Date(timestamp));
-	const values = Object.fromEntries(
-		parts.map((part) => [part.type, part.value]),
-	);
-	const localAsUtc = Date.UTC(
-		Number(values.year),
-		Number(values.month) - 1,
-		Number(values.day),
-		Number(values.hour),
-		Number(values.minute),
-		Number(values.second),
-	);
-	return localAsUtc - timestamp;
-};
-
-const getLocalTimeAsUtc = (
-	parts: { year: number; month: number; day: number },
-	timezone: string,
-) => {
-	const utcGuess = Date.UTC(parts.year, parts.month - 1, parts.day);
-	const offset = getTimezoneOffset(utcGuess, timezone);
-	return utcGuess - offset;
-};
-
-const getStartOfLocalDay = (timestamp: number, timezone: string) =>
-	getLocalTimeAsUtc(getLocalDateParts(timestamp, timezone), timezone);
-
-const getEndOfLocalDay = (timestamp: number, timezone: string) => {
-	const parts = getLocalDateParts(timestamp, timezone);
-	return (
-		getLocalTimeAsUtc(
-			{ year: parts.year, month: parts.month, day: parts.day + 1 },
-			timezone,
-		) - 1
-	);
 };
 
 const dueBoundary = (item: Doc<"items">, timezone: string) => {

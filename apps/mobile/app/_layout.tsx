@@ -238,6 +238,20 @@ export default function RootLayout() {
 														title: "Billing",
 													}}
 												/>
+												<Stack.Screen
+													name="settings/get-started"
+													options={{
+														...headerScreenOptions,
+														title: "Get started",
+													}}
+												/>
+												<Stack.Screen
+													name="settings/widget"
+													options={{
+														...headerScreenOptions,
+														title: "Home screen widget",
+													}}
+												/>
 											</Stack>
 											<UndoToastHost />
 										</BottomSheetModalProvider>

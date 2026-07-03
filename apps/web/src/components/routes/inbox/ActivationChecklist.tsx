@@ -5,11 +5,7 @@ import { Check, Copy, UserPlus, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trackEvent } from "@/lib/analytics";
 
-export type ChecklistStepKey =
-	| "forwarding"
-	| "first_email"
-	| "first_approval"
-	| "invite";
+export type ChecklistStepKey = "first_email" | "first_approval" | "invite";
 
 type ChecklistStep = {
 	key: ChecklistStepKey;
@@ -39,12 +35,6 @@ export const ActivationChecklist = ({
 	const steps = useMemo<ChecklistStep[]>(
 		() => [
 			{
-				key: "forwarding",
-				label: "Set up your forwarding address",
-				hint: "Done — your address is ready above.",
-				done: Boolean(forwardingAddress),
-			},
-			{
 				key: "first_email",
 				label: "Forward your first email",
 				hint: "Try a permission slip or fee notice.",
@@ -63,7 +53,7 @@ export const ActivationChecklist = ({
 				done: hasHouseholdPartner,
 			},
 		],
-		[forwardingAddress, hasApprovedItem, hasHouseholdPartner, hasReceivedEmail],
+		[hasApprovedItem, hasHouseholdPartner, hasReceivedEmail],
 	);
 
 	const completedCount = steps.filter((step) => step.done).length;

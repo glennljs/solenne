@@ -201,6 +201,27 @@ export const SettingsScreen = () => {
 				/>
 			</SettingsGroup>
 
+			<SettingsGroup title="Guides">
+				<SettingsRow
+					icon="check-circle"
+					iconBackground={mixColor(solenneColors.sage, 0.16)}
+					iconColor={solenneColors.sageDark}
+					label="Get started"
+					description="Revisit your setup checklist"
+					showChevron
+					onPress={() => router.push("/settings/get-started")}
+				/>
+				<SettingsRow
+					icon="grid"
+					iconBackground={mixColor(solenneColors.typePickup, 0.18)}
+					iconColor={solenneColors.typePickup}
+					label="Home screen widget"
+					description="Add Today to your Home Screen"
+					showChevron
+					onPress={() => router.push("/settings/widget")}
+				/>
+			</SettingsGroup>
+
 			<SettingsGroup title="About">
 				{storeLink && (
 					<SettingsRow

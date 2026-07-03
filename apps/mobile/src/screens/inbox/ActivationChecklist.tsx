@@ -9,11 +9,7 @@ import { mixColor, solenneColors } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
 import { CopyTextButton } from "@/screens/CopyTextButton";
 
-export type ChecklistStepKey =
-	| "forwarding"
-	| "first_email"
-	| "first_approval"
-	| "invite";
+export type ChecklistStepKey = "first_email" | "first_approval" | "invite";
 
 type ChecklistStep = {
 	key: ChecklistStepKey;
@@ -27,7 +23,12 @@ type ActivationChecklistProps = {
 	hasReceivedEmail: boolean;
 	hasApprovedItem: boolean;
 	hasHouseholdPartner: boolean;
-	onDismiss: () => void;
+	/**
+	 * When provided, renders the dismiss control and persists the dismissal.
+	 * Omitted when the checklist is shown from a place it can always be
+	 * revisited (e.g. Settings), where dismissing makes no sense.
+	 */
+	onDismiss?: () => void;
 };
 
 export const ActivationChecklist = ({
@@ -42,12 +43,6 @@ export const ActivationChecklist = ({
 
 	const steps = useMemo<ChecklistStep[]>(
 		() => [
-			{
-				key: "forwarding",
-				label: "Set up your forwarding address",
-				hint: "Done — your address is ready below.",
-				done: Boolean(forwardingAddress),
-			},
 			{
 				key: "first_email",
 				label: "Forward your first email",
@@ -67,7 +62,7 @@ export const ActivationChecklist = ({
 				done: hasHouseholdPartner,
 			},
 		],
-		[forwardingAddress, hasApprovedItem, hasHouseholdPartner, hasReceivedEmail],
+		[hasApprovedItem, hasHouseholdPartner, hasReceivedEmail],
 	);
 
 	const completedCount = steps.filter((step) => step.done).length;
@@ -86,6 +81,7 @@ export const ActivationChecklist = ({
 	}, [steps]);
 
 	const handleDismiss = () => {
+		if (!onDismiss) return;
 		void dismiss({});
 		trackEvent("activation_checklist_dismissed", { completedCount });
 		onDismiss();
@@ -108,15 +104,17 @@ export const ActivationChecklist = ({
 						Set up Solenne
 					</Text>
 				</View>
-				<Pressable
-					accessibilityLabel="Dismiss checklist"
-					accessibilityRole="button"
-					hitSlop={8}
-					onPress={handleDismiss}
-					className="items-center rounded-full h-7 justify-center w-7"
-				>
-					<Feather name="x" size={15} color={solenneColors.espresso50} />
-				</Pressable>
+				{onDismiss ? (
+					<Pressable
+						accessibilityLabel="Dismiss checklist"
+						accessibilityRole="button"
+						hitSlop={8}
+						onPress={handleDismiss}
+						className="items-center rounded-full h-7 justify-center w-7"
+					>
+						<Feather name="x" size={15} color={solenneColors.espresso50} />
+					</Pressable>
+				) : null}
 			</View>
 
 			<View

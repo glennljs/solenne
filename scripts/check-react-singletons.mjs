@@ -4,7 +4,7 @@ import { join } from "node:path";
 const root = new URL("..", import.meta.url).pathname;
 const browserReactVersion = "19.2.4";
 const uiReactPeerRange = ">=19.2.0 <20.0.0";
-const allowedMobileReactVersion = "19.2.0";
+const allowedMobileReactVersion = "19.2.3";
 const viteApps = ["apps/marketing", "apps/web", "apps/evals"];
 const failures = [];
 

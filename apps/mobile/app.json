@@ -86,7 +86,26 @@
         }
       ],
       "expo-localization",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "life.solenne.mobile.widgets",
+          "groupIdentifier": "group.life.solenne.mobile",
+          "widgets": [
+            {
+              "name": "SolenneToday",
+              "displayName": "Today",
+              "description": "Your household's day at a glance.",
+              "contentMarginsDisabled": false,
+              "supportedFamilies": [
+                "systemSmall",
+                "systemMedium"
+              ]
+            }
+          ]
+        }
+      ]
     ],
     "owner": "solennelife"
   }

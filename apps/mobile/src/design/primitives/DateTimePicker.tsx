@@ -1,4 +1,4 @@
-import DateTimePicker from "@expo/ui/datetimepicker";
+import DateTimePicker from "@expo/ui/community/datetime-picker";
 import clsx from "clsx";
 import { useRef, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";

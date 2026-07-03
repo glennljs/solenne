@@ -29,6 +29,7 @@ import { UndoToastHost } from "@/navigation/UndoToastHost";
 import { PushNotificationBridge } from "@/notifications/PushNotificationBridge";
 import { MobilePostHogProvider } from "@/telemetry/MobilePostHogProvider";
 import { TelemetryBridge } from "@/telemetry/TelemetryBridge";
+import { WidgetSyncBridge } from "@/widgets/WidgetSyncBridge";
 
 // Hold the native splash until the boot gate knows where to route, so a cold
 // start goes splash -> destination with no loading-spinner flash. No-ops in
@@ -141,6 +142,7 @@ export default function RootLayout() {
 											<TelemetryBridge />
 											<PushNotificationBridge />
 											<RevenueCatBridge />
+											<WidgetSyncBridge />
 											<Stack
 												initialRouteName="(tabs)"
 												screenOptions={{

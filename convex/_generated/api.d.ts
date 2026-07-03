@@ -36,6 +36,7 @@ import type * as invites from "../invites.js";
 import type * as items from "../items.js";
 import type * as lib_account_deletion from "../lib/account_deletion.js";
 import type * as lib_actionability from "../lib/actionability.js";
+import type * as lib_actionableCounts from "../lib/actionableCounts.js";
 import type * as lib_ai_provider from "../lib/ai_provider.js";
 import type * as lib_app_version_policy from "../lib/app_version_policy.js";
 import type * as lib_appleAuth from "../lib/appleAuth.js";
@@ -81,6 +82,7 @@ import type * as revenuecat_http from "../revenuecat_http.js";
 import type * as seed from "../seed.js";
 import type * as users from "../users.js";
 import type * as waitlist from "../waitlist.js";
+import type * as widget from "../widget.js";
 
 import type {
   ApiFromModules,
@@ -117,6 +119,7 @@ declare const fullApi: ApiFromModules<{
   items: typeof items;
   "lib/account_deletion": typeof lib_account_deletion;
   "lib/actionability": typeof lib_actionability;
+  "lib/actionableCounts": typeof lib_actionableCounts;
   "lib/ai_provider": typeof lib_ai_provider;
   "lib/app_version_policy": typeof lib_app_version_policy;
   "lib/appleAuth": typeof lib_appleAuth;
@@ -162,6 +165,7 @@ declare const fullApi: ApiFromModules<{
   seed: typeof seed;
   users: typeof users;
   waitlist: typeof waitlist;
+  widget: typeof widget;
 }>;
 
 /**

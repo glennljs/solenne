@@ -15,6 +15,7 @@ export type EvalExpectedCandidate = {
 	endAtIso?: string | number | null;
 	allDay?: boolean | null;
 	requiresReview?: boolean;
+	kidName?: string | null;
 };
 
 export type NormalizedCandidate = {
@@ -31,6 +32,7 @@ export type NormalizedCandidate = {
 	confidenceScore: number | null;
 	requiresReview: boolean;
 	evidenceText: string | null;
+	kidName: string | null;
 };
 
 export function normalizeInline(value: unknown): string | null;

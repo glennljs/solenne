@@ -194,6 +194,7 @@ export type InboxItemLike<TItemId = string, TUserId = string> = {
 	allDay?: boolean;
 	status: InboxItemStatus;
 	ownerUserId?: TUserId;
+	kidId?: string;
 	completedAt?: number;
 };
 

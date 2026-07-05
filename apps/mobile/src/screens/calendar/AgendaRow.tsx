@@ -9,10 +9,11 @@ import {
 } from "react-native";
 
 import { mixColor, solenneColors } from "@/design/tokens";
+import { useKidTags } from "@/lib/kidTags";
 
 import {
 	formatCalendarItemTime,
-	getTypeDotColor,
+	getCalendarDotColor,
 	type MobileCalendarItem,
 } from "./calendarUtils";
 
@@ -24,8 +25,9 @@ type AgendaRowProps = {
 };
 
 export const AgendaRow = ({ item, onOpenItem }: AgendaRowProps) => {
+	const kidTags = useKidTags();
 	const time = formatCalendarItemTime(item);
-	const typeColor = getTypeDotColor(item.type);
+	const typeColor = getCalendarDotColor(item, kidTags);
 
 	// The title takes priority, time is always shown, and the location is the
 	// first thing to drop. Pure flexbox can't drop the location cleanly — it

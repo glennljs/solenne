@@ -91,6 +91,70 @@ export const RESTORE_LINKED_ELSEWHERE_CODE = "restore_linked_elsewhere";
 
 export type UsageCap = "unlimited" | number;
 
+// Fixed palette for kid color tokens. Stored on `kids.color` as the token name
+// so the hex can be tuned later without a data migration. Order matters: new
+// kids pick the first least-used token, so adjacent kids get distinct colors.
+export const KID_COLOR_TOKENS = [
+	"coral",
+	"marigold",
+	"sage",
+	"teal",
+	"sky",
+	"iris",
+	"plum",
+	"clay",
+] as const;
+
+export type KidColorToken = (typeof KID_COLOR_TOKENS)[number];
+
+export const KID_COLOR_HEX: Record<KidColorToken, string> = {
+	coral: "#c26d5c",
+	marigold: "#c1913f",
+	sage: "#5b7b5f",
+	teal: "#4e8886",
+	sky: "#5f87ad",
+	iris: "#7d72a8",
+	plum: "#a2688f",
+	clay: "#a08063",
+};
+
+export const DEFAULT_KID_COLOR: KidColorToken = "coral";
+
+export const isKidColorToken = (value: string): value is KidColorToken =>
+	(KID_COLOR_TOKENS as readonly string[]).includes(value);
+
+// Unknown tokens (e.g. from a future palette on a newer client) fall back to
+// the default so old clients still render something sensible.
+export const getKidColorHex = (token: string | undefined): string =>
+	token && isKidColorToken(token)
+		? KID_COLOR_HEX[token]
+		: KID_COLOR_HEX[DEFAULT_KID_COLOR];
+
+// Households with more kids than palette colors recycle tokens; the UI
+// disambiguates with initials in the dot.
+export const pickNextKidColor = (
+	usedTokens: readonly string[],
+): KidColorToken => {
+	let best: KidColorToken = KID_COLOR_TOKENS[0];
+	let bestCount = Number.POSITIVE_INFINITY;
+	for (const token of KID_COLOR_TOKENS) {
+		const count = usedTokens.filter((used) => used === token).length;
+		if (count < bestCount) {
+			best = token;
+			bestCount = count;
+		}
+	}
+	return best;
+};
+
+// Sanity bound on kids per household (covers large/blended families while
+// keeping the kid list a cheap prompt payload).
+export const MAX_KIDS_PER_HOUSEHOLD = 12;
+
+// Bounds for kid names and aliases (aliases feed extraction matching).
+export const MAX_KID_NAME_LENGTH = 60;
+export const MAX_KID_ALIASES = 8;
+
 // Local hour (0-23, household timezone) when due reminders and the weekly
 // digest are sent if the user hasn't picked one. Must match what the backend
 // assumes for notificationPrefs rows without a reminderHour.

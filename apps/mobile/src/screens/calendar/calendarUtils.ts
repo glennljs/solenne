@@ -26,6 +26,7 @@ import {
 import type { ComponentProps } from "react";
 
 import { mixColor, solenneColors, solenneSpacing } from "@/design/tokens";
+import type { KidTagsValue } from "@/lib/kidTags";
 
 export type FeatherIconName = ComponentProps<typeof Feather>["name"];
 export type MobileCalendarItem = CalendarItem<Id<"items">, Id<"users">>;
@@ -83,6 +84,20 @@ export const getTypeLabel = getItemTypeLabel;
 
 export const getTypeSoftColor = (type: string) =>
 	mixColor(getTypeDotColor(type), 0.12, solenneColors.surface);
+
+// Calendar dot/row tint: kid color when the item is kid-tagged in a multi-kid
+// household (single-kid households skip per-kid coloring — it carries no
+// disambiguation value), otherwise the item-type color.
+export const getCalendarDotColor = (
+	item: Pick<MobileCalendarItem, "type" | "kidId">,
+	kidTags: KidTagsValue,
+) => {
+	if (kidTags.multiKid && item.kidId) {
+		const kid = kidTags.kidById.get(item.kidId);
+		if (kid) return kid.colorHex;
+	}
+	return getTypeDotColor(item.type);
+};
 
 export {
 	addDays,

@@ -127,6 +127,10 @@ export type OwnerNameResolver = (
 	ownerUserId: string | null | undefined,
 ) => string | null;
 
+export type KidNameResolver = (
+	kidId: string | null | undefined,
+) => string | null;
+
 // Sensible reading order for the changed-field list (most meaningful first).
 const DIFF_FIELD_ORDER = [
 	"title",
@@ -139,6 +143,7 @@ const DIFF_FIELD_ORDER = [
 	"location",
 	"summary",
 	"ownerUserId",
+	"kidId",
 ] as const;
 
 // Flatten a proposal diff into before→after rows for display — but only for
@@ -149,6 +154,7 @@ const DIFF_FIELD_ORDER = [
 export const proposalDiffRows = (
 	proposal: AssistantProposal,
 	resolveOwnerName?: OwnerNameResolver,
+	resolveKidName?: KidNameResolver,
 ): ProposalDiffRow[] => {
 	const diff = proposal.diff;
 	if (!diff) return [];
@@ -156,7 +162,11 @@ export const proposalDiffRows = (
 	// previews rather than a field diff.
 	if (proposal.kind === "createItems") return [];
 	if (proposal.kind === "bulkItemAction") {
-		return bulkProposalDiffRows(proposal.payload, resolveOwnerName);
+		return bulkProposalDiffRows(
+			proposal.payload,
+			resolveOwnerName,
+			resolveKidName,
+		);
 	}
 	if (proposal.kind === "restoreItems") {
 		return restoreProposalDiffRows(proposal.payload);
@@ -170,8 +180,20 @@ export const proposalDiffRows = (
 		rows.push({
 			key,
 			label: DIFF_FIELD_LABELS[key] ?? key,
-			before: formatDiffValue(key, before[key], before, resolveOwnerName),
-			after: formatDiffValue(key, after[key], after, resolveOwnerName),
+			before: formatDiffValue(
+				key,
+				before[key],
+				before,
+				resolveOwnerName,
+				resolveKidName,
+			),
+			after: formatDiffValue(
+				key,
+				after[key],
+				after,
+				resolveOwnerName,
+				resolveKidName,
+			),
 		});
 	}
 	return rows;
@@ -225,6 +247,7 @@ const bulkProposalSummary = (payload: unknown): string => {
 const bulkProposalDiffRows = (
 	payload: unknown,
 	resolveOwnerName?: OwnerNameResolver,
+	resolveKidName?: KidNameResolver,
 ): ProposalDiffRow[] => {
 	if (typeof payload !== "object" || payload === null) return [];
 	const record = payload as {
@@ -283,7 +306,13 @@ const bulkProposalDiffRows = (
 			key,
 			label: DIFF_FIELD_LABELS[key] ?? key,
 			before: "Mixed",
-			after: formatDiffValue(key, fields[key], fields, resolveOwnerName),
+			after: formatDiffValue(
+				key,
+				fields[key],
+				fields,
+				resolveOwnerName,
+				resolveKidName,
+			),
 		});
 	}
 	return rows;
@@ -342,6 +371,7 @@ const DIFF_FIELD_LABELS: Record<string, string> = {
 	location: "Location",
 	summary: "Notes",
 	ownerUserId: "Assigned to",
+	kidId: "Kid",
 };
 
 const ACTIONABILITY_LABELS: Record<string, string> = {
@@ -374,11 +404,17 @@ const formatDiffValue = (
 	value: unknown,
 	record: Record<string, unknown>,
 	resolveOwnerName?: OwnerNameResolver,
+	resolveKidName?: KidNameResolver,
 ): string => {
 	if (key === "ownerUserId") {
 		if (isEmptyValue(value)) return "Unassigned";
 		const name = resolveOwnerName?.(value as string);
 		return name ?? "Assigned";
+	}
+	if (key === "kidId") {
+		if (isEmptyValue(value)) return "No kid";
+		const name = resolveKidName?.(value as string);
+		return name ?? "Tagged";
 	}
 	if (isEmptyValue(value)) return "—";
 	if (key === "allDay") return value ? "All-day" : "Specific time";
@@ -519,13 +555,18 @@ const EDITABLE_FIELD_LABELS: Record<string, string> = {
 // Shape of a single draft returned by `quickcreate.parse` (the `draftItemValidator`
 // in convex/quickcreate.ts). Declared explicitly rather than derived from the
 // generated API type so this module stays import-light and usable from tests.
-export type QuickCreateDraft<TUserId extends string = string> = {
+export type QuickCreateDraft<
+	TUserId extends string = string,
+	TKidId extends string = string,
+> = {
 	actionability: "action" | "fyi";
 	type: ItemTypeValue;
 	title: string;
 	summary: string | null;
 	location: string | null;
 	ownerUserId?: TUserId | null;
+	// Optional so pre-kid-tags fixtures and payloads stay valid.
+	kidId?: TKidId | null;
 	dueAt: number | null;
 	startAt: number | null;
 	endAt: number | null;
@@ -539,13 +580,17 @@ export type QuickCreateDraft<TUserId extends string = string> = {
 // Arguments accepted by `items.createFromAssistant` (editable item fields plus
 // the Quick-Create provenance/flag fields). `householdId` is supplied by the
 // caller at mutation time.
-export type CreateFromAssistantArgs<TUserId extends string = string> = {
+export type CreateFromAssistantArgs<
+	TUserId extends string = string,
+	TKidId extends string = string,
+> = {
 	actionability: "action" | "fyi";
 	type: ItemTypeValue;
 	title: string;
 	summary: string | null;
 	location: string | null;
 	ownerUserId?: TUserId | null;
+	kidId?: TKidId | null;
 	dueAt: number | null;
 	startAt: number | null;
 	endAt: number | null;
@@ -557,13 +602,17 @@ export type CreateFromAssistantArgs<TUserId extends string = string> = {
 	allowUnassigned?: boolean;
 };
 
-export const draftToCreateItemDraft = <TUserId extends string = string>(
-	draft: QuickCreateDraft<TUserId>,
-): CreateItemDraft<TUserId> => ({
+export const draftToCreateItemDraft = <
+	TUserId extends string = string,
+	TKidId extends string = string,
+>(
+	draft: QuickCreateDraft<TUserId, TKidId>,
+): CreateItemDraft<TUserId, TKidId> => ({
 	title: draft.title,
 	summary: draft.summary ?? undefined,
 	location: draft.location ?? undefined,
 	ownerUserId: draft.ownerUserId ?? undefined,
+	kidId: draft.kidId ?? undefined,
 	itemType: draft.type,
 	actionability: draft.actionability,
 	allDay: draft.allDay ?? undefined,
@@ -572,9 +621,12 @@ export const draftToCreateItemDraft = <TUserId extends string = string>(
 	dueAt: draft.dueAt ?? undefined,
 });
 
-export const draftToEditablePlanningPayload = <TUserId extends string = string>(
-	draft: QuickCreateDraft<TUserId>,
-): EditablePlanningPayload<TUserId> => ({
+export const draftToEditablePlanningPayload = <
+	TUserId extends string = string,
+	TKidId extends string = string,
+>(
+	draft: QuickCreateDraft<TUserId, TKidId>,
+): EditablePlanningPayload<TUserId, TKidId> => ({
 	actionability: draft.actionability,
 	itemType: draft.type,
 	type: draft.type,
@@ -582,22 +634,27 @@ export const draftToEditablePlanningPayload = <TUserId extends string = string>(
 	summary: draft.summary,
 	location: draft.location,
 	ownerUserId: draft.ownerUserId ?? null,
+	kidId: draft.kidId ?? null,
 	dueAt: draft.dueAt,
 	startAt: draft.startAt,
 	endAt: draft.endAt,
 	allDay: draft.allDay,
 });
 
-export const buildEditedQuickCreateDraft = <TUserId extends string = string>(
-	payload: EditablePlanningPayload<TUserId>,
-	originalDraft: QuickCreateDraft<TUserId>,
-): QuickCreateDraft<TUserId> => ({
+export const buildEditedQuickCreateDraft = <
+	TUserId extends string = string,
+	TKidId extends string = string,
+>(
+	payload: EditablePlanningPayload<TUserId, TKidId>,
+	originalDraft: QuickCreateDraft<TUserId, TKidId>,
+): QuickCreateDraft<TUserId, TKidId> => ({
 	actionability: payload.actionability,
 	type: payload.type,
 	title: payload.title,
 	summary: payload.summary,
 	location: payload.location,
 	ownerUserId: payload.ownerUserId,
+	kidId: payload.kidId,
 	dueAt: payload.dueAt,
 	startAt: payload.startAt,
 	endAt: payload.endAt,
@@ -610,7 +667,10 @@ export const buildEditedQuickCreateDraft = <TUserId extends string = string>(
 
 // Build the `createFromAssistant` payload from the (possibly edited) form plus the
 // draft's provenance fields, so edits are honored while flags are still recorded.
-export const buildCreateFromAssistantArgs = <TUserId extends string = string>(
+export const buildCreateFromAssistantArgs = <
+	TUserId extends string = string,
+	TKidId extends string = string,
+>(
 	payload: {
 		actionability: "action" | "fyi";
 		type: ItemTypeValue;
@@ -618,19 +678,21 @@ export const buildCreateFromAssistantArgs = <TUserId extends string = string>(
 		summary: string | null;
 		location: string | null;
 		ownerUserId: TUserId | null;
+		kidId?: TKidId | null;
 		dueAt: number | null;
 		startAt: number | null;
 		endAt: number | null;
 		allDay: boolean | null;
 	},
-	draft: QuickCreateDraft<TUserId>,
-): CreateFromAssistantArgs<TUserId> => ({
+	draft: QuickCreateDraft<TUserId, TKidId>,
+): CreateFromAssistantArgs<TUserId, TKidId> => ({
 	actionability: payload.actionability,
 	type: payload.type,
 	title: payload.title,
 	summary: payload.summary,
 	location: payload.location,
 	ownerUserId: payload.ownerUserId,
+	kidId: payload.kidId ?? null,
 	dueAt: payload.dueAt,
 	startAt: payload.startAt,
 	endAt: payload.endAt,
@@ -641,9 +703,12 @@ export const buildCreateFromAssistantArgs = <TUserId extends string = string>(
 	evidenceText: draft.evidenceText,
 });
 
-export const buildCreateItemsEditedPayload = <TUserId extends string = string>(
-	drafts: QuickCreateDraft<TUserId>[],
-): { drafts: QuickCreateDraft<TUserId>[] } => ({ drafts });
+export const buildCreateItemsEditedPayload = <
+	TUserId extends string = string,
+	TKidId extends string = string,
+>(
+	drafts: QuickCreateDraft<TUserId, TKidId>[],
+): { drafts: QuickCreateDraft<TUserId, TKidId>[] } => ({ drafts });
 
 // Resolved, human-readable date label for a draft card (mirrors getCandidateDate).
 export const getDraftDateLabel = (draft: QuickCreateDraft): string | null => {

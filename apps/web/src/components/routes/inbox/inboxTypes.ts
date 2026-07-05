@@ -16,6 +16,7 @@ export type InboxItem = {
 	allDay?: boolean;
 	status: InboxItemStatus;
 	ownerUserId?: Id<"users">;
+	kidId?: Id<"kids">;
 	completedAt?: number;
 };
 

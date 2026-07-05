@@ -66,6 +66,15 @@ const zAssistantItemChange = z.discriminatedUnion("field", [
 		value: zAssistantOwnerSelection,
 	}),
 	z.object({
+		field: z.literal("kid"),
+		value: z
+			.string()
+			.nullable()
+			.describe(
+				"The registered kid's name from the user's request, or null to remove the kid tag.",
+			),
+	}),
+	z.object({
 		field: z.literal("timingText"),
 		value: z.string(),
 	}),
@@ -77,6 +86,7 @@ type ListItemsArgs = {
 	window?: "today" | "this_week";
 	assignee?: "unassigned" | "me";
 	ownerUserId?: Id<"users">;
+	kidId?: Id<"kids">;
 	type?: z.infer<typeof zItemType>;
 	actionability?: z.infer<typeof zActionability>;
 	query?: string;
@@ -100,6 +110,7 @@ function editableArgsFromChanges(
 ) {
 	const fields: AssistantToolEditableFields = {};
 	let owner: z.infer<typeof zAssistantOwnerSelection> | undefined;
+	let kid: string | null | undefined;
 	let timingText: string | undefined;
 	for (const change of changes) {
 		switch (change.field) {
@@ -121,6 +132,9 @@ function editableArgsFromChanges(
 			case "owner":
 				owner = change.value;
 				break;
+			case "kid":
+				kid = normalizeAssistantToolOwnerName(change.value);
+				break;
 			case "timingText": {
 				const normalized = change.value.trim();
 				if (normalized) timingText = normalized;
@@ -134,6 +148,7 @@ function editableArgsFromChanges(
 				? normalizeAssistantToolEditableFields(fields)
 				: undefined,
 		owner,
+		kid,
 		timingText,
 	};
 }
@@ -226,6 +241,32 @@ async function resolveAssistantToolOwner(
 	};
 }
 
+// Fold a requested kid change (name, or null to clear) into an editable-fields
+// patch. Kid names resolve server-side against the registered roster; the
+// model never supplies kid ids.
+async function resolveAssistantToolKidPatch(
+	ctx: ToolCtx,
+	componentThreadId: string,
+	kid: string | null | undefined,
+	fields: EditableItemPatch | undefined,
+): Promise<
+	| { status: "ok"; fields: EditableItemPatch | undefined }
+	| { status: "needs_clarification"; message: string }
+> {
+	if (kid === undefined) return { status: "ok", fields };
+	if (kid === null) {
+		return { status: "ok", fields: { ...(fields ?? {}), kidId: null } };
+	}
+	const resolved = await ctx.runQuery(internal.assistant.resolveKidForTool, {
+		componentThreadId,
+		kidName: kid,
+	});
+	if (resolved.status !== "ok") {
+		return { status: "needs_clarification", message: resolved.message };
+	}
+	return { status: "ok", fields: { ...(fields ?? {}), kidId: resolved.kidId } };
+}
+
 export function normalizeAssistantToolOwnerUserId(
 	value: string | null | undefined,
 ): Id<"users"> | null | undefined {
@@ -254,9 +295,15 @@ export function normalizeAssistantToolEditableFields(
 export const itemTools: ToolSet = {
 	listItems: createTool({
 		description:
-			"List confirmed household items with server-side filters. Every call must set ownership: household for all visible items, mine for the current user's items, or unassigned. Set only other fields required by the request. Use due for overdue/due-soon, window for today/this-week, query for item text, and dateRange for other natural-language date ranges. Never calculate epochs. For a referential follow-up, preserve the prior list scope in this call. Returned items include timingText and owner labels. For bulk writes, pass only explicit returned item ids and stop unless canBulkAct is true.",
+			"List confirmed household items with server-side filters. Every call must set ownership: household for all visible items, mine for the current user's items, or unassigned. Set only other fields required by the request. Use due for overdue/due-soon, window for today/this-week, query for item text, dateRange for other natural-language date ranges, and kidName to scope to items tagged for one registered kid (e.g. \"what's on for Maya\"). Never calculate epochs. For a referential follow-up, preserve the prior list scope in this call. Returned items include timingText, owner labels, and kidName tags. For bulk writes, pass only explicit returned item ids and stop unless canBulkAct is true.",
 		inputSchema: z.object({
 			ownership: zListItemsOwnership,
+			kidName: z
+				.string()
+				.optional()
+				.describe(
+					"Registered kid's name to filter by kid tag. Only for kids, never household members.",
+				),
 			status: zReadableStatus.optional(),
 			due: z.enum(["overdue", "next_few_days"]).optional(),
 			window: z.enum(["today", "this_week"]).optional(),
@@ -303,6 +350,19 @@ export const itemTools: ToolSet = {
 				includeDismissed: input.includeDismissed,
 				limit: input.limit,
 			};
+			if (input.kidName?.trim()) {
+				const resolvedKid = await ctx.runQuery(
+					internal.assistant.resolveKidForTool,
+					{ componentThreadId: ctx.threadId, kidName: input.kidName },
+				);
+				if (resolvedKid.status !== "ok") {
+					return {
+						status: "needs_clarification",
+						message: resolvedKid.message,
+					};
+				}
+				args.kidId = resolvedKid.kidId;
+			}
 			if (input.dateRange) {
 				const dateField = input.dateRange.dateField ?? "primary";
 				const resolved = await ctx.runQuery(
@@ -329,6 +389,17 @@ export const itemTools: ToolSet = {
 			return await ctx.runQuery(internal.assistant.listItemsForTool, {
 				componentThreadId: ctx.threadId,
 				...args,
+			});
+		},
+	}),
+	listKids: createTool({
+		description:
+			"List the household's registered kids (names and nicknames/aliases). Kids are NOT household members: they can be tagged on items (kid tags) but can never own or be assigned items. Use this to check whether a name in a request refers to a registered kid, or to answer questions about which kids are set up.",
+		inputSchema: z.object({}),
+		execute: async (ctx): Promise<unknown> => {
+			if (!ctx.threadId) throw new Error("Missing assistant thread context");
+			return await ctx.runQuery(internal.assistant.listKidsForTool, {
+				componentThreadId: ctx.threadId,
 			});
 		},
 	}),
@@ -451,7 +522,7 @@ export const itemTools: ToolSet = {
 	}),
 	updateItem: createTool({
 		description:
-			"Create a pending proposal to update editable non-timing, non-owner item fields. Pass ONLY requested edits in `changes`. Timing fields are intentionally unavailable: use rescheduleItem. Owner changes must use assignItem or assignItemByName. This never mutates directly.",
+			"Create a pending proposal to update editable non-timing, non-owner item fields, including the item's kid tag. Pass ONLY requested edits in `changes`. Use a kid change with the registered kid's name to tag which kid an item is about (value=null removes the tag); kids are never owners. Timing fields are intentionally unavailable: use rescheduleItem. Owner changes must use assignItem or assignItemByName. This never mutates directly.",
 		inputSchema: z.object({
 			itemId: z.string(),
 			changes: z
@@ -471,6 +542,15 @@ export const itemTools: ToolSet = {
 							field: z.literal("location"),
 							value: z.string().nullable(),
 						}),
+						z.object({
+							field: z.literal("kid"),
+							value: z
+								.string()
+								.nullable()
+								.describe(
+									"The registered kid's name from the user's request, or null to remove the kid tag.",
+								),
+						}),
 					]),
 				)
 				.min(1),
@@ -478,6 +558,13 @@ export const itemTools: ToolSet = {
 		execute: async (ctx, input, options): Promise<unknown> => {
 			if (!ctx.threadId) throw new Error("Missing assistant thread context");
 			const changes = editableArgsFromChanges(input.changes);
+			const kidPatch = await resolveAssistantToolKidPatch(
+				ctx,
+				ctx.threadId,
+				changes.kid,
+				changes.fields,
+			);
+			if (kidPatch.status !== "ok") return kidPatch;
 			return await ctx.runMutation(
 				internal.assistant.createUpdateItemProposalFromTool,
 				{
@@ -485,7 +572,7 @@ export const itemTools: ToolSet = {
 					componentMessageId: requireAssistantToolMessageId(ctx),
 					toolCallId: options.toolCallId,
 					itemId: input.itemId as Id<"items">,
-					fields: changes.fields ?? {},
+					fields: kidPatch.fields ?? {},
 				},
 			);
 		},
@@ -561,7 +648,7 @@ export const itemTools: ToolSet = {
 	}),
 	assignItemByName: createTool({
 		description:
-			"Create a pending proposal to assign or unassign one existing confirmed item by its title/search text and a household member name. Prefer this for natural-language requests like 'assign tennis lesson to Jordan' because it resolves the item and assignee in one backend step. Pass ownerName=null to unassign. This never mutates directly; it returns a clarification message if the item or member is missing or ambiguous.",
+			"Create a pending proposal to assign or unassign one existing confirmed item by its title/search text and a household member name. Prefer this for natural-language requests like 'assign tennis lesson to Jordan' because it resolves the item and assignee in one backend step. Pass ownerName=null to unassign. Owners must be household members (adults) — for a registered kid's name, use updateItem with a kid change instead. This never mutates directly; it returns a clarification message if the item or member is missing or ambiguous.",
 		inputSchema: z.object({
 			itemQuery: z
 				.string()
@@ -680,7 +767,7 @@ export const itemTools: ToolSet = {
 	}),
 	bulkUpdateItems: createTool({
 		description:
-			"Create one pending proposal to apply the same edit to multiple confirmed items. Pass ONLY requested edits as entries in `changes`. For a shared due/start change, use a timingText change containing the user's exact natural-language phrase; the server resolves it in the household timezone. Never calculate epoch timestamps. Use bulkAssignItems for owner changes and listItems first with narrow filters; do not use this unless listItems returned canBulkAct=true.",
+			"Create one pending proposal to apply the same edit to multiple confirmed items, including kid-tag changes via a kid change (registered kid's name, or null to remove tags). Pass ONLY requested edits as entries in `changes`. For a shared due/start change, use a timingText change containing the user's exact natural-language phrase; the server resolves it in the household timezone. Never calculate epoch timestamps. Use bulkAssignItems for owner changes and listItems first with narrow filters; do not use this unless listItems returned canBulkAct=true.",
 		inputSchema: z.object({
 			itemIds: z.array(z.string()).min(1).max(ASSISTANT_BULK_ITEM_LIMIT),
 			changes: z
@@ -701,6 +788,15 @@ export const itemTools: ToolSet = {
 							value: z.string().nullable(),
 						}),
 						z.object({
+							field: z.literal("kid"),
+							value: z
+								.string()
+								.nullable()
+								.describe(
+									"The registered kid's name from the user's request, or null to remove the kid tag.",
+								),
+						}),
+						z.object({
 							field: z.literal("timingText"),
 							value: z.string(),
 						}),
@@ -711,6 +807,13 @@ export const itemTools: ToolSet = {
 		execute: async (ctx, input, options): Promise<unknown> => {
 			if (!ctx.threadId) throw new Error("Missing assistant thread context");
 			const changes = editableArgsFromChanges(input.changes);
+			const kidPatch = await resolveAssistantToolKidPatch(
+				ctx,
+				ctx.threadId,
+				changes.kid,
+				changes.fields,
+			);
+			if (kidPatch.status !== "ok") return kidPatch;
 			return await ctx.runMutation(
 				internal.assistant.createBulkItemActionProposalFromTool,
 				{
@@ -719,7 +822,7 @@ export const itemTools: ToolSet = {
 					toolCallId: options.toolCallId,
 					itemIds: input.itemIds as Id<"items">[],
 					operation: "updateFields",
-					fields: changes.fields,
+					fields: kidPatch.fields,
 					timingText: changes.timingText,
 				},
 			);
@@ -777,6 +880,13 @@ export const itemTools: ToolSet = {
 				? await resolveAssistantToolOwner(ctx, ctx.threadId, changes.owner)
 				: null;
 			if (owner?.status === "needs_clarification") return owner;
+			const kidPatch = await resolveAssistantToolKidPatch(
+				ctx,
+				ctx.threadId,
+				changes.kid,
+				changes.fields,
+			);
+			if (kidPatch.status !== "ok") return kidPatch;
 			return await ctx.runMutation(
 				internal.assistant.revisePendingProposalFromTool,
 				{
@@ -785,7 +895,7 @@ export const itemTools: ToolSet = {
 					toolCallId: options.toolCallId,
 					proposalId: input.proposalId as Id<"assistantProposals">,
 					ownerUserId: owner?.ownerUserId,
-					fields: changes.fields,
+					fields: kidPatch.fields,
 					timingText: changes.timingText,
 					draftIndexes: input.draftIndexes,
 				},

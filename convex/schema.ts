@@ -389,6 +389,21 @@ export default defineSchema({
 		updatedAt: v.number(),
 	}).index("by_createdBy", ["createdBy"]),
 
+	kids: defineTable({
+		householdId: v.id("households"),
+		name: v.string(),
+		// Nicknames used for extraction matching (e.g. "Ollie" for "Oliver").
+		aliases: v.optional(v.array(v.string())),
+		// Token from the fixed KID_COLOR_TOKENS palette (e.g. "coral"), never a
+		// raw hex, so the palette can be tuned without a migration.
+		color: v.string(),
+		// Kids are archived, never hard-deleted, so historical items keep
+		// resolving their kidId.
+		archivedAt: v.optional(v.number()),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	}).index("by_householdId", ["householdId"]),
+
 	householdMembers: defineTable({
 		householdId: v.id("households"),
 		userId: v.id("users"),
@@ -872,6 +887,8 @@ export default defineSchema({
 		evidenceText: v.optional(v.string()),
 		evidenceSource: v.optional(extractionCandidateEvidenceSource),
 		attachmentFilename: v.optional(v.string()),
+		// Optional during the rollout so existing documents remain schema-valid.
+		kidId: v.optional(v.id("kids")),
 		sourceFingerprint: v.string(),
 		createdAt: v.number(),
 		updatedAt: v.number(),
@@ -908,6 +925,10 @@ export default defineSchema({
 		type: itemType,
 		origin: itemOrigin,
 		createdVia: v.optional(itemCreatedVia),
+		// Which kid the item is about ("about whom", vs ownerUserId's "owned by
+		// whom"). Optional during the rollout so existing documents remain
+		// schema-valid. One kid per item in v1.
+		kidId: v.optional(v.id("kids")),
 		changeState: itemChangeState,
 		needsReview: v.boolean(),
 		title: v.string(),

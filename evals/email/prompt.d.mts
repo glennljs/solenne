@@ -1,4 +1,7 @@
-import type { ExtractionMessageInput } from "@solenne/email-extraction-core";
+import type {
+	ExtractionMessageInput,
+	KidPromptInput,
+} from "@solenne/email-extraction-core";
 
 export type EvalEmailMessage = {
 	subject?: string | null;
@@ -17,12 +20,15 @@ export function buildExtractionText(email: EvalEmailMessage): string;
 export function getPromptTemplate(): string;
 export function buildPrompt(
 	email: EvalEmailMessage,
-	options?: { promptTemplateOverride?: string | null },
+	options?: {
+		promptTemplateOverride?: string | null;
+		kids?: readonly KidPromptInput[] | null;
+	},
 ): string;
-export function getResponseSchema(): {
+export function getResponseSchema(options?: { includeKidName?: boolean }): {
 	name: string;
 	strict: boolean;
 	schema: Record<string, unknown>;
 };
 
-export type { ExtractionMessageInput };
+export type { ExtractionMessageInput, KidPromptInput };

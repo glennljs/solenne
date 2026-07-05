@@ -14,9 +14,11 @@ import {
 	writePersistedAssigneeFilter,
 } from "@/lib/assigneeFilter";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
+import { useHouseholdKidTagsValue } from "@/lib/kidTags";
 import { log } from "@/lib/logger";
 import { showUndoToast } from "@/lib/undoToast";
 import type { AssigneeFilterMember } from "@/screens/AssigneeFilterToggle";
+import type { KidFilterValue } from "@/screens/KidFilterChips";
 import { useMobileRatingPrompt } from "@/screens/useMobileRatingPrompt";
 import { useTaskNavigator } from "@/screens/useTaskNavigator";
 
@@ -69,6 +71,7 @@ export const useMobileInboxController = ({
 	const approveCandidate = useMutation(api.ingestion.approveCandidate);
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
 	const restoreCandidate = useMutation(api.ingestion.restoreCandidate);
+	const setCandidateKid = useMutation(api.ingestion.setCandidateKid);
 	const setItemStatus = useMutation(api.items.setStatus);
 	const snoozeItem = useMutation(api.items.snooze);
 	const { openCandidateTask, openItemTask } = useTaskNavigator();
@@ -81,12 +84,14 @@ export const useMobileInboxController = ({
 	const [candidateFilter, setCandidateFilter] = useState("all");
 	const [assigneeFilter, setAssigneeFilter] =
 		useState<AssigneeFilterValue>("everyone");
+	const [kidFilter, setKidFilter] = useState<KidFilterValue>("all");
 	const [isFirstCandidateBannerDismissed, setIsFirstCandidateBannerDismissed] =
 		useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const openedNotificationItemRef = useRef<string | null>(null);
 
 	const mobileItems = useMemo(() => items?.map(toInboxItem) ?? [], [items]);
+	const kidTags = useHouseholdKidTagsValue(household?._id);
 	const assigneeNameByUserId = useMemo(
 		() =>
 			new Map(
@@ -119,19 +124,33 @@ export const useMobileInboxController = ({
 	);
 	const filterIsActive =
 		showAssigneeFilter && effectiveAssigneeFilter !== "everyone";
-	const filteredItems = useMemo(
-		() =>
-			filterIsActive
-				? mobileItems.filter((item) =>
-						matchesAssigneeFilter(
-							item.ownerUserId,
-							effectiveAssigneeFilter,
-							currentUserId,
-						),
-					)
-				: mobileItems,
-		[effectiveAssigneeFilter, currentUserId, filterIsActive, mobileItems],
-	);
+	// Kid filtering only applies while the household is multi-kid; a stale
+	// selection (kid archived mid-session) falls back to showing everything.
+	const kidFilterIsActive =
+		kidTags.multiKid &&
+		kidFilter !== "all" &&
+		kidTags.kids.some((kid) => kid._id === kidFilter);
+	const filteredItems = useMemo(() => {
+		const assigneeFiltered = filterIsActive
+			? mobileItems.filter((item) =>
+					matchesAssigneeFilter(
+						item.ownerUserId,
+						effectiveAssigneeFilter,
+						currentUserId,
+					),
+				)
+			: mobileItems;
+		return kidFilterIsActive
+			? assigneeFiltered.filter((item) => item.kidId === kidFilter)
+			: assigneeFiltered;
+	}, [
+		effectiveAssigneeFilter,
+		currentUserId,
+		filterIsActive,
+		kidFilter,
+		kidFilterIsActive,
+		mobileItems,
+	]);
 	const groups = useMemo(() => groupItems(filteredItems), [filteredItems]);
 	const hasVisibleSectionItems =
 		groups.overdue.length > 0 ||
@@ -140,15 +159,30 @@ export const useMobileInboxController = ({
 		groups.laterEvents.length > 0 ||
 		groups.done.length > 0;
 	const showFilterEmptyNotice =
-		filterIsActive && mobileItems.length > 0 && !hasVisibleSectionItems;
+		(filterIsActive || kidFilterIsActive) &&
+		mobileItems.length > 0 &&
+		!hasVisibleSectionItems;
+	const selectedKid = kidFilterIsActive
+		? kidTags.kids.find((kid) => kid._id === kidFilter)
+		: undefined;
 	const filterEmptyLabel =
-		effectiveAssigneeFilter === "mine"
-			? "Nothing assigned to you."
-			: `Nothing assigned to ${
-					otherMembers.find(
-						(member) => member.userId === effectiveAssigneeFilter,
-					)?.label ?? "this person"
-				}.`;
+		filterIsActive && kidFilterIsActive
+			? "No items match those filters."
+			: kidFilterIsActive
+				? `Nothing tagged for ${selectedKid?.name ?? "this kid"}.`
+				: effectiveAssigneeFilter === "mine"
+					? "Nothing assigned to you."
+					: `Nothing assigned to ${
+							otherMembers.find(
+								(member) => member.userId === effectiveAssigneeFilter,
+							)?.label ?? "this person"
+						}.`;
+	const filterEmptyHint =
+		filterIsActive && kidFilterIsActive
+			? "Clear filters to see all household items."
+			: kidFilterIsActive
+				? "Switch to All kids to see all household items."
+				: "Switch to Everyone to see all household items.";
 	const isInboxEmpty =
 		candidates !== undefined &&
 		items !== undefined &&
@@ -266,6 +300,24 @@ export const useMobileInboxController = ({
 			setError(e instanceof Error ? e.message : "Could not dismiss candidate.");
 		} finally {
 			setBusyCandidateId(null);
+		}
+	};
+
+	const handleCandidateKidChange = async (
+		candidateId: Id<"extractionCandidates">,
+		kidId: Id<"kids"> | null,
+	) => {
+		try {
+			setError(null);
+			await setCandidateKid({ candidateId, kidId });
+			trackEvent("candidate_kid_changed", { cleared: kidId === null });
+			hapticSuccess();
+		} catch (e) {
+			log.error("Set candidate kid failed", {
+				candidateId,
+				error: e instanceof Error ? e.message : String(e),
+			});
+			setError(e instanceof Error ? e.message : "Could not update kid tag.");
 		}
 	};
 
@@ -414,6 +466,13 @@ export const useMobileInboxController = ({
 		});
 	};
 
+	const handleKidFilterChange = (value: KidFilterValue) => {
+		setKidFilter(value);
+		trackEvent("inbox_kid_filter_changed", {
+			value: value === "all" ? "all" : "kid",
+		});
+	};
+
 	return {
 		assigneeFilter: effectiveAssigneeFilter,
 		buildOpenActions,
@@ -426,12 +485,17 @@ export const useMobileInboxController = ({
 		candidates,
 		error,
 		forwardingInbox,
+		filterEmptyHint,
 		filterEmptyLabel,
 		getAssigneeLabel,
 		groups,
 		handleAssigneeFilterChange,
 		handleCandidateApprove,
 		handleCandidateDismiss,
+		handleCandidateKidChange,
+		handleKidFilterChange,
+		kidFilter: kidFilterIsActive ? kidFilter : ("all" as KidFilterValue),
+		kidTags,
 		hasCandidates,
 		hasItems,
 		household,

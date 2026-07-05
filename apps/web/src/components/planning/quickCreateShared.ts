@@ -19,9 +19,10 @@ export {
 	getDraftDateLabel,
 } from "@solenne/planning";
 
-export type QuickCreateDraft = SharedQuickCreateDraft<Id<"users">>;
+export type QuickCreateDraft = SharedQuickCreateDraft<Id<"users">, Id<"kids">>;
 export type CreateFromAssistantArgs = SharedCreateFromAssistantArgs<
-	Id<"users">
+	Id<"users">,
+	Id<"kids">
 >;
 
 // Convert a parsed draft into the create-drawer form state, reusing the same

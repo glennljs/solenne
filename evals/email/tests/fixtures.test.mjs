@@ -47,7 +47,7 @@ test("smoke preset selects two cases from each category", () => {
 		casesPerCategory: 2,
 	});
 
-	assert.equal(selection.cases.length, 14);
+	assert.equal(selection.cases.length, 16);
 
 	const counts = new Map();
 	for (const testCase of selection.cases) {
@@ -61,6 +61,7 @@ test("smoke preset selects two cases from each category", () => {
 			"bad-english": 2,
 			"edge-cases": 2,
 			"format-noise": 2,
+			"kid-tagging": 2,
 			"multi-item": 2,
 			"no-relevant-content": 2,
 			"single-clear-item": 2,

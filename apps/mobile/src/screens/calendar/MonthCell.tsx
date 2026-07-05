@@ -3,10 +3,11 @@ import clsx from "clsx";
 import { Pressable, Text, View } from "react-native";
 
 import { mixColor, solenneColors } from "@/design/tokens";
+import { useKidTags } from "@/lib/kidTags";
 
 import {
 	formatLongDay,
-	getTypeDotColor,
+	getCalendarDotColor,
 	MAX_DOTS_PER_DAY,
 	type MobileCalendarItem,
 } from "./calendarUtils";
@@ -31,6 +32,7 @@ export const MonthCell = ({
 	onSelect,
 	onCreate,
 }: MonthCellProps) => {
+	const kidTags = useKidTags();
 	const visibleDots = items.slice(0, MAX_DOTS_PER_DAY);
 	const overflowCount = items.length - visibleDots.length;
 
@@ -82,7 +84,7 @@ export const MonthCell = ({
 							<View
 								key={item._id}
 								className="rounded-full h-[7px] w-[7px]"
-								style={{ backgroundColor: getTypeDotColor(item.type) }}
+								style={{ backgroundColor: getCalendarDotColor(item, kidTags) }}
 							/>
 						))}
 						{overflowCount > 0 ? (

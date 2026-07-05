@@ -3,6 +3,8 @@ import type { FunctionReturnType } from "convex/server";
 import { Pressable, Text, View } from "react-native";
 import type { api } from "@/convex/api";
 import { TypeBadge } from "@/design/primitives";
+import { useKidTags } from "@/lib/kidTags";
+import { KidTagChip } from "@/screens/KidTagChip";
 
 import {
 	formatRelativeDay,
@@ -21,6 +23,8 @@ type CandidateRowProps = {
 	onOpen: (candidate: InboxCandidate) => void;
 	onApprove: (candidateId: Id<"extractionCandidates">) => void;
 	onDismiss: (candidateId: Id<"extractionCandidates">) => void;
+	// Pre-approval kid correction: tapping the chip opens the kid picker.
+	onKidPress?: (candidate: InboxCandidate) => void;
 	isBusy?: boolean;
 };
 
@@ -29,8 +33,11 @@ export const CandidateRow = ({
 	onOpen,
 	onApprove,
 	onDismiss,
+	onKidPress,
 	isBusy = false,
 }: CandidateRowProps) => {
+	const { kidById } = useKidTags();
+	const kid = candidate.kidId ? kidById.get(candidate.kidId) : undefined;
 	const message = candidate.message;
 	const sender = message?.fromName ?? message?.fromAddress ?? "Email";
 	const dateLabel = candidate.startAt
@@ -66,6 +73,12 @@ export const CandidateRow = ({
 					<TypeBadge itemType={itemType} />
 				</View>
 				<View className="items-center flex-row flex-wrap gap-2">
+					{kid ? (
+						<KidTagChip
+							kid={kid}
+							onPress={onKidPress ? () => onKidPress(candidate) : undefined}
+						/>
+					) : null}
 					<RowMeta icon="mail" label={sender} />
 					{dateLabel ? <RowMeta icon="calendar" label={dateLabel} /> : null}
 					{fromAttachment ? (

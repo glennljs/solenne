@@ -194,7 +194,7 @@ describe("quickCreate.parse", () => {
 				requestId: "req-ok",
 				status: "completed",
 				draftCount: 2,
-				promptVersion: "instruction-extraction-v3",
+				promptVersion: "instruction-extraction-v4",
 			});
 
 			const usage = await ctx.db
@@ -278,7 +278,7 @@ describe("quickCreate.parse", () => {
 				requestId: "req-prep-merge",
 				status: "completed",
 				draftCount: 1,
-				promptVersion: "instruction-extraction-v3",
+				promptVersion: "instruction-extraction-v4",
 			});
 		});
 	});

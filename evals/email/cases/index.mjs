@@ -3,6 +3,7 @@ import { ambiguousCases } from "./ambiguous.mjs";
 import { badEnglishCases } from "./bad-english.mjs";
 import { edgeCaseCases } from "./edge-cases.mjs";
 import { formatNoiseCases } from "./format-noise.mjs";
+import { kidTaggingCases } from "./kid-tagging.mjs";
 import { multiItemCases } from "./multi-item.mjs";
 import { noRelevantContentCases } from "./no-relevant-content.mjs";
 import { singleClearItemCases } from "./single-clear-item.mjs";
@@ -15,6 +16,7 @@ const CASES_BY_CATEGORY = Object.freeze({
 	"bad-english": badEnglishCases,
 	"format-noise": formatNoiseCases,
 	"edge-cases": edgeCaseCases,
+	"kid-tagging": kidTaggingCases,
 });
 
 const ALL_CASES = Object.freeze(

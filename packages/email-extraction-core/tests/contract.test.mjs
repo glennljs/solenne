@@ -180,7 +180,7 @@ test("instruction prompt and schema use draft-oriented contracts", () => {
 	});
 	const schema = getInstructionResponseSchema();
 
-	assert.equal(INSTRUCTION_PROMPT_VERSION, "instruction-extraction-v3");
+	assert.equal(INSTRUCTION_PROMPT_VERSION, "instruction-extraction-v4");
 	assert.match(prompt, /Instruction:\npay school fees Friday/);
 	assert.match(prompt, /Household timezone: Asia\/Singapore/);
 	assert.match(prompt, /Fold dependent prep or logistics into the parent event or activity summary/);
@@ -624,7 +624,7 @@ test("prompt text changes require version review", () => {
 test("prompt version changes require prompt snapshot review", () => {
 	assert.equal(
 		EXTRACTION_PROMPT_VERSION,
-		"email-extraction-v11",
+		"email-extraction-v12",
 		"Prompt version changed. Update the prompt snapshot test only if the shared prompt text change was intentional.",
 	);
 });

@@ -273,6 +273,7 @@ export function serializeAssistantToolItem(
 	ownerContext?: {
 		currentUserId: Id<"users">;
 		ownerNames: ReadonlyMap<string, string>;
+		kidNames?: ReadonlyMap<string, string>;
 	},
 ) {
 	const serialized = serializeItem(item);
@@ -293,6 +294,9 @@ export function serializeAssistantToolItem(
 		ownerIsCurrentUser:
 			item.ownerUserId !== undefined &&
 			item.ownerUserId === ownerContext?.currentUserId,
+		kidName: item.kidId
+			? (ownerContext?.kidNames?.get(item.kidId) ?? null)
+			: null,
 		primaryDateAt: serialized.primaryDateAt,
 		dueAt: item.dueAt,
 		startAt: item.startAt,

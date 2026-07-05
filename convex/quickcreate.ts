@@ -25,6 +25,7 @@ import {
 	JsonResponseParseError,
 } from "./lib/ai_provider";
 import { requireHouseholdMember } from "./lib/helpers";
+import { listActiveKidsForHousehold, resolveKidNameToKidId } from "./lib/kids";
 import { captureAiGeneration } from "./lib/llm_analytics";
 
 const DEFAULT_NL_MAX_INPUT_LENGTH = 2_000;
@@ -52,6 +53,7 @@ const draftItemValidator = v.object({
 	summary: editableOptionalString,
 	location: editableOptionalString,
 	ownerUserId: v.optional(editableOptionalUserId),
+	kidId: v.union(v.id("kids"), v.null()),
 	dueAt: editableOptionalNumber,
 	startAt: editableOptionalNumber,
 	endAt: editableOptionalNumber,
@@ -77,6 +79,12 @@ type ParseContext = {
 	timezone: string;
 	dateFormatPreference: DateFormatPreference;
 	activeMembers: AssignmentMember[];
+	activeKids: HouseholdKid[];
+};
+type HouseholdKid = {
+	kidId: Id<"kids">;
+	name: string;
+	aliases: string[];
 };
 type StartQuickCreateRunResult = {
 	runId: Id<"quickCreateRuns">;
@@ -108,6 +116,7 @@ type DraftItem = {
 	summary: string | null;
 	location: string | null;
 	ownerUserId?: Id<"users"> | null;
+	kidId: Id<"kids"> | null;
 	dueAt: number | null;
 	startAt: number | null;
 	endAt: number | null;
@@ -293,6 +302,13 @@ export const getParseContext = internalQuery({
 				isCurrentUser: v.boolean(),
 			}),
 		),
+		activeKids: v.array(
+			v.object({
+				kidId: v.id("kids"),
+				name: v.string(),
+				aliases: v.array(v.string()),
+			}),
+		),
 	}),
 	handler: async (ctx, args) => {
 		const membership = await requireHouseholdMember(ctx, args.householdId);
@@ -304,6 +320,7 @@ export const getParseContext = internalQuery({
 				q.eq("householdId", args.householdId).eq("status", "active"),
 			)
 			.take(100);
+		const activeKids = await listActiveKidsForHousehold(ctx, args.householdId);
 		return {
 			actorUserId: membership.userId,
 			householdId: args.householdId,
@@ -314,6 +331,11 @@ export const getParseContext = internalQuery({
 				userName: member.userName,
 				userEmail: member.userEmail,
 				isCurrentUser: member.userId === membership.userId,
+			})),
+			activeKids: activeKids.map((kid) => ({
+				kidId: kid._id,
+				name: kid.name,
+				aliases: kid.aliases ?? [],
 			})),
 		};
 	},
@@ -526,8 +548,11 @@ async function executeParse(
 				nowIso: new Date(startedAt).toISOString(),
 				timezone: parseContext.timezone,
 				dateFormatPreference: parseContext.dateFormatPreference,
+				kids: parseContext.activeKids,
 			}),
-			responseSchema: getInstructionResponseSchema(),
+			responseSchema: getInstructionResponseSchema({
+				includeKidName: parseContext.activeKids.length > 0,
+			}),
 			temperature: 0.1,
 		});
 		await captureAiGeneration({
@@ -596,6 +621,10 @@ async function executeParse(
 				summary: nullableString(candidate.summary),
 				location: nullableString(candidate.location),
 				ownerUserId,
+				// Exact/alias match against the household roster; no match → null.
+				kidId:
+					resolveKidNameToKidId(parseContext.activeKids, candidate.kidName) ??
+					null,
 				dueAt: nullableNumber(resolvedTiming.dueAt),
 				startAt: nullableNumber(resolvedTiming.startAt),
 				endAt: nullableNumber(resolvedTiming.endAt),

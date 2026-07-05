@@ -14,7 +14,9 @@ import {
 	readPersistedAssigneeFilter,
 	writePersistedAssigneeFilter,
 } from "@/lib/assigneeFilter";
+import { KidTagsValueProvider, useHouseholdKidTagsValue } from "@/lib/kidTags";
 import { AssigneeFilterToggle } from "@/screens/AssigneeFilterToggle";
+import { KidFilterChips, type KidFilterValue } from "@/screens/KidFilterChips";
 import { ContextualTip } from "@/screens/onboarding/ContextualTip";
 import { useTaskNavigator } from "@/screens/useTaskNavigator";
 import { MonthGrid } from "./calendar/CalendarGrid";
@@ -68,6 +70,7 @@ export const CalendarScreen = () => {
 	);
 	const [assigneeFilter, setAssigneeFilter] =
 		useState<AssigneeFilterValue>("everyone");
+	const [kidFilter, setKidFilter] = useState<KidFilterValue>("all");
 	const { openCreateTask, openItemTask } = useTaskNavigator();
 	const currentUser = useQuery(api.users.getCurrentUser);
 	const household = useQuery(api.households.getCurrentHousehold);
@@ -75,6 +78,7 @@ export const CalendarScreen = () => {
 		api.household_members.getMembersWithUsers,
 		household ? { householdId: household._id } : "skip",
 	);
+	const kidTags = useHouseholdKidTagsValue(household?._id);
 
 	const monthAnchor = useMemo(
 		() => new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1),
@@ -141,7 +145,7 @@ export const CalendarScreen = () => {
 		members === undefined
 			? assigneeFilter
 			: normalizeAssigneeFilter(assigneeFilter, memberUserIds);
-	const filteredItems = useMemo(
+	const assigneeFilteredItems = useMemo(
 		() =>
 			effectiveAssigneeFilter === "everyone"
 				? visibleItems
@@ -153,6 +157,19 @@ export const CalendarScreen = () => {
 						),
 					),
 		[effectiveAssigneeFilter, currentUserId, visibleItems],
+	);
+	// Kid filtering only applies while the household is multi-kid; a stale
+	// selection (kid archived mid-session) falls back to showing everything.
+	const kidFilterIsActive =
+		kidTags.multiKid &&
+		kidFilter !== "all" &&
+		kidTags.kids.some((kid) => kid._id === kidFilter);
+	const filteredItems = useMemo(
+		() =>
+			kidFilterIsActive
+				? assigneeFilteredItems.filter((item) => item.kidId === kidFilter)
+				: assigneeFilteredItems,
+		[assigneeFilteredItems, kidFilter, kidFilterIsActive],
 	);
 	const itemsByDate = useMemo(
 		() => groupItemsByDate(filteredItems),
@@ -255,113 +272,133 @@ export const CalendarScreen = () => {
 		currentUser !== null &&
 		currentUser.mobileTipCalendarSeenAt === undefined;
 
+	const handleKidFilterChange = (value: KidFilterValue) => {
+		setKidFilter(value);
+		trackEvent("calendar_kid_filter_changed", {
+			value: value === "all" ? "all" : "kid",
+		});
+	};
+
 	return (
-		<View className="gap-5 w-full">
-			<View className="gap-2">
-				<Text style={typography.eyebrow}>
-					{household?.timezone ?? "Calendar"}
-				</Text>
-				<View className="items-center flex-row gap-2 justify-between">
-					<Text className="text-espresso shrink font-display text-[26px] tracking-[-0.3px] leading-[32px]">
-						{rangeLabel}
+		<KidTagsValueProvider value={kidTags}>
+			<View className="gap-5 w-full">
+				<View className="gap-2">
+					<Text style={typography.eyebrow}>
+						{household?.timezone ?? "Calendar"}
 					</Text>
-					<View className="items-center flex-row gap-2">
-						{!isOnToday ? (
-							<Pressable
-								accessibilityRole="button"
-								accessibilityLabel="Jump to today"
-								style={{ backgroundColor: mixColor(solenneColors.sage, 0.12) }}
-								className="rounded-full px-3 py-[6px]"
-								onPress={() => setSelectedDate(startOfDay(TODAY))}
-							>
-								<Text className="text-sage-dark font-body-medium text-[12px] leading-[16px]">
-									Today
-								</Text>
-							</Pressable>
-						) : null}
-						<NavButton
-							icon="plus"
-							onPress={handleToolbarCreate}
-							label="Create item"
-						/>
-						<NavButton
-							icon="chevron-left"
-							onPress={handlePrevious}
-							label="Previous"
-						/>
-						<NavButton icon="chevron-right" onPress={handleNext} label="Next" />
+					<View className="items-center flex-row gap-2 justify-between">
+						<Text className="text-espresso shrink font-display text-[26px] tracking-[-0.3px] leading-[32px]">
+							{rangeLabel}
+						</Text>
+						<View className="items-center flex-row gap-2">
+							{!isOnToday ? (
+								<Pressable
+									accessibilityRole="button"
+									accessibilityLabel="Jump to today"
+									style={{
+										backgroundColor: mixColor(solenneColors.sage, 0.12),
+									}}
+									className="rounded-full px-3 py-[6px]"
+									onPress={() => setSelectedDate(startOfDay(TODAY))}
+								>
+									<Text className="text-sage-dark font-body-medium text-[12px] leading-[16px]">
+										Today
+									</Text>
+								</Pressable>
+							) : null}
+							<NavButton
+								icon="plus"
+								onPress={handleToolbarCreate}
+								label="Create item"
+							/>
+							<NavButton
+								icon="chevron-left"
+								onPress={handlePrevious}
+								label="Previous"
+							/>
+							<NavButton
+								icon="chevron-right"
+								onPress={handleNext}
+								label="Next"
+							/>
+						</View>
 					</View>
 				</View>
-			</View>
 
-			<ContextualTip
-				tip="calendar"
-				icon="calendar"
-				title="Same items, calendar view"
-				body="Switch between month, week, and day to plan around school events."
-				visible={showCalendarTip}
-			/>
+				<ContextualTip
+					tip="calendar"
+					icon="calendar"
+					title="Same items, calendar view"
+					body="Switch between month, week, and day to plan around school events."
+					visible={showCalendarTip}
+				/>
 
-			<SegmentedControl value={view} onChange={handleViewChange} />
+				<SegmentedControl value={view} onChange={handleViewChange} />
 
-			<View className="gap-3">
-				<CalendarLegend />
-				{showAssigneeFilter ? (
-					<View className="gap-2">
-						<Text className="text-espresso-50 font-body-medium text-[12px] leading-[16px]">
-							Assigned to
-						</Text>
-						<AssigneeFilterToggle
-							value={effectiveAssigneeFilter}
-							otherMembers={otherMembers}
-							onChange={handleAssigneeFilterChange}
-							accessibilityLabel="Filter calendar by assignee"
+				<View className="gap-3">
+					<CalendarLegend />
+					<KidFilterChips
+						value={kidFilterIsActive ? kidFilter : "all"}
+						onChange={handleKidFilterChange}
+						accessibilityLabel="Filter calendar by kid"
+					/>
+					{showAssigneeFilter ? (
+						<View className="gap-2">
+							<Text className="text-espresso-50 font-body-medium text-[12px] leading-[16px]">
+								Assigned to
+							</Text>
+							<AssigneeFilterToggle
+								value={effectiveAssigneeFilter}
+								otherMembers={otherMembers}
+								onChange={handleAssigneeFilterChange}
+								accessibilityLabel="Filter calendar by assignee"
+							/>
+						</View>
+					) : null}
+				</View>
+
+				{isRefreshingItems ? <RefreshStatus /> : null}
+
+				{isInitialItemsLoading ? <LoadingCalendar /> : null}
+
+				{!isInitialItemsLoading && view === "month" ? (
+					<>
+						<MonthGrid
+							anchor={monthAnchor}
+							selectedDate={selectedDate}
+							itemsByDate={itemsByDate}
+							onSelect={setSelectedDate}
+							onCreate={handleCellCreate}
 						/>
-					</View>
+						<DayAgenda
+							date={selectedDate}
+							items={itemsByDate.get(formatDateKey(selectedDate)) ?? []}
+							onCreate={handleCellCreate}
+							onOpenItem={handleOpenCalendarItem}
+						/>
+					</>
 				) : null}
-			</View>
 
-			{isRefreshingItems ? <RefreshStatus /> : null}
-
-			{isInitialItemsLoading ? <LoadingCalendar /> : null}
-
-			{!isInitialItemsLoading && view === "month" ? (
-				<>
-					<MonthGrid
-						anchor={monthAnchor}
-						selectedDate={selectedDate}
+				{!isInitialItemsLoading && view === "week" ? (
+					<WeekAgenda
+						weekStart={weekStart}
 						itemsByDate={itemsByDate}
+						selectedDate={selectedDate}
 						onSelect={setSelectedDate}
 						onCreate={handleCellCreate}
+						onOpenItem={handleOpenCalendarItem}
 					/>
+				) : null}
+
+				{!isInitialItemsLoading && view === "day" ? (
 					<DayAgenda
 						date={selectedDate}
 						items={itemsByDate.get(formatDateKey(selectedDate)) ?? []}
 						onCreate={handleCellCreate}
 						onOpenItem={handleOpenCalendarItem}
 					/>
-				</>
-			) : null}
-
-			{!isInitialItemsLoading && view === "week" ? (
-				<WeekAgenda
-					weekStart={weekStart}
-					itemsByDate={itemsByDate}
-					selectedDate={selectedDate}
-					onSelect={setSelectedDate}
-					onCreate={handleCellCreate}
-					onOpenItem={handleOpenCalendarItem}
-				/>
-			) : null}
-
-			{!isInitialItemsLoading && view === "day" ? (
-				<DayAgenda
-					date={selectedDate}
-					items={itemsByDate.get(formatDateKey(selectedDate)) ?? []}
-					onCreate={handleCellCreate}
-					onOpenItem={handleOpenCalendarItem}
-				/>
-			) : null}
-		</View>
+				) : null}
+			</View>
+		</KidTagsValueProvider>
 	);
 };

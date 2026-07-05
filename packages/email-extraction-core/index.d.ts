@@ -21,6 +21,7 @@ export const NO_CANDIDATE_REASON_VALUES: readonly [
 	"other",
 ];
 export const EXTRACTION_PROMPT_INPUT_PLACEHOLDER: string;
+export const KID_CONTEXT_PLACEHOLDER: string;
 export const INSTRUCTION_PROMPT_INPUT_PLACEHOLDER: string;
 export const DEFAULT_EXTRACTION_PROMPT_INSTRUCTIONS: string;
 export const DEFAULT_INSTRUCTION_PROMPT_INSTRUCTIONS: string;
@@ -30,6 +31,11 @@ export type ItemType = (typeof ITEM_TYPES)[number];
 export type NoCandidateReason = (typeof NO_CANDIDATE_REASON_VALUES)[number];
 export type DateFormatPreference =
 	(typeof DATE_FORMAT_PREFERENCE_VALUES)[number];
+
+export type KidPromptInput = {
+	name: string;
+	aliases?: readonly string[] | null;
+};
 
 export type ExtractionMessageInput = {
 	subject?: string | null;
@@ -61,6 +67,7 @@ export type ParsedExtractionCandidate = {
 	confidenceScore?: number;
 	requiresReview: boolean;
 	evidenceText?: string;
+	kidName?: string;
 };
 
 export type ResolvedExtractionCandidate = ParsedExtractionCandidate & {
@@ -86,9 +93,18 @@ export function isNoCandidateReason(
 ): value is NoCandidateReason;
 export function buildExtractionText(message: ExtractionMessageInput): string;
 export function getDefaultExtractionPromptTemplate(): string;
+export function buildExtractionKidContext(
+	kids?: readonly KidPromptInput[] | null,
+): string;
+export function buildInstructionKidContext(
+	kids?: readonly KidPromptInput[] | null,
+): string;
 export function buildExtractionPrompt(
 	extractionText: string,
-	options?: { promptTemplateOverride?: string | null },
+	options?: {
+		promptTemplateOverride?: string | null;
+		kids?: readonly KidPromptInput[] | null;
+	},
 ): string;
 export function getDefaultInstructionPromptTemplate(): string;
 export function buildInstructionExtractionPrompt(
@@ -98,14 +114,19 @@ export function buildInstructionExtractionPrompt(
 		nowIso?: string | null;
 		timezone?: string | null;
 		dateFormatPreference?: DateFormatPreference | null;
+		kids?: readonly KidPromptInput[] | null;
 	},
 ): string;
-export function getExtractionResponseSchema(): {
+export function getExtractionResponseSchema(options?: {
+	includeKidName?: boolean;
+}): {
 	name: string;
 	strict: boolean;
 	schema: Record<string, unknown>;
 };
-export function getInstructionResponseSchema(): {
+export function getInstructionResponseSchema(options?: {
+	includeKidName?: boolean;
+}): {
 	name: string;
 	strict: boolean;
 	schema: Record<string, unknown>;

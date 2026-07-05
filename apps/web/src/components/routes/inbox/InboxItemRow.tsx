@@ -1,5 +1,7 @@
 import type { Id } from "@convex/_generated/dataModel";
 import type { ComponentType, ReactNode } from "react";
+import { KidTagChip } from "@/components/kids/KidTagChip";
+import { useKidTags } from "@/lib/kidTags";
 import { InboxRowActionMenu } from "./InboxRowActionMenu";
 import { getDotClass } from "./inboxDisplay";
 import type { InboxItem } from "./inboxTypes";
@@ -47,6 +49,8 @@ export const InboxItemRow = ({
 	quickActions,
 }: InboxItemRowProps) => {
 	const handlePrefetch = () => onPrefetchItem?.(item._id);
+	const { kidById } = useKidTags();
+	const kid = item.kidId ? kidById.get(item.kidId) : undefined;
 	const showAssigneePill = isMine || assigneeLabel !== null;
 	const assigneePillClass = isMine
 		? "bg-sage/15 text-sage-dark"
@@ -73,6 +77,11 @@ export const InboxItemRow = ({
 					<div className="min-w-0 sm:shrink-0 sm:text-right">{children}</div>
 				</div>
 			</button>
+			{kid ? (
+				<span className="hidden shrink-0 sm:inline-flex">
+					<KidTagChip kid={kid} />
+				</span>
+			) : null}
 			{showAssigneePill ? (
 				<span
 					className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${assigneePillClass}`}

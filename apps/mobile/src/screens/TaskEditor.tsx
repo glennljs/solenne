@@ -1,6 +1,7 @@
 import { Text, View } from "react-native";
 
 import { Button, Input } from "@/design/primitives";
+import type { KidTag } from "@/lib/kidTags";
 import { TaskCandidateEvidence } from "./TaskCandidateEvidence";
 import { TaskDraftList } from "./TaskDraftList";
 import type { TaskHousehold, TaskMembers } from "./TaskEditorTypes";
@@ -20,6 +21,7 @@ type TaskEditorProps = {
 	initialForm: MobilePlanningFormState;
 	household: TaskHousehold;
 	members: TaskMembers;
+	kids?: KidTag[];
 	itemDetail?: TaskItemDetail | null;
 };
 
@@ -29,6 +31,7 @@ export const TaskEditor = ({
 	initialForm,
 	household,
 	members,
+	kids,
 	itemDetail,
 }: TaskEditorProps) => {
 	const {
@@ -132,6 +135,7 @@ export const TaskEditor = ({
 						drafts={drafts}
 						createdIndices={createdIndices}
 						busy={isSaving}
+						kids={kids}
 						onEditDraft={handleEditDraft}
 						onAddAll={handleAddAll}
 					/>
@@ -175,6 +179,7 @@ export const TaskEditor = ({
 					<TaskFormFields
 						form={form}
 						members={assigneeMembers}
+						kids={kids}
 						showAssignee={showAssignee}
 						hasTiming={hasTiming}
 						onFieldChange={updateField}

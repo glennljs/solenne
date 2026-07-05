@@ -1,6 +1,15 @@
 import { DatePicker } from "@solenne/ui";
-import { Calendar, FileText, MapPin, Sparkles, Tag, User } from "lucide-react";
+import {
+	Calendar,
+	FileText,
+	MapPin,
+	Smile,
+	Sparkles,
+	Tag,
+	User,
+} from "lucide-react";
 import { getItemTypeChoiceStyles } from "@/lib/itemTypeConfig";
+import { kidFirstName, useKidTags } from "@/lib/kidTags";
 import type { HouseholdMemberOption } from "./PlanningItemDetailPanel.shared";
 import {
 	ACTIONABILITY_OPTIONS,
@@ -52,6 +61,11 @@ export const PlanningItemFormFields = ({
 	onInteraction,
 	fieldErrors,
 }: PlanningItemFormFieldsProps) => {
+	const { kids, kidById } = useKidTags();
+	// Picker options: active kids, plus the currently tagged kid when archived
+	// so an existing tag still renders and survives an unrelated edit.
+	const taggedKid = form.kidId ? kidById.get(form.kidId) : undefined;
+	const pickableKids = taggedKid?.archived ? [...kids, taggedKid] : kids;
 	const hasTiming = form.timingMode !== "none";
 	const startValue = parseInputValue(form.startAt, form.allDay) ?? undefined;
 	const endValue = parseInputValue(form.endAt, form.allDay) ?? undefined;
@@ -254,6 +268,64 @@ export const PlanningItemFormFields = ({
 										{member.initials[0]}
 									</span>
 									{firstName}
+								</button>
+							);
+						})}
+					</div>
+				</section>
+			) : null}
+
+			{pickableKids.length > 0 ? (
+				<section>
+					<span className={SECTION_LABEL_CLASS}>
+						<Smile className="h-3 w-3" />
+						Kid
+					</span>
+					<div className="flex flex-wrap gap-1.5">
+						<button
+							type="button"
+							onClick={() => {
+								onFieldChange("kidId", "");
+								onInteraction();
+							}}
+							className={`cursor-pointer rounded-full border-none px-3 py-1.5 text-xs font-medium transition-colors ${
+								!form.kidId
+									? "bg-sage text-white"
+									: "bg-oat-light text-espresso-50 hover:text-espresso"
+							}`}
+						>
+							No kid
+						</button>
+						{pickableKids.map((kid) => {
+							const selected = form.kidId === kid._id;
+							return (
+								<button
+									key={kid._id}
+									type="button"
+									onClick={() => {
+										onFieldChange("kidId", kid._id);
+										onInteraction();
+									}}
+									className={`flex cursor-pointer items-center gap-1.5 rounded-full border-none px-3 py-1.5 text-xs font-medium transition-colors ${
+										selected
+											? ""
+											: "bg-oat-light text-espresso-50 hover:text-espresso"
+									}`}
+									style={
+										selected
+											? {
+													backgroundColor: `color-mix(in srgb, ${kid.colorHex} 18%, white)`,
+													color: `color-mix(in srgb, ${kid.colorHex} 74%, black)`,
+												}
+											: undefined
+									}
+								>
+									<span
+										aria-hidden="true"
+										className="h-1.5 w-1.5 rounded-full"
+										style={{ backgroundColor: kid.colorHex }}
+									/>
+									{kidFirstName(kid.name)}
 								</button>
 							);
 						})}

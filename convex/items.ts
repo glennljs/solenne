@@ -25,12 +25,14 @@ import {
 	serializeItem,
 } from "./lib/item_read_model";
 import { getVisiblePrimaryDateAt } from "./lib/itemVisibility";
+import { requireKidInHousehold } from "./lib/kids";
 import { computeSnoozeDueAt, getSafeTimezone } from "./lib/localDay";
 
 const editableOptionalString = v.union(v.string(), v.null());
 const editableOptionalNumber = v.union(v.number(), v.null());
 const editableOptionalBoolean = v.union(v.boolean(), v.null());
 const editableOptionalUserId = v.union(v.id("users"), v.null());
+const editableOptionalKidId = v.union(v.id("kids"), v.null());
 const itemType = v.union(
 	v.literal("task"),
 	v.literal("event"),
@@ -48,6 +50,9 @@ const editableItemFields = {
 	summary: editableOptionalString,
 	location: editableOptionalString,
 	ownerUserId: v.optional(editableOptionalUserId),
+	// Optional and additive: omitting kidId leaves the stored tag unchanged, so
+	// app versions that predate kid tags can't clear tags they don't know about.
+	kidId: v.optional(editableOptionalKidId),
 	dueAt: editableOptionalNumber,
 	startAt: editableOptionalNumber,
 	endAt: editableOptionalNumber,
@@ -61,6 +66,7 @@ type EditableItemArgs = {
 	summary: string | null;
 	location: string | null;
 	ownerUserId?: Id<"users"> | null;
+	kidId?: Id<"kids"> | null;
 	dueAt: number | null;
 	startAt: number | null;
 	endAt: number | null;
@@ -80,6 +86,7 @@ function normalizeEditableItemPatch(args: {
 	summary: string | null;
 	location: string | null;
 	ownerUserId?: Id<"users"> | null;
+	kidId?: Id<"kids"> | null;
 	dueAt: number | null;
 	startAt: number | null;
 	endAt: number | null;
@@ -93,6 +100,10 @@ function normalizeEditableItemPatch(args: {
 			args.ownerUserId === undefined
 				? undefined
 				: (args.ownerUserId ?? undefined),
+		// The key must be absent (not `undefined`) when kidId wasn't supplied:
+		// a patched `kidId: undefined` would clear existing tags on edits from
+		// clients that don't send the field.
+		...(args.kidId === undefined ? {} : { kidId: args.kidId ?? undefined }),
 		...normalized,
 		primaryDateAt: normalized.startAt ?? normalized.dueAt,
 	};
@@ -144,6 +155,7 @@ export async function applyCreateItem(
 		args.fields,
 		args.allowUnassigned,
 	);
+	await requireKidInHousehold(ctx, args.householdId, fields.kidId);
 	const patch = normalizeEditableItemPatch(fields);
 	if (!patch.title) throw new ConvexError("Title is required");
 	validateEditablePlanningRecordTiming(patch);
@@ -194,6 +206,7 @@ export async function applyUpdateItem(
 		fields: EditableItemArgs;
 	},
 ) {
+	await requireKidInHousehold(ctx, args.item.householdId, args.fields.kidId);
 	const patch = normalizeEditableItemPatch(args.fields);
 	if (!patch.title) throw new ConvexError("Title is required");
 	validateEditablePlanningRecordTiming(patch);
@@ -758,6 +771,48 @@ export const setStatus = mutation({
 			actorUserId: userId,
 			status: args.status,
 		});
+	},
+});
+
+export const setKid = mutation({
+	args: {
+		itemId: v.id("items"),
+		kidId: v.union(v.id("kids"), v.null()),
+	},
+	handler: async (ctx, args) => {
+		const item = await ctx.db.get(args.itemId);
+		if (!item) throw new ConvexError("Item not found");
+
+		await requireHouseholdMember(ctx, item.householdId);
+		const { userId } = await requireUser(ctx);
+		await requireKidInHousehold(ctx, item.householdId, args.kidId);
+
+		const nextKidId = args.kidId ?? undefined;
+		if (item.kidId === nextKidId) {
+			return { itemId: args.itemId };
+		}
+
+		const now = Date.now();
+		await ctx.db.patch(args.itemId, {
+			kidId: nextKidId,
+			updatedAt: now,
+		});
+
+		await ctx.db.insert("itemEvents", {
+			householdId: item.householdId,
+			itemId: args.itemId,
+			messageId: item.messageId,
+			actorUserId: userId,
+			eventType: "edited",
+			summary: nextKidId ? "Changed kid tag" : "Removed kid tag",
+			data: {
+				previousKidId: item.kidId ?? "",
+				newKidId: nextKidId ?? "",
+			},
+			createdAt: now,
+		});
+
+		return { itemId: args.itemId };
 	},
 });
 

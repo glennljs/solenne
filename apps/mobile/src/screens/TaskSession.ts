@@ -52,7 +52,10 @@ const addMinutes = (date: Date, minutes: number) =>
 export const firstInitial = (name: string) =>
 	name.trim().split(/\s+/)[0]?.[0]?.toUpperCase() ?? "?";
 
-export type MobilePlanningFormState = PlanningFormState<Id<"users">>;
+export type MobilePlanningFormState = PlanningFormState<
+	Id<"users">,
+	Id<"kids">
+>;
 export type TaskSource = "inbox" | "calendar";
 export type TaskMessageContext = {
 	_id: Id<"messages">;
@@ -72,6 +75,7 @@ export type TaskCandidate = {
 	confidenceScore?: number;
 	evidenceText?: string;
 	message?: TaskMessageContext;
+	kidId?: Id<"kids">;
 	allDay?: boolean;
 	startAt?: number;
 	endAt?: number;
@@ -80,7 +84,7 @@ export type TaskCandidate = {
 type TaskCreateRequest = {
 	mode: "create";
 	source: TaskSource;
-	initialValues?: CreateItemDraft<Id<"users">>;
+	initialValues?: CreateItemDraft<Id<"users">, Id<"kids">>;
 	requestId: number;
 };
 
@@ -102,7 +106,7 @@ type TaskCandidateRequest = {
 // on save, the editor hands the edited draft back via `onResolve` so the Ask
 // proposal stays the server-validated source of truth (it's confirmed through
 // confirmProposal with an editedPayload). Mirrors web's ProposalEditDrawer.
-export type QuickCreateDraftValue = QuickCreateDraft<Id<"users">>;
+export type QuickCreateDraftValue = QuickCreateDraft<Id<"users">, Id<"kids">>;
 
 // Narrowed result of `quickcreate.parse`, mirroring web's local ParseResult. The
 // generated action returns a richer `capped` meter; we only read remainingUnits
@@ -150,6 +154,7 @@ export const createEmptyForm = (): MobilePlanningFormState => ({
 	itemType: EMPTY_FORM.itemType,
 	actionability: EMPTY_FORM.actionability,
 	ownerUserId: "",
+	kidId: "",
 	timingMode: EMPTY_FORM.timingMode,
 	allDay: EMPTY_FORM.allDay,
 	startAt: EMPTY_FORM.startAt,
@@ -158,16 +163,17 @@ export const createEmptyForm = (): MobilePlanningFormState => ({
 });
 
 export const createFormFromDraft = (
-	draft: CreateItemDraft<Id<"users">> | undefined,
+	draft: CreateItemDraft<Id<"users">, Id<"kids">> | undefined,
 ): MobilePlanningFormState => {
 	if (!draft) return createEmptyForm();
-	return createFormState<Id<"users">>({
+	return createFormState<Id<"users">, Id<"kids">>({
 		title: draft.title ?? "",
 		summary: draft.summary,
 		location: draft.location,
 		itemType: draft.itemType ?? "task",
 		actionability: draft.actionability ?? "action",
 		ownerUserId: draft.ownerUserId,
+		kidId: draft.kidId,
 		allDay: draft.allDay,
 		startAt: draft.startAt,
 		endAt: draft.endAt,
@@ -186,13 +192,14 @@ export const createFormFromQuickCreateDraft = (
 export const createFormFromItem = (
 	item: NonNullable<ItemDetail>,
 ): MobilePlanningFormState =>
-	createFormState<Id<"users">>({
+	createFormState<Id<"users">, Id<"kids">>({
 		title: item.title,
 		summary: item.summary,
 		location: item.location,
 		itemType: item.type,
 		actionability: item.actionability,
 		ownerUserId: item.ownerUserId,
+		kidId: item.kidId,
 		allDay: item.allDay,
 		startAt: item.startAt,
 		endAt: item.endAt,
@@ -202,12 +209,13 @@ export const createFormFromItem = (
 export const createFormFromCandidate = (
 	candidate: TaskCandidate,
 ): MobilePlanningFormState =>
-	createFormState<Id<"users">>({
+	createFormState<Id<"users">, Id<"kids">>({
 		title: candidate.title,
 		summary: candidate.summary,
 		location: candidate.location,
 		itemType: candidate.itemType,
 		actionability: candidate.actionability,
+		kidId: candidate.kidId,
 		allDay: candidate.allDay,
 		startAt: candidate.startAt,
 		endAt: candidate.endAt,

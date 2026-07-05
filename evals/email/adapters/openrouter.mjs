@@ -54,8 +54,10 @@ export function createOpenRouterAdapter(options = {}) {
 		temperature,
 		minIntervalMs,
 		async runCase(testCase) {
+			const householdKids = testCase.householdKids ?? [];
 			const prompt = buildPrompt(testCase.email, {
 				promptTemplateOverride: options.promptTemplateOverride,
+				kids: householdKids,
 			});
 			const now = Date.now();
 			const waitMs = Math.max(0, nextRequestAt - now);
@@ -103,7 +105,9 @@ export function createOpenRouterAdapter(options = {}) {
 					],
 					response_format: {
 						type: "json_schema",
-						json_schema: getResponseSchema(),
+						json_schema: getResponseSchema({
+							includeKidName: householdKids.length > 0,
+						}),
 					},
 				}),
 			});

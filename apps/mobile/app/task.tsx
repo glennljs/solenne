@@ -46,7 +46,8 @@ const parseRequest = (params: RouteParams): TaskRequest => {
 				mode: "draftEdit",
 				source,
 				draft: JSON.parse(first(params.draft) ?? "{}") as QuickCreateDraft<
-					Id<"users">
+					Id<"users">,
+					Id<"kids">
 				>,
 				resolverId: first(params.resolverId) ?? "",
 				requestId: 0,
@@ -57,7 +58,10 @@ const parseRequest = (params: RouteParams): TaskRequest => {
 				mode: "create",
 				source,
 				initialValues: initialValues
-					? (JSON.parse(initialValues) as CreateItemDraft<Id<"users">>)
+					? (JSON.parse(initialValues) as CreateItemDraft<
+							Id<"users">,
+							Id<"kids">
+						>)
 					: undefined,
 				requestId: 0,
 			};

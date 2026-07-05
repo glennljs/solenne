@@ -130,6 +130,39 @@ function validateExpectedCandidate(candidate, caseId, index) {
 			`Case "${caseId}" expected candidate ${index} requiresReview must be boolean when provided`,
 		);
 	}
+
+	if (
+		candidate.kidName !== undefined &&
+		candidate.kidName !== null &&
+		!normalizeInline(candidate.kidName)
+	) {
+		throw new Error(
+			`Case "${caseId}" expected candidate ${index} kidName must be a non-empty string or null`,
+		);
+	}
+}
+
+function validateHouseholdKids(householdKids, caseId) {
+	if (householdKids === undefined) return;
+	if (!Array.isArray(householdKids)) {
+		throw new Error(`Case "${caseId}" householdKids must be an array`);
+	}
+	householdKids.forEach((kid, index) => {
+		if (!isRecord(kid) || !normalizeInline(kid.name)) {
+			throw new Error(
+				`Case "${caseId}" householdKids[${index}] must have a non-empty name`,
+			);
+		}
+		if (
+			kid.aliases !== undefined &&
+			(!Array.isArray(kid.aliases) ||
+				kid.aliases.some((alias) => !normalizeInline(alias)))
+		) {
+			throw new Error(
+				`Case "${caseId}" householdKids[${index}] aliases must be non-empty strings`,
+			);
+		}
+	});
 }
 
 export function validateEvalCase(testCase) {
@@ -153,6 +186,7 @@ export function validateEvalCase(testCase) {
 	}
 
 	validateEmail(testCase.email, id);
+	validateHouseholdKids(testCase.householdKids, id);
 
 	if (!Array.isArray(testCase.expectedCandidates)) {
 		throw new Error(`Case "${id}" expectedCandidates must be an array`);
@@ -190,6 +224,7 @@ export function normalizeCandidate(candidate) {
 				? candidate.requiresReview
 				: false,
 		evidenceText: normalizeInline(candidate.evidenceText),
+		kidName: normalizeInline(candidate.kidName),
 	};
 }
 

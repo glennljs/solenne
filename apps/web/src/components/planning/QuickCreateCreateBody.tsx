@@ -258,6 +258,7 @@ export const QuickCreateCreateBody = ({
 					type: payload.type,
 					actionability: payload.actionability,
 					ownerUserId: payload.ownerUserId,
+					kidId: payload.kidId,
 					allDay: payload.allDay,
 					startAt: payload.startAt,
 					endAt: payload.endAt,

@@ -180,6 +180,12 @@ export function PrivacyPolicyPage() {
 					to Solenne.
 				</p>
 				<p>
+					If you register your kids' names and nicknames in household settings,
+					we include that list in extraction requests so Solenne can tag items
+					with the kid they relate to. These names accompany email content that
+					typically already contains them, and they are covered by the same
+					no-training, no-retention configuration described below.</p>
+				<p>
 					Production extraction requests are configured so our AI routing and
 					model providers do not train on or retain submitted email content. We
 					do not use household content to train public AI models. Humans

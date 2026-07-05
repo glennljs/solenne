@@ -1,4 +1,5 @@
 import { Popover, PopoverContent, PopoverTrigger } from "@solenne/ui";
+import { kidFirstName, useKidTags } from "@/lib/kidTags";
 import { CalendarLegendItem } from "./CalendarLegendItem";
 import {
 	calendarLegendItemTypes,
@@ -6,20 +7,38 @@ import {
 	getCalendarItemTypeLabel,
 } from "./calendarModel";
 
-const LegendList = ({ className }: { className?: string }) => (
-	<ul
-		aria-label="Calendar item types"
-		className={`m-0 flex list-none flex-wrap items-center gap-3 p-0 ${className ?? ""}`}
-	>
-		{calendarLegendItemTypes.map((itemType) => (
-			<CalendarLegendItem
-				key={itemType}
-				itemType={itemType}
-				label={getCalendarItemTypeLabel(itemType)}
-			/>
-		))}
-	</ul>
-);
+const LegendList = ({ className }: { className?: string }) => {
+	const { kids, multiKid } = useKidTags();
+
+	return (
+		<ul
+			aria-label="Calendar item types"
+			className={`m-0 flex list-none flex-wrap items-center gap-3 p-0 ${className ?? ""}`}
+		>
+			{multiKid
+				? kids.map((kid) => (
+						<li key={kid._id} className="flex items-center gap-1.5">
+							<span
+								aria-hidden="true"
+								className="h-2.5 w-2.5 rounded-full"
+								style={{ backgroundColor: kid.colorHex }}
+							/>
+							<span className="text-xs text-espresso-50">
+								{kidFirstName(kid.name)}
+							</span>
+						</li>
+					))
+				: null}
+			{calendarLegendItemTypes.map((itemType) => (
+				<CalendarLegendItem
+					key={itemType}
+					itemType={itemType}
+					label={getCalendarItemTypeLabel(itemType)}
+				/>
+			))}
+		</ul>
+	);
+};
 
 const swatchTypes = ["task", "event", "deadline"] as const;
 

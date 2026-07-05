@@ -5,6 +5,10 @@ import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AssigneeFilterToggle } from "@/components/AssigneeFilterToggle";
+import {
+	KidFilterChips,
+	type KidFilterValue,
+} from "@/components/kids/KidFilterChips";
 import { CalendarLegend } from "@/components/routes/calendar/CalendarLegend";
 import { CalendarPlanningDrawer } from "@/components/routes/calendar/CalendarPlanningDrawer";
 import { CalendarToolbar } from "@/components/routes/calendar/CalendarToolbar";
@@ -31,6 +35,7 @@ import {
 	writePersistedAssigneeFilter,
 } from "@/lib/assigneeFilter";
 import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
+import { KidTagsValueProvider, useHouseholdKidTagsValue } from "@/lib/kidTags";
 import { LoadingScreen } from "../../../components/LoadingScreen";
 
 export const Route = createFileRoute("/_auth/_layout/calendar")({
@@ -87,6 +92,14 @@ function CalendarPage() {
 	const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilterValue>(
 		readPersistedAssigneeFilter,
 	);
+	const [kidFilter, setKidFilter] = useState<KidFilterValue>("all");
+	const kidTags = useHouseholdKidTagsValue(household?._id);
+	// Kid filtering only applies while the household is multi-kid; a stale
+	// selection (kid archived mid-session) falls back to showing everything.
+	const kidFilterIsActive =
+		kidTags.multiKid &&
+		kidFilter !== "all" &&
+		kidTags.kids.some((kid) => kid._id === kidFilter);
 
 	const { rangeStart, rangeEnd } = useMemo(
 		() => getVisibleRange(view, currentMonth, currentWeekDate, currentDayDate),
@@ -127,8 +140,8 @@ function CalendarPage() {
 		setAssigneeFilter(effectiveAssigneeFilter);
 		writePersistedAssigneeFilter(effectiveAssigneeFilter);
 	}, [members, effectiveAssigneeFilter, assigneeFilter]);
-	const filteredItems = useMemo(
-		() =>
+	const filteredItems = useMemo(() => {
+		const assigneeFiltered =
 			effectiveAssigneeFilter === "everyone"
 				? visibleItems
 				: visibleItems.filter((item) =>
@@ -137,9 +150,17 @@ function CalendarPage() {
 							effectiveAssigneeFilter,
 							currentUserId,
 						),
-					),
-		[visibleItems, effectiveAssigneeFilter, currentUserId],
-	);
+					);
+		return kidFilterIsActive
+			? assigneeFiltered.filter((item) => item.kidId === kidFilter)
+			: assigneeFiltered;
+	}, [
+		visibleItems,
+		effectiveAssigneeFilter,
+		currentUserId,
+		kidFilter,
+		kidFilterIsActive,
+	]);
 	const itemsByDate = useMemo(
 		() => groupCalendarItemsByDate(filteredItems),
 		[filteredItems],
@@ -346,61 +367,77 @@ function CalendarPage() {
 		});
 	};
 
+	const handleKidFilterChange = (value: KidFilterValue) => {
+		setKidFilter(value);
+		trackEvent("calendar_kid_filter_changed", {
+			value: value === "all" ? "all" : "kid",
+		});
+	};
+
 	return (
-		<div>
-			<div className="mb-6">
-				<CalendarToolbar
-					label={label}
-					shortLabel={shortLabel}
+		<KidTagsValueProvider value={kidTags}>
+			<div>
+				<div className="mb-6">
+					<CalendarToolbar
+						label={label}
+						shortLabel={shortLabel}
+						view={view}
+						isRefreshing={isRefreshingItems}
+						onPrevious={handlePreviousRange}
+						onNext={handleNextRange}
+						onPrefetchPrevious={() => prefetchRange(-1)}
+						onPrefetchNext={() => prefetchRange(1)}
+						onViewChange={handleViewChange}
+						onCreateItem={() => openCreateDrawer("toolbar")}
+					/>
+				</div>
+
+				<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+					<CalendarLegend />
+					<div className="flex flex-wrap items-center gap-3">
+						<KidFilterChips
+							value={kidFilterIsActive ? kidFilter : "all"}
+							onChange={handleKidFilterChange}
+							ariaLabel="Filter calendar by kid"
+						/>
+						{showAssigneeFilter ? (
+							<AssigneeFilterToggle
+								value={effectiveAssigneeFilter}
+								otherMembers={otherMembers}
+								onChange={handleAssigneeFilterChange}
+								ariaLabel="Filter calendar by assignee"
+							/>
+						) : null}
+					</div>
+				</div>
+
+				<CalendarViewRenderer
 					view={view}
-					isRefreshing={isRefreshingItems}
-					onPrevious={handlePreviousRange}
-					onNext={handleNextRange}
-					onPrefetchPrevious={() => prefetchRange(-1)}
-					onPrefetchNext={() => prefetchRange(1)}
-					onViewChange={handleViewChange}
-					onCreateItem={() => openCreateDrawer("toolbar")}
+					currentMonth={currentMonth}
+					currentWeekDate={currentWeekDate}
+					currentDayDate={currentDayDate}
+					today={today}
+					itemsByDate={itemsByDate}
+					onOpenItem={handleOpenCalendarItem}
+					onCreateItem={handleCreateItem}
+					onZoomToDay={handleZoomToDay}
+				/>
+
+				<button
+					type="button"
+					aria-label="Create item"
+					onClick={() => openCreateDrawer("fab")}
+					className="fixed bottom-5 right-5 z-20 flex h-14 w-14 items-center justify-center rounded-full border-none bg-sage text-surface shadow-lg transition-colors hover:bg-sage-dark sm:hidden"
+				>
+					<Plus className="h-6 w-6" />
+				</button>
+
+				<CalendarPlanningDrawer
+					drawerState={drawerState}
+					householdId={household._id}
+					onClose={() => setDrawerState({ type: "closed" })}
 				/>
 			</div>
-
-			<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-				<CalendarLegend />
-				{showAssigneeFilter ? (
-					<AssigneeFilterToggle
-						value={effectiveAssigneeFilter}
-						otherMembers={otherMembers}
-						onChange={handleAssigneeFilterChange}
-						ariaLabel="Filter calendar by assignee"
-					/>
-				) : null}
-			</div>
-
-			<CalendarViewRenderer
-				view={view}
-				currentMonth={currentMonth}
-				currentWeekDate={currentWeekDate}
-				currentDayDate={currentDayDate}
-				today={today}
-				itemsByDate={itemsByDate}
-				onOpenItem={handleOpenCalendarItem}
-				onCreateItem={handleCreateItem}
-				onZoomToDay={handleZoomToDay}
-			/>
-
-			<button
-				type="button"
-				aria-label="Create item"
-				onClick={() => openCreateDrawer("fab")}
-				className="fixed bottom-5 right-5 z-20 flex h-14 w-14 items-center justify-center rounded-full border-none bg-sage text-surface shadow-lg transition-colors hover:bg-sage-dark sm:hidden"
-			>
-				<Plus className="h-6 w-6" />
-			</button>
-
-			<CalendarPlanningDrawer
-				drawerState={drawerState}
-				householdId={household._id}
-				onClose={() => setDrawerState({ type: "closed" })}
-			/>
-		</div>
+		</KidTagsValueProvider>
 	);
 }

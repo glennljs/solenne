@@ -21,6 +21,7 @@ const editableOptionalString = v.union(v.string(), v.null());
 const editableOptionalNumber = v.union(v.number(), v.null());
 const editableOptionalBoolean = v.union(v.boolean(), v.null());
 const editableOptionalUserId = v.union(v.id("users"), v.null());
+const editableOptionalKidId = v.union(v.id("kids"), v.null());
 
 export const itemTypeValidator = v.union(
 	v.literal("task"),
@@ -43,6 +44,7 @@ export const editableItemFields = {
 	summary: editableOptionalString,
 	location: editableOptionalString,
 	ownerUserId: v.optional(editableOptionalUserId),
+	kidId: v.optional(editableOptionalKidId),
 	dueAt: editableOptionalNumber,
 	startAt: editableOptionalNumber,
 	endAt: editableOptionalNumber,
@@ -55,6 +57,7 @@ export const editableItemPatchValidator = v.object({
 	summary: v.optional(editableOptionalString),
 	location: v.optional(editableOptionalString),
 	ownerUserId: v.optional(editableOptionalUserId),
+	kidId: v.optional(editableOptionalKidId),
 	dueAt: v.optional(editableOptionalNumber),
 	startAt: v.optional(editableOptionalNumber),
 	endAt: v.optional(editableOptionalNumber),
@@ -118,6 +121,7 @@ export type EditableItemFields = {
 	summary: string | null;
 	location: string | null;
 	ownerUserId?: Id<"users"> | null;
+	kidId?: Id<"kids"> | null;
 	dueAt: number | null;
 	startAt: number | null;
 	endAt: number | null;

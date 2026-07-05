@@ -1,8 +1,10 @@
 import type { Id } from "@convex/_generated/dataModel";
 import { IconButton, TypeBadge } from "@solenne/ui";
 import { Calendar, Check, Mail, Paperclip, X } from "lucide-react";
+import { KidTagChip } from "@/components/kids/KidTagChip";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
 import { getItemType } from "@/lib/itemTypeConfig";
+import { useKidTags } from "@/lib/kidTags";
 import { getCandidateDate } from "./inboxDisplay";
 
 type CandidateQueueRowProps = {
@@ -20,6 +22,8 @@ export const CandidateQueueRow = ({
 	onApprove,
 	onDismiss,
 }: CandidateQueueRowProps) => {
+	const { kidById } = useKidTags();
+	const kid = item.kidId ? kidById.get(item.kidId) : undefined;
 	const date = getCandidateDate(item);
 	const itemType = getItemType(item.itemType);
 	const fromAttachment = item.evidenceSource === "attachment";
@@ -38,6 +42,12 @@ export const CandidateQueueRow = ({
 						{item.title}
 					</p>
 					<div className="mt-0.5 flex items-center gap-2">
+						{kid ? (
+							<KidTagChip
+								kid={kid}
+								title={`Kid: ${kid.name}. Click to review or change.`}
+							/>
+						) : null}
 						<span className="hidden truncate text-xs text-espresso-50 sm:flex">
 							<span className="inline-flex min-w-0 items-center gap-1 truncate">
 								<Mail className="h-3 w-3 shrink-0" />

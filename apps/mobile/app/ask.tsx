@@ -21,6 +21,7 @@ import {
 import { api } from "@/convex/api";
 import { solenneColors } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
+import { KidTagsProvider } from "@/lib/kidTags";
 import { AskTranscript } from "@/screens/ask/AskTranscript";
 import { useTaskNavigator } from "@/screens/useTaskNavigator";
 
@@ -258,13 +259,16 @@ function AskScreenInner() {
 						</Text>
 					</View>
 				) : (
-					<AskTranscript
-						threadId={threadId}
-						householdId={household._id}
-						sending={sending || clearing}
-						notice={notice}
-						onSend={(text) => void handleSend(text)}
-					/>
+					// Kid tags feed proposal-card chips and diff labels.
+					<KidTagsProvider householdId={household._id}>
+						<AskTranscript
+							threadId={threadId}
+							householdId={household._id}
+							sending={sending || clearing}
+							notice={notice}
+							onSend={(text) => void handleSend(text)}
+						/>
+					</KidTagsProvider>
 				)}
 			</KeyboardAvoidingView>
 		</SafeAreaView>

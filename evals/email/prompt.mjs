@@ -41,9 +41,12 @@ export function getPromptTemplate() {
 export function buildPrompt(email, options = {}) {
 	return buildExtractionPrompt(buildExtractionText(email), {
 		promptTemplateOverride: options.promptTemplateOverride,
+		kids: options.kids,
 	});
 }
 
-export function getResponseSchema() {
-	return getExtractionResponseSchema();
+export function getResponseSchema(options = {}) {
+	return getExtractionResponseSchema({
+		includeKidName: options.includeKidName === true,
+	});
 }

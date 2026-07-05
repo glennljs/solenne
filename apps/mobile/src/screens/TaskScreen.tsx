@@ -10,6 +10,7 @@ import {
 
 import { api } from "@/convex/api";
 import { solenneColors } from "@/design/tokens";
+import { toKidTag } from "@/lib/kidTags";
 import { TaskEditor } from "./TaskEditor";
 import {
 	createEmptyForm,
@@ -46,6 +47,23 @@ export const TaskScreen = ({ request }: TaskScreenProps) => {
 		api.household_members.getMembersWithUsers,
 		household ? { householdId: household._id } : "skip",
 	);
+	const kidRows = useQuery(
+		api.kids.list,
+		household ? { householdId: household._id, includeArchived: true } : "skip",
+	);
+	// Picker options: active kids, plus the item's current kid when archived so
+	// the existing tag still renders and survives an unrelated edit.
+	const currentKidId =
+		request.mode === "item"
+			? item?.kidId
+			: request.mode === "candidate"
+				? request.candidate.kidId
+				: request.mode === "draftEdit"
+					? (request.draft.kidId ?? undefined)
+					: undefined;
+	const kids = (kidRows ?? [])
+		.filter((kid) => kid.archivedAt === undefined || kid._id === currentKidId)
+		.map(toKidTag);
 
 	const isEditing = request.mode === "item" || request.mode === "candidate";
 	const isCandidate = request.mode === "candidate";
@@ -116,6 +134,7 @@ export const TaskScreen = ({ request }: TaskScreenProps) => {
 						initialForm={initialForm}
 						household={household}
 						members={members}
+						kids={kids}
 						itemDetail={request.mode === "item" ? item : null}
 					/>
 				)}

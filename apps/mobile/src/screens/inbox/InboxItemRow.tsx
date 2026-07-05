@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { mixColor, solenneColors } from "@/design/tokens";
+import { useKidTags } from "@/lib/kidTags";
+import { KidTagChip } from "@/screens/KidTagChip";
 
 import { getTypeDotColor, type InboxItem } from "./inboxUtils";
 import { type QuickAction, QuickActionButton } from "./QuickActionButton";
@@ -26,6 +28,8 @@ export const InboxItemRow = ({
 	isMine = false,
 	onOpen,
 }: InboxItemRowProps) => {
+	const { kidById } = useKidTags();
+	const kid = item.kidId ? kidById.get(item.kidId) : undefined;
 	const ownerLabel = assigneeLabel ?? undefined;
 	const showAssignee = !hideAssignee && (isMine || ownerLabel !== undefined);
 
@@ -46,7 +50,10 @@ export const InboxItemRow = ({
 				>
 					{item.title}
 				</Text>
-				<View className="items-center flex-row flex-wrap gap-2">{meta}</View>
+				<View className="items-center flex-row flex-wrap gap-2">
+					{kid ? <KidTagChip kid={kid} /> : null}
+					{meta}
+				</View>
 			</Pressable>
 			<View className="items-center flex-row shrink-0 gap-1">
 				{showAssignee ? (

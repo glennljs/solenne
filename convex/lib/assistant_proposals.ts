@@ -33,6 +33,7 @@ export function itemToEditableFields(item: Doc<"items">): EditableItemFields {
 		summary: item.summary ?? null,
 		location: item.location ?? null,
 		ownerUserId: item.ownerUserId ?? null,
+		kidId: item.kidId ?? null,
 		dueAt: item.dueAt ?? null,
 		startAt: item.startAt ?? null,
 		endAt: item.endAt ?? null,
@@ -49,6 +50,7 @@ export function mergeEditableFields(
 		...patch,
 		ownerUserId:
 			patch.ownerUserId === undefined ? base.ownerUserId : patch.ownerUserId,
+		kidId: patch.kidId === undefined ? base.kidId : patch.kidId,
 	};
 }
 
@@ -58,6 +60,7 @@ export function normalizeDraftItem(value: DraftItem): DraftItem {
 		summary: value.summary ?? null,
 		location: value.location ?? null,
 		ownerUserId: value.ownerUserId ?? null,
+		kidId: value.kidId ?? null,
 		dueAt: value.dueAt ?? null,
 		startAt: value.startAt ?? null,
 		endAt: value.endAt ?? null,

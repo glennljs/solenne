@@ -19,10 +19,12 @@ import { Button } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
+import { useKidTags } from "@/lib/kidTags";
+import { KidTagChip } from "@/screens/KidTagChip";
 import { useTaskNavigator } from "@/screens/useTaskNavigator";
 
 type FeatherName = keyof typeof Feather.glyphMap;
-type DraftValue = QuickCreateDraft<Id<"users">>;
+type DraftValue = QuickCreateDraft<Id<"users">, Id<"kids">>;
 type MemberEntry = {
 	user: { _id: string; name?: string | null; email?: string | null };
 };
@@ -97,7 +99,10 @@ export const AssistantProposalCard = ({
 	}, [members]);
 
 	const isCreate = proposal.kind === "createItems";
-	const diffRows = proposalDiffRows(proposal, resolveOwnerName);
+	const { kidById } = useKidTags();
+	const diffRows = proposalDiffRows(proposal, resolveOwnerName, (kidId) =>
+		kidId ? (kidById.get(kidId)?.name ?? null) : null,
+	);
 	const anyNeedsReview = editedDrafts.some((draft) => draft.requiresReview);
 	const icon = KIND_ICON[proposal.kind];
 
@@ -214,6 +219,7 @@ export const AssistantProposalCard = ({
 				{isCreate && editedDrafts.length > 0
 					? editedDrafts.map((draft, index) => {
 							const dateLabel = getDraftDateLabel(draft);
+							const kid = draft.kidId ? kidById.get(draft.kidId) : undefined;
 							return (
 								<View
 									// biome-ignore lint/suspicious/noArrayIndexKey: drafts are a stable parse snapshot
@@ -228,6 +234,9 @@ export const AssistantProposalCard = ({
 										>
 											{draft.title}
 										</Text>
+										{kid ? (
+											<KidTagChip kid={kid} />
+										) : null}
 										{editedDrafts.length > 1 ? (
 											<Text
 												accessibilityRole="button"

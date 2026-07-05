@@ -10,6 +10,7 @@ import { trackEvent } from "@/lib/analytics";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
 
 import { HouseholdSettingsSheets } from "./HouseholdSettingsSheets";
+import { KidsSettingsGroup } from "./KidsSettingsGroup";
 import { MemberRow } from "./MemberRow";
 import { PendingInviteRow } from "./PendingInviteRow";
 import { SettingsGroup } from "./SettingsGroup";
@@ -286,6 +287,8 @@ export const HouseholdSettingsScreen = () => {
 					}
 				/>
 			</SettingsGroup>
+
+			{household ? <KidsSettingsGroup householdId={household._id} /> : null}
 
 			<SettingsGroup
 				title={`Members · ${members === undefined ? "…" : visibleMembers.length}`}

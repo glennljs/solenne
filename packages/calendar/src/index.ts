@@ -16,6 +16,7 @@ export type CalendarItem<TItemId extends string = string, TUserId extends string
 	allDay?: boolean;
 	status: string;
 	ownerUserId?: TUserId;
+	kidId?: string;
 };
 
 export type CalendarItemsByDate<TItem extends CalendarItem = CalendarItem> = Map<

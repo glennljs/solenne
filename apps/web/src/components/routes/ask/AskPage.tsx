@@ -5,6 +5,7 @@ import { useAction, useMutation } from "convex/react";
 import { useEffect, useRef, useState } from "react";
 import { AIShimmerText } from "@/components/AIShimmerText";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
+import { KidTagsProvider } from "@/lib/kidTags";
 import { log } from "@/lib/logger";
 import { AskTranscript } from "./AskTranscript";
 
@@ -140,23 +141,27 @@ export function AskPage() {
 	// chrome) with no page header. Clear chat moves into the transcript's own top
 	// bar, where there's actually a conversation to clear.
 	return (
-		<div className="flex h-[calc(100dvh-6.5rem)] w-full flex-col">
-			<div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-oat bg-surface">
-				{threadId === null ? (
-					<AskStartingState />
-				) : (
-					<AskTranscript
-						threadId={threadId}
-						householdId={household._id}
-						sending={sending || clearing}
-						clearing={clearing}
-						notice={notice}
-						onSend={(text) => void handleSend(text)}
-						onClearChat={() => void handleClearChat()}
-					/>
-				)}
+		// Kid tags feed proposal-card chips, diff labels, and the edit drawer's
+		// kid picker.
+		<KidTagsProvider householdId={household._id}>
+			<div className="flex h-[calc(100dvh-6.5rem)] w-full flex-col">
+				<div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-oat bg-surface">
+					{threadId === null ? (
+						<AskStartingState />
+					) : (
+						<AskTranscript
+							threadId={threadId}
+							householdId={household._id}
+							sending={sending || clearing}
+							clearing={clearing}
+							notice={notice}
+							onSend={(text) => void handleSend(text)}
+							onClearChat={() => void handleClearChat()}
+						/>
+					)}
+				</div>
 			</div>
-		</div>
+		</KidTagsProvider>
 	);
 }
 

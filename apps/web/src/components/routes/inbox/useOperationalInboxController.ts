@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMutation } from "convex/react";
 import { Check, Clock, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import type { KidFilterValue } from "@/components/kids/KidFilterChips";
 import { useProductTour } from "@/components/ProductTour";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -15,6 +16,7 @@ import {
 	writePersistedAssigneeFilter,
 } from "@/lib/assigneeFilter";
 import { convexQuery, useConvexQuery as useQuery } from "@/lib/convexQuery";
+import { useHouseholdKidTagsValue } from "@/lib/kidTags";
 import { log } from "@/lib/logger";
 import { showUndoToast } from "@/lib/undoToast";
 import type { InboxRowQuickAction } from "./InboxItemRow";
@@ -63,6 +65,14 @@ export const useOperationalInboxController = () => {
 	const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilterValue>(
 		readPersistedAssigneeFilter,
 	);
+	const [kidFilter, setKidFilter] = useState<KidFilterValue>("all");
+	const kidTags = useHouseholdKidTagsValue(household?._id);
+	// Kid filtering only applies while the household is multi-kid; a stale
+	// selection (kid archived mid-session) falls back to showing everything.
+	const kidFilterIsActive =
+		kidTags.multiKid &&
+		kidFilter !== "all" &&
+		kidTags.kids.some((kid) => kid._id === kidFilter);
 	const [isFirstCandidateBannerDismissed, setIsFirstCandidateBannerDismissed] =
 		useState(false);
 	const [isChecklistDismissedLocally, setIsChecklistDismissedLocally] =
@@ -133,7 +143,7 @@ export const useOperationalInboxController = () => {
 			showAssigneeFilter &&
 			effectiveAssigneeFilter !== "everyone" &&
 			!tour.isDemoPreviewActive;
-		const filteredItems = filterIsActive
+		const assigneeFilteredItems = filterIsActive
 			? (visibleItems as InboxItem[]).filter((item) =>
 					matchesAssigneeFilter(
 						item.ownerUserId,
@@ -142,6 +152,10 @@ export const useOperationalInboxController = () => {
 					),
 				)
 			: (visibleItems as InboxItem[]);
+		const filteredItems =
+			kidFilterIsActive && !tour.isDemoPreviewActive
+				? assigneeFilteredItems.filter((item) => item.kidId === kidFilter)
+				: assigneeFilteredItems;
 		const sections: InboxSections =
 			filteredItems === items
 				? realSections
@@ -158,15 +172,36 @@ export const useOperationalInboxController = () => {
 			candidates.length === 0 &&
 			!hasAnyUnfilteredItems;
 		const showFilterEmptyNotice =
-			filterIsActive && hasAnyUnfilteredItems && !hasVisibleSectionItems;
+			(filterIsActive || kidFilterIsActive) &&
+			hasAnyUnfilteredItems &&
+			!hasVisibleSectionItems;
+		const selectedKid = kidFilterIsActive
+			? kidTags.kids.find((kid) => kid._id === kidFilter)
+			: undefined;
 		const filterEmptyLabel =
-			effectiveAssigneeFilter === "mine"
-				? "Nothing assigned to you."
-				: `Nothing assigned to ${
-						otherMembers.find(
-							(member) => member.userId === effectiveAssigneeFilter,
-						)?.label ?? "this person"
-					}.`;
+			filterIsActive && kidFilterIsActive
+				? "No items match those filters."
+				: kidFilterIsActive
+					? `Nothing tagged for ${selectedKid?.name ?? "this kid"}.`
+					: effectiveAssigneeFilter === "mine"
+						? "Nothing assigned to you."
+						: `Nothing assigned to ${
+								otherMembers.find(
+									(member) => member.userId === effectiveAssigneeFilter,
+								)?.label ?? "this person"
+							}.`;
+		const filterEmptyResetTarget =
+			filterIsActive && kidFilterIsActive
+				? "all"
+				: kidFilterIsActive
+					? "kid"
+					: "assignee";
+		const filterEmptyActionLabel =
+			filterEmptyResetTarget === "all"
+				? "Clear filters"
+				: filterEmptyResetTarget === "kid"
+					? "Switch to All kids"
+					: "Switch to Everyone";
 		const shouldPresentFirstCandidateBanner =
 			!tour.isDemoPreviewActive &&
 			candidates.length > 0 &&
@@ -196,7 +231,9 @@ export const useOperationalInboxController = () => {
 		return {
 			assigneeNameByUserId,
 			currentUserId,
+			filterEmptyActionLabel,
 			filterEmptyLabel,
+			filterEmptyResetTarget,
 			forwardingAddress,
 			hasApprovedItem,
 			hasHouseholdPartner,
@@ -223,6 +260,9 @@ export const useOperationalInboxController = () => {
 		isChecklistDismissedLocally,
 		isFirstCandidateBannerDismissed,
 		items,
+		kidFilter,
+		kidFilterIsActive,
+		kidTags.kids,
 		members,
 		tour.isDemoPreviewActive,
 	]);
@@ -249,6 +289,12 @@ export const useOperationalInboxController = () => {
 		writePersistedAssigneeFilter(value);
 		trackEvent("inbox_assignee_filter_changed", {
 			value: getAssigneeFilterAnalyticsValue(value),
+		});
+	};
+	const handleKidFilterChange = (value: KidFilterValue) => {
+		setKidFilter(value);
+		trackEvent("inbox_kid_filter_changed", {
+			value: value === "all" ? "all" : "kid",
 		});
 	};
 
@@ -369,6 +415,9 @@ export const useOperationalInboxController = () => {
 
 	return {
 		assigneeFilter: effectiveAssigneeFilter,
+		kidFilter: kidFilterIsActive ? kidFilter : ("all" as KidFilterValue),
+		kidTags,
+		handleKidFilterChange,
 		buildOpenActions,
 		buildReopenActions,
 		closeDrawer,

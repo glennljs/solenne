@@ -12,11 +12,13 @@ import {
 	X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { KidTagChip } from "@/components/kids/KidTagChip";
 import {
 	getDraftDateLabel,
 	type QuickCreateDraft,
 } from "@/components/planning/quickCreateShared";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
+import { useKidTags } from "@/lib/kidTags";
 import { log } from "@/lib/logger";
 import {
 	type AssistantProposal,
@@ -89,7 +91,10 @@ export const AssistantProposalCard = ({
 		};
 	}, [members]);
 
-	const diffRows = proposalDiffRows(proposal, resolveOwnerName);
+	const { kidById } = useKidTags();
+	const diffRows = proposalDiffRows(proposal, resolveOwnerName, (kidId) =>
+		kidId ? (kidById.get(kidId)?.name ?? null) : null,
+	);
 	const drafts: QuickCreateDraft[] =
 		proposal.kind === "createItems" && Array.isArray(proposal.payload?.drafts)
 			? proposal.payload.drafts
@@ -204,15 +209,21 @@ export const AssistantProposalCard = ({
 					<ul className="m-0 list-none space-y-1.5 p-0">
 						{drafts.map((draft, index) => {
 							const dateLabel = getDraftDateLabel(draft);
+							const kid = draft.kidId ? kidById.get(draft.kidId) : undefined;
 							return (
 								<li
 									// biome-ignore lint/suspicious/noArrayIndexKey: drafts are a stable parse snapshot
 									key={index}
 									className="rounded-lg border border-oat-light bg-oat-light/40 px-3 py-2"
 								>
-									<p className="m-0 truncate text-sm font-medium text-espresso">
-										{draft.title}
-									</p>
+									<div className="flex items-center justify-between gap-2">
+										<p className="m-0 min-w-0 flex-1 truncate text-sm font-medium text-espresso">
+											{draft.title}
+										</p>
+										{kid ? (
+											<KidTagChip kid={kid} />
+										) : null}
+									</div>
 									{dateLabel || draft.type ? (
 										<p className="m-0 mt-0.5 flex items-center gap-1.5 text-xs text-espresso-50">
 											{dateLabel ? <span>{dateLabel}</span> : null}

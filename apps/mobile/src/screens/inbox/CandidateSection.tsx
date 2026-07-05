@@ -18,6 +18,7 @@ type CandidateSectionProps = {
 	onOpen: (candidate: InboxCandidate) => void;
 	onApprove: (candidateId: Id<"extractionCandidates">) => void;
 	onDismiss: (candidateId: Id<"extractionCandidates">) => void;
+	onKidPress?: (candidate: InboxCandidate) => void;
 	busyCandidateId?: Id<"extractionCandidates"> | null;
 };
 
@@ -28,6 +29,7 @@ export const CandidateSection = ({
 	onOpen,
 	onApprove,
 	onDismiss,
+	onKidPress,
 	busyCandidateId,
 }: CandidateSectionProps) => {
 	const types = [
@@ -104,6 +106,7 @@ export const CandidateSection = ({
 							onOpen={onOpen}
 							onApprove={onApprove}
 							onDismiss={onDismiss}
+							onKidPress={onKidPress}
 						/>
 					</Fragment>
 				))}

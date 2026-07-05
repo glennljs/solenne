@@ -8,6 +8,7 @@ const queryRefs = {
 	currentUser: { name: "currentUser" },
 	currentHousehold: { name: "currentHousehold" },
 	householdMembers: { name: "householdMembers" },
+	kids: { name: "kids" },
 	inboxBadge: { name: "inboxBadge" },
 	pendingInvites: { name: "pendingInvites" },
 	notificationPrefs: { name: "notificationPrefs" },
@@ -94,6 +95,15 @@ vi.mock("@convex/_generated/api", () => ({
 		household_members: {
 			getMembersWithUsers: queryRefs.householdMembers,
 			removeMember: { name: "removeMember" },
+		},
+		kids: {
+			list: queryRefs.kids,
+			create: { name: "createKid" },
+			rename: { name: "renameKid" },
+			setAliases: { name: "setKidAliases" },
+			setColor: { name: "setKidColor" },
+			archive: { name: "archiveKid" },
+			unarchive: { name: "unarchiveKid" },
 		},
 		inbox: {
 			getActionableBadgeCount: queryRefs.inboxBadge,
@@ -200,6 +210,10 @@ vi.mock("convex/react", () => ({
 			return billingAccessState;
 		}
 
+		if (reference === queryRefs.kids) {
+			return [];
+		}
+
 		return undefined;
 	},
 }));
@@ -282,6 +296,10 @@ vi.mock("@/lib/convexQuery", () => ({
 			}
 
 			if (reference === queryRefs.pendingInvites) {
+				return [];
+			}
+
+			if (reference === queryRefs.kids) {
 				return [];
 			}
 

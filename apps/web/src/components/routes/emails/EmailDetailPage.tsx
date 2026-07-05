@@ -6,6 +6,7 @@ import { PlanningItemDrawer } from "@/components/planning/PlanningItemDrawer";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
 import { trackEvent } from "@/lib/analytics";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
+import { KidTagsProvider } from "@/lib/kidTags";
 import { log } from "@/lib/logger";
 import { LoadingScreen } from "../../LoadingScreen";
 import { EmailBodyViewer } from "./EmailBodyViewer";
@@ -92,67 +93,70 @@ export const EmailDetailPage = ({
 	};
 
 	return (
-		<div className="mx-auto w-full max-w-4xl space-y-6 pb-24 lg:pb-0">
-			<EmailDetailHeader
-				subject={message.subject}
-				fromName={message.fromName}
-				fromAddress={message.fromAddress}
-				toAddresses={message.toAddresses}
-				receivedAt={message.receivedAt}
-				attachmentCount={message.attachmentCount}
-				attachmentDescriptors={message.attachmentDescriptors}
-				contentTruncated={message.contentTruncated}
-				from={from}
-			/>
-
-			<EmailBodyViewer
-				normalizedHtml={message.normalizedHtml}
-				normalizedText={message.normalizedText}
-				highlight={highlight}
-			/>
-
-			<EmailCandidatesList
-				messageId={message._id}
-				candidates={message.candidates}
-				extractionRun={message.extractionRun}
-				isExtractionProcessing={message.isExtractionProcessing}
-				isWithheld={message.status === "withheld"}
-				missedExtractionFeedbackSubmitted={
-					message.missedExtractionFeedbackSubmitted
-				}
-				inflightCandidateId={inflightCandidateId}
-				onReviewCandidate={(candidate) =>
-					setDrawerState({ type: "candidate", candidate })
-				}
-				onOpenPromotedItem={(itemId) =>
-					setDrawerState({ type: "item", itemId })
-				}
-				onApproveCandidate={(id) => void handleApprove(id)}
-				onDismissCandidate={(id) => void handleDismiss(id)}
-			/>
-
-			{drawerState.type === "candidate" ? (
-				<PlanningItemDrawer
-					source="inbox"
-					mode="candidate"
-					candidate={drawerState.candidate}
-					open
-					onViewFullEmail={() => setDrawerState({ type: "closed" })}
-					onOpenChange={(open) => {
-						if (!open) setDrawerState({ type: "closed" });
-					}}
+		// Kid tags feed the candidate chips and the review drawer's kid picker.
+		<KidTagsProvider householdId={message.householdId}>
+			<div className="mx-auto w-full max-w-4xl space-y-6 pb-24 lg:pb-0">
+				<EmailDetailHeader
+					subject={message.subject}
+					fromName={message.fromName}
+					fromAddress={message.fromAddress}
+					toAddresses={message.toAddresses}
+					receivedAt={message.receivedAt}
+					attachmentCount={message.attachmentCount}
+					attachmentDescriptors={message.attachmentDescriptors}
+					contentTruncated={message.contentTruncated}
+					from={from}
 				/>
-			) : drawerState.type === "item" ? (
-				<PlanningItemDrawer
-					source="inbox"
-					mode="item"
-					itemId={drawerState.itemId}
-					open
-					onOpenChange={(open) => {
-						if (!open) setDrawerState({ type: "closed" });
-					}}
+
+				<EmailBodyViewer
+					normalizedHtml={message.normalizedHtml}
+					normalizedText={message.normalizedText}
+					highlight={highlight}
 				/>
-			) : null}
-		</div>
+
+				<EmailCandidatesList
+					messageId={message._id}
+					candidates={message.candidates}
+					extractionRun={message.extractionRun}
+					isExtractionProcessing={message.isExtractionProcessing}
+					isWithheld={message.status === "withheld"}
+					missedExtractionFeedbackSubmitted={
+						message.missedExtractionFeedbackSubmitted
+					}
+					inflightCandidateId={inflightCandidateId}
+					onReviewCandidate={(candidate) =>
+						setDrawerState({ type: "candidate", candidate })
+					}
+					onOpenPromotedItem={(itemId) =>
+						setDrawerState({ type: "item", itemId })
+					}
+					onApproveCandidate={(id) => void handleApprove(id)}
+					onDismissCandidate={(id) => void handleDismiss(id)}
+				/>
+
+				{drawerState.type === "candidate" ? (
+					<PlanningItemDrawer
+						source="inbox"
+						mode="candidate"
+						candidate={drawerState.candidate}
+						open
+						onViewFullEmail={() => setDrawerState({ type: "closed" })}
+						onOpenChange={(open) => {
+							if (!open) setDrawerState({ type: "closed" });
+						}}
+					/>
+				) : drawerState.type === "item" ? (
+					<PlanningItemDrawer
+						source="inbox"
+						mode="item"
+						itemId={drawerState.itemId}
+						open
+						onOpenChange={(open) => {
+							if (!open) setDrawerState({ type: "closed" });
+						}}
+					/>
+				) : null}
+			</div>
+		</KidTagsProvider>
 	);
 };

@@ -1,6 +1,8 @@
 import { Badge, TypeBadge } from "@solenne/ui";
 import { AlertTriangle, Calendar, Pencil } from "lucide-react";
+import { KidTagChip } from "@/components/kids/KidTagChip";
 import { getItemType } from "@/lib/itemTypeConfig";
+import { useKidTags } from "@/lib/kidTags";
 import { getDraftDateLabel, type QuickCreateDraft } from "./quickCreateShared";
 
 interface QuickCreateDraftListProps {
@@ -23,6 +25,7 @@ export const QuickCreateDraftList = ({
 	onAddAll,
 	primaryActionLabel,
 }: QuickCreateDraftListProps) => {
+	const { kidById } = useKidTags();
 	const remaining = drafts.length - createdIndices.size;
 	const allCreated = remaining <= 0;
 
@@ -32,6 +35,7 @@ export const QuickCreateDraftList = ({
 				{drafts.map((draft, index) => {
 					const date = getDraftDateLabel(draft);
 					const created = createdIndices.has(index);
+					const kid = draft.kidId ? kidById.get(draft.kidId) : undefined;
 					return (
 						<div
 							// biome-ignore lint/suspicious/noArrayIndexKey: drafts are a stable parse snapshot
@@ -58,6 +62,7 @@ export const QuickCreateDraftList = ({
 											{date}
 										</span>
 									) : null}
+									{kid ? <KidTagChip kid={kid} /> : null}
 									{draft.requiresReview ? (
 										<span className="flex items-center gap-1 text-xs text-type-deadline">
 											<AlertTriangle className="h-3 w-3" />

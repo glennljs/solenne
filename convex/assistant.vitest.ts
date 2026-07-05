@@ -1100,6 +1100,254 @@ describe("assistant proposals", () => {
 		expect(item?.ownerUserId).toBe(userId);
 	});
 
+	test("carries kid tags on create drafts through confirm, accepting untagged drafts", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const asUser = t.withIdentity(asUserIdentity(userId));
+		await asUser.mutation(api.kids.create, { householdId, name: "Maya" });
+		const [kid] = await asUser.query(api.kids.list, { householdId });
+		const baseDraft = {
+			actionability: "action",
+			type: "task",
+			title: "Pack tennis racket",
+			summary: null,
+			location: null,
+			dueAt: null,
+			startAt: null,
+			endAt: null,
+			allDay: null,
+			confidenceScore: null,
+			requiresReview: false,
+			ambiguousTimingText: null,
+			evidenceText: null,
+		} as const;
+		// Quickcreate drafts always carry kidId (null when no kid was named), so
+		// the proposal validator must accept both tagged and null-tagged drafts.
+		const proposal = await asUser.mutation(
+			internal.assistant.createCreateItemsProposalFromTool,
+			{
+				componentThreadId,
+				componentMessageId: "msg-create-kid",
+				toolCallId: "tool-create-kid",
+				text: "Pack tennis racket for Maya, buy sunscreen",
+				drafts: [
+					{ ...baseDraft, kidId: kid!._id },
+					{ ...baseDraft, title: "Buy sunscreen", kidId: null },
+				],
+			},
+		);
+
+		const applied = await asUser.mutation(api.assistant.confirmProposal, {
+			proposalId: proposal.proposalId,
+		});
+
+		expect(applied.status).toBe("applied");
+		const [taggedItemId, untaggedItemId] = applied.resultItemIds ?? [];
+		const taggedItem = await t.run(async (ctx) =>
+			ctx.db.get(taggedItemId as Id<"items">),
+		);
+		const untaggedItem = await t.run(async (ctx) =>
+			ctx.db.get(untaggedItemId as Id<"items">),
+		);
+		expect(taggedItem?.kidId).toBe(kid!._id);
+		expect(untaggedItem?.kidId).toBeUndefined();
+	});
+
+	test("resolveKidForTool matches aliases case-insensitively and lists kids on a miss", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const asUser = t.withIdentity(asUserIdentity(userId));
+		await asUser.mutation(api.kids.create, {
+			householdId,
+			name: "Maya",
+			aliases: ["May"],
+		});
+		const [kid] = await asUser.query(api.kids.list, { householdId });
+
+		const resolved = await asUser.query(internal.assistant.resolveKidForTool, {
+			componentThreadId,
+			kidName: "may",
+		});
+		expect(resolved).toEqual({
+			status: "ok",
+			kidId: kid!._id,
+			kidName: "Maya",
+		});
+
+		const missed = await asUser.query(internal.assistant.resolveKidForTool, {
+			componentThreadId,
+			kidName: "Bob",
+		});
+		expect(missed).toMatchObject({ status: "needs_clarification" });
+		expect((missed as { message: string }).message).toContain('"Maya"');
+	});
+
+	test("updateItem kid change tags and clears the kid on a confirmed item", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const asUser = t.withIdentity(asUserIdentity(userId));
+		await asUser.mutation(api.kids.create, { householdId, name: "Maya" });
+		const [kid] = await asUser.query(api.kids.list, { householdId });
+		const itemId = await seedItem(t, {
+			householdId,
+			title: "Swimming lesson",
+			now,
+		});
+
+		const tagProposal = await asUser.mutation(
+			internal.assistant.createUpdateItemProposalFromTool,
+			{
+				componentThreadId,
+				componentMessageId: "msg-kid-tag",
+				toolCallId: "tool-kid-tag",
+				itemId,
+				fields: { kidId: kid!._id },
+			},
+		);
+		await asUser.mutation(api.assistant.confirmProposal, {
+			proposalId: requireProposalId(tagProposal),
+		});
+		let item = await t.run(async (ctx) => ctx.db.get(itemId));
+		expect(item?.kidId).toBe(kid!._id);
+
+		const clearProposal = await asUser.mutation(
+			internal.assistant.createUpdateItemProposalFromTool,
+			{
+				componentThreadId,
+				componentMessageId: "msg-kid-clear",
+				toolCallId: "tool-kid-clear",
+				itemId,
+				fields: { kidId: null },
+			},
+		);
+		await asUser.mutation(api.assistant.confirmProposal, {
+			proposalId: requireProposalId(clearProposal),
+		});
+		item = await t.run(async (ctx) => ctx.db.get(itemId));
+		expect(item?.kidId).toBeUndefined();
+	});
+
+	test("updateItem tool resolves a kid-name change into a kidId field", async () => {
+		const runQuery = vi.fn(async () => ({
+			status: "ok",
+			kidId: "kid-123",
+			kidName: "Maya",
+		}));
+		const runMutation = vi.fn(async () => ({
+			status: "proposal",
+			proposalId: "proposal-123",
+		}));
+		const updateTool = itemTools.updateItem as unknown as {
+			execute: (
+				this: {
+					ctx: {
+						threadId: string;
+						promptMessageId: string;
+						runQuery: typeof runQuery;
+						runMutation: typeof runMutation;
+					};
+				},
+				input: {
+					itemId: string;
+					changes: Array<{ field: string; value: unknown }>;
+				},
+				options: { toolCallId: string },
+			) => Promise<unknown>;
+		};
+		const ctx = {
+			threadId: "component-thread",
+			promptMessageId: "prompt-message",
+			runQuery,
+			runMutation,
+		};
+
+		await updateTool.execute.call(
+			{ ctx },
+			{ itemId: "item-1", changes: [{ field: "kid", value: "Maya" }] },
+			{ toolCallId: "tool-kid" },
+		);
+		expect(runQuery).toHaveBeenCalledWith(
+			internal.assistant.resolveKidForTool,
+			{ componentThreadId: "component-thread", kidName: "Maya" },
+		);
+		expect(runMutation).toHaveBeenCalledWith(
+			internal.assistant.createUpdateItemProposalFromTool,
+			expect.objectContaining({ fields: { kidId: "kid-123" } }),
+		);
+
+		// A null kid change clears the tag without a roster lookup.
+		runQuery.mockClear();
+		runMutation.mockClear();
+		await updateTool.execute.call(
+			{ ctx },
+			{ itemId: "item-1", changes: [{ field: "kid", value: null }] },
+			{ toolCallId: "tool-kid-clear" },
+		);
+		expect(runQuery).not.toHaveBeenCalled();
+		expect(runMutation).toHaveBeenCalledWith(
+			internal.assistant.createUpdateItemProposalFromTool,
+			expect.objectContaining({ fields: { kidId: null } }),
+		);
+	});
+
+	test("assignItemByName explains that kid names are tags, not owners", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const asUser = t.withIdentity(asUserIdentity(userId));
+		await asUser.mutation(api.kids.create, { householdId, name: "Maya" });
+		await seedItem(t, { householdId, title: "Tennis practice", now });
+
+		const result = await asUser.mutation(
+			internal.assistant.createAssignProposalByNameFromTool,
+			{
+				componentThreadId,
+				componentMessageId: "msg-assign-kid",
+				toolCallId: "tool-assign-kid",
+				itemQuery: "Tennis practice",
+				ownerName: "Maya",
+			},
+		);
+		expect(result).toMatchObject({ status: "needs_clarification" });
+		expect((result as { message: string }).message).toContain("registered kid");
+	});
+
+	test("listItemsForTool filters by kidId and labels items with kidName", async () => {
+		const t = createTest();
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+		const { componentThreadId } = await createAssistantThread(t, userId);
+		const asUser = t.withIdentity(asUserIdentity(userId));
+		await asUser.mutation(api.kids.create, { householdId, name: "Maya" });
+		const [kid] = await asUser.query(api.kids.list, { householdId });
+		const dueAt = now + 24 * 60 * 60 * 1_000;
+		const mayaItemId = await seedItem(t, {
+			householdId,
+			title: "Swim meet",
+			now,
+			dueAt,
+		});
+		await seedItem(t, { householdId, title: "Buy groceries", now, dueAt });
+		await t.run(async (ctx) => ctx.db.patch(mayaItemId, { kidId: kid!._id }));
+
+		const result = await asUser.query(internal.assistant.listItemsForTool, {
+			componentThreadId,
+			kidId: kid!._id,
+		});
+		expect(result.items).toHaveLength(1);
+		expect(result.items[0]).toMatchObject({
+			title: "Swim meet",
+			kidName: "Maya",
+		});
+	});
+
 	test("defaults omitted create draft owners to the current user in multi-member households", async () => {
 		const t = createTest();
 		const now = Date.parse("2026-06-03T00:00:00Z");

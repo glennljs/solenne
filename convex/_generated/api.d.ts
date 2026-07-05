@@ -34,6 +34,7 @@ import type * as ingestion from "../ingestion.js";
 import type * as ingestion_actions from "../ingestion_actions.js";
 import type * as invites from "../invites.js";
 import type * as items from "../items.js";
+import type * as kids from "../kids.js";
 import type * as lib_account_deletion from "../lib/account_deletion.js";
 import type * as lib_actionability from "../lib/actionability.js";
 import type * as lib_actionableCounts from "../lib/actionableCounts.js";
@@ -62,6 +63,7 @@ import type * as lib_inbound_recursion_guard from "../lib/inbound_recursion_guar
 import type * as lib_itemDates from "../lib/itemDates.js";
 import type * as lib_itemVisibility from "../lib/itemVisibility.js";
 import type * as lib_item_read_model from "../lib/item_read_model.js";
+import type * as lib_kids from "../lib/kids.js";
 import type * as lib_llm_analytics from "../lib/llm_analytics.js";
 import type * as lib_localDay from "../lib/localDay.js";
 import type * as lib_notification_email_templates from "../lib/notification_email_templates.js";
@@ -117,6 +119,7 @@ declare const fullApi: ApiFromModules<{
   ingestion_actions: typeof ingestion_actions;
   invites: typeof invites;
   items: typeof items;
+  kids: typeof kids;
   "lib/account_deletion": typeof lib_account_deletion;
   "lib/actionability": typeof lib_actionability;
   "lib/actionableCounts": typeof lib_actionableCounts;
@@ -145,6 +148,7 @@ declare const fullApi: ApiFromModules<{
   "lib/itemDates": typeof lib_itemDates;
   "lib/itemVisibility": typeof lib_itemVisibility;
   "lib/item_read_model": typeof lib_item_read_model;
+  "lib/kids": typeof lib_kids;
   "lib/llm_analytics": typeof lib_llm_analytics;
   "lib/localDay": typeof lib_localDay;
   "lib/notification_email_templates": typeof lib_notification_email_templates;

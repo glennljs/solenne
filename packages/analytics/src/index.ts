@@ -143,6 +143,14 @@ export type AnalyticsEvents = {
 	inbox_item_snoozed: { preset: "tomorrow" | "nextWeek" };
 	inbox_assignee_filter_changed: { value: "mine" | "everyone" | "user" };
 	calendar_assignee_filter_changed: { value: "mine" | "everyone" | "user" };
+	// Kid ids are household data; only report all-vs-specific.
+	inbox_kid_filter_changed: { value: "all" | "kid" };
+	calendar_kid_filter_changed: { value: "all" | "kid" };
+	kid_created: Record<string, never>;
+	kid_updated: {
+		action: "rename" | "aliases" | "color" | "archive" | "unarchive";
+	};
+	candidate_kid_changed: { cleared: boolean };
 	item_created: { source: "calendar" | "inbox" };
 	item_updated: { source: "drawer" };
 	item_dismissed: { source: "drawer" };

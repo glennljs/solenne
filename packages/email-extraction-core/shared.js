@@ -1,8 +1,8 @@
 import { casual } from "chrono-node";
 import { DateTime, FixedOffsetZone, IANAZone } from "luxon";
 
-export const EXTRACTION_PROMPT_VERSION = "email-extraction-v11";
-export const INSTRUCTION_PROMPT_VERSION = "instruction-extraction-v3";
+export const EXTRACTION_PROMPT_VERSION = "email-extraction-v12";
+export const INSTRUCTION_PROMPT_VERSION = "instruction-extraction-v4";
 export const MAX_EXTRACTION_INPUT_LENGTH = 12_000;
 export const DATE_FORMAT_PREFERENCE_VALUES = Object.freeze([
 	"month_day",
@@ -28,6 +28,10 @@ export const NO_CANDIDATE_REASON_VALUES = Object.freeze([
 ]);
 export const EXTRACTION_PROMPT_INPUT_PLACEHOLDER = "{{EMAIL_INPUT}}";
 export const INSTRUCTION_PROMPT_INPUT_PLACEHOLDER = "{{INSTRUCTION_INPUT}}";
+// Replaced with the household kid roster + tagging rules when the household
+// has kids configured, and with an empty string otherwise — so zero-kid
+// households get a byte-identical prompt to the pre-kid-tags template.
+export const KID_CONTEXT_PLACEHOLDER = "{{KID_CONTEXT}}";
 
 const MONTH_PATTERN =
 	/\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/i;
@@ -1113,22 +1117,63 @@ export const DEFAULT_EXTRACTION_PROMPT_INSTRUCTIONS = [
 		"Example output for a single email with multiple facts:",
 		'{"candidates":[{"actionability":"action","itemType":"event","title":"Year 4 science field trip","summary":"Field trip to Botanic Gardens. Pack a sun hat and water bottle.","location":"Botanic Gardens","dueText":null,"startText":"Tuesday, April 16","endText":null,"allDay":true,"confidenceScore":0.84,"requiresReview":true,"evidenceText":"Field trip to Botanic Gardens on Tuesday, April 16"},{"actionability":"action","itemType":"form","title":"Return signed field trip permission slip","summary":"Permission slip required for the Year 4 science field trip","location":null,"dueText":"Friday, April 12","startText":null,"endText":null,"allDay":null,"confidenceScore":0.78,"requiresReview":true,"evidenceText":"Permission slip due Friday, April 12"}],"noCandidateReason":null}',
 ].join("\n");
-export function getDefaultExtractionPromptTemplate() {
-	return `${DEFAULT_EXTRACTION_PROMPT_INSTRUCTIONS}\n\nEmail:\n${EXTRACTION_PROMPT_INPUT_PLACEHOLDER}`;
+function formatKidRosterLine(kid) {
+	const name = cleanInline(kid?.name);
+	if (!name) return undefined;
+	const aliases = Array.isArray(kid?.aliases)
+		? kid.aliases.map((alias) => cleanInline(alias)).filter(Boolean)
+		: [];
+	return aliases.length > 0
+		? `- ${name} (also known as: ${aliases.join(", ")})`
+		: `- ${name}`;
 }
-export function buildExtractionPrompt(extractionText, { promptTemplateOverride } = {}) {
+
+function buildKidRoster(kids) {
+	if (!Array.isArray(kids)) return [];
+	return kids.map(formatKidRosterLine).filter(Boolean);
+}
+
+// Kid roster + tagging rules injected into the email extraction prompt. The
+// canonical-name-or-listed-alias rule is the wrong-tag guardrail: a wrong-kid
+// tag is worse than no tag, so the model must never infer.
+export function buildExtractionKidContext(kids) {
+	const roster = buildKidRoster(kids);
+	if (roster.length === 0) return "";
+	return [
+		"Children in this household:",
+		...roster,
+		"Kid tagging rules:",
+		"Include a kidName field in every candidate object.",
+		"Set kidName to the canonical name of exactly one child listed above (never an alias spelling, never a name that is not listed) only when that child's name or a listed alias explicitly appears in the email text that the candidate is about.",
+		"Tag per candidate, not per email: when an email mentions different children for different items, each candidate carries the child it is about.",
+		'Use kidName=null when the email does not name a listed child for that candidate — for example "your child", "your daughter", an unlisted name, or a generic class announcement. Never guess or infer which child an item is about.',
+	].join("\n");
+}
+
+export function getDefaultExtractionPromptTemplate() {
+	return `${DEFAULT_EXTRACTION_PROMPT_INSTRUCTIONS}${KID_CONTEXT_PLACEHOLDER}\n\nEmail:\n${EXTRACTION_PROMPT_INPUT_PLACEHOLDER}`;
+}
+export function buildExtractionPrompt(
+	extractionText,
+	{ promptTemplateOverride, kids } = {},
+) {
 	const promptTemplate =
 		typeof promptTemplateOverride === "string" &&
 		promptTemplateOverride.trim().length > 0
 			? promptTemplateOverride
 			: getDefaultExtractionPromptTemplate();
-	if (promptTemplate.includes(EXTRACTION_PROMPT_INPUT_PLACEHOLDER)) {
-		return promptTemplate.replaceAll(
+	const kidContext = buildExtractionKidContext(kids);
+	const rendered = promptTemplate.replaceAll(
+		KID_CONTEXT_PLACEHOLDER,
+		kidContext ? `\n\n${kidContext}` : "",
+	);
+	if (rendered.includes(EXTRACTION_PROMPT_INPUT_PLACEHOLDER)) {
+		return rendered.replaceAll(
 			EXTRACTION_PROMPT_INPUT_PLACEHOLDER,
 			extractionText,
 		);
 	}
-	return `${promptTemplate.trim()}\n\nEmail:\n${extractionText}`;
+	return `${rendered.trim()}\n\nEmail:\n${extractionText}`;
 }
 
 export const DEFAULT_INSTRUCTION_PROMPT_INSTRUCTIONS = [
@@ -1173,8 +1218,25 @@ export const DEFAULT_INSTRUCTION_PROMPT_INSTRUCTIONS = [
 	'Instruction: "create tennis practice this friday afternoon at 5pm at Sports Hub. reminder to bring racket and water" -> {"drafts":[{"actionability":"action","itemType":"event","title":"Tennis practice","summary":"Bring racket and water.","location":"Sports Hub","dueText":null,"startText":"this friday afternoon at 5pm","endText":null,"allDay":false,"confidenceScore":0.9,"requiresReview":true,"evidenceText":"tennis practice this friday afternoon at 5pm at Sports Hub"}],"needsClarification":null}',
 ].join("\n");
 
+// Instruction-mode variant of the kid context: quick-create text is a direct
+// user instruction ("swim kit for Maya fri"), but the same never-guess rule
+// applies.
+export function buildInstructionKidContext(kids) {
+	const roster = buildKidRoster(kids);
+	if (roster.length === 0) return "";
+	return [
+		"Children in this household:",
+		...roster,
+		"Kid tagging rules:",
+		"Include a kidName field in every draft object.",
+		"Set kidName to the canonical name of exactly one child listed above only when the instruction names that child or a listed alias.",
+		"Use kidName=null when the instruction does not name a listed child. Never guess.",
+		"A child reference answers who the item is about; assignment phrases like assigned to or for me still describe adult ownership, not kidName.",
+	].join("\n");
+}
+
 export function getDefaultInstructionPromptTemplate() {
-	return `${DEFAULT_INSTRUCTION_PROMPT_INSTRUCTIONS}\n\nContext:\nCurrent timestamp: {{NOW_ISO}}\nHousehold timezone: {{TIMEZONE}}\nDate format preference: {{DATE_FORMAT_PREFERENCE}}\n\nInstruction:\n${INSTRUCTION_PROMPT_INPUT_PLACEHOLDER}`;
+	return `${DEFAULT_INSTRUCTION_PROMPT_INSTRUCTIONS}\n\nContext:\nCurrent timestamp: {{NOW_ISO}}\nHousehold timezone: {{TIMEZONE}}\nDate format preference: {{DATE_FORMAT_PREFERENCE}}${KID_CONTEXT_PLACEHOLDER}\n\nInstruction:\n${INSTRUCTION_PROMPT_INPUT_PLACEHOLDER}`;
 }
 
 export function buildInstructionExtractionPrompt(
@@ -1184,6 +1246,7 @@ export function buildInstructionExtractionPrompt(
 		nowIso,
 		timezone,
 		dateFormatPreference,
+		kids,
 	} = {},
 ) {
 	const promptTemplate =
@@ -1191,6 +1254,7 @@ export function buildInstructionExtractionPrompt(
 		promptTemplateOverride.trim().length > 0
 			? promptTemplateOverride
 			: getDefaultInstructionPromptTemplate();
+	const kidContext = buildInstructionKidContext(kids);
 	const substitutions = new Map([
 		["{{NOW_ISO}}", cleanInline(nowIso) ?? new Date().toISOString()],
 		["{{TIMEZONE}}", cleanInline(timezone) ?? "UTC"],
@@ -1198,6 +1262,7 @@ export function buildInstructionExtractionPrompt(
 			"{{DATE_FORMAT_PREFERENCE}}",
 			normalizeDateFormatPreference(dateFormatPreference) ?? "day_month",
 		],
+		[KID_CONTEXT_PLACEHOLDER, kidContext ? `\n${kidContext}` : ""],
 		[INSTRUCTION_PROMPT_INPUT_PLACEHOLDER, instructionText],
 	]);
 	let rendered = promptTemplate;
@@ -1213,7 +1278,53 @@ export function buildInstructionExtractionPrompt(
 	return `${rendered.trim()}\n\nInstruction:\n${instructionText}`;
 }
 
-export function getExtractionResponseSchema() {
+// Shared candidate/draft object schema. kidName is only present when the
+// household has kids configured, so zero-kid households keep the exact
+// pre-kid-tags schema (and prompt).
+function buildCandidateObjectSchema({ includeKidName = false } = {}) {
+	return {
+		type: "object",
+		additionalProperties: false,
+		required: [
+			"actionability",
+			"itemType",
+			"title",
+			"summary",
+			"location",
+			"dueText",
+			"startText",
+			"endText",
+			"allDay",
+			"confidenceScore",
+			"requiresReview",
+			"evidenceText",
+			...(includeKidName ? ["kidName"] : []),
+		],
+		properties: {
+			actionability: {
+				type: "string",
+				enum: ACTIONABILITY_VALUES,
+			},
+			itemType: {
+				type: "string",
+				enum: ITEM_TYPES,
+			},
+			title: { type: "string" },
+			summary: { type: ["string", "null"] },
+			location: { type: ["string", "null"] },
+			dueText: { type: ["string", "null"] },
+			startText: { type: ["string", "null"] },
+			endText: { type: ["string", "null"] },
+			allDay: { type: ["boolean", "null"] },
+			confidenceScore: { type: ["number", "null"] },
+			requiresReview: { type: "boolean" },
+			evidenceText: { type: ["string", "null"] },
+			...(includeKidName ? { kidName: { type: ["string", "null"] } } : {}),
+		},
+	};
+}
+
+export function getExtractionResponseSchema({ includeKidName = false } = {}) {
 	return {
 		name: "email_extraction_response",
 		strict: true,
@@ -1224,44 +1335,7 @@ export function getExtractionResponseSchema() {
 			properties: {
 				candidates: {
 					type: "array",
-					items: {
-						type: "object",
-						additionalProperties: false,
-						required: [
-							"actionability",
-							"itemType",
-							"title",
-							"summary",
-							"location",
-							"dueText",
-							"startText",
-							"endText",
-							"allDay",
-							"confidenceScore",
-							"requiresReview",
-							"evidenceText",
-						],
-						properties: {
-							actionability: {
-								type: "string",
-								enum: ACTIONABILITY_VALUES,
-							},
-							itemType: {
-								type: "string",
-								enum: ITEM_TYPES,
-							},
-							title: { type: "string" },
-							summary: { type: ["string", "null"] },
-							location: { type: ["string", "null"] },
-							dueText: { type: ["string", "null"] },
-							startText: { type: ["string", "null"] },
-							endText: { type: ["string", "null"] },
-							allDay: { type: ["boolean", "null"] },
-							confidenceScore: { type: ["number", "null"] },
-							requiresReview: { type: "boolean" },
-							evidenceText: { type: ["string", "null"] },
-						},
-					},
+					items: buildCandidateObjectSchema({ includeKidName }),
 				},
 				noCandidateReason: {
 					type: ["string", "null"],
@@ -1272,7 +1346,7 @@ export function getExtractionResponseSchema() {
 	};
 }
 
-export function getInstructionResponseSchema() {
+export function getInstructionResponseSchema({ includeKidName = false } = {}) {
 	return {
 		name: "instruction_extraction_response",
 		strict: true,
@@ -1283,44 +1357,7 @@ export function getInstructionResponseSchema() {
 			properties: {
 				drafts: {
 					type: "array",
-					items: {
-						type: "object",
-						additionalProperties: false,
-						required: [
-							"actionability",
-							"itemType",
-							"title",
-							"summary",
-							"location",
-							"dueText",
-							"startText",
-							"endText",
-							"allDay",
-							"confidenceScore",
-							"requiresReview",
-							"evidenceText",
-						],
-						properties: {
-							actionability: {
-								type: "string",
-								enum: ACTIONABILITY_VALUES,
-							},
-							itemType: {
-								type: "string",
-								enum: ITEM_TYPES,
-							},
-							title: { type: "string" },
-							summary: { type: ["string", "null"] },
-							location: { type: ["string", "null"] },
-							dueText: { type: ["string", "null"] },
-							startText: { type: ["string", "null"] },
-							endText: { type: ["string", "null"] },
-							allDay: { type: ["boolean", "null"] },
-							confidenceScore: { type: ["number", "null"] },
-							requiresReview: { type: "boolean" },
-							evidenceText: { type: ["string", "null"] },
-						},
-					},
+					items: buildCandidateObjectSchema({ includeKidName }),
 				},
 				needsClarification: { type: ["string", "null"] },
 			},
@@ -1401,6 +1438,11 @@ export function parseExtractionResponse(payload) {
 					"evidence",
 					"reason",
 				]),
+				kidName: getCandidateString(candidate, [
+					"kidName",
+					"kid",
+					"childName",
+				]),
 			},
 		];
 	});
@@ -1430,6 +1472,9 @@ export function buildCandidateFingerprint(candidate) {
 		candidate.startText?.trim().toLowerCase() ?? "",
 		candidate.endText?.trim().toLowerCase() ?? "",
 		candidate.allDayHint === true ? "all-day" : "timed-or-unspecified",
+		// Sibling items that differ only by kid (e.g. one permission slip per
+		// child) must not dedupe into one candidate.
+		candidate.kidName?.trim().toLowerCase() ?? "",
 	]
 		.join("|")
 		.trim();

@@ -1,3 +1,4 @@
+import { useKidTags } from "@/lib/kidTags";
 import {
 	formatItemTime,
 	getCalendarItemBadgeClass,
@@ -13,9 +14,12 @@ type WeekItemButtonProps = {
 };
 
 export const WeekItemButton = ({ item, onOpenItem }: WeekItemButtonProps) => {
+	const { kidById, multiKid } = useKidTags();
 	const time = formatItemTime(item);
 	const itemType = getCalendarItemType(item.type);
-	const typeColor = getCalendarItemColor(itemType);
+	// Kid color wins over the type color in multi-kid households.
+	const kid = multiKid && item.kidId ? kidById.get(item.kidId) : undefined;
+	const typeColor = kid?.colorHex ?? getCalendarItemColor(itemType);
 
 	return (
 		<button

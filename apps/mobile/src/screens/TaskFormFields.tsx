@@ -5,6 +5,7 @@ import { Pressable, ScrollView, Switch, Text, View } from "react-native";
 
 import { Input } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
+import { type KidTag, kidFirstName } from "@/lib/kidTags";
 import { DateTimeField } from "./DateTimeField";
 import type { TaskMembers } from "./TaskEditorTypes";
 import {
@@ -20,6 +21,9 @@ import {
 type TaskFormFieldsProps = {
 	form: MobilePlanningFormState;
 	members: TaskMembers;
+	// Pickable kids (active, plus the currently tagged kid when archived so an
+	// existing tag still renders and survives an unrelated edit).
+	kids?: KidTag[];
 	showAssignee: boolean;
 	hasTiming: boolean;
 	onFieldChange: <K extends keyof MobilePlanningFormState>(
@@ -34,6 +38,7 @@ type TaskFormFieldsProps = {
 export const TaskFormFields = ({
 	form,
 	members,
+	kids,
 	showAssignee,
 	hasTiming,
 	onFieldChange,
@@ -44,6 +49,7 @@ export const TaskFormFields = ({
 	const startValue = valueToDate(form.startAt, form.allDay);
 	const endValue = valueToDate(form.endAt, form.allDay);
 	const dueValue = valueToDate(form.dueAt, form.allDay);
+	const showKids = (kids?.length ?? 0) > 0;
 
 	return (
 		<View className="gap-4">
@@ -298,6 +304,74 @@ export const TaskFormFields = ({
 										)}
 									>
 										{firstName}
+									</Text>
+								</Pressable>
+							);
+						})}
+					</View>
+				</View>
+			) : null}
+
+			{showKids ? (
+				<View className="gap-2">
+					<Text className="text-sage-dark font-mono-medium text-[10px] tracking-[1.4px] uppercase">
+						Kid
+					</Text>
+					<View className="flex-row flex-wrap gap-[6px]">
+						<Pressable
+							className={clsx(
+								"rounded-full border px-3 py-[6px]",
+								!form.kidId
+									? "bg-sage border-sage"
+									: "bg-oat-light border-oat-light",
+							)}
+							onPress={() => onFieldChange("kidId", "")}
+						>
+							<Text
+								className={clsx(
+									"font-body-medium text-[13px]",
+									!form.kidId ? "text-surface" : "text-espresso-50",
+								)}
+							>
+								No kid
+							</Text>
+						</Pressable>
+						{kids?.map((kid) => {
+							const selected = form.kidId === kid._id;
+							return (
+								<Pressable
+									key={kid._id}
+									className="items-center flex-row gap-[6px] rounded-full border px-3 py-[6px]"
+									style={
+										selected
+											? {
+													backgroundColor: mixColor(
+														kid.colorHex,
+														0.26,
+														"#ffffff",
+													),
+													borderColor: mixColor(kid.colorHex, 0.42, "#ffffff"),
+												}
+											: {
+													backgroundColor: solenneColors.oatLight,
+													borderColor: solenneColors.oatLight,
+												}
+									}
+									onPress={() => onFieldChange("kidId", kid._id)}
+								>
+									<View
+										className="rounded-full h-[7px] w-[7px]"
+										style={{ backgroundColor: kid.colorHex }}
+									/>
+									<Text
+										className="font-body-medium text-[13px]"
+										style={
+											selected
+												? { color: mixColor(kid.colorHex, 0.74, "#000000") }
+												: { color: solenneColors.espresso50 }
+										}
+									>
+										{kidFirstName(kid.name)}
 									</Text>
 								</Pressable>
 							);

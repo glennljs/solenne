@@ -88,6 +88,12 @@ import {
 	serializeAssistantToolItem,
 	serializeToolItemEvent,
 } from "./lib/item_read_model";
+import {
+	listActiveKidsForHousehold,
+	listKidsForHousehold,
+	requireKidInHousehold,
+	resolveKidNameToKidId,
+} from "./lib/kids";
 import { captureAiGeneration } from "./lib/llm_analytics";
 import {
 	getCandidateMessagesById,
@@ -1267,6 +1273,25 @@ export const createAssignProposalByNameFromTool = internalMutation({
 				ownerName,
 			);
 			if (ownerResolution.kind === "none") {
+				// A kid name here almost always means the user wants the kid tag,
+				// not ownership — kids are never assignable owners.
+				const kids = await listActiveKidsForHousehold(ctx, thread.householdId);
+				const matchedKidId = resolveKidNameToKidId(
+					kids.map((kid) => ({
+						kidId: kid._id,
+						name: kid.name,
+						aliases: kid.aliases,
+					})),
+					ownerName,
+				);
+				if (matchedKidId) {
+					const kidLabel =
+						kids.find((kid) => kid._id === matchedKidId)?.name ?? ownerName;
+					return {
+						status: "needs_clarification",
+						message: `"${kidLabel}" is a registered kid, not a household member, so they can't own items. To mark "${item.title}" as being about ${kidLabel}, set the kid tag instead via updateItem with a kid change.`,
+					};
+				}
 				return {
 					status: "needs_clarification",
 					message: `I couldn't find an active household member named "${ownerName}". Who should I assign "${item.title}" to?`,
@@ -1670,6 +1695,7 @@ export const listItemsForTool = internalQuery({
 		dateFrom: v.optional(v.number()),
 		dateTo: v.optional(v.number()),
 		dateField: v.optional(listItemsDateFieldValidator),
+		kidId: v.optional(v.id("kids")),
 		sort: v.optional(listItemsSortValidator),
 		includeDismissed: v.optional(v.boolean()),
 		limit: v.optional(v.number()),
@@ -1920,6 +1946,7 @@ export const listItemsForTool = internalQuery({
 			.filter((item) =>
 				args.ownerUserId ? item.ownerUserId === args.ownerUserId : true,
 			)
+			.filter((item) => (args.kidId ? item.kidId === args.kidId : true))
 			.filter((item) => {
 				if (args.dateFrom === undefined && args.dateTo === undefined)
 					return true;
@@ -1946,23 +1973,31 @@ export const listItemsForTool = internalQuery({
 			});
 		const page = filtered.slice(0, limit);
 		const hasMore = filtered.length > limit || sourceMayHaveMore;
-		const members = await ctx.db
-			.query("householdMembers")
-			.withIndex("by_householdId_and_status", (q) =>
-				q.eq("householdId", thread.householdId).eq("status", "active"),
-			)
-			.take(50);
+		const [members, householdKids] = await Promise.all([
+			ctx.db
+				.query("householdMembers")
+				.withIndex("by_householdId_and_status", (q) =>
+					q.eq("householdId", thread.householdId).eq("status", "active"),
+				)
+				.take(50),
+			// Include archived kids so items tagged before an archive keep a label.
+			listKidsForHousehold(ctx, thread.householdId),
+		]);
 		const ownerNames = new Map(
 			members.map((member) => [
 				member.userId,
 				member.userName ?? member.userEmail ?? "Household member",
 			]),
 		);
+		const kidNames = new Map(
+			householdKids.map((kid) => [kid._id as string, kid.name]),
+		);
 		return {
 			items: page.map((item) =>
 				serializeAssistantToolItem(item, now, householdTimezone, {
 					currentUserId: thread.userId,
 					ownerNames,
+					kidNames,
 				}),
 			),
 			returnedCount: page.length,
@@ -2021,7 +2056,7 @@ export const getItemForTool = internalQuery({
 		if (!item || item.householdId !== thread.householdId) {
 			throw new ConvexError("Item not found");
 		}
-		const [household, members] = await Promise.all([
+		const [household, members, householdKids] = await Promise.all([
 			ctx.db.get(thread.householdId),
 			ctx.db
 				.query("householdMembers")
@@ -2029,12 +2064,16 @@ export const getItemForTool = internalQuery({
 					q.eq("householdId", thread.householdId).eq("status", "active"),
 				)
 				.take(50),
+			listKidsForHousehold(ctx, thread.householdId),
 		]);
 		const ownerNames = new Map(
 			members.map((member) => [
 				member.userId,
 				member.userName ?? member.userEmail ?? "Household member",
 			]),
+		);
+		const kidNames = new Map(
+			householdKids.map((kid) => [kid._id as string, kid.name]),
 		);
 		return {
 			...serializeAssistantToolItem(
@@ -2044,6 +2083,7 @@ export const getItemForTool = internalQuery({
 				{
 					currentUserId: thread.userId,
 					ownerNames,
+					kidNames,
 				},
 			),
 			evidenceText: item.evidenceText,
@@ -2207,6 +2247,70 @@ export const listHouseholdMembersForTool = internalQuery({
 	},
 });
 
+export const listKidsForTool = internalQuery({
+	args: {
+		componentThreadId: v.string(),
+	},
+	handler: async (ctx, args) => {
+		const thread = await requireAssistantThreadByComponentThreadId(
+			ctx,
+			args.componentThreadId,
+		);
+		const kids = await listActiveKidsForHousehold(ctx, thread.householdId);
+		// Names only: kid changes and filters resolve by name server-side, so the
+		// model never needs (or sees) kid ids.
+		return kids.map((kid) => ({
+			name: kid.name,
+			aliases: kid.aliases ?? [],
+		}));
+	},
+});
+
+export const resolveKidForTool = internalQuery({
+	args: {
+		componentThreadId: v.string(),
+		kidName: v.string(),
+	},
+	handler: async (
+		ctx,
+		args,
+	): Promise<
+		| { status: "ok"; kidId: Id<"kids">; kidName: string }
+		| { status: "needs_clarification"; message: string }
+	> => {
+		const thread = await requireAssistantThreadByComponentThreadId(
+			ctx,
+			args.componentThreadId,
+		);
+		const kids = await listActiveKidsForHousehold(ctx, thread.householdId);
+		if (kids.length === 0) {
+			return {
+				status: "needs_clarification",
+				message:
+					"This household has no registered kids yet. Kids can be added in household settings.",
+			};
+		}
+		const kidId = resolveKidNameToKidId(
+			kids.map((kid) => ({
+				kidId: kid._id,
+				name: kid.name,
+				aliases: kid.aliases,
+			})),
+			args.kidName,
+		);
+		if (!kidId) {
+			return {
+				status: "needs_clarification",
+				message: `I couldn't match "${args.kidName.trim()}" to one registered kid. Registered kids: ${kids
+					.map((kid) => `"${kid.name}"`)
+					.join(", ")}.`,
+			};
+		}
+		const kid = kids.find((entry) => entry._id === kidId);
+		return { status: "ok", kidId, kidName: kid?.name ?? args.kidName.trim() };
+	},
+});
+
 export const createCreateItemsProposalFromTool = internalMutation({
 	args: {
 		componentThreadId: v.string(),
@@ -2299,6 +2403,7 @@ export const createUpdateItemProposalFromTool = internalMutation({
 		}
 		const fields = args.fields;
 		assertNoModelGeneratedTimingFields(fields);
+		await requireKidInHousehold(ctx, thread.householdId, fields.kidId);
 		return await insertUpdateItemProposal(ctx, {
 			thread,
 			item,
@@ -2526,6 +2631,7 @@ export const createBulkItemActionProposalFromTool = internalMutation({
 		}
 		let fields: EditableItemPatch = args.fields ?? {};
 		assertNoModelGeneratedTimingFields(fields);
+		await requireKidInHousehold(ctx, thread.householdId, fields.kidId);
 		let resolvedTimingText: string | null = null;
 		if (args.operation === "updateFields" && args.timingText?.trim()) {
 			const household = await ctx.db.get(thread.householdId);
@@ -2722,6 +2828,7 @@ export const revisePendingProposalFromTool = internalMutation({
 		}
 		const patch: EditableItemPatch = args.fields ?? {};
 		assertNoModelGeneratedTimingFields(patch);
+		await requireKidInHousehold(ctx, thread.householdId, patch.kidId);
 		// Explicit ownerUserId wins; otherwise honor an ownerUserId inside fields.
 		const ownerInPatch = Object.hasOwn(patch, "ownerUserId");
 		const applyOwner = ownerProvided || ownerInPatch;

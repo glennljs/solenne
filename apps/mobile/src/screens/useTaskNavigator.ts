@@ -8,7 +8,7 @@ import { registerTaskResolver } from "@/screens/taskRouteResolvers";
 
 type OpenCreateTaskOptions = {
 	source?: TaskSource;
-	initialValues?: CreateItemDraft<Id<"users">>;
+	initialValues?: CreateItemDraft<Id<"users">, Id<"kids">>;
 };
 
 // The task editor used to be a bottom sheet opened imperatively through a context
@@ -62,8 +62,8 @@ export const useTaskNavigator = () => {
 		};
 
 		const openDraftEdit = (
-			draft: QuickCreateDraft<Id<"users">>,
-			onResolve: (edited: QuickCreateDraft<Id<"users">>) => void,
+			draft: QuickCreateDraft<Id<"users">, Id<"kids">>,
+			onResolve: (edited: QuickCreateDraft<Id<"users">, Id<"kids">>) => void,
 			options?: { source?: TaskSource },
 		) => {
 			const resolverId = registerTaskResolver(onResolve);

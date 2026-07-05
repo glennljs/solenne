@@ -16,26 +16,34 @@ export type PlanningTimingMode = "none" | "start" | "range" | "due";
 export type ItemTypeValue = (typeof ITEM_TYPE_OPTIONS)[number]["value"];
 export type ItemStatus = "new" | "active" | "done" | "dismissed";
 
-export type CreateItemDraft<TUserId extends string = string> = {
+export type CreateItemDraft<
+	TUserId extends string = string,
+	TKidId extends string = string,
+> = {
 	title?: string;
 	summary?: string;
 	location?: string;
 	itemType?: ItemTypeValue;
 	actionability?: "action" | "fyi";
 	ownerUserId?: TUserId;
+	kidId?: TKidId;
 	allDay?: boolean;
 	startAt?: number;
 	endAt?: number;
 	dueAt?: number;
 };
 
-export type PlanningFormState<TUserId extends string = string> = {
+export type PlanningFormState<
+	TUserId extends string = string,
+	TKidId extends string = string,
+> = {
 	title: string;
 	summary: string;
 	location: string;
 	itemType: ItemTypeValue;
 	actionability: "action" | "fyi";
 	ownerUserId: TUserId | "";
+	kidId: TKidId | "";
 	timingMode: PlanningTimingMode;
 	allDay: boolean;
 	startAt: string;
@@ -50,6 +58,7 @@ export const EMPTY_FORM: PlanningFormState = {
 	itemType: "task",
 	actionability: "action",
 	ownerUserId: "",
+	kidId: "",
 	timingMode: "none",
 	allDay: false,
 	startAt: "",
@@ -103,10 +112,13 @@ export const getPlanningTimingMode = (value: {
 	return "none";
 };
 
-export const setPlanningTimingMode = <TUserId extends string>(
-	form: PlanningFormState<TUserId>,
+export const setPlanningTimingMode = <
+	TUserId extends string,
+	TKidId extends string = string,
+>(
+	form: PlanningFormState<TUserId, TKidId>,
 	timingMode: PlanningTimingMode,
-): PlanningFormState<TUserId> => {
+): PlanningFormState<TUserId, TKidId> => {
 	if (timingMode === form.timingMode) return form;
 
 	if (timingMode === "none") {
@@ -159,8 +171,11 @@ export type PlanningValidationError = {
 	message: string;
 };
 
-export const getPlanningFormValidationError = <TUserId extends string>(
-	form: PlanningFormState<TUserId>,
+export const getPlanningFormValidationError = <
+	TUserId extends string,
+	TKidId extends string = string,
+>(
+	form: PlanningFormState<TUserId, TKidId>,
 ): PlanningValidationError | null => {
 	if (!form.title.trim()) {
 		return { field: "title", message: "Title is required." };
@@ -204,7 +219,10 @@ export const getPlanningFormValidationError = <TUserId extends string>(
 		: null;
 };
 
-export type EditablePlanningPayload<TUserId extends string = string> = {
+export type EditablePlanningPayload<
+	TUserId extends string = string,
+	TKidId extends string = string,
+> = {
 	title: string;
 	summary: string | null;
 	location: string | null;
@@ -212,15 +230,19 @@ export type EditablePlanningPayload<TUserId extends string = string> = {
 	type: ItemTypeValue;
 	actionability: "action" | "fyi";
 	ownerUserId: TUserId | null;
+	kidId: TKidId | null;
 	allDay: boolean | null;
 	startAt: number | null;
 	endAt: number | null;
 	dueAt: number | null;
 };
 
-export const buildEditablePlanningPayload = <TUserId extends string>(
-	form: PlanningFormState<TUserId>,
-): EditablePlanningPayload<TUserId> => {
+export const buildEditablePlanningPayload = <
+	TUserId extends string,
+	TKidId extends string = string,
+>(
+	form: PlanningFormState<TUserId, TKidId>,
+): EditablePlanningPayload<TUserId, TKidId> => {
 	const validationError = getPlanningFormValidationError(form);
 	if (validationError) {
 		throw new Error(validationError.message);
@@ -240,6 +262,7 @@ export const buildEditablePlanningPayload = <TUserId extends string>(
 			type: form.itemType,
 			actionability: form.actionability,
 			ownerUserId: form.ownerUserId || null,
+			kidId: form.kidId || null,
 			allDay,
 			startAt: null,
 			endAt: null,
@@ -256,6 +279,7 @@ export const buildEditablePlanningPayload = <TUserId extends string>(
 			type: form.itemType,
 			actionability: form.actionability,
 			ownerUserId: form.ownerUserId || null,
+			kidId: form.kidId || null,
 			allDay,
 			startAt: null,
 			endAt: null,
@@ -272,6 +296,7 @@ export const buildEditablePlanningPayload = <TUserId extends string>(
 			type: form.itemType,
 			actionability: form.actionability,
 			ownerUserId: form.ownerUserId || null,
+			kidId: form.kidId || null,
 			allDay,
 			startAt: parseInputValue(form.startAt, form.allDay),
 			endAt: null,
@@ -287,6 +312,7 @@ export const buildEditablePlanningPayload = <TUserId extends string>(
 		type: form.itemType,
 		actionability: form.actionability,
 		ownerUserId: form.ownerUserId || null,
+		kidId: form.kidId || null,
 		allDay,
 		startAt: parseInputValue(form.startAt, form.allDay),
 		endAt: parseInputValue(form.endAt, form.allDay),
@@ -294,9 +320,12 @@ export const buildEditablePlanningPayload = <TUserId extends string>(
 	};
 };
 
-export const formStatesMatch = <TUserId extends string>(
-	a: PlanningFormState<TUserId>,
-	b: PlanningFormState<TUserId>,
+export const formStatesMatch = <
+	TUserId extends string,
+	TKidId extends string = string,
+>(
+	a: PlanningFormState<TUserId, TKidId>,
+	b: PlanningFormState<TUserId, TKidId>,
 ): boolean =>
 	a.title === b.title &&
 	a.summary === b.summary &&
@@ -304,28 +333,36 @@ export const formStatesMatch = <TUserId extends string>(
 	a.itemType === b.itemType &&
 	a.actionability === b.actionability &&
 	a.ownerUserId === b.ownerUserId &&
+	a.kidId === b.kidId &&
 	a.timingMode === b.timingMode &&
 	a.allDay === b.allDay &&
 	a.startAt === b.startAt &&
 	a.endAt === b.endAt &&
 	a.dueAt === b.dueAt;
 
-export type PlanningRecordDraft<TUserId extends string = string> = {
+export type PlanningRecordDraft<
+	TUserId extends string = string,
+	TKidId extends string = string,
+> = {
 	title: string;
 	summary?: string;
 	location?: string;
 	itemType: ItemTypeValue;
 	actionability: "action" | "fyi";
 	ownerUserId?: TUserId;
+	kidId?: TKidId;
 	dueAt?: number;
 	startAt?: number;
 	endAt?: number;
 	allDay?: boolean;
 };
 
-export const createFormState = <TUserId extends string>(
-	record: PlanningRecordDraft<TUserId>,
-): PlanningFormState<TUserId> => {
+export const createFormState = <
+	TUserId extends string,
+	TKidId extends string = string,
+>(
+	record: PlanningRecordDraft<TUserId, TKidId>,
+): PlanningFormState<TUserId, TKidId> => {
 	const allDay = record.allDay ?? false;
 	return {
 		title: record.title,
@@ -334,6 +371,7 @@ export const createFormState = <TUserId extends string>(
 		itemType: record.itemType,
 		actionability: record.actionability,
 		ownerUserId: record.ownerUserId ?? "",
+		kidId: record.kidId ?? "",
 		timingMode: getPlanningTimingMode(record),
 		allDay,
 		startAt: formatInputValue(record.startAt, allDay),

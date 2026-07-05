@@ -4,12 +4,15 @@ import { Text, View } from "react-native";
 
 import { Button, TypeBadge } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
+import type { KidTag } from "@/lib/kidTags";
+import { KidTagChip } from "./KidTagChip";
 import type { QuickCreateDraftValue } from "./TaskSession";
 
 type TaskDraftListProps = {
 	drafts: QuickCreateDraftValue[];
 	createdIndices: ReadonlySet<number>;
 	busy: boolean;
+	kids?: KidTag[];
 	onEditDraft: (index: number) => void;
 	onAddAll: () => void;
 };
@@ -22,11 +25,13 @@ export const TaskDraftList = ({
 	drafts,
 	createdIndices,
 	busy,
+	kids,
 	onEditDraft,
 	onAddAll,
 }: TaskDraftListProps) => {
 	const remaining = drafts.length - createdIndices.size;
 	const allCreated = remaining <= 0;
+	const activeKids = kids ?? [];
 
 	return (
 		<View className="gap-3">
@@ -34,6 +39,9 @@ export const TaskDraftList = ({
 				{drafts.map((draft, index) => {
 					const date = getDraftDateLabel(draft);
 					const created = createdIndices.has(index);
+					const kid = draft.kidId
+						? activeKids.find((entry) => entry._id === draft.kidId)
+						: undefined;
 					return (
 						<View
 							// biome-ignore lint/suspicious/noArrayIndexKey: drafts are a stable parse snapshot
@@ -70,6 +78,7 @@ export const TaskDraftList = ({
 											</Text>
 										</View>
 									) : null}
+									{kid ? <KidTagChip kid={kid} /> : null}
 									{draft.requiresReview ? (
 										<View className="flex-row items-center gap-1">
 											<Feather

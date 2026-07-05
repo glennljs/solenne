@@ -24,6 +24,7 @@ import {
 } from "./lib/email_extraction";
 import { canonicalizeMessageForExtractionNode } from "./lib/email_extraction_node";
 import { resolveExtractedCandidateTiming } from "./lib/email_timing";
+import { resolveKidNameToKidId } from "./lib/kids";
 import { captureAiGeneration } from "./lib/llm_analytics";
 
 type NoExtractionReason =
@@ -96,7 +97,19 @@ export const processMessageExtraction = internalAction({
 			sentAt: message.sentAt,
 			receivedAt: message.receivedAt,
 		});
-		const inputHash = hashString(canonicalized.extractionText);
+		const householdKids = message.householdKids ?? [];
+		// Fold the kid roster into the input hash so re-forwarding an email after
+		// configuring kids re-extracts (and can now tag), while zero-kid
+		// households keep their existing hashes and never reprocess.
+		const kidHashSuffix =
+			householdKids.length > 0
+				? `\n\nkids:${householdKids
+						.map((kid) => [kid.name, ...kid.aliases].join(","))
+						.join(";")}`
+				: "";
+		const inputHash = hashString(
+			`${canonicalized.extractionText}${kidHashSuffix}`,
+		);
 
 		const existingRun = await ctx.runQuery(
 			internal.ingestion.getExistingRunForInput,
@@ -162,8 +175,12 @@ export const processMessageExtraction = internalAction({
 					: await provider.completeJson({
 							systemPrompt:
 								"You are a precise extraction system. Return a JSON object that matches the provided schema.",
-							userPrompt: buildExtractionPrompt(canonicalized.extractionText),
-							responseSchema: getExtractionResponseSchema(),
+							userPrompt: buildExtractionPrompt(canonicalized.extractionText, {
+								kids: householdKids,
+							}),
+							responseSchema: getExtractionResponseSchema({
+								includeKidName: householdKids.length > 0,
+							}),
 							temperature: 0.1,
 						});
 			// Only emit an LLM analytics event when an actual model call happened
@@ -215,6 +232,9 @@ export const processMessageExtraction = internalAction({
 					candidate.evidenceText,
 					message.attachmentTextBlocks,
 				);
+				// Exact/alias match against the household roster; no match → the tag
+				// is dropped silently. The model only ever sees and emits names.
+				const kidId = resolveKidNameToKidId(householdKids, candidate.kidName);
 				return {
 					actionability: candidate.actionability,
 					itemType: candidate.itemType,
@@ -232,6 +252,7 @@ export const processMessageExtraction = internalAction({
 					evidenceText: candidate.evidenceText,
 					evidenceSource: evidence.evidenceSource,
 					attachmentFilename: evidence.attachmentFilename,
+					kidId,
 					sourceFingerprint: candidate.sourceFingerprint,
 				};
 			});

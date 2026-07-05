@@ -5,6 +5,7 @@ import { HouseholdDateFormatSection } from "./HouseholdDateFormatSection";
 import { HouseholdMembersSection } from "./HouseholdMembersSection";
 import { HouseholdNameSection } from "./HouseholdNameSection";
 import { HouseholdTimezoneSection } from "./HouseholdTimezoneSection";
+import { KidsSettingsSection } from "./KidsSettingsSection";
 import { PendingInvitationsSection } from "./PendingInvitationsSection";
 import { SettingsList } from "./SettingsList";
 import { SettingsSection } from "./SettingsSection";
@@ -42,6 +43,7 @@ export const HouseholdSettingsSection = () => {
 					onOpenChange={setInviteComposerOpen}
 				/>
 			) : null}
+			<KidsSettingsSection householdId={household._id} />
 			<SettingsSection
 				title="Household details"
 				description="Shared across all members. Used when Solenne reads dates from forwarded mail."

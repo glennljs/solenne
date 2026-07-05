@@ -5,6 +5,7 @@ import { AskPage } from "./AskPage";
 const mockedApi = vi.hoisted(() => ({
 	households: { getCurrentHousehold: { name: "household" } },
 	users: { getCurrentUser: { name: "getCurrentUser" } },
+	kids: { list: { name: "kidsList" } },
 	assistant: {
 		listThreads: { name: "listThreads" },
 		createThread: { name: "createThread" },
@@ -99,6 +100,8 @@ vi.mock("@/lib/convexQuery", () => ({
 			case "listThreads":
 				return [{ _id: "t1" }];
 			case "listPendingProposals":
+				return [];
+			case "kidsList":
 				return [];
 			case "suggestChips":
 				return state.suggestChips;

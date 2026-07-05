@@ -22,6 +22,7 @@ import {
 } from "./lib/editable_planning_record";
 import { extractGmailForwardingVerification } from "./lib/gmail_forwarding_verification";
 import { requireHouseholdMember } from "./lib/helpers";
+import { listActiveKidsForHousehold, requireKidInHousehold } from "./lib/kids";
 import {
 	getCandidateMessagesById,
 	listPendingReviewCandidatesByHousehold,
@@ -66,6 +67,7 @@ const persistedCandidateValidator = v.object({
 	evidenceText: v.optional(v.string()),
 	evidenceSource: v.optional(extractionCandidateEvidenceSource),
 	attachmentFilename: v.optional(v.string()),
+	kidId: v.optional(v.id("kids")),
 	sourceFingerprint: v.string(),
 });
 const editableOptionalString = v.union(v.string(), v.null());
@@ -332,12 +334,23 @@ export const getMessageForExtraction = internalQuery({
 			.query("messageAttachmentExtractions")
 			.withIndex("by_messageId", (q) => q.eq("messageId", message._id))
 			.collect();
+		// Zero kids configured → empty list → the kid section is omitted from the
+		// extraction prompt entirely (no behavior change until a household opts in).
+		const activeKids = await listActiveKidsForHousehold(
+			ctx,
+			message.householdId,
+		);
 
 		return {
 			...message,
 			sourceTimezone: household?.timezone,
 			sourceDateFormatPreference:
 				household?.dateFormatPreference ?? "day_month",
+			householdKids: activeKids.map((kid) => ({
+				kidId: kid._id,
+				name: kid.name,
+				aliases: kid.aliases ?? [],
+			})),
 			attachmentTextBlocks: attachmentTextBlocks
 				.filter(
 					(row) =>
@@ -454,6 +467,7 @@ export const completeExtractionRun = internalMutation({
 				evidenceText: candidate.evidenceText,
 				evidenceSource: candidate.evidenceSource,
 				attachmentFilename: candidate.attachmentFilename,
+				kidId: candidate.kidId,
 				sourceFingerprint: candidate.sourceFingerprint,
 				createdAt: args.finishedAt,
 				updatedAt: args.finishedAt,
@@ -651,6 +665,7 @@ export const getMessageForReview = query({
 					attachmentFilename: candidate.attachmentFilename,
 					confidenceScore: candidate.confidenceScore,
 					requiresReview: candidate.requiresReview,
+					kidId: candidate.kidId,
 					dueAt: candidate.dueAt,
 					startAt: candidate.startAt,
 					endAt: candidate.endAt,
@@ -667,6 +682,7 @@ export const getMessageForReview = query({
 								title: promotedItem.title,
 								summary: promotedItem.summary,
 								location: promotedItem.location,
+								kidId: promotedItem.kidId,
 								dueAt: promotedItem.dueAt,
 								startAt: promotedItem.startAt,
 								endAt: promotedItem.endAt,
@@ -807,6 +823,7 @@ export const approveCandidate = mutation({
 				title: candidate.title,
 				summary: candidate.summary ?? null,
 				location: candidate.location ?? null,
+				kidId: candidate.kidId ?? null,
 				dueAt: candidate.dueAt ?? null,
 				startAt: candidate.startAt ?? null,
 				endAt: candidate.endAt ?? null,
@@ -841,6 +858,9 @@ export const updateCandidate = mutation({
 	args: {
 		candidateId: v.id("extractionCandidates"),
 		...editableCandidateFields,
+		// Optional and additive: omitting kidId leaves the stored tag unchanged,
+		// so app versions that predate kid tags can't clear it on edit.
+		kidId: v.optional(v.union(v.id("kids"), v.null())),
 	},
 	handler: async (ctx, args) => {
 		const candidate = await ctx.db.get(args.candidateId);
@@ -850,6 +870,7 @@ export const updateCandidate = mutation({
 		}
 
 		await requireHouseholdMember(ctx, candidate.householdId);
+		await requireKidInHousehold(ctx, candidate.householdId, args.kidId);
 
 		const patch = normalizeEditableCandidatePatch(args);
 		if (!patch.title) throw new ConvexError("Title is required");
@@ -857,6 +878,34 @@ export const updateCandidate = mutation({
 
 		await ctx.db.patch(args.candidateId, {
 			...patch,
+			...(args.kidId === undefined ? {} : { kidId: args.kidId ?? undefined }),
+			updatedAt: Date.now(),
+		});
+
+		return { candidateId: args.candidateId };
+	},
+});
+
+// Pre-approval kid correction from the inbox chip — the main trust-building
+// loop for auto-tagging. Kept separate from updateCandidate so the picker can
+// change just the kid without resending the full editable record.
+export const setCandidateKid = mutation({
+	args: {
+		candidateId: v.id("extractionCandidates"),
+		kidId: v.union(v.id("kids"), v.null()),
+	},
+	handler: async (ctx, args) => {
+		const candidate = await ctx.db.get(args.candidateId);
+		if (!candidate) throw new ConvexError("Candidate not found");
+		if (candidate.status !== "pendingReview") {
+			throw new ConvexError("Candidate is not pending review");
+		}
+
+		await requireHouseholdMember(ctx, candidate.householdId);
+		await requireKidInHousehold(ctx, candidate.householdId, args.kidId);
+
+		await ctx.db.patch(args.candidateId, {
+			kidId: args.kidId ?? undefined,
 			updatedAt: Date.now(),
 		});
 

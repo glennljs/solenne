@@ -24,10 +24,14 @@ export {
 } from "@solenne/planning";
 
 export type { ItemStatus, ItemTypeValue, PlanningTimingMode };
-export type CreateItemDraft = SharedCreateItemDraft<Id<"users">>;
-export type PlanningFormState = SharedPlanningFormState<Id<"users">>;
+export type CreateItemDraft = SharedCreateItemDraft<Id<"users">, Id<"kids">>;
+export type PlanningFormState = SharedPlanningFormState<
+	Id<"users">,
+	Id<"kids">
+>;
 export type EditablePlanningPayload = SharedEditablePlanningPayload<
-	Id<"users">
+	Id<"users">,
+	Id<"kids">
 >;
 export type { PlanningValidationError, PlanningValidationField };
 
@@ -38,6 +42,7 @@ export const EMPTY_FORM: PlanningFormState = {
 	itemType: "task",
 	actionability: "action",
 	ownerUserId: "",
+	kidId: "",
 	timingMode: "none",
 	allDay: false,
 	startAt: "",
@@ -62,6 +67,7 @@ export interface CandidateReviewItemData {
 	evidenceText?: string;
 	evidenceSource?: "body" | "attachment";
 	attachmentFilename?: string;
+	kidId?: Id<"kids">;
 	message: {
 		_id: Id<"messages">;
 		subject?: string;
@@ -101,6 +107,7 @@ export type DrawerRecord = {
 	summary?: string;
 	location?: string;
 	ownerUserId?: Id<"users">;
+	kidId?: Id<"kids">;
 	dueAt?: number;
 	startAt?: number;
 	endAt?: number;
@@ -124,6 +131,7 @@ export type ItemDrawerData = {
 	location?: string;
 	evidenceText?: string;
 	ownerUserId?: Id<"users">;
+	kidId?: Id<"kids">;
 	dueAt?: number;
 	startAt?: number;
 	endAt?: number;
@@ -156,6 +164,7 @@ export const createRecordFromCandidate = (
 	title: candidate.title,
 	summary: candidate.summary,
 	location: candidate.location,
+	kidId: candidate.kidId,
 	dueAt: candidate.dueAt,
 	startAt: candidate.startAt,
 	endAt: candidate.endAt,
@@ -181,6 +190,7 @@ export const createRecordFromItem = (
 		location: item.location,
 		evidenceText: item.evidenceText,
 		ownerUserId: item.ownerUserId,
+		kidId: item.kidId,
 		dueAt: item.dueAt,
 		startAt: item.startAt,
 		endAt: item.endAt,
@@ -203,6 +213,7 @@ export const createRecordFromDraft = (
 	summary: draft?.summary,
 	location: draft?.location,
 	ownerUserId: draft?.ownerUserId,
+	kidId: draft?.kidId,
 	dueAt: draft?.dueAt,
 	startAt: draft?.startAt,
 	endAt: draft?.endAt,
@@ -211,7 +222,7 @@ export const createRecordFromDraft = (
 });
 
 export const createFormState = (record: DrawerRecord): PlanningFormState =>
-	createSharedFormState<Id<"users">>(record);
+	createSharedFormState<Id<"users">, Id<"kids">>(record);
 
 export const focusPlanningValidationField = (
 	field: PlanningValidationField,

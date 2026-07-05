@@ -62,6 +62,7 @@ function getFieldMismatchList(expected, predicted) {
 		"allDay",
 		"requiresReview",
 		"evidenceText",
+		"kidName",
 	];
 	return fields.filter((field) => fieldMismatch(expected, predicted, field));
 }
@@ -77,6 +78,7 @@ function getSimilarityScore(expected, predicted) {
 		"endAtIso",
 		"allDay",
 		"requiresReview",
+		"kidName",
 	]) {
 		if (!fieldMismatch(expected, predicted, field)) score += 1;
 	}

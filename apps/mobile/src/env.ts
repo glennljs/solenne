@@ -7,6 +7,8 @@ export type MobileEnv =
 			status: "ready";
 			convexUrl: string;
 			authRedirectScheme: string;
+			metaAppId?: string;
+			metaClientToken?: string;
 			posthogHost?: string;
 			posthogKey?: string;
 			revenueCatIosKey?: string;
@@ -24,10 +26,15 @@ const readMobileEnv = () => {
 	const posthogKey = process.env.EXPO_PUBLIC_POSTHOG_KEY?.trim() ?? "";
 	const revenueCatIosKey =
 		process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY?.trim() ?? "";
+	const metaAppId = process.env.EXPO_PUBLIC_META_APP_ID?.trim() ?? "";
+	const metaClientToken =
+		process.env.EXPO_PUBLIC_META_CLIENT_TOKEN?.trim() ?? "";
 
 	return {
 		authRedirectScheme,
 		convexUrl,
+		metaAppId,
+		metaClientToken,
 		posthogHost,
 		posthogKey,
 		revenueCatIosKey,
@@ -51,6 +58,8 @@ export const getMobileEnv = (): MobileEnv => {
 		status: "ready",
 		convexUrl: env.convexUrl,
 		authRedirectScheme: env.authRedirectScheme || "solenne",
+		metaAppId: env.metaAppId || undefined,
+		metaClientToken: env.metaClientToken || undefined,
 		posthogHost: env.posthogHost || undefined,
 		posthogKey: env.posthogKey || undefined,
 		revenueCatIosKey: env.revenueCatIosKey || undefined,

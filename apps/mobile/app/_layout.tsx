@@ -27,6 +27,7 @@ import { LoadingFonts } from "@/navigation/LoadingFonts";
 import { MissingConfig } from "@/navigation/MissingConfig";
 import { UndoToastHost } from "@/navigation/UndoToastHost";
 import { PushNotificationBridge } from "@/notifications/PushNotificationBridge";
+import { MetaAppEventsBridge } from "@/telemetry/MetaAppEventsBridge";
 import { MobilePostHogProvider } from "@/telemetry/MobilePostHogProvider";
 import { TelemetryBridge } from "@/telemetry/TelemetryBridge";
 import { WidgetSyncBridge } from "@/widgets/WidgetSyncBridge";
@@ -139,6 +140,10 @@ export default function RootLayout() {
 									>
 										<BottomSheetModalProvider>
 											<SplashGate />
+											<MetaAppEventsBridge
+												appId={env.metaAppId}
+												clientToken={env.metaClientToken}
+											/>
 											<TelemetryBridge />
 											<PushNotificationBridge />
 											<RevenueCatBridge />

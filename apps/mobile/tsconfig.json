@@ -45,6 +45,7 @@
     "../../packages/items/src",
     "../../packages/planning/src",
     "../../packages/timezones/src",
+    "app.config.ts",
     "nativewind-env.d.ts",
     "app.json"
   ]

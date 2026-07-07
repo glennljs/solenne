@@ -7,6 +7,7 @@
 		".": "./src/index.ts"
 	},
 	"dependencies": {
-		"@solenne/items": "workspace:*"
+		"@solenne/items": "workspace:*",
+		"@solenne/recurrence": "workspace:*"
 	}
 }

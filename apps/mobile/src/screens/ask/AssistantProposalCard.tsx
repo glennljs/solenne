@@ -3,6 +3,7 @@ import { Feather } from "@expo/vector-icons";
 import {
 	type AssistantProposal,
 	getDraftDateLabel,
+	getDraftRecurrenceLabel,
 	type OwnerNameResolver,
 	type ProposalKind,
 	proposalDiffRows,
@@ -219,6 +220,7 @@ export const AssistantProposalCard = ({
 				{isCreate && editedDrafts.length > 0
 					? editedDrafts.map((draft, index) => {
 							const dateLabel = getDraftDateLabel(draft);
+							const repeatLabel = getDraftRecurrenceLabel(draft);
 							const kid = draft.kidId ? kidById.get(draft.kidId) : undefined;
 							return (
 								<View
@@ -234,9 +236,7 @@ export const AssistantProposalCard = ({
 										>
 											{draft.title}
 										</Text>
-										{kid ? (
-											<KidTagChip kid={kid} />
-										) : null}
+										{kid ? <KidTagChip kid={kid} /> : null}
 										{editedDrafts.length > 1 ? (
 											<Text
 												accessibilityRole="button"
@@ -247,11 +247,15 @@ export const AssistantProposalCard = ({
 											</Text>
 										) : null}
 									</View>
-									{dateLabel || draft.type ? (
+									{dateLabel || repeatLabel || draft.type ? (
 										<Text className="mt-0.5 font-body text-[12px] text-espresso-50">
-											{dateLabel ? dateLabel : ""}
-											{dateLabel && draft.type ? " · " : ""}
-											{draft.type ? capitalize(draft.type) : ""}
+											{[
+												dateLabel,
+												repeatLabel,
+												draft.type ? capitalize(draft.type) : null,
+											]
+												.filter(Boolean)
+												.join(" · ")}
 										</Text>
 									) : null}
 								</View>

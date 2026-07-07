@@ -201,6 +201,7 @@ const ProposalEditForm = ({
 					<PlanningItemFormFields
 						form={form}
 						showAssignee
+						showRecurrence
 						householdMembers={householdMembers}
 						onFieldChange={updateField}
 						onAllDayChange={handleAllDayChange}
@@ -217,6 +218,18 @@ const ProposalEditForm = ({
 									: null,
 							dueAt:
 								validationError?.field === "dueAt"
+									? validationError.message
+									: null,
+							recurrenceInterval:
+								validationError?.field === "recurrenceInterval"
+									? validationError.message
+									: null,
+							recurrenceUntil:
+								validationError?.field === "recurrenceUntil"
+									? validationError.message
+									: null,
+							recurrenceCount:
+								validationError?.field === "recurrenceCount"
 									? validationError.message
 									: null,
 						}}

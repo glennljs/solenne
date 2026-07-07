@@ -199,6 +199,22 @@ const itemChangeState = v.union(
 	v.literal("updated"),
 	v.literal("superseded"),
 );
+const itemSeriesStatus = v.union(
+	v.literal("active"),
+	v.literal("ended"),
+	v.literal("deleted"),
+);
+const itemSeriesFrequency = v.union(
+	v.literal("daily"),
+	v.literal("weekly"),
+	v.literal("monthly"),
+	v.literal("yearly"),
+);
+const itemSeriesTimingKind = v.union(
+	v.literal("due"),
+	v.literal("start"),
+	v.literal("range"),
+);
 const itemEventType = v.union(
 	v.literal("created"),
 	v.literal("extracted"),
@@ -945,6 +961,12 @@ export default defineSchema({
 		allDay: v.optional(v.boolean()),
 		confidenceScore: v.optional(v.number()),
 		completedAt: v.optional(v.number()),
+		// Recurring-series link: set only on materialized occurrences. The pair
+		// (seriesId, occurrenceDate) is the idempotency key — a slot whose item
+		// doc exists (whatever its status) is never regenerated.
+		seriesId: v.optional(v.id("itemSeries")),
+		// Local "YYYY-MM-DD" slot key within the series (household timezone).
+		occurrenceDate: v.optional(v.string()),
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	})
@@ -978,10 +1000,64 @@ export default defineSchema({
 			"status",
 			"startAt",
 		])
+		.index("by_seriesId_and_occurrenceDate", ["seriesId", "occurrenceDate"])
 		.searchIndex("search_title", {
 			searchField: "title",
 			filterFields: ["householdId"],
 		}),
+
+	// Recurring-series definitions. Occurrences are materialized as ordinary
+	// `items` docs over a rolling horizon (RECURRENCE_HORIZON_DAYS) so every
+	// existing read surface works unchanged. All rule fields are local
+	// wall-clock dates in `timezone` — never epoch — so DST cannot shift days.
+	itemSeries: defineTable({
+		householdId: v.id("households"),
+		createdByUserId: v.id("users"),
+		// "ended": ran out (count/untilDate) or truncated by a this-and-future
+		// edit. "deleted": removed with no occurrences left to keep.
+		status: itemSeriesStatus,
+		frequency: itemSeriesFrequency,
+		// Every N days/weeks/months/years, 1..99.
+		interval: v.number(),
+		// 0=Sun..6=Sat; weekly only. Absent means the anchor date's weekday.
+		byWeekdays: v.optional(v.array(v.number())),
+		// IANA snapshot of household.timezone at series creation.
+		timezone: v.string(),
+		// Local "YYYY-MM-DD" of the first occurrence.
+		anchorDate: v.string(),
+		// End conditions (either, both, or neither).
+		untilDate: v.optional(v.string()),
+		count: v.optional(v.number()),
+		// Timing template applied to each occurrence date.
+		timingKind: itemSeriesTimingKind,
+		allDay: v.boolean(),
+		timeOfDayMinutes: v.optional(v.number()),
+		durationMinutes: v.optional(v.number()),
+		durationDays: v.optional(v.number()),
+		// Item fields copied onto each materialized occurrence.
+		template: v.object({
+			actionability: actionabilityValidator,
+			type: itemType,
+			title: v.string(),
+			summary: v.optional(v.string()),
+			location: v.optional(v.string()),
+			ownerUserId: v.optional(v.id("users")),
+			kidId: v.optional(v.id("kids")),
+			origin: itemOrigin,
+			createdVia: v.optional(itemCreatedVia),
+		}),
+		// Materialization cursor: last local date fully materialized, and how
+		// many occurrence slots have ever been generated (for `count`).
+		materializedUntilDate: v.string(),
+		generatedCount: v.number(),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	})
+		.index("by_householdId", ["householdId"])
+		.index("by_status_and_materializedUntilDate", [
+			"status",
+			"materializedUntilDate",
+		]),
 
 	itemEvents: defineTable({
 		householdId: v.id("households"),

@@ -4,18 +4,18 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { env, mutation, query } from "./_generated/server";
-import { normalizeActionability } from "./lib/actionability";
+import { validateEditablePlanningRecordTiming } from "./lib/editable_planning_record";
 import {
-	normalizeEditablePlanningRecordFields,
-	validateEditablePlanningRecordTiming,
-} from "./lib/editable_planning_record";
-import {
-	getSoleActiveHouseholdMemberUserId,
 	requireAssignableOwner,
 	requireHouseholdMember,
 	requireHouseholdMemberForQuery,
 	requireUser,
 } from "./lib/helpers";
+import {
+	type EditableItemArgs,
+	normalizeEditableItemPatch,
+	resolveCreateItemFields,
+} from "./lib/item_fields";
 import {
 	compareByCalendarAt,
 	isCalendarItem,
@@ -24,6 +24,10 @@ import {
 	serializeCalendarItem,
 	serializeItem,
 } from "./lib/item_read_model";
+import {
+	applyCreateSeries,
+	recurrenceArgValidator,
+} from "./lib/item_series_apply";
 import { getVisiblePrimaryDateAt } from "./lib/itemVisibility";
 import { requireKidInHousehold } from "./lib/kids";
 import { computeSnoozeDueAt, getSafeTimezone } from "./lib/localDay";
@@ -59,75 +63,11 @@ const editableItemFields = {
 	allDay: editableOptionalBoolean,
 } as const;
 
-type EditableItemArgs = {
-	actionability: "action" | "fyi";
-	type: Doc<"items">["type"];
-	title: string;
-	summary: string | null;
-	location: string | null;
-	ownerUserId?: Id<"users"> | null;
-	kidId?: Id<"kids"> | null;
-	dueAt: number | null;
-	startAt: number | null;
-	endAt: number | null;
-	allDay: boolean | null;
-};
-
 type ItemCreatedVia =
 	| "emailExtraction"
 	| "nlQuickCreate"
 	| "assistant"
 	| "manual";
-
-function normalizeEditableItemPatch(args: {
-	actionability: "action" | "fyi";
-	type: Doc<"items">["type"];
-	title: string;
-	summary: string | null;
-	location: string | null;
-	ownerUserId?: Id<"users"> | null;
-	kidId?: Id<"kids"> | null;
-	dueAt: number | null;
-	startAt: number | null;
-	endAt: number | null;
-	allDay: boolean | null;
-}) {
-	const normalized = normalizeEditablePlanningRecordFields(args);
-	return {
-		actionability: normalizeActionability(args.actionability),
-		type: args.type,
-		ownerUserId:
-			args.ownerUserId === undefined
-				? undefined
-				: (args.ownerUserId ?? undefined),
-		// The key must be absent (not `undefined`) when kidId wasn't supplied:
-		// a patched `kidId: undefined` would clear existing tags on edits from
-		// clients that don't send the field.
-		...(args.kidId === undefined ? {} : { kidId: args.kidId ?? undefined }),
-		...normalized,
-		primaryDateAt: normalized.startAt ?? normalized.dueAt,
-	};
-}
-
-async function resolveCreateItemFields(
-	ctx: MutationCtx,
-	householdId: Id<"households">,
-	fields: EditableItemArgs,
-	allowUnassigned: boolean | undefined,
-): Promise<EditableItemArgs> {
-	if (
-		fields.ownerUserId !== undefined &&
-		(fields.ownerUserId !== null || allowUnassigned === true)
-	) {
-		return fields;
-	}
-	const soleOwnerUserId = await getSoleActiveHouseholdMemberUserId(
-		ctx,
-		householdId,
-	);
-	if (!soleOwnerUserId) return fields;
-	return { ...fields, ownerUserId: soleOwnerUserId };
-}
 
 export async function applyCreateItem(
 	ctx: MutationCtx,
@@ -204,6 +144,7 @@ export async function applyUpdateItem(
 		itemId: Id<"items">;
 		actorUserId: Id<"users">;
 		fields: EditableItemArgs;
+		eventData?: Record<string, string>;
 	},
 ) {
 	await requireKidInHousehold(ctx, args.item.householdId, args.fields.kidId);
@@ -238,6 +179,7 @@ export async function applyUpdateItem(
 		summary: dateChanged
 			? "Updated item timing details"
 			: "Edited item details",
+		data: args.eventData,
 		createdAt: now,
 	});
 
@@ -529,11 +471,27 @@ export const create = mutation({
 		householdId: v.id("households"),
 		...editableItemFields,
 		allowUnassigned: v.optional(v.boolean()),
+		// Optional and additive: omitting recurrence (or sending null) keeps the
+		// single-item path byte-identical for clients that predate series.
+		recurrence: v.optional(v.union(recurrenceArgValidator, v.null())),
 	},
 	handler: async (ctx, args) => {
-		const { householdId, allowUnassigned, ...fields } = args;
+		const { householdId, allowUnassigned, recurrence, ...fields } = args;
 		await requireHouseholdMember(ctx, householdId);
 		const { userId } = await requireUser(ctx);
+
+		if (recurrence) {
+			return await applyCreateSeries(ctx, {
+				householdId,
+				actorUserId: userId,
+				fields,
+				recurrence,
+				allowUnassigned,
+				origin: "manual",
+				createdVia: "manual",
+				eventSummary: "Created manual item",
+			});
+		}
 
 		return await applyCreateItem(ctx, {
 			householdId,
@@ -556,6 +514,9 @@ export const createFromAssistant = mutation({
 		ambiguousTimingText: v.optional(editableOptionalString),
 		evidenceText: v.optional(editableOptionalString),
 		allowUnassigned: v.optional(v.boolean()),
+		// Optional and additive: omitting recurrence (or sending null) keeps the
+		// single-item path byte-identical for clients that predate series.
+		recurrence: v.optional(v.union(recurrenceArgValidator, v.null())),
 	},
 	handler: async (ctx, args) => {
 		const {
@@ -565,6 +526,7 @@ export const createFromAssistant = mutation({
 			ambiguousTimingText,
 			evidenceText,
 			allowUnassigned,
+			recurrence,
 			...fields
 		} = args;
 		await requireHouseholdMember(ctx, householdId);
@@ -574,6 +536,24 @@ export const createFromAssistant = mutation({
 			householdId,
 			fields.ownerUserId ?? undefined,
 		);
+
+		if (recurrence) {
+			return await applyCreateSeries(ctx, {
+				householdId,
+				actorUserId: userId,
+				fields,
+				recurrence,
+				allowUnassigned,
+				origin: "ai",
+				createdVia: "nlQuickCreate",
+				eventSummary: "Created from natural language",
+				eventData: {
+					createdVia: "nlQuickCreate",
+					...(requiresReview === true ? { requiresReview: "true" } : {}),
+					...(ambiguousTimingText ? { ambiguousTimingText } : {}),
+				},
+			});
+		}
 
 		return await applyCreateItem(ctx, {
 			householdId,

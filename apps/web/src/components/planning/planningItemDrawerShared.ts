@@ -7,6 +7,8 @@ import {
 	type PlanningTimingMode,
 	type PlanningValidationError,
 	type PlanningValidationField,
+	type RecurrenceRuleArg,
+	EMPTY_FORM as SHARED_EMPTY_FORM,
 	type CreateItemDraft as SharedCreateItemDraft,
 	type EditablePlanningPayload as SharedEditablePlanningPayload,
 	type PlanningFormState as SharedPlanningFormState,
@@ -14,6 +16,7 @@ import {
 
 export {
 	ACTIONABILITY_OPTIONS,
+	describeRecurrence,
 	formatInputValue,
 	formStatesMatch,
 	getPlanningFormValidationError,
@@ -22,6 +25,33 @@ export {
 	parseInputValue,
 	setPlanningTimingMode,
 } from "@solenne/planning";
+export type { RecurrenceRuleArg };
+
+// Rule shape returned by api.item_series.getForItem (nulls instead of
+// undefined for the optional pieces, per Convex validator conventions).
+export type ItemSeriesInfo = {
+	seriesId: Id<"itemSeries">;
+	status: "active" | "ended" | "deleted";
+	frequency: "daily" | "weekly" | "monthly" | "yearly";
+	interval: number;
+	byWeekdays: number[] | null;
+	anchorDate: string;
+	untilDate: string | null;
+	count: number | null;
+	timezone: string;
+	occurrenceDate: string | null;
+	label: string;
+};
+
+export const seriesInfoToRecurrenceRule = (
+	info: ItemSeriesInfo,
+): RecurrenceRuleArg => ({
+	frequency: info.frequency,
+	interval: info.interval,
+	...(info.byWeekdays ? { byWeekdays: info.byWeekdays } : {}),
+	...(info.untilDate !== null ? { untilDate: info.untilDate } : {}),
+	...(info.count !== null ? { count: info.count } : {}),
+});
 
 export type { ItemStatus, ItemTypeValue, PlanningTimingMode };
 export type CreateItemDraft = SharedCreateItemDraft<Id<"users">, Id<"kids">>;
@@ -36,18 +66,9 @@ export type EditablePlanningPayload = SharedEditablePlanningPayload<
 export type { PlanningValidationError, PlanningValidationField };
 
 export const EMPTY_FORM: PlanningFormState = {
-	title: "",
-	summary: "",
-	location: "",
-	itemType: "task",
-	actionability: "action",
+	...SHARED_EMPTY_FORM,
 	ownerUserId: "",
 	kidId: "",
-	timingMode: "none",
-	allDay: false,
-	startAt: "",
-	endAt: "",
-	dueAt: "",
 };
 
 export interface CandidateReviewItemData {
@@ -112,6 +133,8 @@ export type DrawerRecord = {
 	startAt?: number;
 	endAt?: number;
 	allDay?: boolean;
+	// Series rule prefill for item mode (from api.item_series.getForItem).
+	recurrence?: RecurrenceRuleArg | null;
 	message: MessageContext;
 	confidenceScore?: number;
 	requiresReview?: boolean;
@@ -139,6 +162,9 @@ export type ItemDrawerData = {
 	message: MessageContext;
 	status?: ItemStatus;
 	completedAt?: number;
+	// Set on recurring-series occurrence docs; lets the drawer know an item is
+	// in a series before the (separate) item_series.getForItem query resolves.
+	seriesId?: Id<"itemSeries">;
 };
 
 export interface PlanningItemDrawerProps {
@@ -218,6 +244,7 @@ export const createRecordFromDraft = (
 	startAt: draft?.startAt,
 	endAt: draft?.endAt,
 	allDay: draft?.allDay,
+	recurrence: draft?.recurrence,
 	message: null,
 });
 

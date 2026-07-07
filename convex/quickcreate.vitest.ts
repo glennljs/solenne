@@ -194,7 +194,7 @@ describe("quickCreate.parse", () => {
 				requestId: "req-ok",
 				status: "completed",
 				draftCount: 2,
-				promptVersion: "instruction-extraction-v4",
+				promptVersion: "instruction-extraction-v5",
 			});
 
 			const usage = await ctx.db
@@ -278,7 +278,7 @@ describe("quickCreate.parse", () => {
 				requestId: "req-prep-merge",
 				status: "completed",
 				draftCount: 1,
-				promptVersion: "instruction-extraction-v4",
+				promptVersion: "instruction-extraction-v5",
 			});
 		});
 	});
@@ -506,6 +506,97 @@ describe("quickCreate.parse", () => {
 			status: "ok",
 			drafts: [],
 			needsClarification: "Which bill should I add?",
+		});
+	});
+
+	test("resolves a repetition phrase into a structured recurrence rule", async () => {
+		setupProviderEnv();
+		mockOpenRouterPayload({
+			drafts: [
+				{
+					actionability: "action",
+					itemType: "event",
+					title: "Soccer practice",
+					summary: null,
+					location: "east field",
+					dueText: null,
+					startText: "2026-06-09 16:00",
+					endText: null,
+					allDay: false,
+					confidenceScore: 0.9,
+					requiresReview: false,
+					evidenceText: "soccer practice every tuesday 4pm",
+					// Models often copy the time of day along with the phrase;
+					// the parser must strip it rather than flag for review.
+					recurrenceText: "every tuesday at 4pm",
+				},
+			],
+			needsClarification: null,
+		});
+		const t = convexTest(schema, modules);
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const result = await t
+			.withIdentity(asUserIdentity(userId))
+			.action(api.quickcreate.parse, {
+				householdId,
+				text: "soccer practice every tuesday 4pm at east field",
+				requestId: "req-recurring",
+			});
+
+		expect(result.status).toBe("ok");
+		if (result.status !== "ok") throw new Error("Expected ok result");
+		// 2026-06-09 is a Tuesday in the household timezone.
+		expect(result.drafts[0]).toMatchObject({
+			title: "Soccer practice",
+			startAt: Date.parse("2026-06-09T16:00:00+08:00"),
+			recurrence: { frequency: "weekly", interval: 1, byWeekdays: [2] },
+			requiresReview: false,
+			ambiguousTimingText: null,
+		});
+	});
+
+	test("flags unparseable repetition phrases for review", async () => {
+		setupProviderEnv();
+		mockOpenRouterPayload({
+			drafts: [
+				{
+					actionability: "action",
+					itemType: "event",
+					title: "Book club",
+					summary: null,
+					location: null,
+					dueText: null,
+					startText: "2026-06-09 19:00",
+					endText: null,
+					allDay: false,
+					confidenceScore: 0.85,
+					requiresReview: false,
+					evidenceText: "book club every second tuesday",
+					recurrenceText: "every 2nd tuesday of the month",
+				},
+			],
+			needsClarification: null,
+		});
+		const t = convexTest(schema, modules);
+		const now = Date.parse("2026-06-03T00:00:00Z");
+		const { userId, householdId } = await seedHousehold(t, now);
+
+		const result = await t
+			.withIdentity(asUserIdentity(userId))
+			.action(api.quickcreate.parse, {
+				householdId,
+				text: "book club every 2nd tuesday of the month at 7pm",
+				requestId: "req-recurring-review",
+			});
+
+		expect(result.status).toBe("ok");
+		if (result.status !== "ok") throw new Error("Expected ok result");
+		expect(result.drafts[0]).toMatchObject({
+			recurrence: null,
+			requiresReview: true,
+			ambiguousTimingText: "every 2nd tuesday of the month",
 		});
 	});
 });

@@ -6,6 +6,7 @@ import { trackEvent } from "@/lib/analytics";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { log } from "@/lib/logger";
 import { showUndoToast } from "@/lib/undoToast";
+import { EditScopeDialog } from "./EditScopeDialog";
 import {
 	mapHouseholdMembersToDetailOptions,
 	PlanningItemDetailPanel,
@@ -16,6 +17,7 @@ import {
 	type DrawerRecord,
 	EMPTY_FORM,
 	type ItemDrawerData,
+	type ItemSeriesInfo,
 	type PlanningFormState,
 	type PlanningItemDrawerProps,
 } from "./planningItemDrawerShared";
@@ -29,6 +31,9 @@ interface PlanningItemDrawerSessionProps {
 	householdId: PlanningItemDrawerProps["householdId"];
 	source: NonNullable<PlanningItemDrawerProps["source"]>;
 	record: DrawerRecord | null;
+	// undefined while item_series.getForItem is still loading; null once it
+	// confirms the item is not a series occurrence.
+	seriesInfo: ItemSeriesInfo | null | undefined;
 	recordIdentity: string;
 	open: boolean;
 	onOpenChange: PlanningItemDrawerProps["onOpenChange"];
@@ -43,6 +48,7 @@ export const PlanningItemDrawerSession = ({
 	householdId,
 	source,
 	record,
+	seriesInfo,
 	recordIdentity,
 	open,
 	onOpenChange,
@@ -57,6 +63,8 @@ export const PlanningItemDrawerSession = ({
 	const restoreItem = useMutation(api.items.restore);
 	const setItemStatus = useMutation(api.items.setStatus);
 	const restoreCandidate = useMutation(api.ingestion.restoreCandidate);
+	const updateThisAndFuture = useMutation(api.item_series.updateThisAndFuture);
+	const deleteThisAndFuture = useMutation(api.item_series.deleteThisAndFuture);
 	const householdMembers = useQuery(
 		api.household_members.getMembersWithUsers,
 		mode === "item" && item ? { householdId: item.householdId } : "skip",
@@ -68,6 +76,28 @@ export const PlanningItemDrawerSession = ({
 	const [showFlagForm, setShowFlagForm] = useState(false);
 	const [inflightAction, setInflightAction] = useState<string | null>(null);
 	const [saveMessage, setSaveMessage] = useState<string | null>(null);
+	// Pending action awaiting a series scope choice ("this" vs "this and
+	// future"); non-null only while the scope dialog is open.
+	const [pendingScopeAction, setPendingScopeAction] = useState<
+		| {
+				kind: "save";
+				form: PlanningFormState;
+				resolve: (saved: boolean) => void;
+		  }
+		| { kind: "dismiss" }
+		| null
+	>(null);
+	// Occurrences of an active series route through the scope dialog.
+	const isSeriesOccurrence =
+		mode === "item" && seriesInfo != null && seriesInfo.status === "active";
+	// The item doc says it belongs to a series but getForItem hasn't resolved
+	// yet: block save/dismiss so the scope dialog (and the recurrence form
+	// prefill) can't be skipped by a fast click.
+	const seriesInfoPending =
+		mode === "item" &&
+		item != null &&
+		item.seriesId !== undefined &&
+		seriesInfo === undefined;
 
 	const resetMessages = () => {
 		setActionError(null);
@@ -95,6 +125,28 @@ export const PlanningItemDrawerSession = ({
 		return true;
 	};
 
+	const saveItemThisAndFuture = async (nextForm: PlanningFormState) => {
+		if (!itemId) return false;
+		const payload = buildEditablePlanningPayload(nextForm);
+
+		await updateThisAndFuture({
+			itemId,
+			title: payload.title,
+			summary: payload.summary,
+			location: payload.location,
+			type: payload.type,
+			actionability: payload.actionability,
+			ownerUserId: payload.ownerUserId,
+			kidId: payload.kidId,
+			allDay: payload.allDay,
+			startAt: payload.startAt,
+			endAt: payload.endAt,
+			dueAt: payload.dueAt,
+			recurrence: payload.recurrence,
+		});
+		return true;
+	};
+
 	const saveCandidateDetailChanges = async (nextForm: PlanningFormState) => {
 		if (!candidate) return false;
 		const payload = buildEditablePlanningPayload(nextForm);
@@ -113,6 +165,60 @@ export const PlanningItemDrawerSession = ({
 			dueAt: payload.dueAt,
 		});
 		return true;
+	};
+
+	const dismissSingleOccurrence = async () => {
+		if (!itemId) return;
+		const priorStatus = item?.status === "new" ? "new" : "active";
+		await dismissItem({ itemId });
+		trackEvent("item_dismissed", { source: "drawer" });
+		onOpenChange(false);
+		showUndoToast({
+			message: "Item dismissed",
+			onUndo: async () => {
+				await restoreItem({ itemId, status: priorStatus });
+			},
+		});
+	};
+
+	const handleScopeCancel = () => {
+		const pending = pendingScopeAction;
+		setPendingScopeAction(null);
+		if (pending?.kind === "save") pending.resolve(false);
+	};
+
+	const handleScopeSelect = (scope: "occurrence" | "future") => {
+		const pending = pendingScopeAction;
+		setPendingScopeAction(null);
+		if (!pending) return;
+		if (pending.kind === "save") {
+			void (async () => {
+				let saved = false;
+				await runAction("save", async () => {
+					if (scope === "future") {
+						await saveItemThisAndFuture(pending.form);
+					} else {
+						await saveItemDetailChanges(pending.form);
+					}
+					trackEvent("item_updated", { source: "drawer" });
+					saved = true;
+				});
+				pending.resolve(saved);
+			})();
+			return;
+		}
+		void runAction("dismiss", async () => {
+			if (!itemId) return;
+			if (scope === "future") {
+				// No undo toast: this-and-future removal deletes the untouched
+				// future occurrences outright.
+				await deleteThisAndFuture({ itemId });
+				trackEvent("item_dismissed", { source: "drawer" });
+				onOpenChange(false);
+				return;
+			}
+			await dismissSingleOccurrence();
+		});
 	};
 
 	const runAction = async (name: string, action: () => Promise<void>) => {
@@ -173,7 +279,9 @@ export const PlanningItemDrawerSession = ({
 						open={open}
 						loading={mode === "item" && item === undefined}
 						householdMembers={detailMembers}
-						inflightAction={inflightAction}
+						inflightAction={
+							seriesInfoPending ? "seriesInfoPending" : inflightAction
+						}
 						actionError={actionError}
 						saveMessage={saveMessage}
 						confidencePercent={mode === "candidate" ? confidencePercent : null}
@@ -184,6 +292,14 @@ export const PlanningItemDrawerSession = ({
 						onViewFullEmail={onViewFullEmail}
 						onInteraction={resetMessages}
 						onSave={async (draft) => {
+							if (seriesInfoPending) return false;
+							if (isSeriesOccurrence) {
+								// Defer to the scope dialog; resolves once the user
+								// picks a scope (or false on cancel/failure).
+								return await new Promise<boolean>((resolve) => {
+									setPendingScopeAction({ kind: "save", form: draft, resolve });
+								});
+							}
 							let saved = false;
 							await runAction("save", async () => {
 								if (mode === "candidate") {
@@ -229,21 +345,16 @@ export const PlanningItemDrawerSession = ({
 								});
 							})
 						}
-						onDismissItem={() =>
+						onDismissItem={() => {
+							if (seriesInfoPending) return;
+							if (isSeriesOccurrence) {
+								setPendingScopeAction({ kind: "dismiss" });
+								return;
+							}
 							void runAction("dismiss", async () => {
-								if (!itemId) return;
-								const priorStatus = item?.status === "new" ? "new" : "active";
-								await dismissItem({ itemId });
-								trackEvent("item_dismissed", { source: "drawer" });
-								onOpenChange(false);
-								showUndoToast({
-									message: "Item dismissed",
-									onUndo: async () => {
-										await restoreItem({ itemId, status: priorStatus });
-									},
-								});
-							})
-						}
+								await dismissSingleOccurrence();
+							});
+						}}
 						onMarkDone={() =>
 							void runAction("markDone", async () => {
 								if (!itemId) return;
@@ -289,6 +400,13 @@ export const PlanningItemDrawerSession = ({
 								onOpenChange(false);
 							})
 						}
+					/>
+					<EditScopeDialog
+						open={pendingScopeAction !== null}
+						action={pendingScopeAction?.kind === "dismiss" ? "dismiss" : "save"}
+						seriesLabel={seriesInfo?.label ?? "repeats"}
+						onSelect={handleScopeSelect}
+						onCancel={handleScopeCancel}
 					/>
 				</>
 			) : (

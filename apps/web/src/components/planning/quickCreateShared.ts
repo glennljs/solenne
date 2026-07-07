@@ -17,6 +17,7 @@ export {
 	buildEditedQuickCreateDraft,
 	draftToEditablePlanningPayload,
 	getDraftDateLabel,
+	getDraftRecurrenceLabel,
 } from "@solenne/planning";
 
 export type QuickCreateDraft = SharedQuickCreateDraft<Id<"users">, Id<"kids">>;

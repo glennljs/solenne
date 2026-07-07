@@ -2,7 +2,7 @@ import { casual } from "chrono-node";
 import { DateTime, FixedOffsetZone, IANAZone } from "luxon";
 
 export const EXTRACTION_PROMPT_VERSION = "email-extraction-v12";
-export const INSTRUCTION_PROMPT_VERSION = "instruction-extraction-v4";
+export const INSTRUCTION_PROMPT_VERSION = "instruction-extraction-v5";
 export const MAX_EXTRACTION_INPUT_LENGTH = 12_000;
 export const DATE_FORMAT_PREFERENCE_VALUES = Object.freeze([
 	"month_day",
@@ -1189,7 +1189,7 @@ export const DEFAULT_INSTRUCTION_PROMPT_INSTRUCTIONS = [
 	'Default actionability to "action" unless the user clearly says the item is informational only.',
 	"Use only grounded fields from the instruction. Do not invent people, locations, times, or details.",
 	"Assignment phrases such as for Jordan, assigned to Jordan, or assign to me indicate ownership; do not put assignment wording in the title or summary unless it describes the activity itself.",
-	"Use these exact field names in every draft object: actionability, itemType, title, summary, location, dueText, startText, endText, allDay, confidenceScore, requiresReview, evidenceText.",
+	"Use these exact field names in every draft object: actionability, itemType, title, summary, location, dueText, startText, endText, allDay, confidenceScore, requiresReview, evidenceText, recurrenceText.",
 	"Use these itemType values only: task, event, deadline, payment, form, pickup, bring, other.",
 	"Type selection rules:",
 	"- task: reply, book, call, send, choose, prepare, remember, or another direct action that is not primarily a form or payment.",
@@ -1208,12 +1208,17 @@ export const DEFAULT_INSTRUCTION_PROMPT_INSTRUCTIONS = [
 	"If the user gives relative timing, keep the phrase in the text span. Good spans include today at 4 PM, tomorrow, Friday, next week, or by 12 April.",
 	"If timing is vague, approximate, unstable, or conflicting, keep the timing text if grounded and set requiresReview to true.",
 	"Set requiresReview to true when timing, ownership, meaning, or wording needs user review before saving.",
+	"If the instruction describes a repeating schedule, copy the repetition phrase verbatim into recurrenceText. Good values include every Tuesday, every 2 weeks, weekdays, monthly, yearly.",
+	"Set recurrenceText to null when the instruction describes a one-time item.",
+	"When an item repeats, still resolve the FIRST occurrence into dueText or startText. For every Tuesday at 4 PM, startText is Tuesday at 4 PM and recurrenceText is every Tuesday.",
+	"Do not put repetition wording in dueText or startText, and do not set requiresReview just because an item repeats.",
 	"Prefer evidenceText that directly quotes the specific phrase that justified the draft.",
 	"evidenceText should be a short contiguous quote from the instruction. Do not combine distant phrases or paraphrase.",
 	'If the instruction is empty, contradictory, or too unclear to create a draft, return {"drafts":[],"needsClarification":"<one short question>"}.',
 	'Use needsClarification=null when drafts contains one or more items.',
 	"Examples:",
-	'Instruction: "pay school fees Friday and book dentist next week" -> {"drafts":[{"actionability":"action","itemType":"payment","title":"Pay school fees","summary":null,"location":null,"dueText":"Friday","startText":null,"endText":null,"allDay":null,"confidenceScore":0.9,"requiresReview":false,"evidenceText":"pay school fees Friday"},{"actionability":"action","itemType":"task","title":"Book dentist appointment","summary":null,"location":null,"dueText":"next week","startText":null,"endText":null,"allDay":null,"confidenceScore":0.86,"requiresReview":true,"evidenceText":"book dentist next week"}],"needsClarification":null}',
+	'Instruction: "pay school fees Friday and book dentist next week" -> {"drafts":[{"actionability":"action","itemType":"payment","title":"Pay school fees","summary":null,"location":null,"dueText":"Friday","startText":null,"endText":null,"allDay":null,"confidenceScore":0.9,"requiresReview":false,"evidenceText":"pay school fees Friday","recurrenceText":null},{"actionability":"action","itemType":"task","title":"Book dentist appointment","summary":null,"location":null,"dueText":"next week","startText":null,"endText":null,"allDay":null,"confidenceScore":0.86,"requiresReview":true,"evidenceText":"book dentist next week","recurrenceText":null}],"needsClarification":null}',
+	'Instruction: "soccer practice every tuesday 4pm at east field" -> {"drafts":[{"actionability":"action","itemType":"event","title":"Soccer practice","summary":null,"location":"east field","dueText":null,"startText":"tuesday 4pm","endText":null,"allDay":false,"confidenceScore":0.9,"requiresReview":false,"evidenceText":"soccer practice every tuesday 4pm at east field","recurrenceText":"every tuesday"}],"needsClarification":null}',
 	'Instruction: "soccer at east field tomorrow 8:15, bring blue jersey" -> {"drafts":[{"actionability":"action","itemType":"event","title":"Soccer at east field","summary":"Bring blue jersey.","location":"east field","dueText":null,"startText":"tomorrow 8:15","endText":null,"allDay":false,"confidenceScore":0.89,"requiresReview":true,"evidenceText":"soccer at east field tomorrow 8:15"}],"needsClarification":null}',
 	'Instruction: "create tennis practice this friday afternoon at 5pm at Sports Hub. reminder to bring racket and water" -> {"drafts":[{"actionability":"action","itemType":"event","title":"Tennis practice","summary":"Bring racket and water.","location":"Sports Hub","dueText":null,"startText":"this friday afternoon at 5pm","endText":null,"allDay":false,"confidenceScore":0.9,"requiresReview":true,"evidenceText":"tennis practice this friday afternoon at 5pm at Sports Hub"}],"needsClarification":null}',
 ].join("\n");
@@ -1280,8 +1285,12 @@ export function buildInstructionExtractionPrompt(
 
 // Shared candidate/draft object schema. kidName is only present when the
 // household has kids configured, so zero-kid households keep the exact
-// pre-kid-tags schema (and prompt).
-function buildCandidateObjectSchema({ includeKidName = false } = {}) {
+// pre-kid-tags schema (and prompt). recurrenceText is instruction-mode only
+// (quick-create v5+); the email extraction schema stays byte-identical.
+function buildCandidateObjectSchema({
+	includeKidName = false,
+	includeRecurrenceText = false,
+} = {}) {
 	return {
 		type: "object",
 		additionalProperties: false,
@@ -1298,6 +1307,7 @@ function buildCandidateObjectSchema({ includeKidName = false } = {}) {
 			"confidenceScore",
 			"requiresReview",
 			"evidenceText",
+			...(includeRecurrenceText ? ["recurrenceText"] : []),
 			...(includeKidName ? ["kidName"] : []),
 		],
 		properties: {
@@ -1319,6 +1329,9 @@ function buildCandidateObjectSchema({ includeKidName = false } = {}) {
 			confidenceScore: { type: ["number", "null"] },
 			requiresReview: { type: "boolean" },
 			evidenceText: { type: ["string", "null"] },
+			...(includeRecurrenceText
+				? { recurrenceText: { type: ["string", "null"] } }
+				: {}),
 			...(includeKidName ? { kidName: { type: ["string", "null"] } } : {}),
 		},
 	};
@@ -1357,7 +1370,10 @@ export function getInstructionResponseSchema({ includeKidName = false } = {}) {
 			properties: {
 				drafts: {
 					type: "array",
-					items: buildCandidateObjectSchema({ includeKidName }),
+					items: buildCandidateObjectSchema({
+						includeKidName,
+						includeRecurrenceText: true,
+					}),
 				},
 				needsClarification: { type: ["string", "null"] },
 			},
@@ -1443,6 +1459,7 @@ export function parseExtractionResponse(payload) {
 					"kid",
 					"childName",
 				]),
+				recurrenceText: getCandidateString(candidate, ["recurrenceText"]),
 			},
 		];
 	});

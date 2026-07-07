@@ -263,6 +263,7 @@ export const QuickCreateCreateBody = ({
 					startAt: payload.startAt,
 					endAt: payload.endAt,
 					dueAt: payload.dueAt,
+					recurrence: payload.recurrence ?? undefined,
 					allowUnassigned,
 				});
 				trackEvent("item_created", { source });
@@ -416,6 +417,7 @@ export const QuickCreateCreateBody = ({
 							<PlanningItemFormFields
 								form={form}
 								showAssignee
+								showRecurrence
 								householdMembers={detailMembers}
 								onFieldChange={updateCreateField}
 								onAllDayChange={handleAllDayChange}
@@ -432,6 +434,18 @@ export const QuickCreateCreateBody = ({
 											: null,
 									dueAt:
 										validationError?.field === "dueAt"
+											? validationError.message
+											: null,
+									recurrenceInterval:
+										validationError?.field === "recurrenceInterval"
+											? validationError.message
+											: null,
+									recurrenceUntil:
+										validationError?.field === "recurrenceUntil"
+											? validationError.message
+											: null,
+									recurrenceCount:
+										validationError?.field === "recurrenceCount"
 											? validationError.message
 											: null,
 								}}

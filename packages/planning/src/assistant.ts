@@ -6,6 +6,10 @@
 // re-export from here so existing web import sites stay unchanged.
 
 import { formatItemDateLabel } from "@solenne/items";
+import {
+	describeRecurrence,
+	type RecurrenceRuleArg,
+} from "@solenne/recurrence";
 import type {
 	CreateItemDraft,
 	EditablePlanningPayload,
@@ -140,6 +144,7 @@ const DIFF_FIELD_ORDER = [
 	"startAt",
 	"endAt",
 	"allDay",
+	"recurrence",
 	"location",
 	"summary",
 	"ownerUserId",
@@ -356,6 +361,10 @@ const diffValuesEqual = (
 	// to false. Both mean "specific time", so this is not a visible change.
 	if (key === "allDay") return (before === true) === (after === true);
 	if (isEmptyValue(before) && isEmptyValue(after)) return true;
+	// Recurrence rules are plain objects; compare structurally.
+	if (key === "recurrence") {
+		return JSON.stringify(before ?? null) === JSON.stringify(after ?? null);
+	}
 	return before === after;
 };
 
@@ -368,6 +377,7 @@ const DIFF_FIELD_LABELS: Record<string, string> = {
 	startAt: "Starts",
 	endAt: "Ends",
 	allDay: "Timing",
+	recurrence: "Repeats",
 	location: "Location",
 	summary: "Notes",
 	ownerUserId: "Assigned to",
@@ -417,6 +427,11 @@ const formatDiffValue = (
 		return name ?? "Tagged";
 	}
 	if (isEmptyValue(value)) return "—";
+	if (key === "recurrence") {
+		return typeof value === "object"
+			? describeRecurrence(value as RecurrenceRuleArg)
+			: String(value);
+	}
 	if (key === "allDay") return value ? "All-day" : "Specific time";
 	if (key === "actionability" && typeof value === "string") {
 		return ACTIONABILITY_LABELS[value] ?? value;
@@ -571,6 +586,8 @@ export type QuickCreateDraft<
 	startAt: number | null;
 	endAt: number | null;
 	allDay: boolean | null;
+	// Optional so pre-recurrence fixtures and stored proposals stay valid.
+	recurrence?: RecurrenceRuleArg | null;
 	confidenceScore: number | null;
 	requiresReview: boolean;
 	ambiguousTimingText: string | null;
@@ -595,6 +612,7 @@ export type CreateFromAssistantArgs<
 	startAt: number | null;
 	endAt: number | null;
 	allDay: boolean | null;
+	recurrence?: RecurrenceRuleArg | null;
 	confidenceScore?: number | null;
 	requiresReview?: boolean;
 	ambiguousTimingText?: string | null;
@@ -619,6 +637,7 @@ export const draftToCreateItemDraft = <
 	startAt: draft.startAt ?? undefined,
 	endAt: draft.endAt ?? undefined,
 	dueAt: draft.dueAt ?? undefined,
+	recurrence: draft.recurrence ?? undefined,
 });
 
 export const draftToEditablePlanningPayload = <
@@ -639,6 +658,7 @@ export const draftToEditablePlanningPayload = <
 	startAt: draft.startAt,
 	endAt: draft.endAt,
 	allDay: draft.allDay,
+	recurrence: draft.recurrence ?? null,
 });
 
 export const buildEditedQuickCreateDraft = <
@@ -659,6 +679,7 @@ export const buildEditedQuickCreateDraft = <
 	startAt: payload.startAt,
 	endAt: payload.endAt,
 	allDay: payload.allDay,
+	recurrence: payload.recurrence,
 	confidenceScore: originalDraft.confidenceScore,
 	requiresReview: originalDraft.requiresReview,
 	ambiguousTimingText: originalDraft.ambiguousTimingText,
@@ -683,6 +704,7 @@ export const buildCreateFromAssistantArgs = <
 		startAt: number | null;
 		endAt: number | null;
 		allDay: boolean | null;
+		recurrence?: RecurrenceRuleArg | null;
 	},
 	draft: QuickCreateDraft<TUserId, TKidId>,
 ): CreateFromAssistantArgs<TUserId, TKidId> => ({
@@ -697,6 +719,10 @@ export const buildCreateFromAssistantArgs = <
 	startAt: payload.startAt,
 	endAt: payload.endAt,
 	allDay: payload.allDay,
+	recurrence:
+		payload.recurrence !== undefined
+			? payload.recurrence
+			: (draft.recurrence ?? null),
 	confidenceScore: draft.confidenceScore,
 	requiresReview: draft.requiresReview,
 	ambiguousTimingText: draft.ambiguousTimingText,
@@ -728,6 +754,14 @@ export const getDraftDateLabel = (draft: QuickCreateDraft): string | null => {
 	if (draft.allDay) return "All day";
 	return null;
 };
+
+// Human "Repeats" label for a draft card, or null when the draft doesn't
+// repeat. Weekly rules from quick-create always carry explicit weekdays, so
+// the anchor-free label stays specific.
+export const getDraftRecurrenceLabel = (
+	draft: QuickCreateDraft,
+): string | null =>
+	draft.recurrence ? describeRecurrence(draft.recurrence) : null;
 
 // --- Suggestion chips + capability/working copy -----------------------------
 

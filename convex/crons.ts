@@ -38,4 +38,11 @@ crons.interval(
 	{},
 );
 
+crons.interval(
+	"top up recurring series",
+	{ hours: 24 },
+	internal.item_series.topUpAllSeries,
+	{},
+);
+
 export default crons;

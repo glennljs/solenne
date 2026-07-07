@@ -148,18 +148,10 @@ export const FLAG_CATEGORIES = [
 ] as const;
 
 export const createEmptyForm = (): MobilePlanningFormState => ({
-	title: EMPTY_FORM.title,
-	summary: EMPTY_FORM.summary,
-	location: EMPTY_FORM.location,
-	itemType: EMPTY_FORM.itemType,
-	actionability: EMPTY_FORM.actionability,
+	...EMPTY_FORM,
 	ownerUserId: "",
 	kidId: "",
-	timingMode: EMPTY_FORM.timingMode,
-	allDay: EMPTY_FORM.allDay,
-	startAt: EMPTY_FORM.startAt,
-	endAt: EMPTY_FORM.endAt,
-	dueAt: EMPTY_FORM.dueAt,
+	recurrenceWeekdays: [],
 });
 
 export const createFormFromDraft = (
@@ -178,6 +170,7 @@ export const createFormFromDraft = (
 		startAt: draft.startAt,
 		endAt: draft.endAt,
 		dueAt: draft.dueAt,
+		recurrence: draft.recurrence,
 	});
 };
 

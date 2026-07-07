@@ -68,6 +68,7 @@ export type ParsedExtractionCandidate = {
 	requiresReview: boolean;
 	evidenceText?: string;
 	kidName?: string;
+	recurrenceText?: string;
 };
 
 export type ResolvedExtractionCandidate = ParsedExtractionCandidate & {

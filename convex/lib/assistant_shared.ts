@@ -4,6 +4,10 @@ import { z } from "zod/v4";
 import type { Doc, Id } from "../_generated/dataModel";
 import { env } from "../_generated/server";
 import { DAY_MS, DEFAULT_DUE_SOON_DAYS } from "./item_read_model";
+import {
+	type RecurrenceArg,
+	recurrenceArgValidator,
+} from "./item_series_apply";
 
 export const DEFAULT_ASSISTANT_MODEL = "openai/gpt-4.1-mini";
 export const DEFAULT_ASSISTANT_MAX_STEPS = 8;
@@ -65,6 +69,8 @@ export const editableItemPatchValidator = v.object({
 });
 export const draftItemValidator = v.object({
 	...editableItemFields,
+	// Optional so stored pending proposals created before recurrence validate.
+	recurrence: v.optional(v.union(recurrenceArgValidator, v.null())),
 	confidenceScore: v.union(v.number(), v.null()),
 	requiresReview: v.boolean(),
 	ambiguousTimingText: editableOptionalString,
@@ -128,6 +134,8 @@ export type EditableItemFields = {
 	allDay: boolean | null;
 };
 export type DraftItem = EditableItemFields & {
+	// Optional so stored proposals that predate recurring series stay valid.
+	recurrence?: RecurrenceArg | null;
 	confidenceScore: number | null;
 	requiresReview: boolean;
 	ambiguousTimingText: string | null;

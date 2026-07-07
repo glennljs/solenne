@@ -71,6 +71,18 @@ export const PlanningItemDetailBody = ({
 			validationError?.field === "startAt" ? validationError.message : null,
 		endAt: validationError?.field === "endAt" ? validationError.message : null,
 		dueAt: validationError?.field === "dueAt" ? validationError.message : null,
+		recurrenceInterval:
+			validationError?.field === "recurrenceInterval"
+				? validationError.message
+				: null,
+		recurrenceUntil:
+			validationError?.field === "recurrenceUntil"
+				? validationError.message
+				: null,
+		recurrenceCount:
+			validationError?.field === "recurrenceCount"
+				? validationError.message
+				: null,
 	};
 
 	return (
@@ -129,6 +141,7 @@ export const PlanningItemDetailBody = ({
 			<PlanningItemFormFields
 				form={content.form}
 				showAssignee={content.mode === "item"}
+				showRecurrence={content.mode === "item"}
 				householdMembers={content.members}
 				onFieldChange={callbacks.onFormChange}
 				onAllDayChange={callbacks.onAllDayChange}

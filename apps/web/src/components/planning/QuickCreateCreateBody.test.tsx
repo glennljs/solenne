@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { EMPTY_FORM } from "./planningItemDrawerShared";
 import { QuickCreateCreateBody } from "./QuickCreateCreateBody";
-import type { QuickCreateDraft } from "./quickCreateShared";
+import { draftToFormState, type QuickCreateDraft } from "./quickCreateShared";
 
 const mockedApi = vi.hoisted(() => ({
 	quickcreate: { parse: { name: "parse" } },
@@ -284,5 +284,24 @@ describe("QuickCreateCreateBody", () => {
 			expect(screen.getByText(/Couldn't read that/i)).toBeInTheDocument();
 		});
 		expect(screen.getByLabelText("Title")).toBeInTheDocument();
+	});
+});
+
+describe("draftToFormState", () => {
+	// Regression pin: a form seeded without the draft's recurrence would emit
+	// recurrence: null on save and silently wipe the rule from the draft.
+	test("prefills recurrence fields from a recurring draft", () => {
+		const form = draftToFormState(
+			draft({
+				startAt: Date.parse("2026-07-09T21:00:00+08:00"),
+				allDay: false,
+				recurrence: { frequency: "weekly", interval: 1, byWeekdays: [4] },
+			}),
+		);
+
+		expect(form.recurrenceFrequency).toBe("weekly");
+		expect(form.recurrenceInterval).toBe("");
+		expect(form.recurrenceWeekdays).toEqual([4]);
+		expect(form.recurrenceEndMode).toBe("never");
 	});
 });

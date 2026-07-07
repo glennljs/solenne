@@ -24,6 +24,7 @@ import {
 } from "./assistant_shared";
 import { requireAssignableOwner, requireHouseholdMember } from "./helpers";
 import { getAssistantTimingText } from "./item_read_model";
+import { applyCreateSeries } from "./item_series_apply";
 
 export function itemToEditableFields(item: Doc<"items">): EditableItemFields {
 	return {
@@ -339,6 +340,29 @@ async function applyProposal(
 				proposal.householdId,
 				fields.ownerUserId ?? undefined,
 			);
+			const eventData = {
+				createdVia: "assistant",
+				proposalId: proposal._id,
+				...(fields.requiresReview ? { requiresReview: "true" } : {}),
+				...(fields.ambiguousTimingText
+					? { ambiguousTimingText: fields.ambiguousTimingText }
+					: {}),
+			};
+			if (fields.recurrence) {
+				const { itemId } = await applyCreateSeries(ctx, {
+					householdId: proposal.householdId,
+					actorUserId: proposal.actorUserId,
+					fields,
+					recurrence: fields.recurrence,
+					allowUnassigned: true,
+					origin: "ai",
+					createdVia: "assistant",
+					eventSummary: "Created from assistant",
+					eventData,
+				});
+				resultItemIds.push(itemId);
+				continue;
+			}
 			const { itemId } = await applyCreateItem(ctx, {
 				householdId: proposal.householdId,
 				actorUserId: proposal.actorUserId,
@@ -349,14 +373,7 @@ async function applyProposal(
 				confidenceScore: fields.confidenceScore ?? undefined,
 				evidenceText: fields.evidenceText ?? undefined,
 				eventSummary: "Created from assistant",
-				eventData: {
-					createdVia: "assistant",
-					proposalId: proposal._id,
-					...(fields.requiresReview ? { requiresReview: "true" } : {}),
-					...(fields.ambiguousTimingText
-						? { ambiguousTimingText: fields.ambiguousTimingText }
-						: {}),
-				},
+				eventData,
 			});
 			resultItemIds.push(itemId);
 		}

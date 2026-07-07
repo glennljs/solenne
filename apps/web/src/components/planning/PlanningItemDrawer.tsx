@@ -8,7 +8,9 @@ import {
 	createRecordFromDraft,
 	createRecordFromItem,
 	type ItemDrawerData,
+	type ItemSeriesInfo,
 	type PlanningItemDrawerProps,
+	seriesInfoToRecurrenceRule,
 } from "./planningItemDrawerShared";
 
 export const PlanningItemDrawer = ({
@@ -28,12 +30,21 @@ export const PlanningItemDrawer = ({
 		api.items.getById,
 		mode === "item" && itemId ? { itemId } : "skip",
 	) as ItemDrawerData | null | undefined;
+	const seriesInfo = useQuery(
+		api.item_series.getForItem,
+		mode === "item" && itemId ? { itemId } : "skip",
+	) as ItemSeriesInfo | null | undefined;
 
 	const record = useMemo(() => {
 		if (mode === "create") return createRecordFromDraft(initialValues);
 		if (candidate) return createRecordFromCandidate(candidate);
-		return createRecordFromItem(item);
-	}, [candidate, initialValues, item, mode]);
+		const itemRecord = createRecordFromItem(item);
+		if (!itemRecord || !seriesInfo) return itemRecord;
+		return {
+			...itemRecord,
+			recurrence: seriesInfoToRecurrenceRule(seriesInfo),
+		};
+	}, [candidate, initialValues, item, mode, seriesInfo]);
 	const recordIdentity = useMemo(() => {
 		if (mode === "create") {
 			return `create:${JSON.stringify(initialValues ?? null)}`;
@@ -41,8 +52,10 @@ export const PlanningItemDrawer = ({
 		if (mode === "candidate") {
 			return candidate ? `candidate:${candidate._id}` : null;
 		}
-		return itemId ? `item:${itemId}` : null;
-	}, [candidate, initialValues, itemId, mode]);
+		// Series membership is part of the identity so the form re-seeds with
+		// the recurrence prefill once getForItem resolves.
+		return itemId ? `item:${itemId}:${seriesInfo ? "series" : "single"}` : null;
+	}, [candidate, initialValues, itemId, mode, seriesInfo]);
 
 	useLayoutEffect(() => {
 		const previousOpen = previousOpenRef.current;
@@ -78,6 +91,7 @@ export const PlanningItemDrawer = ({
 					householdId={householdId}
 					source={source}
 					record={record}
+					seriesInfo={seriesInfo}
 					recordIdentity={recordIdentity}
 					open={open}
 					onOpenChange={onOpenChange}

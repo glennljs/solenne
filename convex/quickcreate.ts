@@ -8,6 +8,12 @@ import {
 	parseInstructionResponse,
 	resolveCandidateTiming,
 } from "@solenne/email-extraction-core/shared";
+import {
+	epochToLocalDate,
+	getLocalWeekday,
+	parseRecurrenceText,
+	type RecurrenceRuleArg,
+} from "@solenne/recurrence";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -25,6 +31,7 @@ import {
 	JsonResponseParseError,
 } from "./lib/ai_provider";
 import { requireHouseholdMember } from "./lib/helpers";
+import { recurrenceArgValidator } from "./lib/item_series_apply";
 import { listActiveKidsForHousehold, resolveKidNameToKidId } from "./lib/kids";
 import { captureAiGeneration } from "./lib/llm_analytics";
 
@@ -58,6 +65,8 @@ const draftItemValidator = v.object({
 	startAt: editableOptionalNumber,
 	endAt: editableOptionalNumber,
 	allDay: editableOptionalBoolean,
+	// Optional so stored payloads that predate recurrence stay valid.
+	recurrence: v.optional(v.union(recurrenceArgValidator, v.null())),
 	confidenceScore: editableOptionalNumber,
 	requiresReview: v.boolean(),
 	ambiguousTimingText: editableOptionalString,
@@ -121,6 +130,7 @@ type DraftItem = {
 	startAt: number | null;
 	endAt: number | null;
 	allDay: boolean | null;
+	recurrence: RecurrenceRuleArg | null;
 	confidenceScore: number | null;
 	requiresReview: boolean;
 	ambiguousTimingText: string | null;
@@ -614,6 +624,33 @@ async function executeParse(
 			});
 			const timingRequiresReview =
 				resolvedTiming.requiresReviewOverride === true;
+			// Deterministic server-side resolution of the LLM's verbatim
+			// repetition phrase (mirrors the dueText → resolveCandidateTiming
+			// split: the model extracts text, the server owns semantics).
+			const recurrenceText = nullableString(candidate.recurrenceText);
+			const anchorAt =
+				nullableNumber(resolvedTiming.startAt) ??
+				nullableNumber(resolvedTiming.dueAt);
+			const recurrence =
+				recurrenceText !== null && anchorAt !== null
+					? parseRecurrenceText(
+							recurrenceText,
+							getLocalWeekday(
+								epochToLocalDate(anchorAt, parseContext.timezone),
+							),
+						)
+					: null;
+			// A repetition phrase we couldn't understand (or one without a
+			// resolvable first occurrence) needs human review.
+			const recurrenceUnresolved =
+				recurrenceText !== null && recurrence === null;
+			const ambiguousTimingText =
+				[
+					timingRequiresReview ? getAmbiguousTimingText(candidate) : null,
+					recurrenceUnresolved ? recurrenceText : null,
+				]
+					.filter((part): part is string => Boolean(part))
+					.join("; ") || null;
 			return {
 				actionability: candidate.actionability,
 				type: candidate.itemType,
@@ -629,11 +666,13 @@ async function executeParse(
 				startAt: nullableNumber(resolvedTiming.startAt),
 				endAt: nullableNumber(resolvedTiming.endAt),
 				allDay: nullableBoolean(resolvedTiming.allDay),
+				recurrence,
 				confidenceScore: nullableNumber(candidate.confidenceScore),
-				requiresReview: candidate.requiresReview || timingRequiresReview,
-				ambiguousTimingText: timingRequiresReview
-					? getAmbiguousTimingText(candidate)
-					: null,
+				requiresReview:
+					candidate.requiresReview ||
+					timingRequiresReview ||
+					recurrenceUnresolved,
+				ambiguousTimingText,
 				evidenceText: nullableString(candidate.evidenceText),
 			};
 		});

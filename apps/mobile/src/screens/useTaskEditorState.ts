@@ -9,9 +9,10 @@ import {
 	parseInputValue,
 	setPlanningTimingMode,
 } from "@solenne/planning";
-import { useAction, useMutation } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
+import { Alert } from "react-native";
 import { KeyboardController } from "react-native-keyboard-controller";
 
 import { api } from "@/convex/api";
@@ -66,6 +67,12 @@ export const useTaskEditorState = ({
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
 	const restoreCandidate = useMutation(api.ingestion.restoreCandidate);
 	const flagCandidate = useMutation(api.ingestion.flagCandidate);
+	const updateThisAndFuture = useMutation(api.item_series.updateThisAndFuture);
+	const deleteThisAndFuture = useMutation(api.item_series.deleteThisAndFuture);
+	const seriesInfo = useQuery(
+		api.item_series.getForItem,
+		request.mode === "item" ? { itemId: request.itemId } : "skip",
+	);
 	const maybeRequestReview = useMobileRatingPrompt();
 
 	const [form, setForm] = useState<MobilePlanningFormState>(() => initialForm);
@@ -111,6 +118,46 @@ export const useTaskEditorState = ({
 		activeMembers.length === 1 ? activeMembers[0]!.member.userId : null;
 
 	const hasChanges = !formStatesMatch(form, baselineForm);
+	// Occurrences of an active series route saves/dismissals through the
+	// "just this / this and future" scope prompt.
+	const isSeriesOccurrence =
+		request.mode === "item" && !!seriesInfo && seriesInfo.status === "active";
+	// The item doc says it belongs to a series but getForItem hasn't resolved
+	// yet: hold save/dismiss so the scope prompt (and the recurrence prefill)
+	// can't be skipped by a fast tap.
+	const seriesInfoPending =
+		request.mode === "item" &&
+		itemDetail?.seriesId !== undefined &&
+		seriesInfo === undefined;
+
+	// Prefill the recurrence fields once the series rule loads (getForItem is a
+	// separate query, so the form seeds before it resolves). Only the recurrence
+	// fields are merged, so in-flight edits to other fields are preserved; the
+	// baseline gets the same merge so the prefill doesn't read as dirty.
+	const seriesKey = seriesInfo
+		? `${seriesInfo.seriesId}:${seriesInfo.label}:${seriesInfo.untilDate ?? ""}:${seriesInfo.count ?? ""}`
+		: null;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: seriesKey covers the seriesInfo fields the effect reads
+	useEffect(() => {
+		if (request.mode !== "item" || !seriesInfo) return;
+		const recurrenceFields = {
+			recurrenceFrequency: seriesInfo.frequency,
+			recurrenceInterval:
+				seriesInfo.interval !== 1 ? String(seriesInfo.interval) : "",
+			recurrenceWeekdays: seriesInfo.byWeekdays ?? [],
+			recurrenceEndMode:
+				seriesInfo.untilDate !== null
+					? ("onDate" as const)
+					: seriesInfo.count !== null
+						? ("afterCount" as const)
+						: ("never" as const),
+			recurrenceUntil: seriesInfo.untilDate ?? "",
+			recurrenceCount:
+				seriesInfo.count !== null ? String(seriesInfo.count) : "",
+		};
+		setForm((current) => ({ ...current, ...recurrenceFields }));
+		setBaselineForm((current) => ({ ...current, ...recurrenceFields }));
+	}, [request.mode, seriesKey]);
 
 	useEffect(() => {
 		if (
@@ -276,8 +323,37 @@ export const useTaskEditorState = ({
 		}
 	};
 
+	// Native three-button chooser for series edits; resolves null on cancel.
+	const promptSeriesScope = (action: "save" | "dismiss") =>
+		new Promise<"occurrence" | "future" | null>((resolve) => {
+			Alert.alert(
+				action === "save" ? "Save repeating item" : "Remove repeating item",
+				`This item repeats (${seriesInfo?.label ?? "repeating"}). Apply to just this occurrence, or to this and all future occurrences?`,
+				[
+					{
+						text: "Just this occurrence",
+						onPress: () => resolve("occurrence"),
+					},
+					{ text: "This and future", onPress: () => resolve("future") },
+					{
+						text: "Cancel",
+						style: "cancel",
+						onPress: () => resolve(null),
+					},
+				],
+				{ cancelable: true, onDismiss: () => resolve(null) },
+			);
+		});
+
 	const handleSave = async () => {
 		if (request.mode === "create" && !household) return;
+		if (seriesInfoPending) return;
+
+		let seriesScope: "occurrence" | "future" | null = null;
+		if (request.mode === "item" && isSeriesOccurrence) {
+			seriesScope = await promptSeriesScope("save");
+			if (seriesScope === null) return;
+		}
 
 		// Drop the keyboard as the save starts — in-place edits (item/candidate) keep
 		// the form mounted, so the "Changes saved" state is visible without it.
@@ -301,20 +377,38 @@ export const useTaskEditorState = ({
 				hapticSuccess();
 				onClose();
 			} else if (request.mode === "item") {
-				await updateItem({
-					itemId: request.itemId,
-					type: payload.type,
-					title: payload.title,
-					actionability: payload.actionability,
-					summary: payload.summary,
-					location: payload.location,
-					ownerUserId: payload.ownerUserId,
-					kidId: payload.kidId,
-					allDay: payload.allDay,
-					startAt: payload.startAt,
-					endAt: payload.endAt,
-					dueAt: payload.dueAt,
-				});
+				if (seriesScope === "future") {
+					await updateThisAndFuture({
+						itemId: request.itemId,
+						type: payload.type,
+						title: payload.title,
+						actionability: payload.actionability,
+						summary: payload.summary,
+						location: payload.location,
+						ownerUserId: payload.ownerUserId,
+						kidId: payload.kidId,
+						allDay: payload.allDay,
+						startAt: payload.startAt,
+						endAt: payload.endAt,
+						dueAt: payload.dueAt,
+						recurrence: payload.recurrence,
+					});
+				} else {
+					await updateItem({
+						itemId: request.itemId,
+						type: payload.type,
+						title: payload.title,
+						actionability: payload.actionability,
+						summary: payload.summary,
+						location: payload.location,
+						ownerUserId: payload.ownerUserId,
+						kidId: payload.kidId,
+						allDay: payload.allDay,
+						startAt: payload.startAt,
+						endAt: payload.endAt,
+						dueAt: payload.dueAt,
+					});
+				}
 				trackEvent("item_updated", { source: "drawer" });
 				hapticSuccess();
 				setBaselineForm(form);
@@ -360,6 +454,7 @@ export const useTaskEditorState = ({
 						startAt: payload.startAt,
 						endAt: payload.endAt,
 						dueAt: payload.dueAt,
+						recurrence: payload.recurrence,
 						allowUnassigned,
 					});
 				}
@@ -467,6 +562,29 @@ export const useTaskEditorState = ({
 
 	const handleDismissItem = async () => {
 		if (request.mode !== "item") return;
+		if (seriesInfoPending) return;
+
+		if (isSeriesOccurrence) {
+			const scope = await promptSeriesScope("dismiss");
+			if (scope === null) return;
+			if (scope === "future") {
+				try {
+					setIsSaving(true);
+					resetMessages();
+					// No undo toast: this-and-future removal deletes the untouched
+					// future occurrences outright.
+					await deleteThisAndFuture({ itemId: request.itemId });
+					trackEvent("item_dismissed", { source: "drawer" });
+					hapticWarning();
+					onClose();
+				} catch (e) {
+					setError(e instanceof Error ? e.message : "Something went wrong.");
+				} finally {
+					setIsSaving(false);
+				}
+				return;
+			}
+		}
 
 		try {
 			setIsSaving(true);

@@ -521,3 +521,122 @@ describe("@solenne/planning", () => {
 		expect(proposalSummary(legacyAssign)).toBe("Assign this item");
 	});
 });
+
+describe("@solenne/planning recurrence", () => {
+	const recurringForm = {
+		...EMPTY_FORM,
+		title: "Soccer practice",
+		timingMode: "start" as const,
+		startAt: "2026-07-07T16:00",
+		recurrenceFrequency: "weekly" as const,
+		recurrenceWeekdays: [2, 4],
+	};
+
+	test("builds a recurrence rule into the payload", () => {
+		const payload = buildEditablePlanningPayload(recurringForm);
+		expect(payload.recurrence).toEqual({
+			frequency: "weekly",
+			interval: 1,
+			byWeekdays: [2, 4],
+		});
+	});
+
+	test("payload recurrence is null when the item does not repeat", () => {
+		const payload = buildEditablePlanningPayload({
+			...EMPTY_FORM,
+			title: "One-off",
+		});
+		expect(payload.recurrence).toBeNull();
+	});
+
+	test("includes end conditions in the payload", () => {
+		expect(
+			buildEditablePlanningPayload({
+				...recurringForm,
+				recurrenceEndMode: "onDate",
+				recurrenceUntil: "2026-12-31",
+			}).recurrence,
+		).toMatchObject({ untilDate: "2026-12-31" });
+		expect(
+			buildEditablePlanningPayload({
+				...recurringForm,
+				recurrenceEndMode: "afterCount",
+				recurrenceCount: "12",
+			}).recurrence,
+		).toMatchObject({ count: 12 });
+	});
+
+	test("validates interval, until date, and count", () => {
+		expect(
+			getPlanningFormValidationError({
+				...recurringForm,
+				recurrenceInterval: "0",
+			}),
+		).toMatchObject({ field: "recurrenceInterval" });
+		expect(
+			getPlanningFormValidationError({
+				...recurringForm,
+				recurrenceEndMode: "onDate",
+				recurrenceUntil: "",
+			}),
+		).toMatchObject({ field: "recurrenceUntil" });
+		expect(
+			getPlanningFormValidationError({
+				...recurringForm,
+				recurrenceEndMode: "onDate",
+				recurrenceUntil: "2026-07-01",
+			}),
+		).toMatchObject({ field: "recurrenceUntil" });
+		expect(
+			getPlanningFormValidationError({
+				...recurringForm,
+				recurrenceEndMode: "afterCount",
+				recurrenceCount: "0",
+			}),
+		).toMatchObject({ field: "recurrenceCount" });
+		expect(getPlanningFormValidationError(recurringForm)).toBeNull();
+	});
+
+	test("switching timing to none clears recurrence", () => {
+		const cleared = setPlanningTimingMode(recurringForm, "none");
+		expect(cleared.recurrenceFrequency).toBe("");
+		expect(cleared.recurrenceWeekdays).toEqual([]);
+	});
+
+	test("formStatesMatch detects recurrence changes", () => {
+		expect(formStatesMatch(recurringForm, { ...recurringForm })).toBe(true);
+		expect(
+			formStatesMatch(recurringForm, {
+				...recurringForm,
+				recurrenceWeekdays: [2],
+			}),
+		).toBe(false);
+		expect(
+			formStatesMatch(recurringForm, {
+				...recurringForm,
+				recurrenceEndMode: "afterCount",
+				recurrenceCount: "3",
+			}),
+		).toBe(false);
+	});
+
+	test("createFormState prefills recurrence from a record", () => {
+		const form = createFormState({
+			title: "Piano lesson",
+			itemType: "event",
+			actionability: "action",
+			startAt: Date.parse("2026-07-07T16:00:00+08:00"),
+			recurrence: {
+				frequency: "weekly",
+				interval: 2,
+				byWeekdays: [2],
+				untilDate: "2026-12-31",
+			},
+		});
+		expect(form.recurrenceFrequency).toBe("weekly");
+		expect(form.recurrenceInterval).toBe("2");
+		expect(form.recurrenceWeekdays).toEqual([2]);
+		expect(form.recurrenceEndMode).toBe("onDate");
+		expect(form.recurrenceUntil).toBe("2026-12-31");
+	});
+});

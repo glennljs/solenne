@@ -1,9 +1,13 @@
 import { Badge, TypeBadge } from "@solenne/ui";
-import { AlertTriangle, Calendar, Pencil } from "lucide-react";
+import { AlertTriangle, Calendar, Pencil, Repeat } from "lucide-react";
 import { KidTagChip } from "@/components/kids/KidTagChip";
 import { getItemType } from "@/lib/itemTypeConfig";
 import { useKidTags } from "@/lib/kidTags";
-import { getDraftDateLabel, type QuickCreateDraft } from "./quickCreateShared";
+import {
+	getDraftDateLabel,
+	getDraftRecurrenceLabel,
+	type QuickCreateDraft,
+} from "./quickCreateShared";
 
 interface QuickCreateDraftListProps {
 	drafts: QuickCreateDraft[];
@@ -34,6 +38,7 @@ export const QuickCreateDraftList = ({
 			<div className="space-y-2">
 				{drafts.map((draft, index) => {
 					const date = getDraftDateLabel(draft);
+					const repeatLabel = getDraftRecurrenceLabel(draft);
 					const created = createdIndices.has(index);
 					const kid = draft.kidId ? kidById.get(draft.kidId) : undefined;
 					return (
@@ -60,6 +65,12 @@ export const QuickCreateDraftList = ({
 										<span className="flex shrink-0 items-center gap-1 text-xs text-espresso-50">
 											<Calendar className="h-3 w-3" />
 											{date}
+										</span>
+									) : null}
+									{repeatLabel ? (
+										<span className="flex shrink-0 items-center gap-1 text-xs text-espresso-50">
+											<Repeat className="h-3 w-3" />
+											{repeatLabel}
 										</span>
 									) : null}
 									{kid ? <KidTagChip kid={kid} /> : null}

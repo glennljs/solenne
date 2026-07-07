@@ -180,14 +180,49 @@ test("instruction prompt and schema use draft-oriented contracts", () => {
 	});
 	const schema = getInstructionResponseSchema();
 
-	assert.equal(INSTRUCTION_PROMPT_VERSION, "instruction-extraction-v4");
+	assert.equal(INSTRUCTION_PROMPT_VERSION, "instruction-extraction-v5");
 	assert.match(prompt, /Instruction:\npay school fees Friday/);
 	assert.match(prompt, /Household timezone: Asia\/Singapore/);
 	assert.match(prompt, /Fold dependent prep or logistics into the parent event or activity summary/);
 	assert.match(prompt, /Assignment phrases such as for Jordan/);
+	assert.match(prompt, /copy the repetition phrase verbatim into recurrenceText/);
 	assert.ok(schema.schema.required.includes("drafts"));
 	assert.ok(schema.schema.required.includes("needsClarification"));
 	assert.equal(schema.name, "instruction_extraction_response");
+	// Instruction drafts carry recurrenceText (v5+)...
+	assert.ok(
+		schema.schema.properties.drafts.items.required.includes("recurrenceText"),
+	);
+	// ...while the email extraction schema stays byte-compatible without it.
+	const emailSchema = getExtractionResponseSchema();
+	assert.ok(
+		!emailSchema.schema.properties.candidates.items.required.includes(
+			"recurrenceText",
+		),
+	);
+	assert.ok(
+		!(
+			"recurrenceText" in
+			emailSchema.schema.properties.candidates.items.properties
+		),
+	);
+});
+
+test("parseInstructionResponse carries recurrenceText through", () => {
+	const parsed = parseInstructionResponse({
+		drafts: [
+			{
+				actionability: "action",
+				itemType: "event",
+				title: "Soccer practice",
+				startText: "tuesday 4pm",
+				requiresReview: false,
+				recurrenceText: "every tuesday",
+			},
+		],
+		needsClarification: null,
+	});
+	assert.equal(parsed.drafts[0]?.recurrenceText, "every tuesday");
 });
 
 test("parseInstructionResponse normalizes drafts and clarification", () => {

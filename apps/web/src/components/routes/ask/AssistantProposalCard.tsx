@@ -15,6 +15,7 @@ import { useMemo, useState } from "react";
 import { KidTagChip } from "@/components/kids/KidTagChip";
 import {
 	getDraftDateLabel,
+	getDraftRecurrenceLabel,
 	type QuickCreateDraft,
 } from "@/components/planning/quickCreateShared";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
@@ -209,6 +210,7 @@ export const AssistantProposalCard = ({
 					<ul className="m-0 list-none space-y-1.5 p-0">
 						{drafts.map((draft, index) => {
 							const dateLabel = getDraftDateLabel(draft);
+							const repeatLabel = getDraftRecurrenceLabel(draft);
 							const kid = draft.kidId ? kidById.get(draft.kidId) : undefined;
 							return (
 								<li
@@ -220,14 +222,16 @@ export const AssistantProposalCard = ({
 										<p className="m-0 min-w-0 flex-1 truncate text-sm font-medium text-espresso">
 											{draft.title}
 										</p>
-										{kid ? (
-											<KidTagChip kid={kid} />
-										) : null}
+										{kid ? <KidTagChip kid={kid} /> : null}
 									</div>
-									{dateLabel || draft.type ? (
+									{dateLabel || repeatLabel || draft.type ? (
 										<p className="m-0 mt-0.5 flex items-center gap-1.5 text-xs text-espresso-50">
 											{dateLabel ? <span>{dateLabel}</span> : null}
-											{dateLabel && draft.type ? (
+											{dateLabel && repeatLabel ? (
+												<span aria-hidden>·</span>
+											) : null}
+											{repeatLabel ? <span>{repeatLabel}</span> : null}
+											{(dateLabel || repeatLabel) && draft.type ? (
 												<span aria-hidden>·</span>
 											) : null}
 											{draft.type ? (

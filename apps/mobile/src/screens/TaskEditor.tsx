@@ -181,6 +181,7 @@ export const TaskEditor = ({
 						members={assigneeMembers}
 						kids={kids}
 						showAssignee={showAssignee}
+						showRecurrence={!isCandidate}
 						hasTiming={hasTiming}
 						onFieldChange={updateField}
 						onAllDayChange={handleAllDayChange}

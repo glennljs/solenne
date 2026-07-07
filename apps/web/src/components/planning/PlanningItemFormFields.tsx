@@ -19,6 +19,7 @@ import {
 	type PlanningTimingMode,
 	parseInputValue,
 } from "./planningItemDrawerShared";
+import { RecurrenceFields } from "./RecurrenceFields";
 
 const SECTION_LABEL_CLASS =
 	"mb-2 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-sage";
@@ -36,6 +37,8 @@ const TIMING_OPTIONS: Array<{
 interface PlanningItemFormFieldsProps {
 	form: PlanningFormState;
 	showAssignee: boolean;
+	// Email candidates cannot repeat, so the drawer hides recurrence there.
+	showRecurrence?: boolean;
 	householdMembers: HouseholdMemberOption[];
 	onFieldChange: <K extends keyof PlanningFormState>(
 		key: K,
@@ -48,12 +51,16 @@ interface PlanningItemFormFieldsProps {
 		startAt?: string | null;
 		endAt?: string | null;
 		dueAt?: string | null;
+		recurrenceInterval?: string | null;
+		recurrenceUntil?: string | null;
+		recurrenceCount?: string | null;
 	};
 }
 
 export const PlanningItemFormFields = ({
 	form,
 	showAssignee,
+	showRecurrence = false,
 	householdMembers,
 	onFieldChange,
 	onAllDayChange,
@@ -223,6 +230,15 @@ export const PlanningItemFormFields = ({
 						All-day
 					</label>
 				</section>
+			) : null}
+
+			{showRecurrence && hasTiming ? (
+				<RecurrenceFields
+					form={form}
+					onFieldChange={onFieldChange}
+					onInteraction={onInteraction}
+					fieldErrors={fieldErrors}
+				/>
 			) : null}
 
 			{showAssignee ? (

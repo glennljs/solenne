@@ -8,6 +8,7 @@ import { mixColor, solenneColors } from "@/design/tokens";
 import { type KidTag, kidFirstName } from "@/lib/kidTags";
 import { DateTimeField } from "./DateTimeField";
 import type { TaskMembers } from "./TaskEditorTypes";
+import { TaskRecurrenceFields } from "./TaskRecurrenceFields";
 import {
 	firstInitial,
 	ITEM_TYPES,
@@ -25,6 +26,8 @@ type TaskFormFieldsProps = {
 	// existing tag still renders and survives an unrelated edit).
 	kids?: KidTag[];
 	showAssignee: boolean;
+	// Email candidates cannot repeat, so the candidate editor hides recurrence.
+	showRecurrence?: boolean;
 	hasTiming: boolean;
 	onFieldChange: <K extends keyof MobilePlanningFormState>(
 		key: K,
@@ -40,6 +43,7 @@ export const TaskFormFields = ({
 	members,
 	kids,
 	showAssignee,
+	showRecurrence = false,
 	hasTiming,
 	onFieldChange,
 	onAllDayChange,
@@ -246,6 +250,10 @@ export const TaskFormFields = ({
 						thumbColor={solenneColors.surface}
 					/>
 				</View>
+			) : null}
+
+			{showRecurrence && hasTiming ? (
+				<TaskRecurrenceFields form={form} onFieldChange={onFieldChange} />
 			) : null}
 
 			{showAssignee ? (

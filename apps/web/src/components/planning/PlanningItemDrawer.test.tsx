@@ -31,6 +31,11 @@ const mockedApi = vi.hoisted(() => ({
 	household_members: {
 		getMembersWithUsers: { name: "getMembersWithUsers" },
 	},
+	item_series: {
+		getForItem: { name: "seriesGetForItem" },
+		updateThisAndFuture: { name: "updateThisAndFuture" },
+		deleteThisAndFuture: { name: "deleteThisAndFuture" },
+	},
 	quickcreate: {
 		parse: { name: "quickcreateParse" },
 	},
@@ -73,6 +78,20 @@ let selectedItem:
 	| null
 	| undefined;
 
+let selectedSeriesInfo: {
+	seriesId: string;
+	status: "active" | "ended" | "deleted";
+	frequency: "daily" | "weekly" | "monthly" | "yearly";
+	interval: number;
+	byWeekdays: number[] | null;
+	anchorDate: string;
+	untilDate: string | null;
+	count: number | null;
+	timezone: string;
+	occurrenceDate: string | null;
+	label: string;
+} | null = null;
+
 const mutationSpies = vi.hoisted(() => ({
 	updateCandidate: vi.fn(async () => undefined),
 	approveCandidate: vi.fn(async () => undefined),
@@ -85,6 +104,8 @@ const mutationSpies = vi.hoisted(() => ({
 	restoreItem: vi.fn(async () => undefined),
 	restoreCandidate: vi.fn(async () => undefined),
 	setItemStatus: vi.fn(async () => undefined),
+	updateThisAndFuture: vi.fn(async () => undefined),
+	deleteThisAndFuture: vi.fn(async () => undefined),
 }));
 
 const actionSpies = vi.hoisted(() => ({
@@ -155,6 +176,10 @@ vi.mock("convex/react", () => ({
 				return mutationSpies.restoreCandidate;
 			case "setItemStatus":
 				return mutationSpies.setItemStatus;
+			case "updateThisAndFuture":
+				return mutationSpies.updateThisAndFuture;
+			case "deleteThisAndFuture":
+				return mutationSpies.deleteThisAndFuture;
 			default:
 				return async () => undefined;
 		}
@@ -178,6 +203,9 @@ vi.mock("@/lib/convexQuery", () => ({
 		if (fn.name === "getMembersWithUsers") {
 			return [];
 		}
+		if (fn.name === "seriesGetForItem") {
+			return selectedSeriesInfo;
+		}
 		return null;
 	},
 }));
@@ -185,6 +213,7 @@ vi.mock("@/lib/convexQuery", () => ({
 describe("PlanningItemDrawer", () => {
 	beforeEach(() => {
 		selectedItem = undefined;
+		selectedSeriesInfo = null;
 		for (const spy of Object.values(mutationSpies)) {
 			spy.mockClear();
 		}
@@ -623,5 +652,147 @@ describe("PlanningItemDrawer", () => {
 		expect(screen.getByPlaceholderText("Add context for the team")).toHaveValue(
 			"",
 		);
+	});
+
+	describe("recurring series scope routing", () => {
+		const seriesItem = () => {
+			selectedItem = {
+				_id: "item1" as Id<"items">,
+				householdId: "household1" as Id<"households">,
+				updatedAt: 1,
+				actionability: "action",
+				status: "active",
+				type: "event",
+				title: "Soccer practice",
+				startAt: Date.parse("2026-07-07T16:00:00+08:00"),
+				message: null,
+			};
+			selectedSeriesInfo = {
+				seriesId: "series1",
+				status: "active",
+				frequency: "weekly",
+				interval: 1,
+				byWeekdays: [2],
+				anchorDate: "2026-07-07",
+				untilDate: null,
+				count: null,
+				timezone: "Asia/Singapore",
+				occurrenceDate: "2026-07-14",
+				label: "Weekly on Tue",
+			};
+		};
+
+		test("dismissing a series occurrence asks for a scope", async () => {
+			seriesItem();
+			render(
+				<PlanningItemDrawer
+					mode="item"
+					itemId={"item1" as Id<"items">}
+					open
+					onOpenChange={() => undefined}
+				/>,
+			);
+
+			fireEvent.click(screen.getByRole("button", { name: "Dismiss item" }));
+			// No mutation yet — the scope dialog intercepts.
+			expect(mutationSpies.dismissItem).not.toHaveBeenCalled();
+			expect(screen.getByText(/This item repeats/)).toBeVisible();
+
+			fireEvent.click(
+				screen.getByRole("button", { name: "This and future occurrences" }),
+			);
+			await waitFor(() => {
+				expect(mutationSpies.deleteThisAndFuture).toHaveBeenCalledWith({
+					itemId: "item1",
+				});
+			});
+			expect(mutationSpies.dismissItem).not.toHaveBeenCalled();
+		});
+
+		test("choosing just this occurrence uses the plain dismiss", async () => {
+			seriesItem();
+			render(
+				<PlanningItemDrawer
+					mode="item"
+					itemId={"item1" as Id<"items">}
+					open
+					onOpenChange={() => undefined}
+				/>,
+			);
+
+			fireEvent.click(screen.getByRole("button", { name: "Dismiss item" }));
+			fireEvent.click(
+				screen.getByRole("button", { name: "Just this occurrence" }),
+			);
+			await waitFor(() => {
+				expect(mutationSpies.dismissItem).toHaveBeenCalledWith({
+					itemId: "item1",
+				});
+			});
+			expect(mutationSpies.deleteThisAndFuture).not.toHaveBeenCalled();
+		});
+
+		test("saving a series occurrence routes this-and-future edits", async () => {
+			seriesItem();
+			render(
+				<PlanningItemDrawer
+					mode="item"
+					itemId={"item1" as Id<"items">}
+					open
+					onOpenChange={() => undefined}
+				/>,
+			);
+
+			fireEvent.change(screen.getByLabelText("Title"), {
+				target: { value: "Swim practice" },
+			});
+			fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+			expect(mutationSpies.updateItem).not.toHaveBeenCalled();
+
+			fireEvent.click(
+				screen.getByRole("button", { name: "This and future occurrences" }),
+			);
+			await waitFor(() => {
+				expect(mutationSpies.updateThisAndFuture).toHaveBeenCalledWith(
+					expect.objectContaining({
+						itemId: "item1",
+						title: "Swim practice",
+						recurrence: { frequency: "weekly", interval: 1, byWeekdays: [2] },
+					}),
+				);
+			});
+			expect(mutationSpies.updateItem).not.toHaveBeenCalled();
+		});
+
+		test("non-series items keep the direct save path", async () => {
+			selectedItem = {
+				_id: "item1" as Id<"items">,
+				householdId: "household1" as Id<"households">,
+				updatedAt: 1,
+				actionability: "action",
+				status: "active",
+				type: "task",
+				title: "Pack snacks",
+				message: null,
+			};
+
+			render(
+				<PlanningItemDrawer
+					mode="item"
+					itemId={"item1" as Id<"items">}
+					open
+					onOpenChange={() => undefined}
+				/>,
+			);
+
+			fireEvent.change(screen.getByLabelText("Title"), {
+				target: { value: "Pack more snacks" },
+			});
+			fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+			await waitFor(() => {
+				expect(mutationSpies.updateItem).toHaveBeenCalled();
+			});
+			expect(mutationSpies.updateThisAndFuture).not.toHaveBeenCalled();
+		});
 	});
 });

@@ -1,4 +1,4 @@
-import { Wordmark } from "../shared";
+import { CtaButton, Wordmark } from "../shared";
 
 export function Words1247_Square() {
 	return (
@@ -17,11 +17,14 @@ export function Words1247_Square() {
 					<span className="text-sage italic">six of them.</span>
 				</p>
 			</div>
-			<div className="flex items-center justify-between border-t border-oat pt-6">
+			<div className="flex items-center justify-between gap-4 border-t border-oat pt-6">
 				<p className="m-0 text-sm text-espresso-50">
 					We read every line. So you don't have to.
 				</p>
-				<Wordmark size="sm" />
+				<div className="flex shrink-0 items-center gap-3">
+					<CtaButton size="sm" />
+					<Wordmark size="sm" />
+				</div>
 			</div>
 		</div>
 	);
@@ -54,11 +57,14 @@ export function Words1247_Vertical() {
 					</span>
 				</p>
 			</div>
-			<div className="flex items-center justify-between border-t border-oat pt-8">
+			<div className="flex items-center justify-between gap-4 border-t border-oat pt-8">
 				<p className="m-0 text-lg text-espresso-50">
 					We read every line. So you don't have to.
 				</p>
-				<Wordmark size="md" />
+				<div className="flex shrink-0 items-center gap-4">
+					<CtaButton size="sm" />
+					<Wordmark size="md" />
+				</div>
 			</div>
 		</div>
 	);
@@ -79,11 +85,14 @@ export function Words1247_Horizontal() {
 					<span className="text-sage italic">six of them.</span>
 				</p>
 			</div>
-			<div className="flex items-center justify-between border-t border-oat pt-4">
+			<div className="flex items-center justify-between gap-4 border-t border-oat pt-4">
 				<p className="m-0 text-xs text-espresso-50">
 					We read every line. So you don't have to.
 				</p>
-				<Wordmark size="sm" />
+				<div className="flex shrink-0 items-center gap-3">
+					<CtaButton size="sm" />
+					<Wordmark size="sm" />
+				</div>
 			</div>
 		</div>
 	);

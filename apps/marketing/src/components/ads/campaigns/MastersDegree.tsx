@@ -1,4 +1,4 @@
-import { Wordmark } from "../shared";
+import { CtaButton, Wordmark } from "../shared";
 
 export function MastersDegree_Square() {
 	return (
@@ -13,11 +13,14 @@ export function MastersDegree_Square() {
 					is in my child's backpack.
 				</p>
 			</div>
-			<div className="flex items-center justify-between border-t border-oat pt-5">
+			<div className="flex items-center justify-between gap-4 border-t border-oat pt-5">
 				<p className="m-0 font-display text-sm italic text-espresso-50">
 					— a working parent, somewhere
 				</p>
-				<Wordmark size="sm" />
+				<div className="flex shrink-0 items-center gap-3">
+					<CtaButton size="sm" />
+					<Wordmark size="sm" />
+				</div>
 			</div>
 		</div>
 	);
@@ -46,11 +49,14 @@ export function MastersDegree_Vertical() {
 					backpack.
 				</p>
 			</div>
-			<div className="flex items-center justify-between border-t border-oat pt-8">
+			<div className="flex items-center justify-between gap-4 border-t border-oat pt-8">
 				<p className="m-0 font-display text-lg italic text-espresso-50">
 					— a working parent, somewhere
 				</p>
-				<Wordmark size="md" />
+				<div className="flex shrink-0 items-center gap-4">
+					<CtaButton size="sm" />
+					<Wordmark size="md" />
+				</div>
 			</div>
 		</div>
 	);
@@ -67,11 +73,14 @@ export function MastersDegree_Horizontal() {
 					I do not know what is in my child's backpack.
 				</p>
 			</div>
-			<div className="flex items-center justify-between border-t border-oat pt-4">
+			<div className="flex items-center justify-between gap-4 border-t border-oat pt-4">
 				<p className="m-0 font-display text-xs italic text-espresso-50">
 					— a working parent, somewhere
 				</p>
-				<Wordmark size="sm" />
+				<div className="flex shrink-0 items-center gap-3">
+					<CtaButton size="sm" />
+					<Wordmark size="sm" />
+				</div>
 			</div>
 		</div>
 	);

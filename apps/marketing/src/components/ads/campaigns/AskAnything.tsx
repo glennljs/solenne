@@ -1,12 +1,5 @@
 import { Sparkles } from "lucide-react";
-import { Wordmark, CtaButton, PhoneMockupPlaceholder } from "../shared";
-
-// What the real screenshot should show: Sol in read mode answering a question.
-const SCREEN = [
-	'You (right bubble): "What\'s due this week?"',
-	"Sol reply (left) listing 3 items with type chips — Field trip fee $12, due Wed (payment) · Permission slip, due Thu (form) · Picture day, Fri (event)",
-	'Composer pinned at bottom, placeholder: "Ask or tell Sol anything…"',
-];
+import { AskSolScreenshot, Wordmark, CtaButton } from "../shared";
 
 const TAG = "Meet Sol";
 const EYEBROW = "Ask Sol";
@@ -32,9 +25,8 @@ export function AskAnything_Square() {
 				</h1>
 			</div>
 			<div className="mt-7 flex flex-1 items-stretch">
-				<PhoneMockupPlaceholder
-					title="Sol — read mode"
-					screen={SCREEN}
+				<AskSolScreenshot
+					variant="answer"
 					className="mx-auto h-full w-full max-w-[460px]"
 				/>
 			</div>
@@ -67,9 +59,8 @@ export function AskAnything_Vertical() {
 				</h1>
 			</div>
 			<div className="mt-12 flex flex-1 items-stretch">
-				<PhoneMockupPlaceholder
-					title="Sol — read mode"
-					screen={SCREEN}
+				<AskSolScreenshot
+					variant="answer"
 					size="lg"
 					className="mx-auto h-full w-full max-w-[640px]"
 				/>
@@ -103,11 +94,7 @@ export function AskAnything_Horizontal() {
 				</div>
 			</div>
 			<div className="flex-1">
-				<PhoneMockupPlaceholder
-					title="Sol — read mode"
-					screen={SCREEN}
-					className="h-full w-full"
-				/>
+				<AskSolScreenshot variant="answer" className="h-full w-full" />
 			</div>
 		</div>
 	);

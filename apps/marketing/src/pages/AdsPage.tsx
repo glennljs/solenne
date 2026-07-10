@@ -7,7 +7,14 @@
  */
 
 import { useState, type ReactNode } from "react";
-import { ads, FORMATS, AdFrame, CopyBlock, type FormatId } from "@/components/ads/shared";
+import {
+	ads,
+	FORMATS,
+	AdCtaProvider,
+	AdFrame,
+	CopyBlock,
+	type FormatId,
+} from "@/components/ads/shared";
 import { PictureDay_Square, PictureDay_Vertical, PictureDay_Horizontal } from "@/components/ads/campaigns/PictureDay";
 import { BuriedParagraph_Square, BuriedParagraph_Vertical, BuriedParagraph_Horizontal } from "@/components/ads/campaigns/BuriedParagraph";
 import { IMessage_Square, IMessage_Vertical, IMessage_Horizontal } from "@/components/ads/campaigns/IMessage";
@@ -25,6 +32,26 @@ import { ShowsBeforeSaves_Square, ShowsBeforeSaves_Vertical, ShowsBeforeSaves_Ho
 import { TellItDone_Square, TellItDone_Vertical, TellItDone_Horizontal } from "@/components/ads/campaigns/TellItDone";
 
 type AdRenderers = Record<FormatId, () => ReactNode>;
+
+const STANDARD_CTA_OPTIONS = [
+	"Learn More",
+	"Sign Up",
+	"Get Started",
+	"Try Now",
+	"Start Free Trial",
+] as const;
+
+type StandardCta = (typeof STANDARD_CTA_OPTIONS)[number];
+
+const FALLBACK_CTA: StandardCta = "Start Free Trial";
+
+function isStandardCta(value: string): value is StandardCta {
+	return STANDARD_CTA_OPTIONS.includes(value as StandardCta);
+}
+
+function getInitialCta(ad: (typeof ads)[number]): StandardCta {
+	return isStandardCta(ad.copy.cta) ? ad.copy.cta : FALLBACK_CTA;
+}
 
 // Ads that stay in the primary "Active" rail. Everything else is archived —
 // kept around for reference but tucked below. buried-paragraph is the
@@ -120,8 +147,13 @@ export function AdsPage() {
 	const [activeId, setActiveId] = useState<string>(
 		(activeAds[0] ?? ads[0]).id,
 	);
+	const [ctaByAdId, setCtaByAdId] = useState<Record<string, StandardCta>>(
+		() => Object.fromEntries(ads.map((ad) => [ad.id, getInitialCta(ad)])),
+	);
 	const activeAd = ads.find((a) => a.id === activeId) ?? ads[0];
 	const renderers = adRenderers[activeAd.id];
+	const selectedCta = ctaByAdId[activeAd.id] ?? FALLBACK_CTA;
+	const activeCopy = { ...activeAd.copy, cta: selectedCta };
 
 	const renderNavButton = (ad: (typeof ads)[number]) => {
 		const isActive = ad.id === activeId;
@@ -202,8 +234,39 @@ export function AdsPage() {
 									</a>
 								))}
 							</div>
+							<div className="mt-5 flex flex-wrap items-end gap-x-5 gap-y-3 rounded-xl border border-oat bg-cream px-4 py-3">
+								<div className="flex flex-col gap-1.5">
+									<label
+										htmlFor={`cta-${activeAd.id}`}
+										className="text-[10px] font-semibold uppercase tracking-[0.16em] text-espresso-50"
+									>
+										Screenshot CTA
+									</label>
+									<select
+										id={`cta-${activeAd.id}`}
+										value={selectedCta}
+										onChange={(event) => {
+											const cta = event.target.value as StandardCta;
+											setCtaByAdId((current) => ({
+												...current,
+												[activeAd.id]: cta,
+											}));
+										}}
+										className="min-w-44 rounded-lg border border-oat bg-surface px-3 py-2 text-sm font-medium text-espresso outline-none transition-colors focus:border-sage focus:ring-2 focus:ring-sage/20"
+									>
+										{STANDARD_CTA_OPTIONS.map((cta) => (
+											<option key={cta} value={cta}>
+												{cta}
+											</option>
+										))}
+									</select>
+								</div>
+								<p className="m-0 max-w-md pb-0.5 text-xs leading-snug text-espresso-50">
+									Updates the ad copy and all three screenshot formats. Each ad keeps its selection while you browse.
+								</p>
+							</div>
 							<div className="mt-6">
-								<CopyBlock copy={activeAd.copy} />
+								<CopyBlock copy={activeCopy} />
 							</div>
 						</header>
 
@@ -213,7 +276,9 @@ export function AdsPage() {
 								return (
 									<section key={format.id}>
 										<AdFrame adId={activeAd.id} format={format}>
-											{Renderer ? <Renderer /> : null}
+											<AdCtaProvider label={selectedCta}>
+												{Renderer ? <Renderer /> : null}
+											</AdCtaProvider>
 										</AdFrame>
 									</section>
 								);

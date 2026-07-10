@@ -1,5 +1,13 @@
-import { useState, type ReactNode } from "react";
-import { ArrowRight, Check, Copy } from "lucide-react";
+import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+	ArrowRight,
+	Check,
+	Copy,
+	Pencil,
+	SendHorizontal,
+	Sparkles,
+	X,
+} from "lucide-react";
 
 export type FormatId = "1x1" | "9x16" | "1.91x1";
 
@@ -426,13 +434,27 @@ export function Wordmark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
 	);
 }
 
+const AdCtaContext = createContext<string | undefined>(undefined);
+
+export function AdCtaProvider({
+	label,
+	children,
+}: {
+	label: string;
+	children: ReactNode;
+}) {
+	return <AdCtaContext.Provider value={label}>{children}</AdCtaContext.Provider>;
+}
+
 export function CtaButton({
-	label = "Start free trial",
+	label,
 	size = "lg",
 }: {
 	label?: string;
 	size?: "sm" | "md" | "lg";
 }) {
+	const configuredLabel = useContext(AdCtaContext);
+	const resolvedLabel = label ?? configuredLabel ?? "Start free trial";
 	const sizing =
 		size === "lg"
 			? "px-7 py-4 text-xl"
@@ -442,64 +464,265 @@ export function CtaButton({
 	const iconSize = size === "lg" ? "h-5 w-5" : size === "md" ? "h-4 w-4" : "h-3.5 w-3.5";
 	return (
 		<div
-			className={`inline-flex items-center gap-2 rounded-2xl bg-sage font-medium text-white shadow-md ${sizing}`}
+			className={`inline-flex items-center gap-2 whitespace-nowrap rounded-2xl bg-sage font-medium text-white shadow-md ${sizing}`}
 		>
-			{label}
+			{resolvedLabel}
 			<ArrowRight className={iconSize} strokeWidth={2.25} />
 		</div>
 	);
 }
 
+type AskSolScreenshotVariant = "answer" | "proposal" | "capture";
+
+type AskSolScreenshotScale = "md" | "lg";
+
+function ScreenshotTypeChip({
+	label,
+	tone,
+	large,
+}: {
+	label: string;
+	tone: string;
+	large: boolean;
+}) {
+	return (
+		<span
+			className={`inline-flex shrink-0 rounded-full font-semibold ${tone} ${
+				large ? "px-2.5 py-1 text-[11px]" : "px-2 py-0.5 text-[9px]"
+			}`}
+		>
+			{label}
+		</span>
+	);
+}
+
+function ScreenshotComposer({ large }: { large: boolean }) {
+	return (
+		<div className={`border-t border-oat bg-surface ${large ? "px-5 py-4" : "px-3 py-2.5"}`}>
+			<div
+				className={`flex items-center gap-2 rounded-xl border border-oat bg-cream text-espresso-50 ${
+					large ? "px-4 py-3 text-sm" : "px-3 py-2 text-[11px]"
+				}`}
+			>
+				<span className="min-w-0 flex-1 truncate">Ask or tell Sol anything…</span>
+				<span
+					className={`inline-flex shrink-0 items-center justify-center rounded-lg bg-sage text-white ${
+						large ? "h-8 w-8" : "h-6 w-6"
+					}`}
+				>
+					<SendHorizontal className={large ? "h-4 w-4" : "h-3 w-3"} />
+				</span>
+			</div>
+		</div>
+	);
+}
+
+function ScreenshotProposal({
+	kind,
+	large,
+}: {
+	kind: "update" | "create";
+	large: boolean;
+}) {
+	const isUpdate = kind === "update";
+	const title = isUpdate ? "Dentist appointment" : "Pay school fees";
+	return (
+		<div className="overflow-hidden rounded-2xl border border-sage/30 bg-surface shadow-sm">
+			<div className={`flex items-start gap-2.5 border-b border-oat bg-sage/[0.05] ${large ? "px-4 py-3.5" : "px-3 py-2.5"}`}>
+				<span
+					className={`inline-flex shrink-0 items-center justify-center rounded-full bg-sage-light text-sage-dark ${
+						large ? "h-8 w-8" : "h-6 w-6"
+					}`}
+				>
+					{isUpdate ? (
+						<Pencil className={large ? "h-4 w-4" : "h-3 w-3"} />
+					) : (
+						<Sparkles className={large ? "h-4 w-4" : "h-3 w-3"} />
+					)}
+				</span>
+				<div className="min-w-0">
+					<p
+						className={`m-0 font-semibold uppercase tracking-[0.14em] text-sage-dark ${
+							large ? "text-[10px]" : "text-[8px]"
+						}`}
+					>
+						{isUpdate ? "Edit item · needs your okay" : "Add item · needs your okay"}
+					</p>
+					<p
+						className={`m-0 mt-0.5 truncate font-semibold text-espresso ${
+							large ? "text-base" : "text-[12px]"
+						}`}
+					>
+						{isUpdate ? `Update “${title}”` : `Add “${title}”`}
+					</p>
+				</div>
+			</div>
+
+			<div className={large ? "space-y-2.5 px-4 py-3.5" : "space-y-2 px-3 py-2.5"}>
+				{isUpdate ? (
+					<div className={`grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1 ${large ? "text-sm" : "text-[10px]"}`}>
+						<span className="font-medium text-espresso-50">Starts</span>
+						<span className="text-espresso-50 line-through">Wed, Jun 18 · 3:30 PM</span>
+						<span className="font-medium text-espresso-50">Moves to</span>
+						<span className="font-semibold text-sage-dark">Fri, Jun 20 · 3:30 PM</span>
+					</div>
+				) : (
+					<div className={`rounded-xl border border-oat bg-cream ${large ? "px-3 py-2.5" : "px-2.5 py-2"}`}>
+						<p className={`m-0 font-semibold text-espresso ${large ? "text-sm" : "text-[11px]"}`}>
+							Pay school fees
+						</p>
+						<div className={`mt-1 flex flex-wrap items-center gap-1.5 ${large ? "text-xs" : "text-[9px]"}`}>
+							<ScreenshotTypeChip
+								label="Payment"
+								tone="bg-type-payment/12 text-type-payment"
+								large={large}
+							/>
+							<span className="text-espresso-50">Fri, Jun 20</span>
+							<ScreenshotTypeChip label="You" tone="bg-sage-light text-sage-dark" large={large} />
+						</div>
+					</div>
+				)}
+			</div>
+
+			<div className={`flex items-center gap-1.5 ${large ? "px-4 pb-3.5" : "px-3 pb-2.5"}`}>
+				<span
+					className={`inline-flex items-center gap-1 rounded-full bg-sage font-semibold text-white ${
+						large ? "px-3 py-1.5 text-xs" : "px-2.5 py-1 text-[9px]"
+					}`}
+				>
+					<Check className={large ? "h-3.5 w-3.5" : "h-3 w-3"} strokeWidth={2.5} />
+					Confirm
+				</span>
+				<span
+					className={`inline-flex items-center gap-1 rounded-full bg-oat-light font-medium text-espresso-75 ${
+						large ? "px-3 py-1.5 text-xs" : "px-2.5 py-1 text-[9px]"
+					}`}
+				>
+					<Pencil className={large ? "h-3.5 w-3.5" : "h-3 w-3"} />
+					Edit
+				</span>
+				<span
+					className={`ml-auto inline-flex items-center gap-1 font-medium text-espresso-50 ${
+						large ? "text-xs" : "text-[9px]"
+					}`}
+				>
+					<X className={large ? "h-3.5 w-3.5" : "h-3 w-3"} />
+					Reject
+				</span>
+			</div>
+		</div>
+	);
+}
+
 /**
- * Stand-in for a real app screenshot. Renders a phone-shaped, dashed frame that
- * spells out exactly what belongs on the screen so a real capture can be dropped
- * in later. Sized by the parent via `className`.
+ * Static, product-faithful Ask Sol screen states for ad capture. These stay
+ * data-free and non-interactive so the dev-only Ads page can be captured at
+ * its native ad dimensions without signing in or depending on a backend.
  */
-export function PhoneMockupPlaceholder({
-	title,
-	screen,
+export function AskSolScreenshot({
+	variant,
 	size = "md",
 	className = "",
 }: {
-	title: string;
-	screen: string[];
-	size?: "md" | "lg";
+	variant: AskSolScreenshotVariant;
+	size?: AskSolScreenshotScale;
 	className?: string;
 }) {
-	const s =
-		size === "lg"
-			? { pad: "px-8 py-7", title: "text-2xl", line: "text-lg", gap: "space-y-3.5", label: "text-xs", dot: "h-2 w-2 mt-2" }
-			: { pad: "px-5 py-4", title: "text-base", line: "text-[13px]", gap: "space-y-2.5", label: "text-[10px]", dot: "h-1.5 w-1.5 mt-1.5" };
+	const large = size === "lg";
+	const spacing = large ? "gap-4 px-5 py-5" : "gap-3 px-3.5 py-3.5";
+	const bubble = large ? "px-4 py-3 text-sm" : "px-3 py-2.5 text-[11px]";
+	const reply = large ? "text-sm leading-relaxed" : "text-[11px] leading-snug";
+
 	return (
 		<div
-			className={`relative flex flex-col overflow-hidden rounded-[2.25rem] border-2 border-dashed border-sage/45 bg-surface ${className}`}
+			data-ad-screenshot={`ask-sol-${variant}`}
+			className={`flex h-full w-full flex-col overflow-hidden rounded-[2rem] border border-oat bg-surface shadow-xl ${className}`}
 		>
-			<div className="flex items-center justify-between border-b border-dashed border-sage/25 px-5 py-3">
-				<span
-					className={`font-mono font-semibold uppercase tracking-[0.2em] text-sage ${s.label}`}
-				>
-					Phone mockup
-				</span>
-				<span className={`font-medium text-espresso-50 ${s.label}`}>
-					drop screenshot
+			<div className={`flex items-center justify-between border-b border-oat bg-cream ${large ? "px-5 py-4" : "px-3.5 py-3"}`}>
+				<div className="flex min-w-0 items-center gap-2">
+					<span className={`inline-flex shrink-0 items-center justify-center rounded-full bg-sage-light text-sage-dark ${large ? "h-8 w-8" : "h-6 w-6"}`}>
+						<Sparkles className={large ? "h-4 w-4" : "h-3 w-3"} />
+					</span>
+					<div className="min-w-0">
+						<p className={`m-0 truncate font-display font-medium text-espresso ${large ? "text-lg" : "text-sm"}`}>
+							Ask Sol
+						</p>
+						<p className={`m-0 font-medium uppercase tracking-[0.16em] text-sage ${large ? "text-[9px]" : "text-[7px]"}`}>
+							Family plan
+						</p>
+					</div>
+				</div>
+				<span className={`rounded-full bg-sage-light font-medium text-sage-dark ${large ? "px-3 py-1.5 text-xs" : "px-2 py-1 text-[9px]"}`}>
+					Today
 				</span>
 			</div>
-			<div className={`flex flex-1 flex-col ${s.pad}`}>
-				<p className={`m-0 font-display font-medium text-espresso ${s.title}`}>
-					{title}
-				</p>
-				<ul className={`m-0 mt-4 list-none p-0 ${s.gap}`}>
-					{screen.map((line, i) => (
-						<li
-							key={i}
-							className={`flex items-start gap-2.5 leading-snug text-espresso-75 ${s.line}`}
-						>
-							<span className={`shrink-0 rounded-full bg-sage/60 ${s.dot}`} />
-							<span>{line}</span>
-						</li>
-					))}
-				</ul>
+
+			<div className={`flex min-h-0 flex-1 flex-col overflow-hidden bg-[#FBFAF7] ${spacing}`}>
+				{variant === "answer" ? (
+					<>
+						<div className="flex justify-end">
+							<p className={`m-0 max-w-[82%] rounded-2xl rounded-br-md bg-sage font-medium text-white ${bubble}`}>
+								What&rsquo;s due this week?
+							</p>
+						</div>
+						<div className={`max-w-[94%] self-start rounded-2xl rounded-bl-md bg-oat-light text-espresso-75 ${bubble} ${reply}`}>
+							Here&rsquo;s what needs your attention before Friday.
+						</div>
+						<div className={`space-y-2 rounded-2xl border border-oat bg-surface ${large ? "p-3.5" : "p-2.5"}`}>
+							{[
+								["Payment", "Pay field trip fee", "$12 · Wed", "bg-type-payment/12 text-type-payment"],
+								["Form", "Return permission slip", "Thu", "bg-type-form/12 text-type-form"],
+								["Event", "Picture day", "Fri · wear green", "bg-sage-light text-sage-dark"],
+							].map(([label, title, when, tone]) => (
+								<div key={title} className={`flex items-center gap-2 rounded-xl bg-cream ${large ? "px-3 py-2.5" : "px-2 py-1.5"}`}>
+									<ScreenshotTypeChip label={label} tone={tone} large={large} />
+									<span className={`min-w-0 flex-1 truncate font-medium text-espresso ${large ? "text-xs" : "text-[10px]"}`}>
+										{title}
+									</span>
+									<span className={`shrink-0 text-espresso-50 ${large ? "text-[11px]" : "text-[9px]"}`}>{when}</span>
+								</div>
+							))}
+						</div>
+						<p className={`m-auto mt-0 flex items-center justify-center gap-1.5 text-center text-espresso-50 ${large ? "text-xs" : "text-[10px]"}`}>
+							<Sparkles className={large ? "h-3.5 w-3.5 text-sage" : "h-3 w-3 text-sage"} />
+							All pulled from your family plan.
+						</p>
+					</>
+				) : variant === "proposal" ? (
+					<>
+						<div className="flex justify-end">
+							<p className={`m-0 max-w-[82%] rounded-2xl rounded-br-md bg-sage font-medium text-white ${bubble}`}>
+								Move dentist to Friday
+							</p>
+						</div>
+						<div className={`max-w-[90%] self-start rounded-2xl rounded-bl-md bg-oat-light text-espresso-75 ${bubble} ${reply}`}>
+							I found it. Here&rsquo;s the change for you to review.
+						</div>
+						<ScreenshotProposal kind="update" large={large} />
+						<p className={`m-auto mt-0 flex items-center justify-center gap-1.5 text-center text-espresso-50 ${large ? "text-xs" : "text-[10px]"}`}>
+							<Check className={large ? "h-3.5 w-3.5 text-sage" : "h-3 w-3 text-sage"} />
+							Nothing saves until you confirm.
+						</p>
+					</>
+				) : (
+					<>
+						<div className="flex justify-end">
+							<p className={`m-0 max-w-[86%] rounded-2xl rounded-br-md bg-sage font-medium text-white ${bubble}`}>
+								Add: pay school fees Friday
+							</p>
+						</div>
+						<div className={`max-w-[90%] self-start rounded-2xl rounded-bl-md bg-oat-light text-espresso-75 ${bubble} ${reply}`}>
+							I&rsquo;ve turned that into a dated to-do. Does this look right?
+						</div>
+						<ScreenshotProposal kind="create" large={large} />
+						<p className={`m-auto mt-0 text-center text-espresso-50 ${large ? "text-xs" : "text-[10px]"}`}>
+							Plain words in. Family plan out.
+						</p>
+					</>
+				)}
 			</div>
+
+			<ScreenshotComposer large={large} />
 		</div>
 	);
 }

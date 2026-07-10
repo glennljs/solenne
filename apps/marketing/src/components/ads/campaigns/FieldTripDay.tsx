@@ -1,4 +1,4 @@
-import { Wordmark } from "../shared";
+import { CtaButton, Wordmark } from "../shared";
 
 export function FieldTripDay_Square() {
 	return (
@@ -23,11 +23,14 @@ export function FieldTripDay_Square() {
 					this morning.
 				</p>
 			</div>
-			<div className="flex items-center justify-between border-t border-oat pt-5">
+			<div className="flex items-center justify-between gap-4 border-t border-oat pt-5">
 				<p className="m-0 font-display text-sm italic text-espresso-50">
 					Never again.
 				</p>
-				<Wordmark size="sm" />
+				<div className="flex shrink-0 items-center gap-3">
+					<CtaButton size="sm" />
+					<Wordmark size="sm" />
+				</div>
 			</div>
 		</div>
 	);
@@ -60,11 +63,14 @@ export function FieldTripDay_Vertical() {
 					this morning.
 				</p>
 			</div>
-			<div className="flex items-center justify-between border-t border-oat pt-8">
+			<div className="flex items-center justify-between gap-4 border-t border-oat pt-8">
 				<p className="m-0 font-display text-2xl italic text-espresso-50">
 					Never again.
 				</p>
-				<Wordmark size="md" />
+				<div className="flex shrink-0 items-center gap-4">
+					<CtaButton size="sm" />
+					<Wordmark size="md" />
+				</div>
 			</div>
 		</div>
 	);
@@ -87,11 +93,14 @@ export function FieldTripDay_Horizontal() {
 					It <span className="text-sage">was</span> field trip day this morning.
 				</p>
 			</div>
-			<div className="flex items-center justify-between border-t border-oat pt-4">
+			<div className="flex items-center justify-between gap-4 border-t border-oat pt-4">
 				<p className="m-0 font-display text-xs italic text-espresso-50">
 					Never again.
 				</p>
-				<Wordmark size="sm" />
+				<div className="flex shrink-0 items-center gap-3">
+					<CtaButton size="sm" />
+					<Wordmark size="sm" />
+				</div>
 			</div>
 		</div>
 	);

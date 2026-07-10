@@ -1,13 +1,5 @@
 import { Lock } from "lucide-react";
-import { Wordmark, CtaButton, PhoneMockupPlaceholder } from "../shared";
-
-// What the real screenshot should show: Sol's confirmation proposal card.
-const SCREEN = [
-	'Command echoed at top: "Move dentist to Friday"',
-	'Proposal card titled "Edit item" with a before → after diff — Dentist: Wed Jun 18 → Fri Jun 20',
-	"Three buttons: Confirm (sage, filled) · Edit · Reject",
-	'Footnote under the card: "Nothing saves until you confirm"',
-];
+import { AskSolScreenshot, Wordmark, CtaButton } from "../shared";
 
 const TAG = "Meet Sol";
 const EYEBROW = "Ask Sol";
@@ -32,9 +24,8 @@ export function ShowsBeforeSaves_Square() {
 				</h1>
 			</div>
 			<div className="mt-7 flex flex-1 items-stretch">
-				<PhoneMockupPlaceholder
-					title="Sol — write mode · proposal"
-					screen={SCREEN}
+				<AskSolScreenshot
+					variant="proposal"
 					className="mx-auto h-full w-full max-w-[460px]"
 				/>
 			</div>
@@ -69,9 +60,8 @@ export function ShowsBeforeSaves_Vertical() {
 				</h1>
 			</div>
 			<div className="mt-12 flex flex-1 items-stretch">
-				<PhoneMockupPlaceholder
-					title="Sol — write mode · proposal"
-					screen={SCREEN}
+				<AskSolScreenshot
+					variant="proposal"
 					size="lg"
 					className="mx-auto h-full w-full max-w-[640px]"
 				/>
@@ -105,11 +95,7 @@ export function ShowsBeforeSaves_Horizontal() {
 				</div>
 			</div>
 			<div className="flex-1">
-				<PhoneMockupPlaceholder
-					title="Sol — write mode · proposal"
-					screen={SCREEN}
-					className="h-full w-full"
-				/>
+				<AskSolScreenshot variant="proposal" className="h-full w-full" />
 			</div>
 		</div>
 	);

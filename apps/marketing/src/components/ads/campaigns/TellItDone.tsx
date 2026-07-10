@@ -1,13 +1,5 @@
 import { Zap } from "lucide-react";
-import { Wordmark, CtaButton, PhoneMockupPlaceholder } from "../shared";
-
-// What the real screenshot should show: Sol capturing a task from plain language.
-const SCREEN = [
-	'Composer with typed text: "Add: pay school fees Friday"',
-	"Resulting item preview chip: Pay school fees — Fri (payment, amber chip)",
-	"Quick confirm row: Confirm · Edit",
-	'Placeholder reference: "Ask or tell Sol anything…"',
-];
+import { AskSolScreenshot, Wordmark, CtaButton } from "../shared";
 
 const TAG = "Meet Sol";
 const EYEBROW = "Ask Sol";
@@ -33,9 +25,8 @@ export function TellItDone_Square() {
 				</h1>
 			</div>
 			<div className="mt-7 flex flex-1 items-stretch">
-				<PhoneMockupPlaceholder
-					title="Sol — capture"
-					screen={SCREEN}
+				<AskSolScreenshot
+					variant="capture"
 					className="mx-auto h-full w-full max-w-[460px]"
 				/>
 			</div>
@@ -70,9 +61,8 @@ export function TellItDone_Vertical() {
 				</h1>
 			</div>
 			<div className="mt-12 flex flex-1 items-stretch">
-				<PhoneMockupPlaceholder
-					title="Sol — capture"
-					screen={SCREEN}
+				<AskSolScreenshot
+					variant="capture"
 					size="lg"
 					className="mx-auto h-full w-full max-w-[640px]"
 				/>
@@ -106,11 +96,7 @@ export function TellItDone_Horizontal() {
 				</div>
 			</div>
 			<div className="flex-1">
-				<PhoneMockupPlaceholder
-					title="Sol — capture"
-					screen={SCREEN}
-					className="h-full w-full"
-				/>
+				<AskSolScreenshot variant="capture" className="h-full w-full" />
 			</div>
 		</div>
 	);

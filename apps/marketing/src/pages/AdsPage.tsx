@@ -39,6 +39,7 @@ const STANDARD_CTA_OPTIONS = [
 	"Get Started",
 	"Try Now",
 	"Start Free Trial",
+	"Install now",
 ] as const;
 
 type StandardCta = (typeof STANDARD_CTA_OPTIONS)[number];

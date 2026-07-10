@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Developer onboarding guide for the Solenne monorepo.">
+		<title>Developer Onboarding — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="onboarding">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>Delivery</span></div>
+					<p class="page-kicker">First-day guide</p>
+					<h1>Developer onboarding</h1>
+					<p class="page-lede">The shortest safe path from a fresh checkout to making a production-compatible change. Read the product model first, then follow the nearest directory rules before touching code.</p>
+					<div class="page-meta">
+						<span><strong>Suggested toolchain</strong> Node 22 · pnpm 10</span>
+						<span><strong>Backend</strong> Convex</span>
+						<span><strong>Default branch</strong> main</span>
+						<span><strong>Dev servers</strong> Owner-managed</span>
+					</div>
+
+					<section>
+						<h2>Your first hour</h2>
+						<ol>
+							<li>Read <a href="product.html">Product foundations</a> and <a href="journeys.html">User journeys</a>. Understand reviewability, household tenancy, and the candidate-to-item distinction before reading components.</li>
+							<li>Read the root <a href="../../AGENTS.md"><code>AGENTS.md</code></a>. Its launched-app and React singleton rules apply everywhere.</li>
+							<li>Read the nearest <code>AGENTS.md</code> for the directory you will change. Rules are local and cumulative.</li>
+							<li>If Convex code is in scope, read <a href="../../convex/_generated/ai/guidelines.md"><code>convex/_generated/ai/guidelines.md</code></a> completely before editing.</li>
+							<li>Inspect the exact route, backend function, shared package, and tests involved. Do not trust a plan or README over current implementation.</li>
+							<li>Copy <code>.env.example</code> to a local ignored environment file and obtain missing values through the team’s secure channel.</li>
+							<li>Install with the team’s Node/pnpm versions. CI currently uses Node 22 and pnpm 10, although root engines are not pinned.</li>
+							<li>Run a targeted typecheck/test baseline before changing a risky area.</li>
+						</ol>
+						<div class="callout warning" data-label="Local convention">
+							<p>Do not start marketing, web, Expo, eval, or Convex development servers from automated work. The project owner keeps background servers running. Use non-server checks such as typechecks, tests, builds, or existing-browser inspection as appropriate.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Mental model before code</h2>
+						<div class="card-grid">
+							<article class="card"><h3>Household is the tenant</h3><p>Almost every product record is household-scoped. A user may be a member or owner; the server derives identity and checks active membership.</p></article>
+							<article class="card"><h3>Candidate is not item</h3><p>A candidate is uncertain, AI-extracted review state. An item is a confirmed/manual planning record. The review queue and action inbox intentionally use both.</p></article>
+							<article class="card"><h3>Owner is not kid</h3><p>Owner answers “who is responsible?” Kid tag answers “who is this about?” Kids never become assignees or user accounts.</p></article>
+							<article class="card"><h3>Local time is product state</h3><p>Household timezone/date format drive display, extraction, reminders, calendar grouping, recurrence, and widget timelines.</p></article>
+							<article class="card"><h3>Sol proposes writes</h3><p>Read tools may answer directly. Mutating tools create an expiring proposal with a payload/diff; only explicit confirmation applies it.</p></article>
+							<article class="card"><h3>Billing gates spend</h3><p>RevenueCat owns subscription truth; Convex mirrors access and reserves email/image/AI capacity before provider calls.</p></article>
+						</div>
+					</section>
+
+					<section>
+						<h2>Toolchain and installation</h2>
+						<pre><code># From the repository root
+pnpm install --frozen-lockfile
+
+# Verify TypeScript across Convex and every app
+pnpm typecheck
+
+# Verify React singleton safety
+pnpm check:react-singleton</code></pre>
+						<p>The workspace includes every <code>apps/*</code> and <code>packages/*</code> directory. Shared packages export source directly rather than building published artifacts. TypeScript uses strict ESNext/bundler resolution and no emit.</p>
+						<div class="callout info" data-label="Convex version">
+							<p>The workspace overrides Convex to 1.39.1 for <code>@convex-dev/resend</code> type compatibility. Do not remove the override or upgrade the Convex family without running the full typecheck/test surface and understanding the <code>RunMutationCtx</code> incompatibility described in <code>pnpm-workspace.yaml</code>.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Environment setup</h2>
+						<ol>
+							<li>Choose the intended development Convex deployment with <code>CONVEX_DEPLOYMENT</code>.</li>
+							<li>Set matching browser/mobile Convex URLs. Mixing deployments produces confusing auth and data behavior.</li>
+							<li>Use a public variable only when it is safe to ship in a browser/app bundle.</li>
+							<li>Set backend secrets through Convex environment management, not client environment files.</li>
+							<li>Enable analytics locally only intentionally; missing analytics configuration is designed to no-op.</li>
+							<li>Use sandbox/Test Store credentials and a development deployment for billing acceptance. Never flip production enforcement as a routine setup step.</li>
+						</ol>
+						<p>The example file is incomplete for current RevenueCat and some backend variables. Consult <a href="reference.html">Reference → Environment variables</a>, <code>convex/convex.config.ts</code>, <code>apps/mobile/src/env.ts</code>, and each app’s Vite env type declarations.</p>
+					</section>
+
+					<section>
+						<h2>Where to make a change</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Change</th><th>Start here</th><th>Usually also inspect</th></tr></thead>
+								<tbody>
+									<tr><td>Public message, page, SEO, legal</td><td><code>apps/marketing/src</code></td><td><code>seo.ts</code>, sitemap, shared content, prerender output</td></tr>
+									<tr><td>Browser product UX</td><td><code>apps/web/src/routes</code> and <code>components/routes</code></td><td>Shared package, Convex function, route tests, analytics event</td></tr>
+									<tr><td>Native product UX</td><td><code>apps/mobile/app</code> and <code>src/screens</code></td><td>Native providers, shared package, Convex function, deep links, Jest tests</td></tr>
+									<tr><td>Persisted state or business rule</td><td><code>convex/schema.ts</code> and domain module</td><td>Migration/backfill, public/internal API, web/mobile consumers, Convex tests</td></tr>
+									<tr><td>Used by web and mobile</td><td>Relevant <code>packages/*</code></td><td>Both client call sites and package tests</td></tr>
+									<tr><td>Visual primitive/token</td><td><code>packages/ui</code></td><td>Web components, mobile token/native mirror, marketing visual QA</td></tr>
+									<tr><td>Email extraction behavior</td><td><code>packages/email-extraction-core</code></td><td>Convex adapter, fixtures, scoring, contract tests, CI path list</td></tr>
+									<tr><td>Evaluation tooling</td><td><code>evals</code> or <code>apps/evals</code></td><td>Production prompt/schema contract; keep local-only boundary</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Directory rules you will encounter</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Scope</th><th>Important local rule</th></tr></thead>
+								<tbody>
+									<tr><td>Root</td><td>Launched app; preserve uptime/backward compatibility; ask rather than guess on ambiguous existing-customer behavior.</td></tr>
+									<tr><td>Web</td><td>SLAP component composition, named arrow exports outside route files, one component per file, shared <code>@solenne/ui</code>.</td></tr>
+									<tr><td>Mobile</td><td>Native affordances, NativeWind/token classes, one component per file, no new <code>StyleSheet</code> without approval.</td></tr>
+									<tr><td>Marketing</td><td>Important search copy must prerender; route metadata and sitemap stay synchronized; browser APIs must be SSR-safe.</td></tr>
+									<tr><td>Convex</td><td>Schema is authority; public/internal boundary explicit; schema additions need migration analysis; outbound product mail uses notifications.</td></tr>
+									<tr><td>Shared UI</td><td><code>tokens.json</code> is declared source of truth; changes require visual QA across marketing, web, and mobile.</td></tr>
+									<tr><td>Evals app</td><td>Local-first, filesystem/process-backed, no Convex, small API.</td></tr>
+									<tr><td>Docs</td><td>Current guidance in <code>docs/</code>; historical material in <code>docs/old/</code>; update the docs index when responsibilities change.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Safe implementation workflow</h2>
+						<ol>
+							<li><strong>Establish current behavior.</strong> Read route/component, backend function, schema, package logic, active tests, and closest guidance.</li>
+							<li><strong>Map compatibility.</strong> Identify old rows, existing clients, store builds, public promises, billing state, notification behavior, and migrations that constrain the change.</li>
+							<li><strong>Choose the owner layer.</strong> Put security/business state on the backend, deterministic shared logic in a package, and platform interaction in the client.</li>
+							<li><strong>Make the smallest complete change.</strong> Avoid cross-app imports or duplicate business rules.</li>
+							<li><strong>Add/update tests near the contract.</strong> Backend state machine, package pure logic, and client interaction each have different appropriate tests.</li>
+							<li><strong>Run targeted checks.</strong> Start narrow; escalate to cross-surface and resilience tests in proportion to risk.</li>
+							<li><strong>Inspect public/provider impact.</strong> Environment, SEO, billing, analytics, push, and native configuration may need manual acceptance.</li>
+							<li><strong>Update docs.</strong> Change active plan/status, directory guidance, environment reference, and wiki pages if the product contract moved.</li>
+						</ol>
+					</section>
+
+					<section>
+						<h2>Validation commands by risk</h2>
+						<h3>Always useful</h3>
+						<pre><code>pnpm typecheck
+pnpm lint</code></pre>
+						<p>Biome does <strong>not</strong> currently cover the whole repo despite the root command name; its includes focus on web, mobile, and Convex. Review marketing, packages, and evals with their own type/tests/builds.</p>
+						<h3>Backend or domain</h3>
+						<pre><code>pnpm test:convex
+pnpm test:shared
+pnpm test:email-contract</code></pre>
+						<h3>Client</h3>
+						<pre><code>pnpm test:web
+pnpm test:mobile
+pnpm --filter @solenne/web typecheck
+pnpm --filter @solenne/mobile typecheck</code></pre>
+						<h3>Email/AI contract</h3>
+						<pre><code>pnpm test:email-contract
+pnpm test:eval:email
+pnpm test:eval:nl
+pnpm test:eval:assistant</code></pre>
+						<p>The NL and assistant “test” commands validate fixtures/dry-run mechanics; they are not live-model quality gates. A live eval can consume quota and mutate development data, so read its runbook first.</p>
+						<h3>High-risk cross-cutting change</h3>
+						<pre><code>pnpm check:react-singleton
+pnpm test:resilience</code></pre>
+						<p>Run relevant production builds for Vite/SEO or native device acceptance when configuration, bundling, prerender, or native modules change.</p>
+					</section>
+
+					<section>
+						<h2>Common debugging trails</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Symptom</th><th>Trace this path</th></tr></thead>
+								<tbody>
+									<tr><td>User keeps returning to onboarding</td><td>Auth session → current user → household membership/default → backend onboarding state → mobile completion latch → route guard</td></tr>
+									<tr><td>Forwarded email never appears</td><td>Resend signature/receipt → forwarding source lookup → recursion/skip record → billing access → message status → scheduled extraction</td></tr>
+									<tr><td>Candidate missing or wrong</td><td>Message body/attachment extraction → run provider/model/prompt/input hash → parsed candidate → deterministic date/kid resolution → flags/eval fixture</td></tr>
+									<tr><td>Item absent from inbox/calendar</td><td>Status/actionability → primary/visible date → household range → assignee/kid filters → grouping package → client query cache/subscription</td></tr>
+									<tr><td>Recurring occurrence shifted</td><td>Household timezone → series timezone/anchor/local time → recurrence expansion → occurrence date → materialized epoch conversion</td></tr>
+									<tr><td>Sol says it changed something but did not</td><td>Assistant turn → tool result → pending proposal row → creating actor → expiry → confirmation result; never trust transcript text as state</td></tr>
+									<tr><td>Purchase succeeded but access is absent</td><td>Identified RevenueCat user → transaction ledger → webhook receipt/user sync → access mirror → client bridge/query → enforcement/read-only state</td></tr>
+									<tr><td>Reminder absent</td><td>Preference/channel → item timing/owner → household timezone/reminder hour → cron scan bound → event/coalescing → delivery result/device</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>High-risk traps</h2>
+						<ul>
+							<li><strong>Stale documentation:</strong> README, app status, feature plans, migration checklist, eval README, marketing AGENTS, and billing prices contain known drift.</li>
+							<li><strong>Current code does not prove live state:</strong> RevenueCat, Stripe, App Store, Netlify, Meta, PostHog, Resend, and migrations need external confirmation.</li>
+							<li><strong>React version mismatch is intentional:</strong> browser 19.2.4, Expo-compatible mobile 19.2.3.</li>
+							<li><strong>Generated code:</strong> do not edit Convex generated files or TanStack <code>routeTree.gen.ts</code>.</li>
+							<li><strong>Public vs internal Convex functions:</strong> changing registration can expose a sensitive surface to the Internet.</li>
+							<li><strong>Plan semantics:</strong> FYI is actionability, not a canonical item type; kid is “about whom,” not assignee.</li>
+							<li><strong>Delete semantics:</strong> Sol “delete/remove” means dismiss from active views; account deletion is a separate irreversible state machine.</li>
+							<li><strong>Billing grace:</strong> entitlement can remain visible while new paid processing is read-only by product decision.</li>
+							<li><strong>Eval outputs:</strong> raw provider text may be stored locally. Keep corpora synthetic.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Before opening a pull request</h2>
+						<ul class="checklist">
+							<li>I read every applicable <code>AGENTS.md</code> and Convex guidance.</li>
+							<li>I verified the feature’s current implementation and did not rely on archived plans.</li>
+							<li>I identified web/mobile/public/provider compatibility impact.</li>
+							<li>I used the server for authorization and product-state invariants.</li>
+							<li>I used shared packages only for intentionally cross-runtime behavior.</li>
+							<li>I added migration/backfill handling for schema evolution where required.</li>
+							<li>I added or updated tests at the correct layer.</li>
+							<li>I ran targeted checks and any required singleton/build/eval checks.</li>
+							<li>I documented manual acceptance that automation cannot verify.</li>
+							<li>I updated active documentation and this wiki if behavior/status changed.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Continue reading</h2>
+						<div class="card-grid">
+							<div class="card"><h3><a href="architecture.html">System architecture</a></h3><p>Runtime and ownership boundaries.</p></div>
+							<div class="card"><h3><a href="reference.html">Reference</a></h3><p>Commands, variables, routes, enums, limits, and glossary.</p></div>
+							<div class="card"><h3><a href="testing-evals.html">Testing &amp; evaluations</a></h3><p>What each test proves—and does not prove.</p></div>
+							<div class="card"><h3><a href="coverage.html">Coverage ledger</a></h3><p>Known documentation drift and maintenance contract.</p></div>
+						</div>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

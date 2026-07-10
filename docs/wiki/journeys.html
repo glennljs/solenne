@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="End-to-end customer and household journeys across Solenne acquisition, onboarding, email extraction, planning, Sol, collaboration, billing, and account exit.">
+		<title>User Journeys — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="journeys">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>Start here</span></div>
+					<p class="page-kicker">Operational product map</p>
+					<h1>User journeys</h1>
+					<p class="page-lede">How an adult moves from first contact to a trusted household habit: account creation, email intake, review, planning, natural-language action, collaboration, reminders, paid access, and a safe exit.</p>
+					<div class="page-meta">
+						<span><strong>Scope</strong> Current code-backed journeys</span>
+						<span><strong>Audience</strong> Product, support, design, engineering</span>
+						<span><strong>Provider state</strong> Not externally verified</span>
+					</div>
+
+					<section>
+						<h2>Journey atlas</h2>
+						<p>Solenne has one durable loop and several entry points. Email candidates, manual items, natural-language drafts, and Sol proposals all converge on the same household planning model. Trust comes from keeping capture, interpretation, confirmation, and persistence visibly separate.</p>
+						<div class="flow" aria-label="Solenne lifecycle overview">
+							<div class="flow-step"><span class="flow-number">01 · Discover</span><strong>Recognize the pain</strong><span>School email, default-parent load, or coparent handoff.</span></div>
+							<div class="flow-step"><span class="flow-number">02 · Establish</span><strong>Create identity</strong><span>Sign in, create or join a household, accept terms.</span></div>
+							<div class="flow-step"><span class="flow-number">03 · Capture</span><strong>Feed the household</strong><span>Forward email, create manually, or describe an item.</span></div>
+							<div class="flow-step"><span class="flow-number">04 · Confirm</span><strong>Review the meaning</strong><span>Inspect evidence, edit fields, approve or dismiss.</span></div>
+							<div class="flow-step"><span class="flow-number">05 · Coordinate</span><strong>Run the plan</strong><span>Assign, repeat, search, remind, ask, and update.</span></div>
+							<div class="flow-step"><span class="flow-number">06 · Retain trust</span><strong>Manage or leave</strong><span>Restore billing, export where available, delete safely.</span></div>
+						</div>
+						<div class="callout warning" data-label="Status discipline">
+							<p>A journey may be implemented without being verified against a live provider, App Store build, payment catalog, or production environment. This page calls those external handoffs <strong>verify</strong> even when the repository code is complete.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>1. Acquisition to an identified household</h2>
+						<div class="card-grid three">
+							<article class="card"><span class="status shipped">Public</span><h3>Problem-led discovery</h3><p>The homepage leads with the parent who reads everything. Focused landing pages address permission-slip deadlines, coparent handoffs, and dates buried in newsletters; blog and ads extend those same jobs.</p></article>
+							<article class="card"><span class="status shipped">Tracked</span><h3>Attribution handoff</h3><p>Signup links point to the signed-in web app. Recognized UTM and ad-click parameters are carried across the marketing-to-app boundary so acquisition can be joined to activation.</p></article>
+							<article class="card"><span class="status verify">Commercial</span><h3>Trial promise</h3><p>Public copy offers a 14-day Household trial. The exact production checkout and enforcement state is external and must not be inferred from the presence of code or marketing copy.</p></article>
+						</div>
+						<h3>Expected path</h3>
+						<ol class="lead-list">
+							<li><strong>Arrive on a public route.</strong> The route is pre-rendered with product-specific metadata, canonical URL, structured data, and visible copy.</li>
+							<li><strong>Choose Sign in or Start free trial.</strong> The app link resolves to <code>app.solenne.life/sign-in</code> or <code>/sign-up</code>; current campaign attribution is appended in the browser.</li>
+							<li><strong>Authenticate before purchase.</strong> Solenne does not support anonymous paid access. Identity is established before RevenueCat customer mapping or checkout preparation.</li>
+							<li><strong>Create or join a household.</strong> The household becomes the tenancy, timezone, collaboration, usage, and billing boundary.</li>
+						</ol>
+						<div class="callout danger" data-label="Contradictory public state">
+							<p>Marketing says <strong>$9.99/month or $79.99/year</strong>; active billing plans still contain <strong>$9/month and $79/year</strong>, and homepage SoftwareApplication JSON-LD emits price <code>9</code>. Do not document a resolved canonical price until the owner confirms it.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>2. Authentication, invite, and onboarding</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Step</th><th>Owner path</th><th>Joiner path</th><th>Important state</th></tr></thead>
+								<tbody>
+									<tr><td>Authenticate</td><td>Email verification or enabled social provider</td><td>Same identity path; invite context survives redirect</td><td>Deployment-aware session storage; mobile uses SecureStore</td></tr>
+									<tr><td>Establish household</td><td>Create household and become owner</td><td>Resolve and accept an active invite</td><td>Timezone and date-format defaults; active membership</td></tr>
+									<tr><td>Introduce the product</td><td>Explain forwarding and the review queue</td><td>Land in existing shared state, not an empty second-user product</td><td>Activation checklist and contextual tips</td></tr>
+									<tr><td>Set up intake</td><td>Copy household address; choose simple or Gmail-assisted setup</td><td>Can use the same household plan and forwarding address</td><td>Forwarding address is not a mailbox password</td></tr>
+									<tr><td>Notifications</td><td>Choose email preferences; mobile can request native push permission</td><td>Own preferences and device token</td><td>Default reminder hour is 08:00 household-local</td></tr>
+									<tr><td>Paid-access prompt</td><td>Owner can prepare and start a purchase</td><td>Non-owner sees status but cannot change household billing</td><td>Provider availability and production acceptance require verification</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<h3>Invite failure and recovery</h3>
+						<ul>
+							<li>Expired, revoked, already-used, wrong-account, and missing invites must land in explicit terminal states.</li>
+							<li>Owners can resend or revoke pending invitations; active membership is checked again when protected data is read or changed.</li>
+							<li>Current account eligibility is adult-only. Kid profiles are metadata, not login identities.</li>
+						</ul>
+						<div class="callout warning" data-label="Legal boundary">
+							<p>Reusable marketing copy says households may invite “older kids,” while the current Terms and Privacy Policy prohibit independent accounts for anyone under 18. Follow the legal contract unless product and legal copy are intentionally revised together.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>3. Forwarding, extraction, and review</h2>
+						<div class="flow" aria-label="Email intake and review flow">
+							<div class="flow-step"><span class="flow-number">01</span><strong>Forward</strong><span>Household address receives school or activity mail.</span></div>
+							<div class="flow-step"><span class="flow-number">02</span><strong>Authenticate intake</strong><span>Verify webhook, source, recursion, sender, and idempotency.</span></div>
+							<div class="flow-step"><span class="flow-number">03</span><strong>Normalize</strong><span>Bound body, strip reply noise, fetch eligible attachments.</span></div>
+							<div class="flow-step"><span class="flow-number">04</span><strong>Extract</strong><span>Reserve usage, call model, validate schema and timing.</span></div>
+							<div class="flow-step"><span class="flow-number">05</span><strong>Review</strong><span>Inspect source/evidence; edit, approve, dismiss, or restore.</span></div>
+							<div class="flow-step"><span class="flow-number">06</span><strong>Promote</strong><span>Create an ordinary household item with traceability.</span></div>
+						</div>
+						<h3>What the user experiences</h3>
+						<ul class="checklist">
+							<li>The forwarded message appears in the household email history with a processing state.</li>
+							<li>Supported PDF and image attachments can contribute evidence-backed candidates.</li>
+							<li>Each candidate carries structured type, actionability, timing, summary, source evidence, and optional kid tag.</li>
+							<li>Approval can include edits, owner assignment, or kid correction before the item is created.</li>
+							<li>Dismissal is recoverable; extraction feedback can report a wrong candidate or a missed item.</li>
+						</ul>
+						<h3>Read-only and cap states</h3>
+						<p>Current code stores a bounded unprocessed message as <code>withheld</code> when access is read-only, keeps it for up to 30 days with at most 100 per household, and can reingest it after access returns. This supersedes older billing text that said an unpaid body was never stored. Numeric email/image/AI caps are separate from entitlement state and surface distinct notices.</p>
+						<div class="callout info" data-label="Trust contract">
+							<p>Extraction never becomes household truth merely because a model returned it. The candidate is the review object; the item is the confirmed planning object. Official school, activity, payment, medical, and safety records remain authoritative.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>4. Planning, recurrence, and daily use</h2>
+						<h3>Create and edit</h3>
+						<p>A household member can create a record manually or describe one in natural language. Quick Create parses text into one or more editable drafts; parsing itself writes nothing. Confirmation creates ordinary items using the same validation and event-history path as manual and email-promoted records.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Action</th><th>User-visible result</th><th>Invariant</th></tr></thead>
+								<tbody>
+									<tr><td>Create / edit</td><td>Task, event, deadline, payment, form, pickup, bring, or other</td><td>Action vs FYI remains a separate axis; timing is revalidated server-side</td></tr>
+									<tr><td>Assign</td><td>Owner indicates who is responsible</td><td>Owner must be an active household member; assignment can notify</td></tr>
+									<tr><td>Tag a kid</td><td>Shows who the item is about</td><td>Kid belongs to household; kid is not the responsible owner</td></tr>
+									<tr><td>Complete / reopen</td><td>Moves item between active and completed views</td><td>State transition appends an item event</td></tr>
+									<tr><td>Dismiss / restore</td><td>Removes or returns planning work</td><td>Undo path preserves recoverability; status rules remain server-owned</td></tr>
+									<tr><td>Snooze</td><td>Tomorrow or next-week defer with undo</td><td>Household timezone determines target day; existing time-of-day is preserved</td></tr>
+									<tr><td>Search / filter</td><td>Item-title results, Mine/Everyone, and kid filters</td><td>Household scoping is enforced; email search is a separate open gap</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<h3>Recurring items</h3>
+						<p>Recurrence supports daily, weekly, monthly, and yearly rules. Rule math uses household-local date keys so daylight-saving transitions do not move the intended day. Occurrences are materialized into ordinary item records over a rolling 90-day horizon. Editing offers occurrence-scoped and this-and-future semantics; a daily job extends active series.</p>
+						<h3>Calendar and widget</h3>
+						<p>Confirmed items appear in inbox and calendar views. The iOS Today widget has small and medium families backed by a today/tomorrow snapshot and an honest stale state. Its code is present, but store release, cold-start deep-link behavior, and production freshness have not been established by repository evidence.</p>
+					</section>
+
+					<section>
+						<h2>5. Ask Sol and confirm a proposal</h2>
+						<div class="flow" aria-label="Assistant read and write flow">
+							<div class="flow-step"><span class="flow-number">01 · Ask</span><strong>Send a turn</strong><span>Thread is bound to the authenticated user and household.</span></div>
+							<div class="flow-step"><span class="flow-number">02 · Ground</span><strong>Read household state</strong><span>Tools list bounded items, members, kids, and review work.</span></div>
+							<div class="flow-step"><span class="flow-number">03 · Draft</span><strong>Answer or propose</strong><span>Reads answer directly; writes create durable pending proposals.</span></div>
+							<div class="flow-step"><span class="flow-number">04 · Decide</span><strong>Confirm, edit, reject</strong><span>User sees fields or before/after diff.</span></div>
+							<div class="flow-step"><span class="flow-number">05 · Apply</span><strong>Recheck and mutate</strong><span>Membership, target, timing, expiry, and payload validated again.</span></div>
+						</div>
+						<div class="card-grid">
+							<article class="card"><span class="status shipped">Read</span><h3>Questions</h3><p>“What is due this week?”, “What is assigned to me?”, and “Who has pickup Thursday?” use household-scoped read tools and do not modify state.</p></article>
+							<article class="card"><span class="status shipped">Write proposal</span><h3>Changes</h3><p>Create, update, reschedule, assign, complete, dismiss, restore, and bounded bulk actions remain pending until a user confirms them.</p></article>
+						</div>
+						<p>Proposal confirmation is idempotent. Edit-before-confirm passes a revised structured payload through validation. Reject leaves household state unchanged. Pending proposals expire; provider, parse, timeout, and usage-cap failures return an explicit recoverable state rather than a partial write.</p>
+						<div class="callout danger" data-label="Marketing overclaim">
+							<p>An active ad variant says Sol “can’t” get a change wrong. That is false: review reduces the consequence of a bad interpretation; it does not make interpretation infallible. The journey contract is <strong>Sol proposes, the adult verifies</strong>.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>6. Collaboration, reminders, and follow-through</h2>
+						<div class="card-grid three">
+							<article class="card"><span class="status shipped">Household</span><h3>One shared state</h3><p>Owners and members read the same candidates, items, calendar, kids, and household configuration within role checks. The second user should arrive to useful existing context.</p></article>
+							<article class="card"><span class="status shipped">Ownership</span><h3>Neutral handoff</h3><p>Assignment states responsibility without turning the product into a workload scoreboard. Kid tags answer “about whom,” not “who should do it.”</p></article>
+							<article class="card"><span class="status shipped">Notifications</span><h3>Targeted follow-through</h3><p>Email and push cover invites, ingestion receipts, assignments, due reminders, weekly digest, and selected lifecycle messages, subject to user preferences and provider delivery.</p></article>
+						</div>
+						<h3>Reminder sequence</h3>
+						<ol class="lead-list">
+							<li><strong>Schedule from household-local semantics.</strong> Due-today, due-tomorrow, overdue, assignment, and digest jobs use the configured household timezone and reminder hour.</li>
+							<li><strong>Respect preferences and access.</strong> Existing reminders continue during read-only grace; channels can be disabled and push requires a valid registered device token.</li>
+							<li><strong>Queue and deliver separately.</strong> Delivery attempts are recorded so provider failure does not silently look like business success.</li>
+							<li><strong>Route safely.</strong> Mobile push targets are allowlisted and normalized before navigation.</li>
+						</ol>
+						<p>Notifications are aids, not guaranteed delivery. Public terms require households to independently track safety-critical, medical, financial, childcare, and other time-sensitive obligations.</p>
+					</section>
+
+					<section>
+						<h2>7. Trial, subscription, lapse, and recovery</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Access state</th><th>Household experience</th><th>Processing</th><th>Recovery path</th></tr></thead>
+								<tbody>
+									<tr><td><span class="status shipped">Comp</span></td><td>Permanent manually granted access</td><td>Open; intended unlimited caps</td><td>Owner/admin operation, not public plan</td></tr>
+									<tr><td><span class="status verify">Trialing</span></td><td>Full Household features with standard caps</td><td>Email, image, and AI allowed within cap</td><td>Convert, cancel before renewal, or restore</td></tr>
+									<tr><td><span class="status verify">Active</span></td><td>Plan, renewal, usage, and management visible</td><td>Open within cap</td><td>Customer portal / Apple management / restore</td></tr>
+									<tr><td><span class="status partial">In grace</span></td><td>Existing plan remains usable; reminders and ordinary item mutations continue</td><td>New inbound extraction and model processing stop; inbound may be withheld</td><td>Fix billing, sync provider state, reingest retained mail</td></tr>
+									<tr><td><span class="status partial">Canceled</span></td><td>May remain active through paid period when period end is future</td><td>Determined by mirrored entitlement, not label alone</td><td>Manage or restore</td></tr>
+									<tr><td><span class="status partial">Expired / none</span></td><td>Read-only or setup-oriented state</td><td>No new paid AI/ingestion work</td><td>Owner begins eligible checkout or restore/manage flow</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>The owner calls purchase preparation before RevenueCat UI opens. Convex reserves trial eligibility, maps the stable user ID, and later recomputes household access from server-fetched RevenueCat state. Web Stripe subscriptions use a server-created Customer Portal session when resolvable; App Store subscriptions use Apple’s management path.</p>
+						<div class="callout warning" data-label="Operational uncertainty">
+							<p>Repository plans say billing code is dark-shipped or code-complete while production webhook mapping, catalog, environment keys, sandbox lifecycle, margin threshold, and App Store acceptance were still pending. Treat exact live purchasing and enforcement state as <strong>unverified external state</strong>.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>8. Sign out, cancel, delete, and leave</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>User intention</th><th>What happens</th><th>What does not automatically happen</th></tr></thead>
+								<tbody>
+									<tr><td>Sign out</td><td>Session clears; mobile RevenueCat identity logs out; widget receives signed-out placeholder</td><td>Household data and subscription are not deleted</td></tr>
+									<tr><td>Cancel renewal</td><td>Provider mirror sets <code>willRenew:false</code>; access can continue to period end</td><td>Account and household are not deleted</td></tr>
+									<tr><td>Leave household</td><td>Membership deactivates subject to ownership rules</td><td>Shared household records owned by remaining members are not necessarily erased</td></tr>
+									<tr><td>Delete account</td><td>Batched cleanup removes user-scoped data and memberships; subscription-aware flow may defer destructive completion</td><td>Provider subscription cancellation must be handled correctly; backup/log retention can remain temporarily</td></tr>
+									<tr><td>Delete household</td><td>Owner-authorized batched cascade covers messages, items, kids, AI runs, billing metrics, notifications, and related data</td><td>External provider records and legally retained operational records may follow separate retention</td></tr>
+									<tr><td>Privacy/data request</td><td>Email support; authority may be verified before action</td><td>Prototype export promises are not evidence of a shipped self-service export feature</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout info" data-label="Support handoff">
+							<p>For deletion, access, privacy, or security requests, the supported public path is <code>support@solenne.life</code>. Support asks for the account email, household/context, expected result, actual result, and device/browser while advising customers to minimize sensitive detail.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Cross-journey failure states</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Failure</th><th>Expected behavior</th><th>Never do</th></tr></thead>
+								<tbody>
+									<tr><td>Malformed invite or auth redirect</td><td>Return an explicit recoverable or terminal state</td><td>Join a guessed household or lose an active valid handoff silently</td></tr>
+									<tr><td>Unsupported or recursive email</td><td>Record bounded skip reason and avoid extraction</td><td>Loop Solenne-originated mail or persist unsafe content blindly</td></tr>
+									<tr><td>Model/parse/timeout failure</td><td>Release reservation, show retry/fallback, write nothing partial</td><td>Create an item from an invalid or incomplete response</td></tr>
+									<tr><td>Ambiguous date</td><td>Flag the field for review and retain evidence</td><td>Silently present guessed timing as authoritative</td></tr>
+									<tr><td>Cross-household identifier</td><td>Reject through membership/ownership validation</td><td>Trust household or user identifiers supplied by a model/client</td></tr>
+									<tr><td>RevenueCat outage</td><td>Use recent last-known-good entitlement within bounded fail-open policy</td><td>Instantly lock a known paying household or trust client claims</td></tr>
+									<tr><td>Notification provider failure</td><td>Record attempt/failure and keep product state intact</td><td>Treat delivery as guaranteed or duplicate the underlying action</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Source anchors</h2>
+						<ul class="source-list">
+							<li><a href="../../apps/marketing/src/App.tsx"><code>apps/marketing/src/App.tsx</code></a><span>Public route dispatch and development-only route gating.</span></li>
+							<li><a href="../../apps/web/src/routes"><code>apps/web/src/routes/</code></a><span>Browser auth, onboarding, inbox, calendar, email, Ask, and settings journeys.</span></li>
+							<li><a href="../../apps/mobile/app"><code>apps/mobile/app/</code></a><span>Native route registry and mobile journey entry points.</span></li>
+							<li><a href="../../convex/resend_actions.ts"><code>convex/resend_actions.ts</code></a><span>Inbound access, storage, withheld, and scheduling decisions.</span></li>
+							<li><a href="../../convex/ingestion.ts"><code>convex/ingestion.ts</code></a><span>Message/candidate lifecycle, promotion, restoration, and retained-message counts.</span></li>
+							<li><a href="../../convex/items.ts"><code>convex/items.ts</code></a><span>Planning item lifecycle and actor-verified mutations.</span></li>
+							<li><a href="../../convex/item_series.ts"><code>convex/item_series.ts</code></a><span>Recurring series queries, edits, materialization, and daily top-up.</span></li>
+							<li><a href="../../convex/assistant.ts"><code>convex/assistant.ts</code></a><span>Sol threads, turns, proposal APIs, authorization, and metering.</span></li>
+							<li><a href="../../convex/billing.ts"><code>convex/billing.ts</code></a><span>Purchase preparation, mirror state, lifecycle, fail-open, and access policy.</span></li>
+							<li><a href="../../convex/lib/account_deletion.ts"><code>convex/lib/account_deletion.ts</code></a><span>Batched account and household deletion contract.</span></li>
+							<li><a href="../../docs/free-trial-testing-plan.md"><code>docs/free-trial-testing-plan.md</code></a><span>Manual lifecycle and production-acceptance matrix; status statements are dated.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Solenne security, privacy, tenancy, retention, deletion, and legal trust model.">
+		<title>Security &amp; Privacy — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="security-privacy">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>Delivery</span></div>
+					<p class="page-kicker">Trust model</p>
+					<h1>Security &amp; privacy</h1>
+					<p class="page-lede">Solenne processes unusually sensitive household communication. The trust model combines server-derived identity, household-scoped authorization, authenticated provider callbacks, review-before-write AI, bounded retention, and a public promise not to sell household data or train public models on it.</p>
+					<div class="page-meta">
+						<span><strong>Legal effective dates</strong> Terms 28 Apr · Privacy 7 Jun 2026</span>
+						<span><strong>Operator</strong> Singapore</span>
+						<span><strong>Support</strong> support@solenne.life</span>
+					</div>
+
+					<section>
+						<h2>Trust boundaries</h2>
+						<div class="system-map">
+							<div class="system-node"><span class="system-node-label">Untrusted input</span><strong>Browsers &amp; devices</strong><p>Authenticated clients still cannot assert user identity, household authority, provider state, or trusted item ownership.</p></div>
+							<div class="system-node"><span class="system-node-label">Untrusted content</span><strong>Forwarded email</strong><p>Headers, HTML, attachments, URLs, sender claims, and model-readable content require validation, sanitization, bounds, and recursion checks.</p></div>
+							<div class="system-node"><span class="system-node-label">Authenticated callbacks</span><strong>Provider webhooks</strong><p>Resend and RevenueCat requests cross the boundary only after signature/secret validation and replay/idempotency handling.</p></div>
+							<div class="system-node core"><span class="system-node-label">Authorization core</span><strong>Convex</strong><p>Identity, active household membership, owner checks, transactional state, and audit records.</p></div>
+							<div class="system-node"><span class="system-node-label">Data processors</span><strong>External providers</strong><p>Convex, Resend, OpenRouter/downstream models, PostHog, Meta, Google, RevenueCat, Stripe, and Expo receive scoped data.</p></div>
+							<div class="system-node"><span class="system-node-label">Human boundary</span><strong>Household + operator</strong><p>Authorized household members share plan data; operators access content only for support, security, reliability, abuse, or legal needs.</p></div>
+						</div>
+					</section>
+
+					<section>
+						<h2>Authentication controls</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Control</th><th>Implementation</th><th>Security purpose</th></tr></thead>
+								<tbody>
+									<tr><td>Password minimum</td><td>Eight characters</td><td>Baseline credential quality; no richer policy is documented.</td></tr>
+									<tr><td>Email verification</td><td>Cryptographically random six-digit codes, 15-minute expiry</td><td>Proves mailbox control before trusted account use.</td></tr>
+									<tr><td>OAuth</td><td>Google and Apple providers when configured</td><td>Delegated provider authentication.</td></tr>
+									<tr><td>Native Apple</td><td>Issuer, allowed audience, and Apple JWKS signature verification</td><td>Prevents accepting arbitrary mobile identity tokens.</td></tr>
+									<tr><td>Account linking</td><td>Dangerous email linking enabled only around verified email profiles</td><td>Supports multi-provider identity while reducing unverified-email takeover.</td></tr>
+									<tr><td>Redirect allowlist</td><td>Configured site URL and mobile scheme</td><td>Reduces open-redirect and auth-code handoff abuse.</td></tr>
+									<tr><td>Web token storage</td><td>User-selected persistent or session storage, deployment namespace</td><td>Balances convenience with shared-device session scope.</td></tr>
+									<tr><td>Mobile token storage</td><td>Expo SecureStore</td><td>Keeps auth tokens out of ordinary async storage.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Authorization and tenancy</h2>
+						<p>The household is the primary tenant. Backend helpers derive the current user from Convex Auth, verify active membership in the target household, and separately enforce owner-only operations. Public functions never accept a user ID as authorization proof.</p>
+						<ul>
+							<li><strong>Active membership</strong> gates household reads and writes.</li>
+							<li><strong>Owner role</strong> gates household configuration, membership removal, invites, purchase preparation, portal access, and other privileged actions.</li>
+							<li><strong>Assignee validation</strong> requires the target owner to be an active household member.</li>
+							<li><strong>Kid validation</strong> requires the tag to belong to the same household; kids are never assignable users.</li>
+							<li><strong>Assistant proposal settlement</strong> requires the active member who created the proposal.</li>
+							<li><strong>Billing purchase ledger</strong> prevents a restored store transaction from silently moving between households.</li>
+						</ul>
+						<div class="callout info" data-label="Denormalized snapshots">
+							<p>Membership records store optional user name/email snapshots for household views and deletion resilience. They are not identity authorities; current user/auth records remain authoritative.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Webhook and provider security</h2>
+						<div class="card-grid">
+							<article class="card"><h3>Resend inbound</h3><p>Verifies Svix-style HMAC-SHA256 headers and rejects timestamps outside a five-minute window. The handler then fetches provider content, routes by a random household alias, and records idempotent message state.</p></article>
+							<article class="card"><h3>RevenueCat</h3><p>Requires exact configured Authorization, records event receipts by provider event ID, and makes access recomputation idempotent.</p></article>
+							<article class="card"><h3>Meta conversions</h3><p>Reserves one CompleteRegistration record, hashes user ID/email, and excludes users created before the configured launch timestamp.</p></article>
+							<article class="card"><h3>Apple rotation</h3><p>CI creates a short-lived signed client-secret JWT from repository secrets, masks output, updates Convex production, and validates expiry/audience/header claims.</p></article>
+						</div>
+					</section>
+
+					<section>
+						<h2>Email-content safety</h2>
+						<h3>Inbound processing</h3>
+						<ul>
+							<li>Random household aliases and exact source lookup prevent arbitrary delivery into a household.</li>
+							<li>Recursion guards block Solenne-originated loops and record limited skip metadata.</li>
+							<li>Body, snippets, descriptors, attachment count, file type, and byte size are bounded.</li>
+							<li>Gmail verification messages are parsed and archived separately instead of sent to extraction.</li>
+							<li>Extraction output is validated against a strict schema; dates, members, kids, recurrence, and fingerprints are resolved server-side.</li>
+						</ul>
+						<h3>Rendering untrusted email</h3>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Surface</th><th>Controls</th><th>Residual risk</th></tr></thead>
+								<tbody>
+									<tr><td>Web</td><td>DOMPurify, shadow root isolation, scripts/styles/frames/event handlers stripped, safe-link rewriting, external images blocked by default</td><td>Keep DOMPurify current and preserve the restrictive configuration.</td></tr>
+									<tr><td>Mobile</td><td>Native HTML renderer, restrictive allowlists/regex filtering, images hidden until opt-in, HTTP/HTTPS/mailto link allowlist</td><td>Lower-assurance sanitizer than DOMPurify; review parser evasions and link handling periodically.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>AI safety and privacy</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Control</th><th>What it does</th><th>Where enforced</th></tr></thead>
+								<tbody>
+									<tr><td>Human review</td><td>Email-derived candidates do not enter the plan silently.</td><td>Product/backend candidate lifecycle</td></tr>
+									<tr><td>Proposal-before-write</td><td>Sol’s mutating tools store pending proposals; user confirmation applies them.</td><td>Assistant tools/proposals/mutations</td></tr>
+									<tr><td>Fresh reads</td><td>Assistant instructions require tools to re-read mutable household state each turn.</td><td>Agent instructions and server tools</td></tr>
+									<tr><td>Bounded tools</td><td>Reads have limits; bulk writes use only explicit returned IDs and stop on truncation.</td><td>Assistant tool validators/implementation</td></tr>
+									<tr><td>Server resolution</td><td>Model names/dates/recurrence become IDs/timestamps only after household-aware deterministic checks.</td><td>Extraction, quick create, assistant helpers</td></tr>
+									<tr><td>Privacy-reduced telemetry</td><td>LLM analytics exclude prompts, outputs, email text, and direct PII.</td><td><code>convex/lib/llm_analytics.ts</code></td></tr>
+									<tr><td>Raw-response logging off by default</td><td>Sensitive provider output logs require explicit environment opt-in.</td><td>Extraction/quick-create logging flags</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Provider configuration dependency">
+							<p>The Privacy Policy says production AI routing/model providers are configured not to train on or retain submitted email content. The audited request bodies do not visibly set a no-retention/training field. Treat the promise as dependent on OpenRouter/account/provider configuration and verify it operationally; do not assume source code alone enforces it.</p>
+						</div>
+						<p>Kid names and aliases are included in extraction/quick-create context so the model can tag items. They remain household data and must follow the same provider privacy configuration as the underlying message.</p>
+					</section>
+
+					<section>
+						<h2>Data inventory</h2>
+						<p>Public privacy disclosures and the schema show the following main categories:</p>
+						<ul>
+							<li><strong>Account and auth:</strong> email, name, provider records, verification/session state, device/session metadata.</li>
+							<li><strong>Household:</strong> household name, timezone, date format, memberships/roles, invites, kid names/aliases/colors.</li>
+							<li><strong>Email-derived:</strong> routing address, sender/recipient metadata, subject, snippet, normalized text/HTML, attachment descriptors/extracted text, forwarding verification, processing status.</li>
+							<li><strong>Planning:</strong> candidates, items, dates, types, ownership, kid tag, evidence, source links, recurrence, event history.</li>
+							<li><strong>Assistant:</strong> user-scoped threads, turns, proposal payloads/diffs, results, usage.</li>
+							<li><strong>Commerce:</strong> RevenueCat user mapping, provider transactions, entitlement mirror, trial claims, portal mapping, lifecycle/cost metrics.</li>
+							<li><strong>Communications:</strong> notification preferences/events/deliveries, push device tokens, feedback, support interactions outside the repo.</li>
+							<li><strong>Measurement:</strong> product events, privacy-reduced LLM metrics, Meta conversion receipts, provider errors and operational logs.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Retention</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Data</th><th>Current rule</th><th>Authority / caveat</th></tr></thead>
+								<tbody>
+									<tr><td>Active account/household records</td><td>Retained while needed to operate the account/household</td><td>Purpose-based public policy, not a fixed TTL</td></tr>
+									<tr><td>Withheld unpaid inbound messages</td><td>30 days, maximum 100 per household</td><td>Current constants and pruning code; older billing docs are stale</td></tr>
+									<tr><td>Assistant proposals</td><td>Pending default TTL 24 hours; then marked expired</td><td>Records may remain for lifecycle/audit until deletion</td></tr>
+									<tr><td>Invite handoffs</td><td>Short-lived and deleted on acceptance</td><td>Invite itself expires after 48 hours</td></tr>
+									<tr><td>Eval artifacts</td><td>Local files; ignored output for email harness</td><td>May contain raw provider text; never use real customer email casually</td></tr>
+									<tr><td>Logs, analytics, backups, legal records</td><td>Reasonable/limited period as needed</td><td>Public policy does not give a numeric schedule</td></tr>
+									<tr><td>Provider-purchase ledger</td><td>No explicit account-deletion policy found</td><td>May need anti-fraud retention, but requires an explicit legal/product decision</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p><code>messages.rawMimeStorageId</code> is a schema placeholder. No active Convex storage read/write/delete implementation was found, so current attachment processing appears to fetch bytes and send them onward without persisting raw files in Convex storage.</p>
+					</section>
+
+					<section>
+						<h2>Account deletion lifecycle</h2>
+						<div class="flow">
+							<div class="flow-step"><span class="flow-number">Preflight</span><strong>Inspect ownership/billing</strong><span>Determine households and management source.</span></div>
+							<div class="flow-step"><span class="flow-number">Commerce</span><strong>Cancel or schedule</strong><span>Stripe immediate/period-end; App Store requires user action.</span></div>
+							<div class="flow-step"><span class="flow-number">Decision</span><strong>User vs household</strong><span>Sole active owner deletes household; otherwise remove user membership/data.</span></div>
+							<div class="flow-step"><span class="flow-number">Cleanup</span><strong>Batched cascade</strong><span>128-row steps scheduled until each domain clears.</span></div>
+							<div class="flow-step"><span class="flow-number">Finish</span><strong>Auth/user removal</strong><span>Sessions, accounts, tokens, and user record.</span></div>
+						</div>
+						<p>A Stripe cancellation failure aborts deletion rather than creating a paid orphan. Period-end deletion can be scheduled and canceled. If another owner remains, only user-scoped data and membership are removed; shared household records survive.</p>
+						<div class="callout danger" data-label="Deletion audit finding">
+							<p>The household deletion step list does not include <code>kids</code>, <code>itemSeries</code>, or <code>billingProviderPurchases</code>, and Convex has no automatic cascade. Unless another intentional path exists, sole-owner deletion can leave orphaned records. Decide whether purchase-ledger retention is legally required, then add explicit cleanup or a documented retention/anonymization rule. Treat this as a P0 verification item.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Children, household authority, and regions</h2>
+						<ul>
+							<li>Solenne is designed for adults managing household logistics; users under 18 may not create independent accounts.</li>
+							<li>Adults may store information about minors only when they have the legal right and authority.</li>
+							<li>Kid tags are not accounts and do not create an independent user surface.</li>
+							<li>Inviters are responsible for adding only authorized household members.</li>
+							<li>The service is currently excluded for people in the EEA, UK, and Switzerland.</li>
+							<li>Processing may occur in the United States, Singapore, and other provider locations.</li>
+						</ul>
+						<div class="callout warning" data-label="Public-copy conflict">
+							<p>Some marketing “How it works” copy says users can invite older kids. That conflicts with the adult-only Terms and Privacy Policy. Legal eligibility must win until a minor-account feature with consent/safety controls is deliberately released.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Public trust contract</h2>
+						<p>Current public promises include:</p>
+						<ul>
+							<li>Household content is not sold for money or shared for third parties’ independent marketing.</li>
+							<li>Household content is not used to train public AI models.</li>
+							<li>AI extractions can be incomplete or wrong; users review before relying on them.</li>
+							<li>Notifications are not guaranteed or authoritative.</li>
+							<li>Official communications remain the source of truth.</li>
+							<li>Users can update profile data, stop forwarding, manage members, request privacy rights, and delete accounts.</li>
+						</ul>
+						<div class="callout danger" data-label="Trust-content risks">
+							<p>The public reviews component labels its testimonials “illustrative” in source but renders named quotes, stars, “Loved by busy families,” and a 4.9 rating. Active ad variants also claim “Sol can’t” get it wrong or imply immediate save, contradicting legal fallibility and confirmation behavior. These are material trust risks and should be corrected before being repeated in sales or onboarding material.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Secrets and data minimization</h2>
+						<ul class="checklist">
+							<li>Only <code>VITE_*</code> and <code>EXPO_PUBLIC_*</code> values intended for public bundles belong in client configuration.</li>
+							<li>RevenueCat secret, webhook secret, Stripe secret, Resend key/secret, OpenRouter key, Meta CAPI token, Telegram token, and OAuth private credentials remain server-side.</li>
+							<li>Apple private key material lives in CI/provider secrets; generated client secrets are masked.</li>
+							<li>PostHog LLM events exclude prompt/output/content; analytics features fail soft when unconfigured.</li>
+							<li>Meta server events use hashes rather than raw account email.</li>
+							<li>Maestro fixtures and eval corpora must never commit real passwords, tokens, auth codes, or customer email content.</li>
+							<li>Support requests should include only the sensitive context needed to investigate the issue.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Open security and privacy work</h2>
+						<ol>
+							<li>Close or explicitly document the deletion gaps for kids, recurring series, and provider-purchase records.</li>
+							<li>Verify and record OpenRouter/downstream no-training/no-retention configuration supporting the public promise.</li>
+							<li>Perform a focused mobile email-sanitizer review and add adversarial fixtures.</li>
+							<li>Production-gate the authenticated <code>/dev-assistant</code> web route.</li>
+							<li>Bind the eval API to loopback and assess local process-spawn exposure.</li>
+							<li>Guard seed/debug internal actions against accidental production use.</li>
+							<li>Create explicit retention and backup/restore policies, including provider ledgers and eval artifacts.</li>
+							<li>Reconcile minor-account, geography, pricing, subscription, AI accuracy, and testimonials across public surfaces.</li>
+						</ol>
+					</section>
+
+					<section>
+						<h2>Primary sources</h2>
+						<ul class="source-list">
+							<li><a href="../../convex/auth.ts"><code>convex/auth.ts</code></a><span>Credential, verification, provider, linking, redirect, and user-sync behavior.</span></li>
+							<li><a href="../../convex/lib/helpers.ts"><code>convex/lib/helpers.ts</code></a><span>Central identity, membership, owner, and assignee authorization.</span></li>
+							<li><a href="../../convex/resend_http.ts"><code>convex/resend_http.ts</code></a><span>Inbound webhook authentication.</span></li>
+							<li><a href="../../convex/revenuecat_http.ts"><code>convex/revenuecat_http.ts</code></a><span>Billing webhook authorization and receipt handling.</span></li>
+							<li><a href="../../convex/lib/account_deletion.ts"><code>convex/lib/account_deletion.ts</code></a><span>Batched account/household deletion plan.</span></li>
+							<li><a href="../../apps/web/src/components/routes/emails/EmailBodyViewer.tsx"><code>apps/web/.../EmailBodyViewer.tsx</code></a><span>Browser email sanitization and isolation.</span></li>
+							<li><a href="../../apps/mobile/src/screens/emails/EmailBodyViewer.tsx"><code>apps/mobile/.../EmailBodyViewer.tsx</code></a><span>Native email rendering and allowlists.</span></li>
+							<li><a href="../../apps/marketing/src/pages/PrivacyPolicyPage.tsx"><code>PrivacyPolicyPage.tsx</code></a><span>Current public collection, use, sharing, AI, retention, regions, and rights.</span></li>
+							<li><a href="../../apps/marketing/src/pages/TermsPage.tsx"><code>TermsPage.tsx</code></a><span>Eligibility, authority, safety, availability, liability, and jurisdiction.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

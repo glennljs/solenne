@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="End-to-end inbound email, attachment, AI extraction, review, metering, privacy, failure, and evaluation reference for Solenne.">
+		<title>Email &amp; AI Ingestion — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="ingestion-ai">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>System</span></div>
+					<p class="page-kicker">Trustworthy intake pipeline</p>
+					<h1>Email &amp; AI ingestion</h1>
+					<p class="page-lede">The exact path from a forwarded household email through signature verification, bounded normalization, attachment understanding, structured extraction, human review, usage accounting, and recovery.</p>
+					<div class="page-meta">
+						<span><strong>Inbound provider</strong> Resend</span>
+						<span><strong>Model gateway</strong> OpenRouter</span>
+						<span><strong>Trust gate</strong> Human review</span>
+						<span><strong>Retention</strong> Withheld email 30 days</span>
+					</div>
+
+					<section>
+						<h2>The complete pipeline</h2>
+						<div class="flow" aria-label="Inbound email pipeline">
+							<div class="flow-step"><span class="flow-number">01 · Receive</span><strong>Verify webhook</strong><span>Authenticate Resend event and locate forwarding source.</span></div>
+							<div class="flow-step"><span class="flow-number">02 · Bound</span><strong>Fetch &amp; normalize</strong><span>Store controlled body, metadata, and descriptors.</span></div>
+							<div class="flow-step"><span class="flow-number">03 · Guard</span><strong>Route safely</strong><span>Recursion, verification, billing, and quota checks.</span></div>
+							<div class="flow-step"><span class="flow-number">04 · Enrich</span><strong>Read attachments</strong><span>Extract supported image/PDF text under a separate meter.</span></div>
+							<div class="flow-step"><span class="flow-number">05 · Structure</span><strong>Run extraction</strong><span>Schema-constrained candidates plus server timing rules.</span></div>
+							<div class="flow-step"><span class="flow-number">06 · Decide</span><strong>Review evidence</strong><span>Approve, edit, dismiss, restore, or flag.</span></div>
+						</div>
+						<div class="callout" data-label="Core trust decision">
+							<p>An extraction candidate is a suggestion, not plan truth. It becomes an <code>items</code> record only after promotion through the review flow. The original message, run, evidence, provider/model, and audit event remain traceable.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>1. Forwarding identity and webhook verification</h2>
+						<ul class="lead-list">
+							<li><strong>Private address.</strong> Household creation provisions a <code>forwardingEmail</code> source with a slug plus random suffix. The default domain is <code>inbox.solenne.life</code>, configurable through <code>INBOUND_EMAIL_DOMAIN</code>.</li>
+							<li><strong>Source lookup.</strong> The inbound event’s recipients are normalized and matched against the indexed forwarding address. Unknown recipients return <code>ignored</code> without creating a message.</li>
+							<li><strong>Signature.</strong> <code>svix-id</code>, <code>svix-timestamp</code>, and <code>svix-signature</code> are validated with HMAC-SHA256 using the Resend webhook secret.</li>
+							<li><strong>Replay window.</strong> The timestamp must be within five minutes of the server clock; invalid or missing signatures return HTTP 401.</li>
+							<li><strong>Provider fetch.</strong> The webhook contains an email identity; the action fetches the received body from Resend before normalization.</li>
+						</ul>
+						<p>Route and verification: <a href="../../convex/resend_http.ts"><code>convex/resend_http.ts</code></a>. Provider fetch and normalization: <a href="../../convex/resend_actions.ts"><code>convex/resend_actions.ts</code></a>.</p>
+					</section>
+
+					<section>
+						<h2>2. Normalization bounds</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Input</th><th>Bound</th><th>Persisted behavior</th><th>Reason</th></tr></thead>
+								<tbody>
+									<tr><td>Normalized body</td><td>100,000 characters</td><td>Text/HTML are bounded; <code>contentTruncated</code> records truncation.</td><td>Keep Convex documents and model prompts bounded.</td></tr>
+									<tr><td>Snippet</td><td>280 characters</td><td>Short preview retained separately.</td><td>Fast list/review display.</td></tr>
+									<tr><td>Attachment descriptors</td><td>25</td><td>ID, filename, content type/disposition, and content ID only.</td><td>Prevent unbounded webhook/provider metadata.</td></tr>
+									<tr><td>Attachment processing</td><td>5 files/message</td><td>Only the first eligible supported files enter model processing.</td><td>Cost and latency containment.</td></tr>
+									<tr><td>Extraction output</td><td>25 candidates</td><td>Additional model candidates are not persisted.</td><td>Bound review workload and mutation size.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Headers retained include sender/reply-to, recipients, provider message/thread identifiers, sent/received times and offsets, subject, attachment presence/count, and source/household identity.</p>
+						<div class="callout warning" data-label="Raw MIME status">
+							<p>The schema has an optional <code>rawMimeStorageId</code>, but the current pipeline does not write raw MIME to Convex storage. Do not assume a full-fidelity original beyond Resend retention and the bounded normalized fields.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>3. Routing and message states</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Condition</th><th>Result</th><th>Message / audit state</th><th>Recovery</th></tr></thead>
+								<tbody>
+									<tr><td>Unknown forwarding address</td><td>Ignore</td><td>No message row.</td><td>Correct provider recipient/configuration.</td></tr>
+									<tr><td>Sender/reply-to is Solenne</td><td>Recursion guard</td><td><code>inboundEmailSkips: solenne_sender</code>; source still marked active.</td><td>None required.</td></tr>
+									<tr><td>Gmail forwarding confirmation</td><td>Detect verification</td><td>Message archived; link/code/email-only record stored.</td><td>User completes Gmail setup from the captured instruction.</td></tr>
+									<tr><td>Billing enforced, no processing access</td><td>Persist but do not model-process</td><td><code>messages.status = withheld</code>.</td><td>Subscription/manual comp schedules backlog re-ingestion.</td></tr>
+									<tr><td>Email quota reservation fails</td><td>Stop before provider call</td><td><code>messages.status = capped</code> with period marker.</td><td>New period or cap/access change; capped notice is queryable.</td></tr>
+									<tr><td>No supported attachments</td><td>Skip attachment stage</td><td>Email extraction is scheduled directly.</td><td>None.</td></tr>
+									<tr><td>Extraction produces candidates</td><td>Create review rows</td><td>Candidates are <code>pendingReview</code>; message is <code>needsReview</code> if any candidate requires review, otherwise <code>processed</code>.</td><td>User can inspect, approve, edit, dismiss, restore, or flag.</td></tr>
+									<tr><td>No relevant candidates</td><td>Complete without review rows</td><td><code>processed</code> plus typed no-extraction reason.</td><td>User can flag a missed extraction.</td></tr>
+									<tr><td>Unexpected provider/pipeline failure</td><td>Fail safely</td><td>Run/message error state and bounded error text; reservation released where appropriate.</td><td>Retry through internal scheduling/debug tooling after cause is fixed.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Withheld content is limited to the newest 100 messages per household and retained for 30 days. The daily prune removes expired rows; re-ingestion drains eligible backlog after entitlement recovery.</p>
+					</section>
+
+					<section>
+						<h2>4. Attachment extraction</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>File kind</th><th>Maximum size</th><th>Model transport</th><th>Output bound</th></tr></thead>
+								<tbody>
+									<tr><td>JPEG, PNG, WebP</td><td>10 MB each</td><td>Fetched from Resend, encoded as a data URL, sent through OpenRouter vision content.</td><td>4,000-character extracted text; 1,000-character summary.</td></tr>
+									<tr><td>PDF</td><td>50 MB each</td><td>OpenRouter native PDF file content using configurable PDF engine.</td><td>Same text/summary bounds.</td></tr>
+									<tr><td>Inline/unsupported asset</td><td>Not processed</td><td>No provider request.</td><td>Typed skip record.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>The default attachment model is <code>google/gemini-2.5-flash-lite</code>, overridable independently from the general OpenRouter model. Every descriptor gets a durable <code>messageAttachmentExtractions</code> record and an idempotent message + provider-attachment identity.</p>
+						<h3>Attachment state machine</h3>
+						<div class="flow" aria-label="Attachment extraction state machine">
+							<div class="flow-step"><span class="flow-number">Pending</span><strong>Prepare row</strong><span>Validate identity and inspect prior terminal work.</span></div>
+							<div class="flow-step"><span class="flow-number">Reserved</span><strong>Claim image unit</strong><span>Idempotently reserve monthly capacity.</span></div>
+							<div class="flow-step"><span class="flow-number">Processing</span><strong>Fetch &amp; infer</strong><span>Provider call with supported file content.</span></div>
+							<div class="flow-step"><span class="flow-number">Terminal</span><strong>Complete or classify</strong><span>Completed, skipped, capped, or failed.</span></div>
+							<div class="flow-step"><span class="flow-number">Continue</span><strong>Schedule email model</strong><span>Completed text blocks enrich canonical extraction input.</span></div>
+						</div>
+						<p>Skip reasons distinguish unsupported type, likely inline asset, too large, image cap, fetch failure, provider failure, and other. Usage is counted only on successful processing and released on failed work. See <a href="../../convex/attachment_actions.ts"><code>convex/attachment_actions.ts</code></a> and <a href="../../convex/attachment_extractions.ts"><code>convex/attachment_extractions.ts</code></a>.</p>
+					</section>
+
+					<section>
+						<h2>5. Structured email extraction</h2>
+						<h3>Canonical input</h3>
+						<p>The model receives a deterministic representation of sender, subject, snippet/body, completed attachment text blocks, message timing/offset, household timezone/date format, and active kid names/aliases. Canonicalization produces an input hash used with provider, model, and prompt version to avoid duplicating an equivalent completed run.</p>
+						<h3>Model contract</h3>
+						<ul class="lead-list">
+							<li><strong>Structured response.</strong> OpenRouter is called with a JSON schema and low temperature (<code>0.1</code>).</li>
+							<li><strong>Item taxonomy.</strong> Candidate type is task, event, deadline, payment, form, pickup, bring, or other; actionability separately records action or FYI.</li>
+							<li><strong>Evidence.</strong> Candidates can point to body or attachment evidence and retain the attachment filename.</li>
+							<li><strong>Timing.</strong> The model proposes timing text/fields, but shared deterministic logic validates and resolves dates against household timezone and message context.</li>
+							<li><strong>Kids.</strong> Model output uses names; the server resolves exact name/alias. Unknown or ambiguous matches are dropped rather than guessed.</li>
+							<li><strong>Ambiguity.</strong> Confidence, <code>requiresReview</code>, evidence, and no-extraction reasons preserve uncertainty instead of forcing a confident item.</li>
+						</ul>
+						<div class="callout info" data-label="Shared contract">
+							<p>Production and email evals share the extraction prompt/schema and server timing normalization through <code>@solenne/email-extraction-core</code>. Contract tests guard prompt/schema parity.</p>
+						</div>
+						<h3>Persisted result</h3>
+						<p>A <code>messageExtractionRuns</code> row captures model identity, prompt version, input hash, timestamps, count, status, and failure/no-extraction reason. Each candidate stores structured fields, source fingerprint, trace IDs, evidence, optional kid, and review status. Usage tokens and provider costs are recorded separately.</p>
+					</section>
+
+					<section>
+						<h2>6. Human review</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>User operation</th><th>Candidate transition</th><th>Plan effect</th><th>Trace preserved</th></tr></thead>
+								<tbody>
+									<tr><td>Approve</td><td><code>pendingReview → promoted</code></td><td>Create an item with AI origin/emailExtraction provenance and item event.</td><td>Source, message, evidence, timing, confidence, kid.</td></tr>
+									<tr><td>Edit then approve</td><td>Patch candidate, then promote.</td><td>Item reflects human-corrected title/type/actionability/timing/location/kid.</td><td>Candidate remains the promotion source.</td></tr>
+									<tr><td>Dismiss</td><td><code>pendingReview → dismissed</code></td><td>No item created.</td><td>Candidate remains available for history/restore.</td></tr>
+									<tr><td>Restore</td><td><code>dismissed → pendingReview</code></td><td>Returns to review queue.</td><td>Same candidate ID.</td></tr>
+									<tr><td>Flag candidate</td><td>No forced state change.</td><td>Creates categorized/comment feedback.</td><td>Candidate, message, run, household.</td></tr>
+									<tr><td>Flag missed extraction</td><td>No candidate required.</td><td>Records that the run/message omitted relevant content.</td><td>Message/run-level flag.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>An ingestion receipt can notify the relevant user that suggestions are ready. Its metadata carries multiple candidates from the run; the queue also supports optional cross-enqueue coalescing, though the current extraction path flushes each run immediately. Older <code>reviewAlert</code> events are disabled.</p>
+					</section>
+
+					<section>
+						<h2>7. Access and usage accounting</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Bucket</th><th>Household plan/month</th><th>Operation identity</th><th>Accounting flow</th></tr></thead>
+								<tbody>
+									<tr><td>Email extraction</td><td>250</td><td><code>email:&lt;messageId&gt;</code></td><td>Reserve before extraction; count on success; release on terminal failure.</td></tr>
+									<tr><td>Attachment image/PDF</td><td>75</td><td>Message + provider attachment</td><td>Separate image meter; each eligible processed attachment consumes a unit.</td></tr>
+									<tr><td>General AI</td><td>250</td><td>Request/turn operation key</td><td>Quick create and Sol share the AI-request bucket; email does not consume it.</td></tr>
+									<tr><td>Comp plan</td><td>Unlimited</td><td>Same idempotency</td><td>Accounting still records usage even though capacity is unlimited.</td></tr>
+									<tr><td>No plan</td><td>0 when enforced</td><td>—</td><td>Email is withheld before model I/O; direct LLM work is blocked.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>When billing enforcement is disabled, inbound and LLM actions bypass the access gate and process normally. When enabled, only manual comp or an active/trialing entitlement permits processing; grace is read-only. The billing page documents the full truth table.</p>
+						<div class="callout warning" data-label="Withheld versus capped">
+							<p><strong>Withheld</strong> means billing access blocked before a quota reservation; content can be re-ingested after access returns. <strong>Capped</strong> means the household had processing access but exhausted a numeric monthly bucket. Keep these states distinct in support and UI copy.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Failure and retry semantics</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Failure boundary</th><th>Persisted signal</th><th>Capacity</th><th>Retry safety</th></tr></thead>
+								<tbody>
+									<tr><td>Webhook authentication</td><td>HTTP 401; no product row.</td><td>None reserved.</td><td>Provider can redeliver a correctly signed event.</td></tr>
+									<tr><td>Resend body fetch/normalization</td><td>Source error and bounded last error.</td><td>None or not yet counted.</td><td>External message identity makes upsert idempotent.</td></tr>
+									<tr><td>Duplicate inbound</td><td>Existing message reused.</td><td>Operation-key reservation prevents double count.</td><td>Source + external message ID.</td></tr>
+									<tr><td>Attachment fetch/provider</td><td>Per-attachment failed/skipped row and reason.</td><td>Reservation released on failure.</td><td>Message + provider attachment ID prevents duplicate terminal work.</td></tr>
+									<tr><td>Email model/parse/timeout</td><td>Failed extraction run and message error path.</td><td>Email reservation released.</td><td>Input hash/run lookup prevents duplicate equivalent success.</td></tr>
+									<tr><td>Persistence after provider success</td><td>Run/candidate mutation is the commit boundary.</td><td>Complete only after durable success.</td><td>Retry observes existing run and operation reservation.</td></tr>
+									<tr><td>Notification failure</td><td>Separate event/delivery state.</td><td>Extraction remains successful.</td><td>Notification idempotency is independent of model run.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Provider/model costs and LLM telemetry are fail-soft: analytics failure must not turn a successful extraction into a failed customer operation.</p>
+					</section>
+
+					<section>
+						<h2>Privacy and observability</h2>
+						<div class="card-grid">
+							<div class="card"><h3>Content is necessary input</h3><p>Message text and supported attachment bytes are sent to the configured model provider because extraction cannot happen without them. This is product processing, not analytics.</p></div>
+							<div class="card"><h3>Telemetry is metadata-only</h3><p>PostHog LLM events omit prompt, response, subject, email body, attachment text, names, and raw provider errors that could reveal content.</p></div>
+							<div class="card"><h3>Raw logging is opt-in</h3><p><code>EMAIL_EXTRACTION_LOG_RAW_RESPONSE</code> and eval verbose/raw flags are debugging controls, not normal production observability.</p></div>
+							<div class="card"><h3>Persistence is bounded</h3><p>Bodies, descriptors, candidates, attachment summaries, withheld volume, and retention have explicit limits. Raw MIME storage is not implemented.</p></div>
+						</div>
+						<div class="callout danger" data-label="Evaluation data handling">
+							<p>The email eval runner always writes provider <code>rawText</code> into ignored <code>results.json</code>. Current fixtures are synthetic. Do not introduce real customer email into eval cases or share output directories without a separate privacy review.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Email extraction evaluations</h2>
+						<div class="metric-grid">
+							<div class="metric"><span class="metric-value">69</span><span class="metric-label">Synthetic cases</span></div>
+							<div class="metric"><span class="metric-value">8</span><span class="metric-label">Case categories</span></div>
+							<div class="metric"><span class="metric-value">16</span><span class="metric-label">Smoke preset cases</span></div>
+							<div class="metric"><span class="metric-value">0</span><span class="metric-label">Live quality CI gates</span></div>
+						</div>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Coverage</th><th>Cases</th><th>What is tested</th></tr></thead>
+								<tbody>
+									<tr><td>No relevant content</td><td>8</td><td>False-positive resistance.</td></tr>
+									<tr><td>Single clear item</td><td>14</td><td>Direct extraction and normalized fields.</td></tr>
+									<tr><td>Multiple items</td><td>10</td><td>Recall and order-independent matching.</td></tr>
+									<tr><td>Ambiguous content</td><td>8</td><td>Review/uncertainty behavior.</td></tr>
+									<tr><td>Poor English</td><td>10</td><td>Robustness to grammar and phrasing.</td></tr>
+									<tr><td>Formatting noise</td><td>7</td><td>Headers, signatures, and clutter.</td></tr>
+									<tr><td>Edge cases</td><td>7</td><td>Boundary behavior.</td></tr>
+									<tr><td>Kid tagging</td><td>5</td><td>Name/alias resolution expectations.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Strict scoring first matches exact normalized title/alias plus item type, then compares actionability, summary, location, timing, all-day, review, evidence, and kid fields. Optional semantic judging can rescue safe paraphrases. Reports include precision, recall, F1, exact-match rate, negative false-positive rate, review agreement, per-tag/type metrics, and worst cases.</p>
+						<div class="callout warning" data-label="Harness limitations">
+							<ul>
+								<li>The README still describes seven categories and a 14-case smoke set; current code has eight and 16.</li>
+								<li>CI verifies fixtures, scoring, adapters, and production prompt/schema parity; it does not call a live model or enforce a minimum F1.</li>
+								<li>The semantic-judge cache key omits surrounding email/case context even though the judge prompt includes it, so equivalent pair text can theoretically reuse a decision across contexts.</li>
+							</ul>
+						</div>
+					</section>
+
+					<section>
+						<h2>Operational checklist</h2>
+						<ul class="checklist">
+							<li>Configure and rotate <code>RESEND_API_KEY</code> and <code>RESEND_WEBHOOK_SECRET</code>.</li>
+							<li>Keep <code>INBOUND_EMAIL_DOMAIN</code> aligned with Resend inbound DNS and forwarding copy.</li>
+							<li>Configure <code>OPENROUTER_API_KEY</code>, general model, attachment model, base URL, PDF engine, and timeouts.</li>
+							<li>Monitor source error state, failed extraction runs, attachment failure reasons, withheld/capped counts, token costs, and notification deliveries.</li>
+							<li>Re-run prompt-contract tests whenever the extraction prompt, schema, timing rules, kid matching, or candidate normalization changes.</li>
+							<li>Paginate withheld pruning before household/message growth makes broad collects unsafe.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Source anchors</h2>
+						<ul class="source-list">
+							<li><a href="../../convex/resend_http.ts"><code>convex/resend_http.ts</code></a><span>Inbound signature and timestamp verification.</span></li>
+							<li><a href="../../convex/resend_actions.ts"><code>convex/resend_actions.ts</code></a><span>Provider fetch, normalization, recursion guard, billing route, and message upsert.</span></li>
+							<li><a href="../../convex/forwarding.ts"><code>convex/forwarding.ts</code></a><span>Private address provisioning, source state, withheld retention, and re-ingestion support.</span></li>
+							<li><a href="../../convex/ingestion.ts"><code>convex/ingestion.ts</code></a><span>Pipeline scheduling, run/candidate persistence, review operations, and withheld drain.</span></li>
+							<li><a href="../../convex/ingestion_actions.ts"><code>convex/ingestion_actions.ts</code></a><span>Canonical extraction input, model call, normalization, telemetry, and failure accounting.</span></li>
+							<li><a href="../../convex/attachment_actions.ts"><code>convex/attachment_actions.ts</code></a><span>Supported files, byte bounds, provider transport, result bounds, and usage.</span></li>
+							<li><a href="../../convex/ai_usage.ts"><code>convex/ai_usage.ts</code></a><span>Unified email and general-AI reservation ledger.</span></li>
+							<li><a href="../../packages/email-extraction-core"><code>packages/email-extraction-core/</code></a><span>Shared production/eval prompt, schema, canonicalization, and timing logic.</span></li>
+							<li><a href="../../evals/email/README.md"><code>evals/email/README.md</code></a><span>Evaluation operation and output format; note the stale smoke-count text above.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

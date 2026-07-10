@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Testing, coverage, continuous integration, and offline evaluation reference for Solenne.">
+		<title>Testing &amp; Evaluations — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="testing-evals">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>Delivery</span></div>
+					<p class="page-kicker">Quality and model laboratory</p>
+					<h1>Testing &amp; evaluations</h1>
+					<p class="page-lede">A practical reference for Solenne’s deterministic test layers, coverage configuration, root commands, CI automation, offline email/natural-language/assistant evaluations, and the local eval dashboard—including what the current safety net does not prove.</p>
+					<div class="page-meta">
+						<span><strong>Tracked tests</strong> 91 files</span>
+						<span><strong>Runners</strong> Vitest · Jest · Node test</span>
+						<span><strong>Eval suites</strong> Email · NL · Assistant</span>
+						<span><strong>Dashboard</strong> Local email evals only</span>
+					</div>
+
+					<section>
+						<h2>Quality model</h2>
+						<p>Solenne combines deterministic tests with model evaluations because the two answer different questions. Unit, component, and Convex integration suites protect contracts and lifecycle behavior. Offline evals measure probabilistic extraction and tool-selection quality against curated cases. Provider and device acceptance remains a third, manual layer.</p>
+						<div class="flow" aria-label="Solenne quality layers">
+							<div class="flow-step"><span class="flow-number">01 · Static</span><strong>Type and lint</strong><span>Catch invalid interfaces, runtime imports, and selected style/lint failures.</span></div>
+							<div class="flow-step"><span class="flow-number">02 · Unit</span><strong>Pure contracts</strong><span>Packages, helpers, parsing, recurrence, routing, and configuration logic.</span></div>
+							<div class="flow-step"><span class="flow-number">03 · Integration</span><strong>Feature behavior</strong><span>Convex lifecycle tests and client component/route interaction tests.</span></div>
+							<div class="flow-step"><span class="flow-number">04 · Eval</span><strong>Model quality</strong><span>Gold fixtures, strict scoring, semantic review, and tool-contract checks.</span></div>
+							<div class="flow-step"><span class="flow-number">05 · Acceptance</span><strong>Real systems</strong><span>Providers, browser, physical devices, stores, deployment, and observability.</span></div>
+						</div>
+						<div class="callout" data-label="Interpretation rule">
+							<p>A green deterministic suite does not establish LLM quality, and a strong eval score does not establish authorization, idempotency, provider configuration, UI accessibility, or release readiness. Use the layers together.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Tracked test inventory</h2>
+						<div class="metric-grid">
+							<div class="metric"><span class="metric-value">35</span><span class="metric-label">Convex test files</span></div>
+							<div class="metric"><span class="metric-value">23</span><span class="metric-label">Web test files</span></div>
+							<div class="metric"><span class="metric-value">18</span><span class="metric-label">Mobile test files</span></div>
+							<div class="metric"><span class="metric-value">15</span><span class="metric-label">Packages, evals, and scripts</span></div>
+						</div>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Area</th><th>Files</th><th>Runner/environment</th><th>Primary coverage</th></tr></thead>
+								<tbody>
+									<tr><td>Convex</td><td>35 tracked</td><td>Vitest + <code>convex-test</code>, edge runtime</td><td>Auth, tenancy, households, invites, inbox/items/series, ingestion, AI, billing, notifications, deletion, widgets, webhooks, seeds, and version policy.</td></tr>
+									<tr><td>Web</td><td>23</td><td>Vitest + jsdom + Testing Library</td><td>Auth/routes, onboarding, inbox, planning, calendar models, emails, Ask proposals, settings, tour, logging, and PostHog.</td></tr>
+									<tr><td>Mobile</td><td>18</td><td>Jest + <code>jest-expo</code> + Testing Library</td><td>Auth/invites, billing, onboarding, planning, inbox helpers, push routing, version policy, rating, and widget timeline.</td></tr>
+									<tr><td>Shared packages</td><td>7</td><td>Vitest/node</td><td>Calendar, extraction contract, invites, items, planning, recurrence, and timezones.</td></tr>
+									<tr><td>Email harness</td><td>6</td><td>Node test runner</td><td>Fixtures, prompt, schema, scoring, judge cache, and runner behavior.</td></tr>
+									<tr><td>Evals dashboard</td><td>1</td><td>Vitest + jsdom</td><td>Command construction only.</td></tr>
+									<tr><td>Operational scripts</td><td>1</td><td>Node test runner</td><td>Apple client-secret generation contract.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Discovery caveat">
+							<p>The root Convex Vitest config includes only <code>convex/**/*.vitest.ts</code>. The tracked <a href="../../convex/lib/actionability.test.ts"><code>convex/lib/actionability.test.ts</code></a> does not match that pattern, so do not assume it runs in <code>pnpm test:convex</code> unless another suite imports it.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Root commands</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Command</th><th>Runs</th><th>Does not establish</th></tr></thead>
+								<tbody>
+									<tr><td><code>pnpm typecheck</code></td><td>Convex, marketing, web, mobile, and evals app TypeScript checks.</td><td>Standalone package isolation; packages are mostly checked through consumers.</td></tr>
+									<tr><td><code>pnpm lint</code></td><td>Biome against configured includes.</td><td>Whole-repo lint: current includes cover web, mobile, and Convex, not marketing, evals app, or packages.</td></tr>
+									<tr><td><code>pnpm test:convex</code></td><td>Root Vitest config and <code>*.vitest.ts</code> Convex suites.</td><td>Provider actions excluded from coverage or nonmatching <code>*.test.ts</code> files.</td></tr>
+									<tr><td><code>pnpm test:web</code></td><td>Web Vitest suite.</td><td>Browser end-to-end behavior or external billing/telemetry.</td></tr>
+									<tr><td><code>pnpm test:mobile</code></td><td>Native Jest suite under <code>apps/mobile/src</code>.</td><td>Route discovery under <code>app/</code>, physical-device behavior, stores, push delivery, or native widget refresh.</td></tr>
+									<tr><td><code>pnpm test:shared</code></td><td>Calendar, items, invites, planning, timezones, and extraction contract.</td><td>Recurrence, analytics, constants, or UI direct coverage.</td></tr>
+									<tr><td><code>pnpm test:email-contract</code></td><td>Extraction-core Node contract test.</td><td>Model quality; this is deterministic contract parity.</td></tr>
+									<tr><td><code>pnpm test:eval:email</code></td><td>Six deterministic harness tests.</td><td>Live OpenRouter scoring.</td></tr>
+									<tr><td><code>pnpm test:eval:nl</code></td><td>Natural-language fixture dry run.</td><td>Live model performance.</td></tr>
+									<tr><td><code>pnpm test:eval:assistant</code></td><td>Assistant scripted-turn/tool/proposal dry run.</td><td>Deployed Agent behavior or real household mutation safety.</td></tr>
+									<tr><td><code>pnpm test:apple-client-secret</code></td><td>Apple client-secret generator test.</td><td>Current production secret age or successful Convex environment update.</td></tr>
+									<tr><td><code>pnpm test:resilience</code></td><td>Convex → web → shared → email/NL/assistant harness checks → mobile.</td><td>Evals dashboard test, direct recurrence suite, marketing tests, end-to-end, or provider/device acceptance.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p><a href="../../package.json"><code>package.json</code></a> is the command authority. Root <code>dev</code>, <code>build</code>, and <code>preview</code> target marketing only and are unrelated to the quality commands above.</p>
+					</section>
+
+					<section>
+						<h2>Coverage configuration</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Scope</th><th>Statements</th><th>Lines</th><th>Functions</th><th>Branches</th><th>Important exclusions</th></tr></thead>
+								<tbody>
+									<tr><td>Convex root</td><td>80%</td><td>80%</td><td>80%</td><td>60%</td><td>Generated code, test files, <code>ingestion_actions.ts</code>, all evals and packages.</td></tr>
+									<tr><td>Web</td><td>55%</td><td>60%</td><td>50%</td><td>50%</td><td>Generated route tree, test setup, tests, and Vite declarations.</td></tr>
+									<tr><td>Calendar/items/invites/planning/recurrence/timezones</td><td>80%</td><td>80%</td><td>80%</td><td>80%</td><td>Each package owns a small Node-environment Vitest config.</td></tr>
+									<tr><td>Mobile</td><td>—</td><td>—</td><td>—</td><td>—</td><td>No coverage thresholds configured.</td></tr>
+									<tr><td>Evals dashboard</td><td>—</td><td>—</td><td>—</td><td>—</td><td>No coverage thresholds configured.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout info" data-label="Coverage nuance">
+							<p>Thresholds are the configured minimum when coverage collection is enabled; the standard test scripts run the suites without an explicit <code>--coverage</code> flag. Treat successful tests and successful threshold evaluation as separate checks.</p>
+						</div>
+						<ul class="source-list">
+							<li><a href="../../vitest.config.ts"><code>vitest.config.ts</code></a><span>Root Convex discovery, edge runtime, exclusions, and thresholds.</span></li>
+							<li><a href="../../apps/web/vite.config.ts"><code>apps/web/vite.config.ts</code></a><span>Web jsdom runner and coverage contract.</span></li>
+							<li><a href="../../apps/mobile/jest.config.cjs"><code>apps/mobile/jest.config.cjs</code></a><span>Native test discovery, transforms, and package aliases.</span></li>
+							<li><a href="../../packages/recurrence/vitest.config.ts"><code>packages/recurrence/vitest.config.ts</code></a><span>Representative package-local threshold configuration.</span></li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Continuous integration scope</h2>
+						<p>The audited GitHub Actions surface has two focused workflows rather than a general pull-request quality gate.</p>
+						<div class="card-grid">
+							<article class="card"><span class="status shipped">Path-gated CI</span><h3>Email extraction sync</h3><p>On relevant pull requests and main pushes, Node 22/pnpm 10 installs the frozen lockfile, then runs extraction contract tests, email harness tests, and the Convex suite.</p></article>
+							<article class="card"><span class="status internal">Scheduled operation</span><h3>Apple secret rotation</h3><p>Monthly or manual workflow tests generation, creates and masks a client secret, updates the production Convex environment, and checks expiry.</p></article>
+						</div>
+						<div class="callout warning" data-label="General CI gap">
+							<p>No repository-wide pull-request workflow was found for typecheck, lint, web tests, mobile tests, shared suites, build verification, or the full resilience chain. Local commands currently carry most of that responsibility.</p>
+						</div>
+						<ul class="source-list">
+							<li><a href="../../.github/workflows/email-extraction-sync.yml"><code>email-extraction-sync.yml</code></a><span>Path triggers and deterministic extraction/Convex checks.</span></li>
+							<li><a href="../../.github/workflows/apple-client-secret-rotation.yml"><code>apple-client-secret-rotation.yml</code></a><span>Monthly production secret rotation and its test gate.</span></li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Email extraction evaluations</h2>
+						<p>The email harness is a standalone offline laboratory for prompt, model, and parameter selection. It loads human-authored synthetic fixtures, invokes a provider adapter—currently OpenRouter—scores predicted candidates against expected candidates, and writes reproducible artifacts.</p>
+						<div class="flow" aria-label="Email evaluation run">
+							<div class="flow-step"><span class="flow-number">01 · Select</span><strong>Choose fixtures</strong><span>Preset, tags, case IDs, maximum cases, and deterministic random seed.</span></div>
+							<div class="flow-step"><span class="flow-number">02 · Invoke</span><strong>Call the model</strong><span>Provider/model/temperature, throttling, shared prompt, and strict schema.</span></div>
+							<div class="flow-step"><span class="flow-number">03 · Score</span><strong>Match candidates</strong><span>True/false positives, missing items, exact matches, and field mismatches.</span></div>
+							<div class="flow-step"><span class="flow-number">04 · Judge</span><strong>Optionally rescue</strong><span>A second model reviews only unmatched pairs in the same email.</span></div>
+							<div class="flow-step"><span class="flow-number">05 · Persist</span><strong>Write artifacts</strong><span><code>results.json</code>, <code>summary.md</code>, and <code>run.log</code> under a timestamp.</span></div>
+						</div>
+						<h3>Corpus and smoke preset</h3>
+						<p>The corpus lives under <a href="../../evals/email/cases"><code>evals/email/cases/</code></a> and is organized into seven major categories:</p>
+						<div class="card-grid three">
+							<div class="card"><h3>No relevant content</h3><p>Newsletters, noise, and messages that should yield no planning candidates.</p></div>
+							<div class="card"><h3>Single clear item</h3><p>Unambiguous one-item messages and straightforward dates.</p></div>
+							<div class="card"><h3>Multi-item</h3><p>Messages with multiple independent household obligations or events.</p></div>
+							<div class="card"><h3>Ambiguous</h3><p>Incomplete timing, competing interpretations, and clarification-sensitive content.</p></div>
+							<div class="card"><h3>Bad English</h3><p>Noisy grammar and informal wording that should still preserve meaning.</p></div>
+							<div class="card"><h3>Format noise + edge cases</h3><p>Markup/forwarding artifacts and unusual but supported contract boundaries.</p></div>
+						</div>
+						<p>The smoke preset selects two emails from each of the seven categories: 14 provider calls by default, throttled to at most one per second. With <code>--max-cases</code>, filtering happens first, then the harness uses a recorded seed to shuffle before slicing.</p>
+						<h3>Strict and semantic metrics</h3>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Metric layer</th><th>Purpose</th><th>Interpretation</th></tr></thead>
+								<tbody>
+									<tr><td>Strict precision/recall/F1</td><td>Primary candidate matching score.</td><td>Penalizes extra and missing candidates under deterministic match rules.</td></tr>
+									<tr><td>Exact match rate</td><td>Whole-case fidelity.</td><td>A case succeeds only when expected/predicted structure matches without relevant differences.</td></tr>
+									<tr><td>Field mismatch count</td><td>Structured quality within matched candidates.</td><td>Surfaces timing/type/actionability/kid/title and other contract disagreements.</td></tr>
+									<tr><td>Semantic-adjusted score</td><td>Optional second view.</td><td>Judge-approved rescues are reported separately; strict remains the primary score.</td></tr>
+									<tr><td>Per-tag and worst cases</td><td>Failure diagnosis.</td><td>Prevents a good aggregate from hiding weak categories or severe misses.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>The semantic judge only sees unmatched expected and predicted pairs from the same email. Decisions are cached by default in <a href="../../evals/email/cache/semantic-judge-cache.json"><code>semantic-judge-cache.json</code></a>. Use a different judge model where practical; enabling the judge without a judge model fails fast.</p>
+						<h3>Commands and logging</h3>
+						<pre><code>pnpm eval:email
+pnpm eval:email:smoke
+pnpm eval:email -- --model &lt;model-id&gt; --max-cases 10
+pnpm eval:email -- --preset smoke --semantic-judge --judge-model &lt;model-id&gt;
+pnpm eval:email -- --case-ids &lt;case-id&gt; --log-prompt --log-raw-text
+pnpm test:eval:email</code></pre>
+						<p>The CLI loads repository-root <code>.env</code> and <code>.env.local</code>; shell values and flags win. <code>run.log</code> is always persisted. <code>--verbose</code> mirrors logs to stdout, while prompt/raw-text logging is explicit because artifacts may contain sensitive model inputs or outputs.</p>
+						<ul class="source-list">
+							<li><a href="../../evals/email/README.md"><code>evals/email/README.md</code></a><span>Command, environment, sampling, smoke, semantic judge, and artifact contract.</span></li>
+							<li><a href="../../evals/email/runner/cli.mjs"><code>runner/cli.mjs</code></a><span>CLI argument authority.</span></li>
+							<li><a href="../../evals/email/scoring/index.mjs"><code>scoring/index.mjs</code></a><span>Strict matching and aggregate score implementation.</span></li>
+							<li><a href="../../evals/email/judge/index.mjs"><code>judge/index.mjs</code></a><span>Semantic rescue selection and rationale contract.</span></li>
+							<li><a href="../../evals/email/output"><code>evals/email/output/</code></a><span>Timestamped local results, summaries, and logs.</span></li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Natural-language quick-create evaluations</h2>
+						<p>The NL harness exercises the quick-create prompt and response schema against short human utterances. It validates whether one or several editable planning drafts are represented correctly before either client persists them.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Mode</th><th>Command</th><th>What it proves</th></tr></thead>
+								<tbody>
+									<tr><td>Fixture validation</td><td><code>pnpm eval:nl -- --dry-run</code> or <code>pnpm test:eval:nl</code></td><td>Cases and expected structure are internally valid without spending provider capacity.</td></tr>
+									<tr><td>Model run</td><td><code>pnpm eval:nl -- --model &lt;openrouter-model&gt;</code></td><td>Selected model response against the quick-create contract.</td></tr>
+									<tr><td>Focused diagnosis</td><td><code>pnpm eval:nl -- --case-ids &lt;id&gt; --log-prompt --log-raw-text</code></td><td>Prompt and raw output for one selected case.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Normal runs use OpenRouter and resolve a model from <code>NL_EVAL_MODEL</code>, then email-eval or general OpenRouter fallbacks. The local dashboard does not currently expose this suite.</p>
+						<ul class="source-list">
+							<li><a href="../../evals/nl/README.md"><code>evals/nl/README.md</code></a><span>Quick-create eval usage and model resolution.</span></li>
+							<li><a href="../../evals/nl/cases/index.mjs"><code>evals/nl/cases/index.mjs</code></a><span>Utterance fixture corpus.</span></li>
+							<li><a href="../../evals/nl/runner/cli.mjs"><code>evals/nl/runner/cli.mjs</code></a><span>Dry-run and live command implementation.</span></li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Assistant tool-calling evaluations</h2>
+						<p>The assistant suite protects the boundary between a conversational request and a confirmable write proposal. Offline cases define scripted turns, expected tool calls, proposal kinds, and the invariant that no write happens before confirmation.</p>
+						<div class="card-grid">
+							<article class="card"><span class="status internal">Offline</span><h3>Contract dry run</h3><p><code>pnpm test:eval:assistant</code> validates fixtures and expected tool/proposal structure without calling Convex or a provider. Normal CLI runs write the selected fixture set for comparison.</p></article>
+							<article class="card"><span class="status risk">Live dev/local</span><h3>Deployed Ask Sol runner</h3><p><code>pnpm eval:assistant:live</code> sends prompts through the deployed action and reads stored Agent messages/tool calls. It rejects production and accepts only dev or local deployments.</p></article>
+						</div>
+						<pre><code>pnpm eval:assistant -- --dry-run
+pnpm eval:assistant -- --case-ids move-dentist-and-assign
+
+pnpm eval:assistant:live -- \
+  --user-id &lt;dev-user-id&gt; \
+  --prompt "What's due this week?"
+
+pnpm eval:assistant:live -- \
+  --user-id &lt;dev-user-id&gt; \
+  --prompt "Assign the electricity bill to me." \
+  --prompt "Actually, assign it to Jordan."</code></pre>
+						<div class="callout danger" data-label="Live runner safety">
+							<p>The live runner uses Convex admin impersonation. It persists transcripts, consumes AI quota, can create proposals, and an explicit confirmation prompt can mutate the selected development household. Use a disposable or seeded household; never point it at production.</p>
+						</div>
+						<p>Useful live options include <code>--reset-thread</code>, explicit <code>--thread-id</code>, <code>--deployment local</code>, <code>--include-tool-results</code>, structured <code>--json</code>, and argument-only <code>--dry-run</code>.</p>
+						<ul class="source-list">
+							<li><a href="../../evals/assistant/README.md"><code>evals/assistant/README.md</code></a><span>Offline/live semantics, supported options, and safety warning.</span></li>
+							<li><a href="../../evals/assistant/cases/index.mjs"><code>evals/assistant/cases/index.mjs</code></a><span>Scripted conversation and expected tool/proposal contract.</span></li>
+							<li><a href="../../evals/assistant/runner/cli.mjs"><code>runner/cli.mjs</code></a><span>Offline fixture validation and output.</span></li>
+							<li><a href="../../evals/assistant/runner/live-cli.mjs"><code>runner/live-cli.mjs</code></a><span>Dev/local deployment guard, impersonation, messages, and tool-call reporting.</span></li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Local eval dashboard</h2>
+						<p><code>apps/evals</code> is a local-first React application with a small Node API. It reads artifacts from <code>evals/email/output</code> and spawns the existing email CLI; it does not use Convex and must not redefine harness behavior.</p>
+						<div class="system-map" aria-label="Local eval dashboard architecture">
+							<div class="system-node"><span class="system-node-label">Browser UI</span><strong>React + Vite</strong><p>Run controls, current process, recent runs, metrics, searchable cases, diffs, worst cases, and per-tag tables.</p></div>
+							<div class="system-node core"><span class="system-node-label">Local API</span><strong>Node HTTP server</strong><p>Four small read/start resource families: runs, active run, prompt template, and run detail.</p></div>
+							<div class="system-node"><span class="system-node-label">Source of truth</span><strong>Email harness</strong><p>Spawns <code>pnpm eval:email</code> with an argument array; production prompt and scoring stay under <code>evals/email</code>.</p></div>
+							<div class="system-node wide"><span class="system-node-label">Persistence</span><strong><code>evals/email/output/&lt;timestamp&gt;/</code></strong><p>Discovers the latest 30 directories and reads result JSON, summary Markdown, and logs. Active process state itself remains in memory.</p></div>
+						</div>
+						<h3>Controls and inspection</h3>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Capability</th><th>Behavior</th></tr></thead>
+								<tbody>
+									<tr><td>Quick presets</td><td>Smoke, review slice, or custom selection.</td></tr>
+									<tr><td>Run configuration</td><td>Model, temperature, preset, cases per category, maximum cases, tags, case IDs, semantic judge/model, verbosity, and prompt/raw output logging.</td></tr>
+									<tr><td>Prompt variant</td><td>Loads the current production prompt into an editor; opt-in override is stored beside the run and never edits production source.</td></tr>
+									<tr><td>Single-flight process</td><td>Starting while a run is active returns HTTP 409; the launch button is disabled in the same state.</td></tr>
+									<tr><td>Polling</td><td>Active process every second; persisted run list every five seconds.</td></tr>
+									<tr><td>Summary</td><td>Strict and semantic metrics, selection/model/prompt metadata, errors, and rescues.</td></tr>
+									<tr><td>Inspector</td><td>Search by case ID/tag/description; inspect missing, extra, field mismatches, semantic rationale, worst five cases, and per-tag performance.</td></tr>
+									<tr><td>Live logs</td><td>Retains the latest 300 stdout/stderr lines in memory while the process runs.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<h3>Local API</h3>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Method/path</th><th>Purpose</th></tr></thead>
+								<tbody>
+									<tr><td><code>GET /api/runs</code></td><td>List up to 30 timestamped run summaries.</td></tr>
+									<tr><td><code>GET /api/runs/active</code></td><td>Read in-memory current/most recent process state.</td></tr>
+									<tr><td><code>GET /api/prompt-template</code></td><td>Load current production email extraction prompt instructions.</td></tr>
+									<tr><td><code>POST /api/runs</code></td><td>Create an output directory and spawn an email eval with selected arguments.</td></tr>
+									<tr><td><code>GET /api/runs/:id</code></td><td>Read sanitized timestamp directory, JSON report, Markdown summary, and log.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout danger" data-label="Local server boundary">
+							<p>Both dev and preview servers call <code>listen(PORT)</code> without an explicit loopback host and expose an unauthenticated process-spawning endpoint. Bind to <code>127.0.0.1</code> if local-only is the contract, and never expose this server through a shared network or public tunnel.</p>
+						</div>
+						<ul class="source-list">
+							<li><a href="../../apps/evals/AGENTS.md"><code>apps/evals/AGENTS.md</code></a><span>Local-first boundary and harness ownership rule.</span></li>
+							<li><a href="../../apps/evals/src/App.tsx"><code>apps/evals/src/App.tsx</code></a><span>Polling, selection, launch, current-run, and inspector composition.</span></li>
+							<li><a href="../../apps/evals/server/api-handler.mjs"><code>server/api-handler.mjs</code></a><span>Complete local API surface.</span></li>
+							<li><a href="../../apps/evals/server/eval-runner.mjs"><code>server/eval-runner.mjs</code></a><span>Single-flight process, arguments, prompt override, and live-log state.</span></li>
+							<li><a href="../../apps/evals/server/eval-store.mjs"><code>server/eval-store.mjs</code></a><span>Run discovery, sanitization, and artifact parsing.</span></li>
+							<li><a href="../../apps/evals/src/lib/command.test.ts"><code>src/lib/command.test.ts</code></a><span>The dashboard’s only current automated test.</span></li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Known gaps and failure modes</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Gap</th><th>Status</th><th>Consequence</th></tr></thead>
+								<tbody>
+									<tr><td>No general pull-request CI.</td><td><span class="status risk">Delivery risk</span></td><td>Web, mobile, shared, typecheck, lint, and build regressions depend on local discipline outside email-touched paths.</td></tr>
+									<tr><td>No broad browser/native end-to-end suite.</td><td><span class="status partial">Manual</span></td><td>Critical cross-screen onboarding, billing, email, deep-link, push, and accessibility flows require acceptance checks.</td></tr>
+									<tr><td>Root resilience omissions.</td><td><span class="status risk">Command gap</span></td><td>Recurrence direct tests and the eval dashboard command test do not run.</td></tr>
+									<tr><td>Packages and evals excluded from root lint.</td><td><span class="status risk">Tooling gap</span></td><td>“Lint passed” is narrower than repository-wide quality.</td></tr>
+									<tr><td>Dashboard has no cancellation endpoint.</td><td><span class="status partial">Operational</span></td><td>A long or stuck run must be terminated outside the UI.</td></tr>
+									<tr><td>Dashboard active state is process-memory-only.</td><td><span class="status partial">Operational</span></td><td>A server restart forgets the child process even though completed artifacts remain.</td></tr>
+									<tr><td>Dashboard only handles email.</td><td><span class="status partial">Scope</span></td><td>Natural-language and assistant suites remain CLI workflows.</td></tr>
+									<tr><td>Dashboard server bind/auth boundary.</td><td><span class="status risk">Security</span></td><td>Unintended network exposure could allow unauthenticated local process spawning.</td></tr>
+									<tr><td>No marketing tests in the tracked 91.</td><td><span class="status partial">Coverage</span></td><td>Public route/prerender/SEO behavior depends on build checks and manual review.</td></tr>
+									<tr><td>Coverage thresholds are not automatically collected by standard scripts.</td><td><span class="status verify">Process</span></td><td>A passing test command does not prove the configured percentages were evaluated.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Change-oriented verification guide</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Change</th><th>Minimum evidence</th><th>Additional acceptance</th></tr></thead>
+								<tbody>
+									<tr><td>Convex domain/API</td><td>Relevant Convex suite + typecheck; shared tests if contracts moved.</td><td>Authorization, backward-compatible reads/writes, migration and failure-state review.</td></tr>
+									<tr><td>Web feature</td><td>Web typecheck + targeted Vitest.</td><td>Responsive, keyboard, loading/error/empty/read-only, provider-gated path.</td></tr>
+									<tr><td>Mobile feature</td><td>Mobile typecheck + targeted Jest.</td><td>Physical iOS/Android as applicable; deep link, permission, background/foreground, and offline transitions.</td></tr>
+									<tr><td>Shared package</td><td>Direct suite + all affected consumer typechecks/tests.</td><td>Cross-client semantic parity and backward compatibility.</td></tr>
+									<tr><td>React/Vite/UI dependency</td><td>Relevant typechecks/tests + <code>pnpm check:react-singleton</code>.</td><td>Visual QA across marketing, web, and mobile token consumers.</td></tr>
+									<tr><td>Email extraction prompt/schema</td><td>Email contract + deterministic harness tests + Convex suite.</td><td>Smoke eval, targeted weak tags, regression comparison, semantic judge only as a secondary view.</td></tr>
+									<tr><td>Quick-create prompt/schema</td><td>NL dry run + planning/client tests.</td><td>Selected model run on affected utterance categories.</td></tr>
+									<tr><td>Assistant tools/proposals</td><td>Assistant dry run + Convex assistant + web/mobile proposal tests.</td><td>Disposable dev/local live run; verify no write before confirmation.</td></tr>
+									<tr><td>Provider/release configuration</td><td>Config validation and deterministic tests.</td><td>External dashboard, signed build, webhook/delivery, store, and observability acceptance.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Source anchors</h2>
+						<ul class="source-list">
+							<li><a href="../../package.json"><code>package.json</code></a><span>Canonical test, eval, typecheck, lint, and resilience commands.</span></li>
+							<li><a href="../../vitest.config.ts"><code>vitest.config.ts</code></a><span>Root Convex discovery/runtime/coverage configuration.</span></li>
+							<li><a href="../../apps/web/vite.config.ts"><code>apps/web/vite.config.ts</code></a><span>Web test and coverage configuration.</span></li>
+							<li><a href="../../apps/mobile/jest.config.cjs"><code>apps/mobile/jest.config.cjs</code></a><span>Mobile test discovery and runtime configuration.</span></li>
+							<li><a href="../../evals"><code>evals/</code></a><span>Email, natural-language, and assistant harness source and artifacts.</span></li>
+							<li><a href="../../apps/evals"><code>apps/evals/</code></a><span>Local email-eval control surface and Node API.</span></li>
+							<li><a href="../../.github/workflows"><code>.github/workflows/</code></a><span>Current automated CI and secret-rotation workflows.</span></li>
+							<li><a href="../../biome.json"><code>biome.json</code></a><span>Actual lint include/exclude scope.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

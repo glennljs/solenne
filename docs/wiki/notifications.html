@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Notification events, preferences, recipient routing, coalescing, email templates, Expo push, scheduled reminders, delivery state, and limits for Solenne.">
+		<title>Notifications — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="notifications">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>Platform capabilities</span></div>
+					<p class="page-kicker">Lifecycle messaging</p>
+					<h1>Notifications</h1>
+					<p class="page-lede">A logical-event queue routes transactional and preference-controlled household updates into Resend email and Expo push deliveries, with idempotency, actor suppression, local-time scheduling, and channel-level audit state.</p>
+					<div class="page-meta">
+						<span><strong>Channels</strong> Email · Push</span>
+						<span><strong>Email provider</strong> Resend</span>
+						<span><strong>Push provider</strong> Expo</span>
+						<span><strong>Queue cadence</strong> 5 minutes</span>
+					</div>
+
+					<section>
+						<h2>Event first, delivery second</h2>
+						<div class="flow" aria-label="Notification delivery pipeline">
+							<div class="flow-step"><span class="flow-number">01 · Domain</span><strong>Enqueue event</strong><span>Type, stable key, actor, target, routing metadata.</span></div>
+							<div class="flow-step"><span class="flow-number">02 · Queue</span><strong>Wait or coalesce</strong><span>Pending immediately or grouped until a deadline.</span></div>
+							<div class="flow-step"><span class="flow-number">03 · Resolve</span><strong>Choose recipients</strong><span>Event-specific user, invite email, assignee, or owners.</span></div>
+							<div class="flow-step"><span class="flow-number">04 · Gate</span><strong>Apply policy</strong><span>Actor suppression, kill switch, prefs, device availability.</span></div>
+							<div class="flow-step"><span class="flow-number">05 · Render</span><strong>Build each channel</strong><span>Plain email and deep-linked push content.</span></div>
+							<div class="flow-step"><span class="flow-number">06 · Audit</span><strong>Record delivery</strong><span>Provider ID, failure, skip, device state, timestamps.</span></div>
+						</div>
+						<div class="callout" data-label="Why two tables">
+							<p><code>notificationEvents</code> answers “what household event should be communicated once?” <code>notificationDeliveries</code> answers “what happened for this recipient and channel?” One event can produce email plus several device deliveries without losing its idempotency identity.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Persisted model</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Table</th><th>State</th><th>Identity / payload</th><th>Indexes</th></tr></thead>
+								<tbody>
+									<tr><td><code>notificationEvents</code></td><td>pending, coalescing, ready, sent, canceled, failed</td><td>Type, idempotency key, transactional/push-only, household/user/actor/item/message/candidate/invite references, bounded metadata, cancellation/error.</td><td>Idempotency, status, status + coalesce time, household, user, type + status.</td></tr>
+									<tr><td><code>notificationDeliveries</code></td><td>queued, sent, failed, skipped</td><td>Event, recipient user/email, push device/token, email/push channel, attempt count, provider ID/error, sent time.</td><td>Event, recipient, device, status.</td></tr>
+									<tr><td><code>notificationPrefs</code></td><td>Current values</td><td>Per household/user email, push, digest, due, receipt, assignment, local reminder hour.</td><td>Household, user, household + user.</td></tr>
+									<tr><td><code>pushDevices</code></td><td>enabled/disabled</td><td>Unique Expo token, user, platform, optional device/app/build/project metadata, reason and registration time.</td><td>User, token, user + enabled.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>An event marked <code>sent</code> means at least one email was sent or push delivery was queued. Channel/device terminal truth remains in delivery rows; a later push provider failure does not rewind the logical event.</p>
+					</section>
+
+					<section>
+						<h2>Notification catalog</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Type</th><th>Created by</th><th>Recipient</th><th>Channels</th><th>Policy</th></tr></thead>
+								<tbody>
+									<tr><td><code>welcome</code></td><td>Household creation</td><td>Creating user</td><td>Email only</td><td>Transactional; bypasses prefs and non-transactional kill switch.</td></tr>
+									<tr><td><code>invite</code></td><td>Invite send/resend</td><td>Explicit external email</td><td>Email only</td><td>Transactional; private acceptance URL.</td></tr>
+									<tr><td><code>inviteAccepted</code></td><td>Invite acceptance</td><td>Inviter; owner fallback if invite missing</td><td>Email + eligible push</td><td>Transactional; accepting user is actor and is not notified.</td></tr>
+									<tr><td><code>ingestionReceipt</code></td><td>Successful email extraction with candidates</td><td>Household creator</td><td>Email + eligible push</td><td>Receipt preference; current production enqueue is per run and flushes immediately.</td></tr>
+									<tr><td><code>assignmentAlert</code></td><td>Item owner changes</td><td>New assignee</td><td>Email + eligible push</td><td>Assignment preference defaults off; self-assignment is actor-suppressed.</td></tr>
+									<tr><td><code>dueReminder</code></td><td>Hourly local-time scheduler or test mutation</td><td>Assignee; owners for unassigned items</td><td>Email + eligible push; test can be push-only</td><td>Due-soon preference and local reminder hour.</td></tr>
+									<tr><td><code>weeklyDigest</code></td><td>Hourly Monday/local-time scheduler</td><td>Each active member</td><td>Email only</td><td>Digest preference and local reminder hour.</td></tr>
+									<tr><td><code>testPush</code></td><td>User test mutation</td><td>Current user</td><td>Push only</td><td>Requires push enabled and at least one enabled device.</td></tr>
+									<tr><td><code>reviewAlert</code></td><td>Legacy rows only</td><td>—</td><td>None</td><td>Schema-compatible historical literal; runtime enqueue omits it and sender cancels it via kill switch.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Receipt routing decision">
+							<p>Extraction receipts currently target <code>household.createdBy</code>, not all owners or the forwarding sender. Changing that is a product-routing decision with backward-compatibility and notification-volume implications.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Preferences and defaults</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Preference</th><th>Default</th><th>Controls</th><th>Notes</th></tr></thead>
+								<tbody>
+									<tr><td><code>emailEnabled</code></td><td>On</td><td>Master non-transactional email channel.</td><td>Does not suppress welcome/invite/inviteAccepted.</td></tr>
+									<tr><td><code>pushEnabled</code></td><td>Off</td><td>Master push channel.</td><td>Device registration alone does not opt in.</td></tr>
+									<tr><td><code>digestEnabled</code></td><td>On</td><td>Weekly digest email.</td><td>Weekly digest never uses push.</td></tr>
+									<tr><td><code>dueSoonEnabled</code></td><td>On</td><td>Due reminder email and push.</td><td>Test due reminder fails loudly if off.</td></tr>
+									<tr><td><code>ingestionReceiptEnabled</code></td><td>On</td><td>Extraction receipt email and push.</td><td>Optional schema field normalizes to true for older rows.</td></tr>
+									<tr><td><code>assignmentAlertEnabled</code></td><td>Off</td><td>Assignment email and push.</td><td>Optional schema field normalizes to false.</td></tr>
+									<tr><td><code>reminderHour</code></td><td>08:00</td><td>Due reminders and Monday digest.</td><td>Integer 0–23 interpreted in household timezone.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>If no household-specific row exists, runtime first checks one user preference row for legacy compatibility, then uses defaults. New updates upsert the current household/user pair. Deprecated <code>changeSummaryEnabled</code> remains optional only until production cleanup is confirmed.</p>
+					</section>
+
+					<section>
+						<h2>Recipient routing</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Routing case</th><th>Resolution</th><th>Fallback / suppression</th></tr></thead>
+								<tbody>
+									<tr><td>Explicit email invite</td><td>Metadata email, even before the recipient has a user.</td><td>Transactional and email-only.</td></tr>
+									<tr><td>User-targeted event</td><td>Load current user email/name.</td><td>No recipient when the user has no email.</td></tr>
+									<tr><td>Invite accepted</td><td>Original invite creator.</td><td>If invite cannot be loaded, active owners.</td></tr>
+									<tr><td>Assignment</td><td>Explicit event user, otherwise current item owner.</td><td>No owner means no recipient.</td></tr>
+									<tr><td>Due item with assignee</td><td>Assigned user.</td><td>Must be in the active-member scheduling context.</td></tr>
+									<tr><td>Due item without assignee</td><td>All active owners.</td><td>If no owners, all active members.</td></tr>
+									<tr><td>Generic household fallback</td><td>Active owners.</td><td>If none, all active members.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<ul class="lead-list">
+							<li><strong>Deduplication.</strong> Recipients dedupe by user ID or lowercase email.</li>
+							<li><strong>Actor suppression.</strong> If the event actor equals the recipient user, both email and push are skipped and a delivery audit records the reason.</li>
+							<li><strong>Active members only.</strong> Household recipient enumeration uses active membership and can fall back to denormalized member email/name.</li>
+							<li><strong>Preference after routing.</strong> A valid recipient can still be channel-ineligible; the logical event is canceled if every path is skipped.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Idempotency and coalescing</h2>
+						<h3>Idempotency keys</h3>
+						<p>Every enqueue requires a non-empty key. Existing events are returned instead of duplicated. Domain keys encode the stable cause, for example household/user/run for extraction, item/change time for assignment, invite ID for acceptance, and household/user/date or week for scheduled summaries.</p>
+						<h3>Coalescing mechanism</h3>
+						<div class="flow" aria-label="Notification coalescing">
+							<div class="flow-step"><span class="flow-number">Enqueue</span><strong>Future deadline</strong><span>Event enters <code>coalescing</code>.</span></div>
+							<div class="flow-step"><span class="flow-number">Merge</span><strong>Same key</strong><span>Receipt candidates/titles/subjects dedupe; counts increment.</span></div>
+							<div class="flow-step"><span class="flow-number">Mature</span><strong>Queue flush</strong><span>Expired coalescing row becomes <code>ready</code>.</span></div>
+							<div class="flow-step"><span class="flow-number">Deliver</span><strong>One summary</strong><span>Channels render merged bounded metadata.</span></div>
+						</div>
+						<div class="callout info" data-label="Current use">
+							<p>The infrastructure can coalesce ingestion receipts, but current production extraction enqueue uses a per-run idempotency key without <code>coalesceUntil</code> and immediately flushes up to five events. Coalescing is implemented and tested, not currently the default receipt path.</p>
+						</div>
+						<p>Merged metadata is bounded to 25 unique IDs/titles/subjects. The event’s <code>reviewCount</code>/<code>totalCount</code> can exceed the displayed list, preserving summary volume without unbounded payload arrays.</p>
+					</section>
+
+					<section>
+						<h2>Email rendering and voice</h2>
+						<p>Runtime email is rendered by code, not by the HTML files under <code>convex/emails/</code>. V1 intentionally uses a plain, person-like text layout: simple paragraphs, visible URLs, no custom fonts/card chrome, and a calm concise voice.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Template</th><th>Subject pattern</th><th>Primary action</th><th>Settings link</th></tr></thead>
+								<tbody>
+									<tr><td>Welcome</td><td>“Welcome to Solenne”</td><td>Open Solenne / forward first email.</td><td>No; transactional.</td></tr>
+									<tr><td>Invite</td><td>“You’re invited to join [household] on Solenne”</td><td>Accept invitation.</td><td>No; transactional.</td></tr>
+									<tr><td>Invite accepted</td><td>“[Name] joined [household]”</td><td>Open household.</td><td>No; transactional.</td></tr>
+									<tr><td>Ingestion receipt</td><td>One/[N] items added from forwarded email</td><td>Review in Solenne.</td><td>Yes.</td></tr>
+									<tr><td>Assignment</td><td>“Assigned to you: [item]”</td><td>Open item.</td><td>Yes.</td></tr>
+									<tr><td>Due reminder</td><td>Single item reminder or “[N] household items need attention”</td><td>Open Solenne.</td><td>Yes.</td></tr>
+									<tr><td>Weekly digest</td><td>“This week in [household]”</td><td>Open Solenne.</td><td>Yes.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<h3>Sender and reply routing</h3>
+						<ul>
+							<li>Welcome: Glenn sender/reply-to, defaults to <code>glenn@solenne.life</code>.</li>
+							<li>Everything else: Solenne noreply sender, support reply-to, with shared defaults.</li>
+							<li>Non-transactional email includes notification-settings and privacy destinations.</li>
+							<li>Template tests should assert subject, preheader, text/HTML, and absence of unresolved placeholder tokens.</li>
+						</ul>
+						<div class="callout warning" data-label="Static template files">
+							<p><code>convex/emails/*.html</code> are design/reference placeholders. <code>renderNotificationEmail</code> is the only runtime authority; editing a reference HTML file alone changes nothing customers receive.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Push delivery</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Concern</th><th>Behavior</th></tr></thead>
+								<tbody>
+									<tr><td>Registration</td><td>Token is trimmed and unique; an existing token is reassigned/refreshed with current user/device/app metadata and enabled.</td></tr>
+									<tr><td>Permission state</td><td>User’s <code>mobilePushPromptedAt</code> records that Solenne asked; OS authorization remains device-side truth.</td></tr>
+									<tr><td>Enabled devices</td><td>Up to 20 devices are loaded for one delivery; disabling all processes up to 50 enabled user rows.</td></tr>
+									<tr><td>Provider request</td><td>Expo push endpoint receives token, default sound, title/body, deep-link path, and notification event ID.</td></tr>
+									<tr><td>Deep links</td><td>Receipt → email detail; assignment/due → item/inbox; invite accepted → household settings; test → notification settings.</td></tr>
+									<tr><td>Invalid device</td><td><code>DeviceNotRegistered</code> or <code>InvalidPushToken</code> marks the delivery failed and automatically disables the device row.</td></tr>
+									<tr><td>Other provider error</td><td>Delivery is failed with provider error; device remains enabled unless error is an invalid-token class.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Push actions are scheduled after the logical mutation creates queued delivery rows. This keeps external I/O outside the transaction while preserving a durable per-device attempt.</p>
+					</section>
+
+					<section>
+						<h2>Scheduled reminders and digests</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Job</th><th>Cadence</th><th>Local-time rule</th><th>Item selection</th><th>Idempotency</th></tr></thead>
+								<tbody>
+									<tr><td>Due reminder</td><td>Hourly</td><td>Member’s reminder hour in household timezone.</td><td>Open <code>action</code> items due today, tomorrow, or overdue; new/active only.</td><td>Household + user + local date + summary.</td></tr>
+									<tr><td>Weekly digest</td><td>Hourly</td><td>Monday at member’s reminder hour.</td><td>First visible, non-dismissed dated items; email shows up to eight.</td><td>Household + user + ISO week.</td></tr>
+									<tr><td>Queue flush</td><td>Every 5 minutes</td><td>None.</td><td>Ready first, then pending.</td><td>Existing event key prevents duplicate logical event.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<ul class="lead-list">
+							<li><strong>Actionability matters.</strong> FYI items are excluded from due reminders even if they have a due date.</li>
+							<li><strong>Assignment routes reminders.</strong> Assigned item → assignee; unassigned item → owners, or members if the household has no owner.</li>
+							<li><strong>Timezone fallback.</strong> Invalid timezone formatting falls back to UTC for rendered dates; household timezone drives scheduler date/hour.</li>
+						</ul>
+						<div class="callout danger" data-label="Current scale limits">
+							<p>Each reminder/digest run starts with only the first 100 households. Due scans take up to 100 new plus 100 active rows per household; digest reads 100 and displays eight. Add cursor pagination before the tenant count can exceed this launch-scale assumption.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Queue limits, failures, and retry</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Boundary</th><th>Limit / state</th><th>Operational consequence</th></tr></thead>
+								<tbody>
+									<tr><td>Scheduled queue batch</td><td>20 events</td><td>Backlog drains in five-minute increments; workflows often trigger an immediate flush of five.</td></tr>
+									<tr><td>Event metadata</td><td>25 unique IDs/titles/subjects</td><td>Email/push summaries remain bounded even if total count is larger.</td></tr>
+									<tr><td>Active members</td><td>100 per household lookup</td><td>Recipient routing assumes household membership below this bound.</td></tr>
+									<tr><td>Enabled push devices</td><td>20 per recipient send</td><td>Additional enabled device rows are not included in one event delivery.</td></tr>
+									<tr><td>Kill switch</td><td><code>NON_TRANSACTIONAL_EMAILS_DISABLED=true</code></td><td>Cancels receipt, assignment, due, digest, and tests; transactional welcome/invite/accepted continue.</td></tr>
+									<tr><td>Email/provider failure</td><td>Delivery failed; event failed only if nothing was sent/queued.</td><td>No automatic exponential retry path is present for events already marked failed.</td></tr>
+									<tr><td>All channels skipped</td><td>Event canceled with first reason</td><td>Reasons include actor, kill switch, no recipient, disabled/unsubscribed, render/send failure.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Delivery semantics">
+							<p>Email sends write queued and terminal audit rows, while push updates its queued row after the provider result. Support tools should inspect all deliveries for an event rather than assume one row per recipient/channel.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Owner alerts are separate</h2>
+						<p>Signup and RevenueCat lifecycle Telegram alerts are operational owner notifications, not household notification events. They skip development, disabled, or unconfigured environments and only send recognized production RevenueCat lifecycle types. Customer preferences do not govern them.</p>
+					</section>
+
+					<section>
+						<h2>Source anchors</h2>
+						<ul class="source-list">
+							<li><a href="../../convex/notifications.ts"><code>convex/notifications.ts</code></a><span>Event queue, preferences, routing, coalescing, email/push dispatch, devices, and scheduled summaries.</span></li>
+							<li><a href="../../convex/lib/notification_email_templates.ts"><code>convex/lib/notification_email_templates.ts</code></a><span>Runtime subject, copy, plain HTML/text, links, and per-type template branches.</span></li>
+							<li><a href="../../convex/emails/AGENTS.md"><code>convex/emails/AGENTS.md</code></a><span>Email voice, sender/reply-to, runtime authority, preview-file role, and template change checklist.</span></li>
+							<li><a href="../../convex/crons.ts"><code>convex/crons.ts</code></a><span>Queue, reminder, and weekly-digest schedules.</span></li>
+							<li><a href="../../convex/items.ts"><code>convex/items.ts</code></a><span>Assignment event creation and actor suppression context.</span></li>
+							<li><a href="../../convex/ingestion.ts"><code>convex/ingestion.ts</code></a><span>Extraction receipt creation and immediate flush.</span></li>
+							<li><a href="../../convex/invites.ts"><code>convex/invites.ts</code></a><span>Invite-accepted notification creation.</span></li>
+							<li><a href="../../convex/owner_alerts.ts"><code>convex/owner_alerts.ts</code></a><span>Separate Telegram signup and billing lifecycle alerts.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

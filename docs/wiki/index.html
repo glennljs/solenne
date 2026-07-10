@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Comprehensive product and engineering wiki for Solenne.">
+		<title>Solenne Wiki — System Atlas</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="index">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><span>Solenne</span><span class="breadcrumb-separator">/</span><span>System atlas</span></div>
+					<p class="page-kicker">Repository-wide reference</p>
+					<h1>The complete map of Solenne.</h1>
+					<p class="page-lede">A product and engineering field guide for understanding how Solenne turns noisy household communication into a reviewable, shared plan. Start here, then follow the reading path that matches your role.</p>
+					<div class="page-meta">
+						<span><strong>Snapshot</strong> 11 July 2026</span>
+						<span><strong>Scope</strong> Entire tracked monorepo</span>
+						<span><strong>Format</strong> Static HTML, no server</span>
+						<span><strong>Authority</strong> Code-backed behavior first</span>
+					</div>
+
+					<section>
+						<h2>Solenne in one minute</h2>
+						<p>Solenne is a household operations product for adults managing family logistics. A household forwards school, activity, and family emails to a private Solenne address. Solenne reads the message and supported attachments, extracts dates, deadlines, forms, fees, bring lists, and tasks, then holds those suggestions for human review. Confirmed items become a shared action inbox and calendar with ownership, kid tags, reminders, recurrence, and source traceability.</p>
+						<p>“Sol” is the conversational layer inside the product. It can answer questions about the household plan and draft changes such as creating, assigning, rescheduling, completing, dismissing, or restoring items. Write operations remain proposal-based: the user sees the change and confirms it before it is applied.</p>
+						<div class="callout" data-label="Product promise">
+							<p><strong>Forward the school email. Consider it handled.</strong> Solenne reduces invisible household labor without silently taking control away from the family.</p>
+						</div>
+						<div class="flow" aria-label="Core product loop">
+							<div class="flow-step"><span class="flow-number">01 · Intake</span><strong>Forward or create</strong><span>Email, attachment, manual entry, or natural language.</span></div>
+							<div class="flow-step"><span class="flow-number">02 · Understand</span><strong>Extract structure</strong><span>AI plus deterministic date and contract logic.</span></div>
+							<div class="flow-step"><span class="flow-number">03 · Trust</span><strong>Review evidence</strong><span>Edit, approve, dismiss, or flag each candidate.</span></div>
+							<div class="flow-step"><span class="flow-number">04 · Coordinate</span><strong>Share the plan</strong><span>Inbox, calendar, assignments, kids, and reminders.</span></div>
+							<div class="flow-step"><span class="flow-number">05 · Act</span><strong>Ask Sol</strong><span>Read the plan or confirm a proposed change.</span></div>
+						</div>
+					</section>
+
+					<section>
+						<h2>System snapshot</h2>
+						<div class="metric-grid">
+							<div class="metric"><span class="metric-value">4</span><span class="metric-label">Deployable app surfaces</span></div>
+							<div class="metric"><span class="metric-value">10</span><span class="metric-label">Shared workspace packages</span></div>
+							<div class="metric"><span class="metric-value">42</span><span class="metric-label">Declared domain tables</span></div>
+							<div class="metric"><span class="metric-value">91</span><span class="metric-label">Tracked test files</span></div>
+						</div>
+						<div class="system-map" aria-label="Solenne system map">
+							<div class="system-node"><span class="system-node-label">Public acquisition</span><strong>Marketing site</strong><p>Prerendered React pages, pricing, trust, legal, support, and a 19-post SEO library.</p></div>
+							<div class="system-node"><span class="system-node-label">Signed-in browser</span><strong>Web application</strong><p>TanStack Router product surface for inbox, calendar, email review, Sol, onboarding, and settings.</p></div>
+							<div class="system-node"><span class="system-node-label">Native client</span><strong>Mobile application</strong><p>Expo/React Native client with native tabs, push, RevenueCat, deep links, and an iOS widget.</p></div>
+							<div class="system-node core"><span class="system-node-label">Shared production core</span><strong>Convex backend</strong><p>Auth, multi-tenant domain data, reactive APIs, inbound webhooks, AI actions, billing, crons, storage, and migrations.</p></div>
+							<div class="system-node"><span class="system-node-label">Runtime-neutral contracts</span><strong>Shared packages</strong><p>Planning, calendar, item grouping, recurrence, timezones, analytics, constants, extraction, invites, and UI.</p></div>
+							<div class="system-node"><span class="system-node-label">Quality laboratory</span><strong>Tests &amp; evals</strong><p>Vitest/Jest/Node suites, synthetic LLM corpora, live assistant cases, and a local eval dashboard.</p></div>
+							<div class="system-node wide"><span class="system-node-label">External providers</span><strong>Convex · Resend · OpenRouter/model providers · RevenueCat · Stripe · PostHog · Meta · Expo/EAS · Netlify</strong></div>
+						</div>
+					</section>
+
+					<section>
+						<h2>Choose a reading path</h2>
+						<div class="card-grid">
+							<article class="card">
+								<span class="status live">Product &amp; design</span>
+								<h3><a href="product.html">Foundations</a> → <a href="journeys.html">Journeys</a> → <a href="features.html">Features</a></h3>
+								<p>Learn the user, problem, promise, trust model, end-to-end flows, shipped capabilities, and product boundaries before reading implementation detail.</p>
+							</article>
+							<article class="card">
+								<span class="status internal">Engineering</span>
+								<h3><a href="architecture.html">Architecture</a> → <a href="data-model.html">Data</a> → <a href="backend.html">Backend</a></h3>
+								<p>Build the system mental model, then trace the core data relationships, Convex APIs, authorization, workflows, HTTP endpoints, and jobs.</p>
+							</article>
+							<article class="card">
+								<span class="status shipped">Client engineer</span>
+								<h3><a href="web.html">Web</a> or <a href="mobile.html">Mobile</a> → <a href="packages.html">Shared contracts</a></h3>
+								<p>Understand route ownership, UI behavior, provider wiring, shared logic, telemetry, and the cross-surface compatibility constraints.</p>
+							</article>
+							<article class="card">
+								<span class="status verify">Operations &amp; launch</span>
+								<h3><a href="billing.html">Billing</a> → <a href="operations.html">Operations</a> → <a href="security-privacy.html">Trust</a></h3>
+								<p>Review provider dependencies, feature flags, rollouts, environment contracts, deletion behavior, and the manual acceptance gates that code cannot prove.</p>
+							</article>
+						</div>
+					</section>
+
+					<section>
+						<h2>What is live, planned, or historical?</h2>
+						<p>Repository documents span launched behavior, in-flight rollout plans, future product proposals, archived contracts, and speculative ideas. This wiki uses the following status language consistently:</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Status</th><th>Meaning</th><th>Evidence required</th></tr></thead>
+								<tbody>
+									<tr><td><span class="status shipped">Shipped</span></td><td>The capability has a current code path and product surface.</td><td>Routes/components plus backend or package support; tests where present.</td></tr>
+									<tr><td><span class="status partial">Partial</span></td><td>Some implementation exists, but a platform, provider, or acceptance path is incomplete or unverified.</td><td>Code plus an explicit gap, TODO, or manual prerequisite.</td></tr>
+									<tr><td><span class="status planned">Planned</span></td><td>An active product plan exists, but the expected implementation surface is absent.</td><td>Current document under <code>docs/</code>, no conflicting shipped code.</td></tr>
+									<tr><td><span class="status internal">Internal</span></td><td>Developer, evaluation, migration, seed, or operational tooling; not a customer feature.</td><td>Local-only app, internal Convex functions, scripts, or runbooks.</td></tr>
+									<tr><td><span class="status historical">Historical</span></td><td>Archived guidance that explains prior decisions but is not current authority.</td><td>Located under <code>docs/old/</code> or explicitly marked reference-only.</td></tr>
+									<tr><td><span class="status idea">Idea</span></td><td>Brainstorming without an approved delivery contract.</td><td><code>docs/crazy-ideas.md</code> or equivalent speculative source.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Important">
+							<p>“Code exists” does not prove that an external provider is configured in production or that an App Store, RevenueCat, Stripe, Netlify, Meta, or PostHog acceptance check has passed. Those states are labeled <strong>verify</strong>, not silently treated as complete.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Source-of-truth order</h2>
+						<ol class="lead-list">
+							<li><strong>Current production code and schema.</strong> Routes, validators, functions, package contracts, and tests are the strongest evidence of implemented behavior.</li>
+							<li><strong>Directory guidance.</strong> The nearest <code>AGENTS.md</code> defines boundaries, change rules, and compatibility constraints.</li>
+							<li><strong>Active documents in <code>docs/</code>.</strong> These govern planned work and manual rollout steps, but completion markers must be checked against current code and provider state.</li>
+							<li><strong>Public product and legal copy.</strong> Marketing, terms, privacy, support, and pricing define promises that implementation must not contradict.</li>
+							<li><strong>Archived documents and prototypes.</strong> Useful for rationale and history; never a current implementation contract unless intentionally reinstated.</li>
+						</ol>
+						<div class="callout info" data-label="Wiki rule">
+							<p>When sources disagree, this wiki records the discrepancy instead of inventing a resolution. See the <a href="coverage.html">coverage ledger</a> for known drifts and the <a href="decisions.html">decision register</a> for recovered rationale.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Five terms to know</h2>
+						<div class="card-grid">
+							<div class="card"><h3>Household</h3><p>The primary tenancy, collaboration, billing, timezone, and usage boundary. Users join through membership records and normally operate inside one default household.</p></div>
+							<div class="card"><h3>Source &amp; message</h3><p>A source represents an intake connection, currently chiefly a household forwarding inbox. A message is one bounded, normalized inbound communication tied to that source.</p></div>
+							<div class="card"><h3>Candidate</h3><p>An AI-extracted, evidence-backed suggestion waiting for review. Approval promotes it into an item; dismissal preserves its review history.</p></div>
+							<div class="card"><h3>Item</h3><p>A confirmed or manually created unit of household planning: task, event, deadline, payment, form, pickup, bring item, or other.</p></div>
+							<div class="card"><h3>Proposal</h3><p>A pending write drafted by Sol. It stores a structured payload and optional diff, expires if ignored, and is applied only after confirmation.</p></div>
+							<div class="card"><h3>Entitlement</h3><p>The household-level access mirror derived from RevenueCat or a manual complimentary grant. It controls processing, creation, and invite capabilities.</p></div>
+						</div>
+					</section>
+
+					<section>
+						<h2>Repository entry points</h2>
+						<ul class="source-list">
+							<li><a href="../../AGENTS.md"><code>AGENTS.md</code></a><span>Root structure, launched-app compatibility rules, and React singleton constraints.</span></li>
+							<li><a href="../../README.md"><code>README.md</code></a><span>Workspace overview and common commands.</span></li>
+							<li><a href="../../convex/schema.ts"><code>convex/schema.ts</code></a><span>Canonical domain data model and indexes.</span></li>
+							<li><a href="../../apps/web/src/router.ts"><code>apps/web/src/router.ts</code></a><span>Signed-in browser router and Convex query integration.</span></li>
+							<li><a href="../../apps/mobile/app/_layout.tsx"><code>apps/mobile/app/_layout.tsx</code></a><span>Native provider stack, boot gates, and route registry.</span></li>
+							<li><a href="../../apps/marketing/src/seo.ts"><code>apps/marketing/src/seo.ts</code></a><span>Public route, metadata, structured-data, and sitemap authority.</span></li>
+							<li><a href="../../package.json"><code>package.json</code></a><span>Workspace commands and the resilience suite.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

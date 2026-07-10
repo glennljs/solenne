@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Quick create and Sol assistant architecture, tools, proposals, idempotency, safety, metering, and evaluation reference.">
+		<title>Sol &amp; Quick Create — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="assistant">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>System</span></div>
+					<p class="page-kicker">Conversational planning</p>
+					<h1>Sol &amp; quick create</h1>
+					<p class="page-lede">Two natural-language interfaces over the same household plan: quick create turns a short instruction into editable drafts, while Sol reads live state, answers questions, and proposes confirmable changes through a constrained tool set.</p>
+					<div class="page-meta">
+						<span><strong>Gateway</strong> OpenRouter</span>
+						<span><strong>Agent runtime</strong> Convex Agent</span>
+						<span><strong>Tools</strong> 22</span>
+						<span><strong>Write policy</strong> Proposal then confirmation</span>
+					</div>
+
+					<section>
+						<h2>Two capture modes</h2>
+						<div class="card-grid">
+							<article class="card"><span class="status shipped">Direct capture</span><h3>Quick create</h3><p>One natural-language input becomes up to ten normalized drafts. The user reviews the drafts before the client creates items. It is stateless apart from an idempotent run record.</p></article>
+							<article class="card"><span class="status shipped">Conversation</span><h3>Sol</h3><p>A household-aware thread can answer grounded questions, inspect history/review state, and stage one or many writes as proposals. Conversation and proposal state persist.</p></article>
+						</div>
+						<div class="callout" data-label="Shared product rule">
+							<p>Neither path is allowed to turn ambiguous model text directly into invisible household state. Quick create returns drafts to the client; Sol returns structured proposals whose diff or summary is visible before confirmation.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Quick create pipeline</h2>
+						<div class="flow" aria-label="Quick create pipeline">
+							<div class="flow-step"><span class="flow-number">01 · Validate</span><strong>Bound input</strong><span>Trim, authenticate, resolve household, enforce length/draft limits.</span></div>
+							<div class="flow-step"><span class="flow-number">02 · Reserve</span><strong>Claim AI unit</strong><span>Idempotent household/actor/request reservation.</span></div>
+							<div class="flow-step"><span class="flow-number">03 · Context</span><strong>Build prompt</strong><span>Timezone, date format, current time, members, kids.</span></div>
+							<div class="flow-step"><span class="flow-number">04 · Parse</span><strong>Structured model</strong><span>OpenRouter JSON schema returns candidate drafts.</span></div>
+							<div class="flow-step"><span class="flow-number">05 · Normalize</span><strong>Resolve semantics</strong><span>Merge prep, dedupe, timing, recurrence, owner, kid.</span></div>
+							<div class="flow-step"><span class="flow-number">06 · Review</span><strong>Return drafts</strong><span>Client chooses what to create.</span></div>
+						</div>
+						<h3>Input and output contract</h3>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Constraint</th><th>Default / hard rule</th><th>Behavior</th></tr></thead>
+								<tbody>
+									<tr><td>Input length</td><td>2,000 default; 12,000 hard maximum</td><td><code>NL_MAX_INPUT_LENGTH</code> can lower/raise the runtime limit only within the hard bound.</td></tr>
+									<tr><td>Draft count</td><td>10 maximum</td><td><code>NL_MAX_DRAFTS</code> is bounded by the server maximum.</td></tr>
+									<tr><td>Item type</td><td>task, event, deadline, payment, form, pickup, bring, other</td><td>FYI is represented by <code>actionability=fyi</code>, not an item type.</td></tr>
+									<tr><td>Timing</td><td>Household timezone and date format</td><td>Relative/ambiguous text is interpreted by shared server timing logic and can remain review-required.</td></tr>
+									<tr><td>Recurrence</td><td>Optional supported rule</td><td>Draft carries recurrence; item creation materializes ordinary occurrence items.</td></tr>
+									<tr><td>Assignment</td><td>Optional active member</td><td>Names resolve against current membership; ambiguous/unknown ownership is not guessed.</td></tr>
+									<tr><td>Kid tag</td><td>Optional one kid</td><td>Exact name/alias resolution; kids are never assignees.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<h3>Run idempotency and errors</h3>
+						<p><code>quickCreateRuns</code> is keyed by household, actor, and client request ID. Repeating the same request returns/observes the same work; reusing a request ID with different input is rejected through the input hash. Persisted terminal failures are classified as <code>provider_failed</code>, <code>parse_failed</code>, or <code>timeout</code>. Failed operations release their AI reservation.</p>
+						<div class="callout info" data-label="Assistant reuse">
+							<p><code>createItemsFromText</code> calls an internal unmetered quick-create parser because the surrounding assistant turn has already reserved one AI unit. This prevents double charging while keeping the same normalization contract.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Sol architecture</h2>
+						<div class="system-map" aria-label="Sol architecture">
+							<div class="system-node"><span class="system-node-label">Product bridge</span><strong>assistantThreads</strong><p>One local thread per user/household points to the component thread.</p></div>
+							<div class="system-node core"><span class="system-node-label">Conversation runtime</span><strong>Convex Agent</strong><p>Messages, context assembly, streaming, model loop, and tool dispatch.</p></div>
+							<div class="system-node"><span class="system-node-label">Model gateway</span><strong>OpenRouter</strong><p>Configurable model with bounded steps and output.</p></div>
+							<div class="system-node"><span class="system-node-label">Read authority</span><strong>Internal queries</strong><p>Re-read current household items, members, kids, candidates, and events.</p></div>
+							<div class="system-node"><span class="system-node-label">Write staging</span><strong>assistantProposals</strong><p>Actor-bound, expiring, structured pending intent.</p></div>
+							<div class="system-node"><span class="system-node-label">Retry boundary</span><strong>assistantTurns</strong><p>Request lock, completion/failure state, and usage identity.</p></div>
+						</div>
+						<h3>Runtime defaults</h3>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Setting</th><th>Default</th><th>Override</th></tr></thead>
+								<tbody>
+									<tr><td>Model</td><td><code>openai/gpt-4.1-mini</code></td><td><code>ASSISTANT_MODEL</code>, then general <code>OPENROUTER_MODEL</code>.</td></tr>
+									<tr><td>Tool/model steps</td><td>8</td><td><code>ASSISTANT_MAX_STEPS</code>.</td></tr>
+									<tr><td>Output tokens</td><td>1,200</td><td><code>ASSISTANT_MAX_OUTPUT_TOKENS</code>.</td></tr>
+									<tr><td>Recent messages</td><td>12</td><td><code>ASSISTANT_RECENT_MESSAGES</code>.</td></tr>
+									<tr><td>Proposal TTL</td><td>24 hours</td><td><code>ASSISTANT_PROPOSAL_TTL_MS</code>.</td></tr>
+									<tr><td>Read source limit</td><td>200 items</td><td>Server constant.</td></tr>
+									<tr><td>Bulk operation limit</td><td>25 items</td><td>Server constant.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Configuration drift">
+							<p><code>.env.example</code> currently illustrates five assistant steps, while runtime code defaults to eight. Code is the behavior authority; align the example before using it as an operational runbook.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Tool catalog</h2>
+						<p>Tools are grounded server capabilities, not prompts pretending to be APIs. Each tool validates structured input and derives tenant/actor context from the bound component thread.</p>
+						<h3>Read tools</h3>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Tool</th><th>Returns / purpose</th><th>Guardrail</th></tr></thead>
+								<tbody>
+									<tr><td><code>listItems</code></td><td>Filter/sort by ownership, kid, status, due/window/date range, type, actionability, text, and date field.</td><td>Household-bound; max 100 returned per call; dismissed opt-in.</td></tr>
+									<tr><td><code>listKids</code></td><td>Current household kid names, aliases, colors, and archived state as needed.</td><td>Kids provide “about whom,” never assignment targets.</td></tr>
+									<tr><td><code>listAssignmentSummary</code></td><td>Active member assignment context and workload summary.</td><td>Membership re-read at execution time.</td></tr>
+									<tr><td><code>listReviewQueue</code></td><td>Pending email extraction candidates.</td><td>Read only; cannot approve from an answer.</td></tr>
+									<tr><td><code>getItem</code></td><td>One item’s current structured record.</td><td>Must belong to thread household.</td></tr>
+									<tr><td><code>listItemEvents</code></td><td>Recent audit history for one item.</td><td>Max 50; household item validation.</td></tr>
+								</tbody>
+							</table>
+						</div>
+
+						<h3>Write-staging tools</h3>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Tool</th><th>Stages</th><th>Notable behavior</th></tr></thead>
+								<tbody>
+									<tr><td><code>createItemsFromText</code></td><td>Create-items proposal</td><td>Reuses quick-create normalization and can take explicit owner selection.</td></tr>
+									<tr><td><code>updateItem</code></td><td>Update proposal</td><td>Structured field changes including actionability, summary, location, and kid.</td></tr>
+									<tr><td><code>rescheduleItem</code></td><td>Update proposal</td><td>Resolves natural-language timing against current thread/household context.</td></tr>
+									<tr><td><code>setItemStatus</code></td><td>Status proposal</td><td>Can stage new, active, or done.</td></tr>
+									<tr><td><code>assignItem</code></td><td>Assignment proposal</td><td>Structured owner selection against active membership.</td></tr>
+									<tr><td><code>assignItemByName</code></td><td>Assignment proposal</td><td>Natural-language item and owner lookup; ambiguity is returned for clarification.</td></tr>
+									<tr><td><code>dismissItem</code></td><td>Dismiss proposal</td><td>Does not hard-delete the item.</td></tr>
+									<tr><td><code>bulkAssignItems</code></td><td>Bulk action proposal</td><td>1–25 item IDs.</td></tr>
+									<tr><td><code>bulkSetItemStatus</code></td><td>Bulk action proposal</td><td>1–25 item IDs and one target status.</td></tr>
+									<tr><td><code>bulkDismissItems</code></td><td>Bulk action proposal</td><td>1–25 item IDs.</td></tr>
+									<tr><td><code>bulkUpdateItems</code></td><td>Bulk action proposal</td><td>Common field/timing patch; current state revalidated on apply.</td></tr>
+									<tr><td><code>restoreItems</code></td><td>Restore proposal</td><td>Restores dismissed items to new or active.</td></tr>
+								</tbody>
+							</table>
+						</div>
+
+						<h3>Proposal-management tools</h3>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Tool</th><th>Role</th><th>Safety condition</th></tr></thead>
+								<tbody>
+									<tr><td><code>listPendingProposals</code></td><td>Retrieve unsettled proposals for conversation context.</td><td>Current actor/thread only.</td></tr>
+									<tr><td><code>revisePendingProposal</code></td><td>Apply user-requested changes to a pending proposal.</td><td>Creates a validated revised proposal/supersession path.</td></tr>
+									<tr><td><code>confirmPendingProposal</code></td><td>Apply after explicit conversational confirmation.</td><td>Only originating active member; pending and unexpired.</td></tr>
+									<tr><td><code>rejectPendingProposal</code></td><td>Record explicit rejection.</td><td>Only originating active member; pending and unexpired.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Proposal contract</h2>
+						<div class="flow" aria-label="Assistant proposal lifecycle">
+							<div class="flow-step"><span class="flow-number">Draft</span><strong>Tool intent</strong><span>Model selects a write-staging tool.</span></div>
+							<div class="flow-step"><span class="flow-number">Validate</span><strong>Re-read state</strong><span>Membership, target items, owner/kid, timing, and fields.</span></div>
+							<div class="flow-step"><span class="flow-number">Pending</span><strong>Persist proposal</strong><span>Actor, thread, tool call, payload, diff, expiry.</span></div>
+							<div class="flow-step"><span class="flow-number">Review</span><strong>Show user</strong><span>Summary/diff remains separate from applied plan.</span></div>
+							<div class="flow-step"><span class="flow-number">Settle</span><strong>Apply or reject</strong><span>Transactional write or terminal no-op.</span></div>
+						</div>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Proposal kind</th><th>Typical tools</th><th>Apply result</th></tr></thead>
+								<tbody>
+									<tr><td><code>createItems</code></td><td>Create from text</td><td>One or more items, optionally recurring, with assistant provenance.</td></tr>
+									<tr><td><code>updateItem</code></td><td>Update/reschedule</td><td>Validated patch plus item event.</td></tr>
+									<tr><td><code>setStatus</code></td><td>Status</td><td>Status/completion transition plus event.</td></tr>
+									<tr><td><code>assign</code></td><td>Assign/by name</td><td>Owner update and possible assignment notification.</td></tr>
+									<tr><td><code>dismiss</code></td><td>Dismiss</td><td>Restorable dismissal.</td></tr>
+									<tr><td><code>bulkItemAction</code></td><td>Four bulk tools</td><td>Validated common operation over at most 25 targets.</td></tr>
+									<tr><td><code>restoreItems</code></td><td>Restore</td><td>Dismissed targets return to new/active.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Proposal states are pending, applied, rejected, expired, or superseded. An hourly cron expires stale proposals. Confirmation can come through a public client mutation or the conversational confirmation tool, but both converge on the same actor/thread/status checks and transaction logic.</p>
+						<div class="callout danger" data-label="No model-authorized writes">
+							<p>A model sentence such as “Done” is not proof of mutation. The send action checks that proposal claims correspond to a real persisted proposal and can remove an assistant message that falsely claims a proposal was created.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Turn idempotency and concurrency</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Mechanism</th><th>Value</th><th>Purpose</th></tr></thead>
+								<tbody>
+									<tr><td>Request identity</td><td>Thread + client request ID</td><td>Retry returns completed work or observes the same in-flight turn.</td></tr>
+									<tr><td>In-progress lock</td><td>2 minutes</td><td>Prevents duplicate concurrent model turns; stale lock can be reclaimed.</td></tr>
+									<tr><td>Wait for duplicate</td><td>10 seconds</td><td>A retry briefly polls for the first turn to complete before returning in-progress state.</td></tr>
+									<tr><td>Tool-call identity</td><td>Component message + tool call ID</td><td>Proposal construction remains idempotent inside a model loop/retry.</td></tr>
+									<tr><td>Usage identity</td><td>Assistant request operation key</td><td>One AI unit per turn; released on failed turn.</td></tr>
+									<tr><td>Thread deletion</td><td>Batched continuation</td><td>Removes local turns/proposals and Agent component messages without oversized mutations.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Grounding and safety rules</h2>
+						<ul class="lead-list">
+							<li><strong>Current state beats transcript.</strong> The action supplies explicit current-turn context, and tools query live Convex data instead of trusting an earlier message.</li>
+							<li><strong>Thread binding.</strong> Component thread ID resolves to a local user/household bridge; tool callers cannot choose a different household.</li>
+							<li><strong>Clarify ambiguity.</strong> Similar item names, member names, dates, or kids return a clarification result rather than an arbitrary match.</li>
+							<li><strong>Kids are descriptive.</strong> A kid can filter/tag items but cannot receive an assignment.</li>
+							<li><strong>Review queue is read-only to Sol.</strong> Sol can summarize pending candidates but there is no tool that silently promotes email suggestions.</li>
+							<li><strong>Bulk is bounded.</strong> At most 25 item IDs can appear in a bulk proposal.</li>
+							<li><strong>Proposal ownership.</strong> Only the active member who originated the proposal can revise, confirm, or reject it.</li>
+							<li><strong>Expiry is authoritative.</strong> A stale pending card cannot be applied after its TTL.</li>
+						</ul>
+						<div class="callout info" data-label="Privacy">
+							<p>Assistant prompts necessarily include the user message and selected household context for the model provider. PostHog LLM telemetry records model/timing/token/cost metadata but deliberately excludes prompt text, generated text, item titles, member names, and other household content.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Client delivery behavior</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Surface</th><th>Message path</th><th>Streaming</th><th>Proposal settlement</th></tr></thead>
+								<tbody>
+									<tr><td>Web</td><td>Agent-backed message list and send action.</td><td>Supports streamed deltas through the Agent path.</td><td>Public confirm/reject mutations and proposal cards.</td></tr>
+									<tr><td>Mobile</td><td><code>listMessagesSimple</code> reactive result.</td><td><span class="status partial">No token streaming</span> Current simple path shows in-progress UI then completed response.</td><td>Same backend proposal mutations and safety rules.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Evaluation coverage</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Harness</th><th>Current scope</th><th>What it does not prove</th></tr></thead>
+								<tbody>
+									<tr><td>Quick create eval</td><td>Four fixtures covering tasks, event prep, and clarification; simple exact type/title scoring.</td><td>Production merge, assignments, kids, recurrence, quota, and full timing behavior are not mirrored; dry-run is not a live quality gate.</td></tr>
+									<tr><td>Assistant fixture set</td><td>Ten scripted conversations with expected tools/proposal kinds and no-write-before-confirm expectations.</td><td>Offline runner validates/writes cases but does not invoke a model or score output.</td></tr>
+									<tr><td>Assistant live runner</td><td>Development/local impersonation, real send, component message/tool trace, optional reset.</td><td>Manual inspection only; it can persist transcript, consume quota, create proposals, and mutate data after confirmation.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Drift to fix">
+							<p>The assistant eval’s allowed-tool validator is behind production and omits at least <code>listKids</code>. Neither quick-create nor assistant scripts currently enforce a live-model regression threshold in CI.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Source anchors</h2>
+						<ul class="source-list">
+							<li><a href="../../convex/quickcreate.ts"><code>convex/quickcreate.ts</code></a><span>Natural-language context, run idempotency, provider call, normalization, metering, and error contract.</span></li>
+							<li><a href="../../convex/assistant.ts"><code>convex/assistant.ts</code></a><span>Public assistant API, turn orchestration, tool bridges, usage, expiry, and deletion.</span></li>
+							<li><a href="../../convex/lib/assistant_agent.ts"><code>convex/lib/assistant_agent.ts</code></a><span>System instructions, current-turn grounding, model configuration, and tool set wiring.</span></li>
+							<li><a href="../../convex/lib/assistant_tools.ts"><code>convex/lib/assistant_tools.ts</code></a><span>All 22 tool schemas and execution bridges.</span></li>
+							<li><a href="../../convex/lib/assistant_proposals.ts"><code>convex/lib/assistant_proposals.ts</code></a><span>Proposal validation, revision, confirmation, rejection, and apply transaction.</span></li>
+							<li><a href="../../convex/lib/assistant_shared.ts"><code>convex/lib/assistant_shared.ts</code></a><span>Shared validators, model defaults, bounds, and configuration.</span></li>
+							<li><a href="../../evals/nl/README.md"><code>evals/nl/README.md</code></a><span>Quick-create evaluation usage.</span></li>
+							<li><a href="../../evals/assistant/README.md"><code>evals/assistant/README.md</code></a><span>Offline cases and stateful local live-run warnings.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Solenne product vision, audience, positioning, principles, and boundaries.">
+		<title>Product Foundations — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="product">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>Start here</span></div>
+					<p class="page-kicker">Product reference</p>
+					<h1>Product foundations</h1>
+					<p class="page-lede">The enduring product logic behind Solenne: whose problem it solves, what job it owns, why human review is central, and which product edges are intentionally outside the promise.</p>
+					<div class="page-meta">
+						<span><strong>Primary source</strong> Current product + marketing code</span>
+						<span><strong>Audience</strong> Product, design, engineering, support</span>
+						<span><strong>Status</strong> Current</span>
+					</div>
+
+					<section>
+						<h2>The problem</h2>
+						<p>Family operations arrive as unstructured communication: newsletters, long email threads, coach updates, PDFs, screenshots, forms, schedule changes, fees, and reminders. The useful facts are scattered through prose and attachments, then usually copied by hand into a calendar, task list, chat, or one person’s memory.</p>
+						<p>This creates three linked failures:</p>
+						<div class="card-grid three">
+							<article class="card"><h3>Intake failure</h3><p>Important obligations are buried, fragmented across senders, or never moved out of the inbox.</p></article>
+							<article class="card"><h3>Memory failure</h3><p>One adult repeatedly rereads messages, holds dates in their head, and becomes the household’s implicit reminder system.</p></article>
+							<article class="card"><h3>Handoff failure</h3><p>Other adults lack the source context, ownership, and shared view needed to act independently.</p></article>
+						</div>
+						<div class="callout" data-label="Core insight">
+							<p>The calendar is not the first problem. <strong>Converting incoming communication into trustworthy, owned action</strong> is the first problem. Solenne is the intake-to-plan layer.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Who Solenne is for</h2>
+						<h3>Primary user</h3>
+						<p>An adult parent or guardian who reads the household’s school and activity communication, feels responsible for remembering it, and needs a reliable way to turn that incoming material into a shared plan. Marketing names this person plainly: <em>“the parent who reads everything.”</em></p>
+						<h3>Collaborating users</h3>
+						<ul>
+							<li>Partners and co-parents who need the same plan and explicit ownership.</li>
+							<li>Authorized adult caregivers or nannies who need household context.</li>
+							<li>Other adult household members invited by an owner.</li>
+						</ul>
+						<h3>Eligibility and geography</h3>
+						<p>Current public terms make the service adult-only: users must be at least 18, and children or teens must not create independent accounts. Adults may record information about minors only when authorized. The service is operated from Singapore and is currently not offered to people located in the EEA, United Kingdom, or Switzerland.</p>
+						<div class="callout warning" data-label="Do not infer">
+							<p>Kid profiles are household metadata for tagging and extraction context; they are <strong>not child accounts</strong>. Public copy that suggests inviting “older kids” conflicts with current legal eligibility and should not be treated as a supported account model.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Jobs to be done</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>When…</th><th>I want to…</th><th>So that…</th><th>Solenne mechanism</th></tr></thead>
+								<tbody>
+									<tr><td>A school or activity email arrives</td><td>Capture every actionable fact without rereading or copying it</td><td>Nothing important stays buried</td><td>Household forwarding address, attachment processing, AI extraction</td></tr>
+									<tr><td>AI interprets a messy message</td><td>See the source and correct the proposed record</td><td>I can trust the resulting plan</td><td>Evidence-backed candidate review, edit, approve, dismiss, flag</td></tr>
+									<tr><td>The family week gets busy</td><td>See what is due, when, for which kid, and who owns it</td><td>Coordination is visible rather than remembered</td><td>Operational inbox, calendar, assignee and kid filters, reminders</td></tr>
+									<tr><td>I remember something in plain language</td><td>Add one or several planning items quickly</td><td>Capture does not become admin</td><td>Natural-language quick create with editable drafts</td></tr>
+									<tr><td>I need an answer or change</td><td>Ask in a sentence</td><td>I avoid hunting through screens</td><td>Sol reads household state and proposes confirmed writes</td></tr>
+									<tr><td>Responsibility shifts</td><td>Assign or hand off an item with context</td><td>The recipient can act without another briefing</td><td>Household membership, ownership, source history, assignment alerts</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Product principles</h2>
+						<div class="card-grid">
+							<article class="card"><h3>Reviewable, not automatic</h3><p>AI suggests structure; the household decides what enters the confirmed plan. Candidate approval and assistant proposal confirmation are deliberate trust gates.</p></article>
+							<article class="card"><h3>Traceable by design</h3><p>Extracted records retain message, evidence, run, and item-event relationships so users and operators can explain where a fact came from.</p></article>
+							<article class="card"><h3>Shared by default</h3><p>The household—not an individual task list—is the collaboration and billing boundary. Members see one plan while ownership remains explicit.</p></article>
+							<article class="card"><h3>Calm and competent</h3><p>The brand system uses warm, domestic materials and restrained interaction. The interface should reduce cognitive load, not introduce another high-noise feed.</p></article>
+							<article class="card"><h3>Additive evolution</h3><p>Solenne is launched. Schema and feature work must preserve uptime, old rows, existing screens, and prior client contracts; ambiguous compatibility choices require product guidance.</p></article>
+							<article class="card"><h3>Household time is local</h3><p>Planning and reminders respect the household’s IANA timezone and date-format preference. Recurrence rules use local wall-clock dates so DST does not shift intended days.</p></article>
+							<article class="card"><h3>Show state honestly</h3><p>Processing caps, read-only access, provider errors, verification needs, and loading states are surfaced instead of hiding consequential failure.</p></article>
+							<article class="card"><h3>Spend behind gates</h3><p>Paid AI, image, email, and assistant work reserves metered capacity before external calls and completes or releases reservations afterward.</p></article>
+						</div>
+					</section>
+
+					<section>
+						<h2>The product model</h2>
+						<p>Solenne’s product model is a progression from uncertain input to increasingly trusted household state:</p>
+						<div class="flow" aria-label="Product object lifecycle">
+							<div class="flow-step"><span class="flow-number">Input</span><strong>Message</strong><span>Bounded content and attachment descriptors from a source.</span></div>
+							<div class="flow-step"><span class="flow-number">Interpretation</span><strong>Extraction run</strong><span>Provider, model, prompt, input hash, outcome, and usage.</span></div>
+							<div class="flow-step"><span class="flow-number">Suggestion</span><strong>Candidate</strong><span>Typed, dated, evidence-linked record awaiting judgment.</span></div>
+							<div class="flow-step"><span class="flow-number">Commitment</span><strong>Item</strong><span>Confirmed household planning record with lifecycle and ownership.</span></div>
+							<div class="flow-step"><span class="flow-number">Accountability</span><strong>Item events</strong><span>Append-only history of meaningful state changes.</span></div>
+						</div>
+						<p>Manual entry and quick create bypass the email candidate queue but still produce ordinary items. Recurrence definitions materialize ordinary item occurrences so existing inbox and calendar read paths do not need a special recurring-item model. Sol’s writes are staged as proposals before they mutate items.</p>
+					</section>
+
+					<section>
+						<h2>Positioning and category edges</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Compared with</th><th>What that category does well</th><th>Solenne’s distinct job</th></tr></thead>
+								<tbody>
+									<tr><td>General calendar</td><td>Displays events once somebody has entered them</td><td>Finds the dates and obligations upstream, preserves source context, and creates a reviewable intake queue</td></tr>
+									<tr><td>Task manager</td><td>Organizes known work and personal workflows</td><td>Turns household communication into mixed tasks/events/deadlines/forms/payments, with family ownership and kids</td></tr>
+									<tr><td>School communication app</td><td>Delivers messages from one institution</td><td>Normalizes information across schools, activities, senders, newsletters, and attachments</td></tr>
+									<tr><td>Generic AI assistant</td><td>Open-ended conversation and generation</td><td>Works against a bounded household domain, uses current data tools, and requires confirmation for writes</td></tr>
+									<tr><td>Family organizer</td><td>Shared calendar, lists, and household coordination</td><td>Owns the email-to-action intake problem and evidence trail rather than only the destination plan</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Marketing content uses category and competitor comparisons to teach this distinction. Claims must remain factual, current, and focused on workflow fit rather than unsupported superiority.</p>
+					</section>
+
+					<section>
+						<h2>Explicit non-goals and safety boundaries</h2>
+						<ul>
+							<li><strong>Not a custody or legal tool.</strong> It does not arbitrate household authority, legal obligations, or parenting arrangements.</li>
+							<li><strong>Not a social network.</strong> Collaboration exists to coordinate a private household plan.</li>
+							<li><strong>Not full autopilot.</strong> The present trust contract requires review of extracted suggestions and confirmation of assistant writes.</li>
+							<li><strong>Not an authoritative record.</strong> Official communications and the user’s own review remain the source of truth.</li>
+							<li><strong>Not for emergencies or high-stakes advice.</strong> Users must independently track safety-critical, medical, legal, financial, travel, and childcare obligations.</li>
+							<li><strong>Not a child-directed service.</strong> Adult accounts only under current terms.</li>
+							<li><strong>Not an all-provider mailbox client.</strong> The current production intake is forwarding-centered; schema room for Outlook or mailbox/label modes does not mean those connectors are shipped.</li>
+							<li><strong>Not currently offered in the EEA, UK, or Switzerland.</strong> Region support requires legal and operational work first.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Business model and access promise</h2>
+						<p>The current customer-facing plan is <strong>Household</strong>: a 14-day card-backed free trial, then live store pricing with a public fallback of <strong>$9.99/month</strong> and public annual copy of <strong>$79.99/year</strong>. One household entitlement covers shared access. A complimentary plan grants unlimited metered capacity; no-plan households are described as read-only when billing enforcement is enabled, specifically because inbound extraction and model processing stop. Existing items and ordinary item mutations remain available.</p>
+						<p>The configured Household plan currently carries monthly caps of 250 processed emails, 75 processed images, and 250 AI units. Partner/co-parent access is included. RevenueCat is the cross-platform entitlement source; Stripe provides web checkout/portal infrastructure behind RevenueCat, while App Store purchases are managed through RevenueCat’s native SDK integration.</p>
+						<div class="callout warning" data-label="Pricing drift">
+							<p>Older active launch documents lock `$9 / $79`, while current public metadata, UI fallbacks, and provider notes use `$9.99 / $79.99`. Treat current public/store pricing as customer truth and the older numbers as stale plan text until those documents are reconciled.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>What success looks like</h2>
+						<p>The codebase records a practical activation and economics funnel rather than a single vanity metric:</p>
+						<ol>
+							<li><strong>Signup and household creation/join.</strong></li>
+							<li><strong>Forwarding activation.</strong> A household receives a provisioned forwarding source and completes setup.</li>
+							<li><strong>First email received.</strong></li>
+							<li><strong>First useful email processed.</strong> Extraction yields something actionable rather than only volume.</li>
+							<li><strong>First suggestion accepted.</strong> The user receives trustworthy value.</li>
+							<li><strong>Trial started and converted.</strong></li>
+							<li><strong>Ongoing coordination.</strong> Items are assigned, completed, snoozed, queried, and revisited across household members.</li>
+							<li><strong>Sustainable margin.</strong> Provider costs, usage, revenue estimates, and gross margin are observable by household-period.</li>
+						</ol>
+						<p>Product analytics also cover auth, onboarding, candidate review, calendar navigation, kids, billing, Sol proposals, rating prompts, and settings. See <a href="reference.html">Reference</a> for the event namespace and <a href="billing.html">Billing</a> for the operational metrics model.</p>
+					</section>
+
+					<section>
+						<h2>Canonical language</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Use</th><th>Avoid or qualify</th><th>Reason</th></tr></thead>
+								<tbody>
+									<tr><td>Household operations product</td><td>Generic family AI</td><td>The category is specific to intake, planning, ownership, and reminders.</td></tr>
+									<tr><td>Solenne (product); Sol (assistant)</td><td>Using the names interchangeably</td><td>Sol is one interaction layer inside Solenne.</td></tr>
+									<tr><td>Candidate / suggestion</td><td>Automatically added event</td><td>Email extraction waits for review.</td></tr>
+									<tr><td>Item</td><td>Task for every record</td><td>Items include tasks, events, deadlines, payments, forms, pickups, bring items, and other.</td></tr>
+									<tr><td>Forwarding inbox/address</td><td>Gmail integration</td><td>Gmail setup currently configures forwarding; it is not a full mailbox OAuth connector.</td></tr>
+									<tr><td>Shared calendar and action inbox</td><td>Replacement for official communication</td><td>Users must still review the source and official record.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Primary sources</h2>
+						<ul class="source-list">
+							<li><a href="../../apps/marketing/src/pages/AboutPage.tsx"><code>apps/marketing/src/pages/AboutPage.tsx</code></a><span>Current public definition, rationale, principles, and non-goals.</span></li>
+							<li><a href="../../apps/marketing/src/components/home/HomeHero.tsx"><code>apps/marketing/src/components/home/HomeHero.tsx</code></a><span>Current home-page promise and primary audience language.</span></li>
+							<li><a href="../../apps/marketing/src/components/home/MeetSol.tsx"><code>apps/marketing/src/components/home/MeetSol.tsx</code></a><span>Sol positioning and proposal-before-write trust promise.</span></li>
+							<li><a href="../../apps/marketing/src/pages/PrivacyPolicyPage.tsx"><code>apps/marketing/src/pages/PrivacyPolicyPage.tsx</code></a><span>Audience, regions, processing, data, children, and provider disclosures.</span></li>
+							<li><a href="../../apps/marketing/src/pages/TermsPage.tsx"><code>apps/marketing/src/pages/TermsPage.tsx</code></a><span>Eligibility, responsibility, safety, availability, and service boundaries.</span></li>
+							<li><a href="../../packages/constants/src/index.ts"><code>packages/constants/src/index.ts</code></a><span>Current customer-facing plan, pricing fallback, caps, and product constants.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

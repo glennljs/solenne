@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Code-backed feature and platform status catalog for Solenne.">
+		<title>Feature Catalog — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="features">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>Start here</span></div>
+					<p class="page-kicker">Status atlas</p>
+					<h1>Feature catalog</h1>
+					<p class="page-lede">An implementation-backed inventory of what Solenne currently does, where it runs, what remains provider- or release-dependent, and which active plans do not yet have product code.</p>
+					<div class="page-meta">
+						<span><strong>Verified</strong> 11 July 2026</span>
+						<span><strong>Platforms</strong> Web · iOS · Android · Marketing · Internal</span>
+						<span><strong>Rule</strong> Implementation ≠ verified production release</span>
+					</div>
+
+					<section>
+						<h2>How to read this catalog</h2>
+						<p><span class="status shipped">Shipped</span> means a user-facing code path is present. <span class="status partial">Partial</span> means the capability is intentionally platform-limited, provider-gated, or missing a documented acceptance result. <span class="status planned">Planned</span> means an active product plan exists without matching implementation. <span class="status internal">Internal</span> means operator/developer tooling. This is a repository-status statement, not an App Store or production-deployment attestation.</p>
+						<div class="callout warning" data-label="Release evidence gap">
+							<p>The codebase records an iOS App Store ID, EAS production profile, billing surfaces, and public trial copy, but current documents do not establish the exact public release or billing-enforcement state. Those rows remain “partial / verify externally.”</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Identity, household, and onboarding</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Capability</th><th>Status</th><th>Web</th><th>Mobile</th><th>Notes</th></tr></thead>
+								<tbody>
+									<tr><td>Password signup/sign-in</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>Convex Auth; shared error semantics.</td></tr>
+									<tr><td>Email verification + resend</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>Six-digit code and link-aware route handling.</td></tr>
+									<tr><td>Google authentication</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>Dedicated auth credentials preferred; general Google credentials are fallback.</td></tr>
+									<tr><td>Apple authentication</td><td><span class="status partial">Partial</span></td><td>Code exists; UI disabled</td><td>Native on iOS, OAuth fallback elsewhere</td><td>Monthly CI rotates the Apple client secret.</td></tr>
+									<tr><td>Remember-me session persistence</td><td><span class="status shipped">Shipped</span></td><td>Local or session storage</td><td>SecureStore</td><td>Storage namespaces are deployment-aware.</td></tr>
+									<tr><td>Create household</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>Creator becomes owner; timezone/date defaults are established.</td></tr>
+									<tr><td>Invite, resend, revoke, accept</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>Expiring token becomes a shorter-lived handoff identifier before acceptance.</td></tr>
+									<tr><td>Member removal and roles</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>Owner/member roles; active/inactive membership.</td></tr>
+									<tr><td>Profile editing</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>Name/profile data mirrored into member records where needed.</td></tr>
+									<tr><td>Account deletion</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>Batched cascade; subscription-aware immediate or period-end paths.</td></tr>
+									<tr><td>Owner vs joiner onboarding</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>Invite state survives auth redirects.</td></tr>
+									<tr><td>Forwarding setup wizard</td><td><span class="status shipped">Shipped</span></td><td>Simple + advanced</td><td>Simple + advanced</td><td>Advanced flow assists Gmail filter forwarding verification.</td></tr>
+									<tr><td>Notifications onboarding</td><td><span class="status shipped">Shipped</span></td><td>Preferences later</td><td>Native prompt step</td><td>Mobile prompt is tracked as a one-way user event.</td></tr>
+									<tr><td>Onboarding paywall</td><td><span class="status partial">Partial</span></td><td>Implemented, skippable</td><td>Implemented, iOS purchase path</td><td>External provider and production acceptance remain operational checks.</td></tr>
+									<tr><td>Product tour</td><td><span class="status partial">Partial</span></td><td>Current</td><td>Deferred</td><td>Historical contract is archived, but web provider/tests remain active.</td></tr>
+									<tr><td>Activation checklist + contextual tips</td><td><span class="status shipped">Shipped</span></td><td>Checklist/banner</td><td>Checklist/tips</td><td>Tracks forwarding, first email, first approval, and invite.</td></tr>
+									<tr><td>Beta feedback</td><td><span class="status partial">Partial</span></td><td>Current</td><td>Deferred</td><td>Rating/comment prompt with snooze/dismiss behavior.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Email intake and extraction</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Capability</th><th>Status</th><th>Behavior</th><th>Known boundary</th></tr></thead>
+								<tbody>
+									<tr><td>Private household forwarding address</td><td><span class="status shipped">Shipped</span></td><td>Provisioned forwarding source; shown in onboarding/settings/inbox.</td><td>Current product is forwarding-first, not a full mailbox connection.</td></tr>
+									<tr><td>Resend inbound webhook</td><td><span class="status shipped">Shipped</span></td><td>Signature-aware HTTP intake, payload normalization, routing, idempotency.</td><td>Provider configuration is external.</td></tr>
+									<tr><td>Recursion and unsafe-sender guard</td><td><span class="status shipped">Shipped</span></td><td>Rejects loops, Solenne-originated mail, unsupported/unsafe cases, and records skips.</td><td>Skip records intentionally contain limited metadata.</td></tr>
+									<tr><td>Gmail forwarding verification parsing</td><td><span class="status shipped">Shipped</span></td><td>Detects confirmation link, code, or email-only verification state.</td><td>Assists forwarding setup; not Gmail OAuth inbox sync.</td></tr>
+									<tr><td>Body normalization</td><td><span class="status shipped">Shipped</span></td><td>Removes reply/signature/boilerplate noise, preserves forwarded content, bounds input.</td><td>Full raw MIME belongs in storage when retained.</td></tr>
+									<tr><td>PDF/image attachment extraction</td><td><span class="status shipped">Shipped</span></td><td>Eligibility checks, byte limits, metering, provider extraction, evidence provenance.</td><td>Unsupported, inline, oversized, capped, fetch, and provider failures are explicit.</td></tr>
+									<tr><td>Structured AI extraction</td><td><span class="status shipped">Shipped</span></td><td>Strict schema, prompt versioning, input hashing, deterministic timing resolution.</td><td>Provider/model is environment-selected through OpenRouter.</td></tr>
+									<tr><td>Item taxonomy</td><td><span class="status shipped">Shipped</span></td><td>Task, event, deadline, payment, form, pickup, bring, other; action vs FYI is separate.</td><td>Some marketing visuals incorrectly show FYI as an item type.</td></tr>
+									<tr><td>Kid context and auto-tagging</td><td><span class="status shipped">Shipped</span></td><td>Active kid names/aliases included; extractor must not guess beyond household context.</td><td>One kid per item in v1.</td></tr>
+									<tr><td>Candidate review queue</td><td><span class="status shipped">Shipped</span></td><td>Approve, edit, retag, dismiss, restore, and inspect evidence/source.</td><td>Promotion creates an ordinary planning item.</td></tr>
+									<tr><td>Extraction feedback</td><td><span class="status shipped">Shipped</span></td><td>Flag a candidate or report a missed extraction with optional category/comment.</td><td>Feedback loop is recorded; no automatic online learning path.</td></tr>
+									<tr><td>Withheld email retention</td><td><span class="status shipped">Shipped</span></td><td>Read-only households can retain bounded, unprocessed inbound messages for later reingest.</td><td>30-day retention, maximum 100 per household; older docs saying “not stored” are stale.</td></tr>
+									<tr><td>Email/image/AI metering</td><td><span class="status shipped">Shipped</span></td><td>Reserve before spend; complete or release; monthly household buckets.</td><td>Enforcement is controlled by backend environment state.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Planning and coordination</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Capability</th><th>Status</th><th>Web</th><th>Mobile</th><th>Notes</th></tr></thead>
+								<tbody>
+									<tr><td>Operational inbox</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>Candidates, action sections, upcoming events, completed window, empty/cap/read-only states.</td></tr>
+									<tr><td>Manual create/edit</td><td><span class="status shipped">Shipped</span></td><td>Drawer</td><td>Full-screen editor</td><td>Type, actionability, timing, location, summary, owner, kid, recurrence.</td></tr>
+									<tr><td>Natural-language quick create</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>Parses up to configured drafts, then exposes editable draft list before save.</td></tr>
+									<tr><td>Timing modes</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>None, start, date range, due; optional all-day semantics.</td></tr>
+									<tr><td>Recurring items</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>Daily/weekly/monthly/yearly; local-date rules; 90-day rolling materialization.</td></tr>
+									<tr><td>Recurring edit scope</td><td><span class="status shipped">Shipped</span></td><td>This occurrence / this and future</td><td>This occurrence / this and future</td><td>Existing occurrences are ordinary items.</td></tr>
+									<tr><td>Assignment</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>Owner is “who is responsible,” separate from kid tag.</td></tr>
+									<tr><td>Kid tags</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>Create/rename/aliases/color/archive; archived kids preserve historical resolution.</td></tr>
+									<tr><td>Complete/reopen/dismiss/restore</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>State changes append item events.</td></tr>
+									<tr><td>Snooze + undo</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>July list-ergonomics slice; presets move due date and support undo.</td></tr>
+									<tr><td>Title search</td><td><span class="status shipped">Shipped</span></td><td>Inbox search</td><td>Full-screen search</td><td>Convex search index is household-filtered.</td></tr>
+									<tr><td>Assignee and kid filters</td><td><span class="status shipped">Shipped</span></td><td>Inbox/calendar</td><td>Inbox/calendar</td><td>Analytics avoids sending kid IDs.</td></tr>
+									<tr><td>Calendar month/week/day</td><td><span class="status shipped">Shipped</span></td><td>All three</td><td>Month/week agendas</td><td>Shared range/grouping package; exact visual treatment differs.</td></tr>
+									<tr><td>Home-screen widget</td><td><span class="status partial">Partial</span></td><td>No</td><td>iOS small/medium</td><td>Implemented and tested; App Store release/cold-start sync needs verification; Android no-op.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Email and calendar views</h2>
+						<div class="card-grid">
+							<article class="card"><span class="status shipped">Shipped</span><h3>Email list</h3><p>Household message history, status, sender, subject, timestamp, attachment state, and pagination. Web prefetches 25 messages; native uses live queries.</p></article>
+							<article class="card"><span class="status shipped">Shipped</span><h3>Email detail</h3><p>Sanitized body, message metadata, extraction candidates, promoted items, evidence, feedback, and attachment context. External images are blocked until explicitly allowed.</p></article>
+							<article class="card"><span class="status shipped">Shipped</span><h3>Calendar navigation</h3><p>Household-local ranges, previous/next controls, create-from-date, item opening, loading/refresh state, and type legend.</p></article>
+							<article class="card"><span class="status partial">Platform difference</span><h3>Sanitization</h3><p>Web uses DOMPurify plus a shadow root and safe-link rewriting. Mobile uses a restrictive native-renderer path with regex filtering; it merits periodic security review.</p></article>
+						</div>
+					</section>
+
+					<section>
+						<h2>Sol and natural-language actions</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Capability</th><th>Status</th><th>Safety contract</th></tr></thead>
+								<tbody>
+									<tr><td>Private assistant threads</td><td><span class="status shipped">Shipped</span></td><td>Scoped by user and household; thread/message/proposal history is deletable.</td></tr>
+									<tr><td>Household reads</td><td><span class="status shipped">Shipped</span></td><td>Tools list items, review queue, assignments, events, members, kids, and timing.</td></tr>
+									<tr><td>Create proposals</td><td><span class="status shipped">Shipped</span></td><td>One or multiple items remain pending until confirmed.</td></tr>
+									<tr><td>Update/reschedule/status/assign/dismiss</td><td><span class="status shipped">Shipped</span></td><td>Structured payload and user-visible diff; household/item validation on apply.</td></tr>
+									<tr><td>Bulk action and restore</td><td><span class="status shipped">Shipped</span></td><td>Only explicit item IDs from bounded tool results; proposal confirmation required.</td></tr>
+									<tr><td>Edit/reject proposals</td><td><span class="status shipped">Shipped</span></td><td>Pending proposals can be revised or rejected; stale proposals expire hourly.</td></tr>
+									<tr><td>Usage cap and idempotency</td><td><span class="status shipped">Shipped</span></td><td>Request IDs deduplicate turns; AI capacity is reserved before provider spend.</td></tr>
+									<tr><td>Ask UI parity</td><td><span class="status shipped">Shipped</span></td><td>Web has main navigation; mobile presents a full-screen modal route.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Billing, reminders, and native platform features</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Capability</th><th>Status</th><th>Surface</th><th>Notes</th></tr></thead>
+								<tbody>
+									<tr><td>Household entitlement mirror</td><td><span class="status shipped">Shipped</span></td><td>Backend + both clients</td><td>RevenueCat/manual comp states become one access contract.</td></tr>
+									<tr><td>Trial/subscribe/manage/restore</td><td><span class="status partial">Partial</span></td><td>Web + iOS</td><td>Code complete; exact production-provider acceptance is not established by repo docs.</td></tr>
+									<tr><td>Read-only lapse mode</td><td><span class="status shipped">Shipped</span></td><td>Web + mobile + backend</td><td>Existing data/reminders remain; inbound extraction and model processing are gated. Ordinary item mutations remain membership-authorized.</td></tr>
+									<tr><td>Usage display/cap notices</td><td><span class="status shipped">Shipped</span></td><td>Settings + inbox</td><td>Email, image, and AI quotas from the shared plan configuration.</td></tr>
+									<tr><td>Email notifications</td><td><span class="status shipped">Shipped</span></td><td>Backend + settings</td><td>Invite, welcome, ingestion receipt, assignment, due reminder, weekly digest.</td></tr>
+									<tr><td>Push notifications</td><td><span class="status shipped">Shipped</span></td><td>Mobile</td><td>Expo token registry, delivery records, preferences, allowlisted routes, test push.</td></tr>
+									<tr><td>App version enforcement</td><td><span class="status shipped">Shipped</span></td><td>Mobile</td><td>Backend minimum version plus store URLs; client fails open after a timeout.</td></tr>
+									<tr><td>OTA updates</td><td><span class="status partial">Configured</span></td><td>Mobile</td><td>EAS fingerprint runtime and production update channel; release state external.</td></tr>
+									<tr><td>Native rating prompt</td><td><span class="status shipped">Shipped</span></td><td>iOS</td><td>Contextual one-time prompt after mobile extraction approvals; OS may suppress.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Public and internal surfaces</h2>
+						<div class="card-grid">
+							<article class="card"><span class="status shipped">Public</span><h3>Marketing and trust</h3><p>Home, pricing, about, support, privacy, terms, three campaign pages, noindex assistant variant, blog index, and 19 articles are prerendered to static HTML.</p></article>
+							<article class="card"><span class="status internal">Internal</span><h3>Eval dashboard</h3><p>Local-only email-eval runner and artifact browser. Natural-language and assistant suites remain command-line only.</p></article>
+							<article class="card"><span class="status internal">Internal</span><h3>Design and ad studios</h3><p>Development-gated marketing ads/icons/splash/screenshots routes and a web design route support creative/product work.</p></article>
+							<article class="card"><span class="status risk">Risk</span><h3>Dev assistant route</h3><p>The authenticated web <code>/dev-assistant</code> surface is not visibly production-gated; treat it as internal and verify exposure controls.</p></article>
+						</div>
+					</section>
+
+					<section>
+						<h2>Active plans without implementation</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Feature</th><th>Status</th><th>Planned contract</th><th>Implementation evidence</th></tr></thead>
+								<tbody>
+									<tr><td>Capture detail</td><td><span class="status planned">Planned</span></td><td>Explicit action links and payment amounts, source-verified and never auto-executed.</td><td>No matching schema/UI fields found.</td></tr>
+									<tr><td>Caregiver handoff link</td><td><span class="status planned">Planned</span></td><td>Expiring read-only public slice of selected planning items, no source email/history.</td><td>No share-token tables/routes found; invite handoffs are unrelated.</td></tr>
+									<tr><td>ICS calendar feed</td><td><span class="status planned">Planned</span></td><td>Provider-neutral, one-way subscription of plan-level calendar data.</td><td>No feed token, generator, or HTTP endpoint found.</td></tr>
+									<tr><td>Share to Solenne</td><td><span class="status planned">Planned</span></td><td>Native share/camera intake with one capture-review confirmation.</td><td>No Solenne share extension or backend capture flow found.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>See <a href="roadmap.html">Roadmap &amp; open work</a> for the detailed decisions, risks, and dated product-gap audit.</p>
+					</section>
+
+					<section>
+						<h2>Source anchors</h2>
+						<ul class="source-list">
+							<li><a href="../../apps/web/src/routes"><code>apps/web/src/routes/</code></a><span>Web route authority and user-facing surfaces.</span></li>
+							<li><a href="../../apps/mobile/app"><code>apps/mobile/app/</code></a><span>Expo Router surface and native navigation authority.</span></li>
+							<li><a href="../../convex/schema.ts"><code>convex/schema.ts</code></a><span>Persisted capabilities and current lifecycle states.</span></li>
+							<li><a href="../../packages/analytics/src/index.ts"><code>packages/analytics/src/index.ts</code></a><span>Customer interaction/event namespace; useful feature cross-check.</span></li>
+							<li><a href="../../docs/product-gap-audit-2026-07-02.md"><code>docs/product-gap-audit-2026-07-02.md</code></a><span>Dated gap assessment plus the shipped July list-ergonomics slice.</span></li>
+							<li><a href="../../docs"><code>docs/*.md</code></a><span>Active feature plans; statuses verified against current symbols before inclusion.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

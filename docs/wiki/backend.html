@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Convex backend modules, API boundaries, authorization, HTTP routes, scheduled jobs, migrations, and compatibility rules for Solenne.">
+		<title>Backend Reference — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="backend">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>System</span></div>
+					<p class="page-kicker">Convex function atlas</p>
+					<h1>Backend reference</h1>
+					<p class="page-lede">How Solenne’s shared Convex backend is divided into client APIs, internal workflows, provider boundaries, scheduled state machines, authorization helpers, migrations, and compatibility contracts.</p>
+					<div class="page-meta">
+						<span><strong>Runtime</strong> Convex</span>
+						<span><strong>Clients</strong> Marketing · Web · Mobile</span>
+						<span><strong>HTTP</strong> Auth + 2 webhooks</span>
+						<span><strong>Scheduled jobs</strong> 6</span>
+					</div>
+
+					<section>
+						<h2>Backend shape</h2>
+						<div class="flow" aria-label="Backend execution boundary">
+							<div class="flow-step"><span class="flow-number">01 · Clients</span><strong>Public functions</strong><span>Authenticated queries, mutations, and actions.</span></div>
+							<div class="flow-step"><span class="flow-number">02 · Domain</span><strong>Convex database</strong><span>Transactional invariants and reactive reads.</span></div>
+							<div class="flow-step"><span class="flow-number">03 · Workflow</span><strong>Internal functions</strong><span>Provider calls, queues, meters, and continuations.</span></div>
+							<div class="flow-step"><span class="flow-number">04 · Providers</span><strong>External services</strong><span>Resend, OpenRouter, RevenueCat, Stripe, Expo, PostHog, Meta.</span></div>
+						</div>
+						<div class="card-grid">
+							<div class="card"><span class="status shipped">Reactive</span><h3>Queries</h3><p>Read Convex state and automatically update subscribed clients. Queries cannot call external services.</p></div>
+							<div class="card"><span class="status shipped">Transactional</span><h3>Mutations</h3><p>Validate authorization and update related records atomically. Mutations schedule follow-up actions when external I/O is required.</p></div>
+							<div class="card"><span class="status shipped">External I/O</span><h3>Actions</h3><p>Call OpenRouter, RevenueCat, Stripe, Resend, Meta, PostHog, or Expo, then return to internal mutations to persist results.</p></div>
+							<div class="card"><span class="status internal">Orchestration</span><h3>Internal functions</h3><p>Webhook handlers, crons, actions, and components use explicit internal queries/mutations/actions that are unavailable to ordinary clients.</p></div>
+						</div>
+						<div class="callout" data-label="Core boundary">
+							<p>Client code should depend only on public functions. Moving provider secrets, raw webhook payloads, metering transitions, or maintenance controls into a public function would break the backend’s trust boundary.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Installed Convex components</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Component</th><th>Role</th><th>Project integration</th></tr></thead>
+								<tbody>
+									<tr><td><code>@convex-dev/agent</code></td><td>Agent threads, messages, streaming, and tools.</td><td>Sol assistant; bridged by project-owned <code>assistantThreads</code>, turns, and proposals.</td></tr>
+									<tr><td><code>@convex-dev/aggregate</code></td><td>Incremental aggregate.</td><td>Named <code>waitlistAggregate</code>; public waitlist joining is now closed.</td></tr>
+									<tr><td><code>@convex-dev/migrations</code></td><td>Resumable schema/data migration runners.</td><td>Normalization and compatibility migrations in <code>convex/migrations.ts</code>.</td></tr>
+									<tr><td><code>@convex-dev/resend</code></td><td>Outbound email integration.</td><td>Notification queue and legacy/internal email helpers; inbound bodies use Resend’s receive API.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Registration and typed runtime environment variables live in <a href="../../convex/convex.config.ts"><code>convex/convex.config.ts</code></a>.</p>
+					</section>
+
+					<section>
+						<h2>Module ownership map</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Domain</th><th>Primary modules</th><th>Owns</th></tr></thead>
+								<tbody>
+									<tr><td>Identity</td><td><code>auth</code>, <code>users</code>, <code>account_deletion_actions</code>, <code>meta_conversions*</code></td><td>Providers, profile linking, onboarding latches, conversion events, and account exit.</td></tr>
+									<tr><td>Tenancy</td><td><code>households</code>, <code>household_members</code>, <code>kids</code>, <code>invites</code>, <code>onboarding</code></td><td>Household creation/settings, roles, child tags, invitation handoff, onboarding state.</td></tr>
+									<tr><td>Planning</td><td><code>items</code>, <code>item_series</code>, <code>inbox</code>, <code>widget</code></td><td>Plan CRUD, audit history, recurrence, actionable counts, native widget snapshot.</td></tr>
+									<tr><td>Inbound</td><td><code>forwarding</code>, <code>resend_http</code>, <code>resend_actions</code>, <code>ingestion*</code>, <code>attachment*</code></td><td>Address lookup, message normalization, extraction, review, attachments, and retention.</td></tr>
+									<tr><td>AI</td><td><code>quickcreate</code>, <code>assistant</code>, <code>lib/assistant_*</code></td><td>Natural-language drafting, Agent orchestration, read tools, proposals, confirmation.</td></tr>
+									<tr><td>Usage</td><td><code>ai_usage</code>, <code>email_usage</code>, <code>image_usage</code></td><td>Monthly capacity, idempotent reservation/count/release, client notices.</td></tr>
+									<tr><td>Billing</td><td><code>billing</code>, <code>revenuecat_http</code>, <code>billing_portal</code>, <code>billing_metrics</code></td><td>Entitlement mirror, checkout/restore, provider ledger, Stripe portal, economics.</td></tr>
+									<tr><td>Messaging</td><td><code>notifications</code>, <code>lib/notification_email_templates</code>, <code>owner_alerts</code></td><td>Logical events, preferences, routing, Resend/Expo delivery, Telegram alerts.</td></tr>
+									<tr><td>Operations</td><td><code>crons</code>, <code>migrations</code>, <code>seed</code>, <code>billing_acceptance</code>, <code>debug_ingestion_actions</code></td><td>Scheduled work, compatibility, screenshot fixtures, acceptance and debug utilities.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Public API surface</h2>
+						<p>This is the client-callable surface. Function names are grouped by source module; arguments and return validators in the source remain the machine authority.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Module</th><th>Queries</th><th>Mutations</th><th>Actions</th></tr></thead>
+								<tbody>
+									<tr><td><code>auth</code></td><td>—</td><td>—</td><td><code>signIn</code>, <code>signOut</code>; auth HTTP helper is registered separately and <code>store</code> remains internal</td></tr>
+									<tr><td><code>users</code></td><td><code>getCurrentUser</code></td><td>Tour completion/skip/reset; candidate-banner, mobile-intro/tips/push/paywall/rating latches; profile update; delete/cancel deletion</td><td>—</td></tr>
+									<tr><td><code>households</code></td><td><code>getCurrentHousehold</code>, <code>getHousehold</code></td><td><code>createHousehold</code>, <code>updateName</code>, <code>updateTimezone</code>, <code>updateDateFormatPreference</code></td><td>—</td></tr>
+									<tr><td><code>household_members</code></td><td><code>getMembers</code>, <code>getMembersWithUsers</code></td><td><code>removeMember</code></td><td>—</td></tr>
+									<tr><td><code>kids</code></td><td><code>list</code></td><td><code>create</code>, <code>rename</code>, <code>setAliases</code>, <code>setColor</code>, <code>archive</code>, <code>unarchive</code></td><td>—</td></tr>
+									<tr><td><code>invites</code></td><td><code>listPendingInvites</code>, <code>getInviteInfoFromHandoff</code></td><td><code>prepareInviteRedirect</code>, <code>sendInvite</code>, <code>resendPendingInvite</code>, <code>revokePendingInvite</code>, <code>acceptInvite</code></td><td>—</td></tr>
+									<tr><td><code>onboarding</code></td><td><code>getForwardingFilterStepState</code>, <code>getMobileOnboardingState</code></td><td><code>completeForwardingFilterStep</code></td><td>—</td></tr>
+									<tr><td><code>items</code></td><td><code>listByHouseholdAndDateRange</code>, <code>listByHousehold</code>, <code>searchByTitle</code>, <code>getById</code></td><td><code>create</code>, <code>createFromAssistant</code>, <code>update</code>, <code>dismiss</code>, <code>restore</code>, <code>snooze</code>, <code>setStatus</code>, <code>setKid</code>, <code>assign</code></td><td>—</td></tr>
+									<tr><td><code>item_series</code></td><td><code>getForItem</code></td><td><code>updateThisAndFuture</code>, <code>deleteThisAndFuture</code></td><td>—</td></tr>
+									<tr><td><code>inbox</code> / <code>widget</code></td><td><code>getActionableBadgeCount</code>, <code>getTodaySnapshot</code></td><td>—</td><td>—</td></tr>
+									<tr><td><code>forwarding</code></td><td><code>getCurrentHouseholdForwardingInbox</code></td><td>—</td><td>—</td></tr>
+									<tr><td><code>ingestion</code></td><td><code>listCandidatesByHousehold</code>, <code>getMessageForReview</code>, <code>listMessagesByHousehold</code>, <code>getWithheldEmailCount</code></td><td><code>approveCandidate</code>, <code>updateCandidate</code>, <code>setCandidateKid</code>, <code>dismissCandidate</code>, <code>restoreCandidate</code>, <code>flagCandidate</code>, <code>flagMissedExtraction</code></td><td>—</td></tr>
+									<tr><td><code>quickcreate</code></td><td>—</td><td>—</td><td><code>parse</code></td></tr>
+									<tr><td><code>assistant</code></td><td><code>listThreads</code>, <code>listMessages</code>, <code>listMessagesSimple</code>, <code>listPendingProposals</code>, <code>suggestChips</code></td><td><code>createThread</code>, <code>confirmProposal</code>, <code>rejectProposal</code>, <code>deleteThread</code></td><td><code>sendMessage</code></td></tr>
+									<tr><td><code>billing</code></td><td><code>getAccess</code></td><td><code>preparePurchase</code></td><td><code>syncCurrentUserBillingState</code>, <code>syncCurrentUserRestoredBillingState</code></td></tr>
+									<tr><td><code>billing_portal</code> / <code>billing_metrics</code></td><td><code>getHouseholdSnapshot</code></td><td>—</td><td><code>createBillingPortalSession</code></td></tr>
+									<tr><td><code>ai_usage</code> / <code>email_usage</code> / <code>image_usage</code></td><td>AI, email, image usage and capped-email notice queries</td><td>—</td><td>—</td></tr>
+									<tr><td><code>notifications</code></td><td><code>hasEnabledPushDevice</code>, <code>getCurrentPreferences</code></td><td>Register/disable device; mark prompt; test push/due reminder; update preferences</td><td>—</td></tr>
+									<tr><td><code>betaFeedback</code></td><td><code>getBetaFeedbackPrompt</code></td><td><code>submitBetaFeedback</code>, <code>dismissBetaFeedbackPrompt</code></td><td>—</td></tr>
+									<tr><td><code>meta_conversions</code></td><td>—</td><td><code>reserveCompleteRegistration</code></td><td><code>sendCompleteRegistration</code></td></tr>
+									<tr><td><code>app_version_policy</code></td><td><code>get</code></td><td>—</td><td>—</td></tr>
+									<tr><td><code>account_deletion_actions</code></td><td>—</td><td>—</td><td><code>requestAccountDeletion</code></td></tr>
+									<tr><td><code>waitlist</code></td><td><code>getWaitlistCount</code></td><td><code>joinWaitlist</code> (deprecated no-op)</td><td>—</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Compatibility surface">
+							<p>Removing or renaming a public function can break deployed web or mobile clients. The closed waitlist intentionally retains its mutation and stable response instead of producing “function not found.” Use the same compatibility posture for future removals.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Internal workflow surface</h2>
+						<p>Internal APIs are implementation contracts between actions, mutations, HTTP handlers, crons, and components. They are not “less secure public APIs”; they are unreachable from ordinary clients and still validate their caller-derived context.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Area</th><th>Internal operations</th><th>Why internal</th></tr></thead>
+								<tbody>
+									<tr><td>Email intake</td><td>Resolve forwarding source, upsert message, record skip, update source state, prune withheld, schedule/process extraction.</td><td>Webhook-derived identity and provider payload must not be client-controlled.</td></tr>
+									<tr><td>Attachments</td><td>Prepare/lock/complete/fail per attachment, list text blocks, execute provider action.</td><td>Provider bytes, quota reservations, and model response are server-owned.</td></tr>
+									<tr><td>Usage</td><td>Reserve, complete, release, and migrate legacy reservations across email/AI/image meters.</td><td>Clients cannot award or refund their own capacity.</td></tr>
+									<tr><td>Assistant</td><td>Turn lock/result, tool reads, proposal construction/revision/settlement, usage, expiry, thread cleanup.</td><td>Tool inputs must re-read current tenant state and proposals must be actor-bound.</td></tr>
+									<tr><td>Billing</td><td>Access lookup, provider sync application/failure, purchase ledger, webhook receipt, grant/migration, metrics, acceptance runner.</td><td>Secrets, entitlement authority, anti-fraud identity, and manual grants are privileged.</td></tr>
+									<tr><td>Notifications</td><td>Enqueue, flush, route, render, record email/push result, schedule reminders/digests.</td><td>Prevents arbitrary recipient/provider use and preserves idempotency.</td></tr>
+									<tr><td>Account exit</td><td>Preflight context, begin/schedule/finalize deletion, advance user/household cleanup.</td><td>Long-running destructive state machine requires server-controlled progression.</td></tr>
+									<tr><td>Operations</td><td>Seed screenshot demo, hardcoded debug ingestion, acceptance checks, migration runners.</td><td>Developer/operator-only state changes; several are destructive or incur provider cost.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Authentication and tenancy</h2>
+						<h3>Providers and linking</h3>
+						<ul class="lead-list">
+							<li><strong>Password.</strong> Six-digit cryptographically random verification token, 15-minute validity, minimum eight-character password. A test-only fixed token is gated by <code>SOLENNE_TEST_PASSWORD_VERIFICATION_TOKEN</code>.</li>
+							<li><strong>Google and Apple OAuth.</strong> Enabled when credentials exist. Redirects are restricted to the configured site origin and mobile scheme.</li>
+							<li><strong>Native Apple.</strong> Verifies Apple issuer, allowed service/bundle audience, signature, and remote or locally supplied JWKS.</li>
+							<li><strong>Email linking.</strong> Verified emails can link providers. Password signup rejects an address already associated with a non-password provider.</li>
+						</ul>
+						<h3>Authorization helpers</h3>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Check</th><th>Contract</th><th>Typical use</th></tr></thead>
+								<tbody>
+									<tr><td><code>requireUser</code></td><td>Resolve current Convex Auth user or throw.</td><td>Every authenticated mutation/action and strict query.</td></tr>
+									<tr><td>Query-safe identity</td><td>Return a signed-out/null response instead of destabilizing reactive screens.</td><td>Boot/auth transition queries.</td></tr>
+									<tr><td>Household membership</td><td>Verify active membership for the supplied or default household.</td><td>All household data reads and writes.</td></tr>
+									<tr><td>Owner role</td><td>Require active owner membership.</td><td>Settings, invites, purchase preparation, billing portal, member removal.</td></tr>
+									<tr><td>Assignee validity</td><td>Assignee must be an active member of the same household.</td><td>Item assignment and assistant proposals.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Canonical helpers: <a href="../../convex/lib/helpers.ts"><code>convex/lib/helpers.ts</code></a>. Provider composition and profile linking: <a href="../../convex/auth.ts"><code>convex/auth.ts</code></a>.</p>
+					</section>
+
+					<section>
+						<h2>HTTP surface</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Route</th><th>Method</th><th>Trust check</th><th>Next step</th></tr></thead>
+								<tbody>
+									<tr><td>Convex Auth routes</td><td>Framework-defined</td><td>Convex Auth provider/session protocol.</td><td>Auth functions and session tables.</td></tr>
+									<tr><td><code>/webhooks/resend/inbound</code></td><td>POST</td><td>Svix-style HMAC-SHA256 signature and timestamp within ±5 minutes.</td><td>Parse event, fetch body from Resend, invoke internal intake action.</td></tr>
+									<tr><td><code>/webhooks/revenuecat</code></td><td>POST</td><td>Exact configured Authorization header.</td><td>Record idempotent receipt, sync app user, mark processed, send lifecycle alert.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>No public calendar-feed, generic upload, or arbitrary API proxy route exists. Route registration is intentionally explicit in <a href="../../convex/http.ts"><code>convex/http.ts</code></a>.</p>
+					</section>
+
+					<section>
+						<h2>Scheduled jobs</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Cadence</th><th>Job</th><th>Function</th><th>Bound / note</th></tr></thead>
+								<tbody>
+									<tr><td>Every 5 minutes</td><td>Flush notification queue</td><td><code>notifications.flushEmailQueue</code></td><td>Processes at most 20 ready/pending events per run; push actions are scheduled from the same event send.</td></tr>
+									<tr><td>Hourly</td><td>Due reminders</td><td><code>notifications.enqueueDueReminderDigests</code></td><td>Checks local reminder hour; current scan starts with first 100 households.</td></tr>
+									<tr><td>Hourly</td><td>Weekly digests</td><td><code>notifications.enqueueWeeklyDigests</code></td><td>Only Monday in household timezone; first 100 households.</td></tr>
+									<tr><td>Hourly</td><td>Expire assistant proposals</td><td><code>assistant.expirePendingProposals</code></td><td>Bounded expiry batch; safe to repeat.</td></tr>
+									<tr><td>Every 24 hours</td><td>Prune withheld emails</td><td><code>forwarding.pruneExpiredWithheldEmails</code></td><td>Enforces 30-day retention and 100-message household cap; current implementation uses broad collects.</td></tr>
+									<tr><td>Every 24 hours</td><td>Top up recurrence</td><td><code>item_series.topUpAllSeries</code></td><td>Scans up to 200 series and materializes the rolling horizon.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Scale threshold">
+							<p>The first-100-household reminder/digest scans and broad withheld cleanup are launch-scale bounds, not unbounded schedulers. Add cursor pagination before growth can make later tenants ineligible for a run.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Migrations and data compatibility</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Migration family</th><th>Purpose</th><th>Compatibility posture</th></tr></thead>
+								<tbody>
+									<tr><td>Item dates</td><td>Backfill primary/visible date read-model fields.</td><td>Older rows remain readable while the derived indexes are populated.</td></tr>
+									<tr><td>Member snapshots</td><td>Populate denormalized user name/email on memberships.</td><td>UI can fall back to live user data during rollout.</td></tr>
+									<tr><td>Waitlist aggregate</td><td>Populate component-backed count.</td><td>Historical rows remain; joining is closed with a stable no-op.</td></tr>
+									<tr><td>Date-format and AI caps</td><td>Add household preferences/cap fields.</td><td>Optional values use runtime defaults.</td></tr>
+									<tr><td>Item provenance</td><td>Backfill <code>createdVia</code>.</td><td>Field remains optional until every production row is migrated.</td></tr>
+									<tr><td>Usage model</td><td>Move legacy email counts into unified AI usage; add reservations/events and split buckets.</td><td>Legacy table/query remains as a compatibility facade.</td></tr>
+									<tr><td>Notification preferences</td><td>Clear deprecated <code>changeSummaryEnabled</code>.</td><td>Source says development ran 2 July 2026; production completion remains externally unverified.</td></tr>
+									<tr><td>Billing cleanup/backfill</td><td>Clear legacy unlimited cap overrides; populate provider-purchase ledger.</td><td>Separate internal operations default or support dry-run-first execution.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Do not infer production state">
+							<p>Migration functions existing in the repository do not prove that they ran in production. Before narrowing a validator or deleting a compatibility branch, record the production run ID/date and inspect remaining old rows.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Backward-compatibility register</h2>
+						<ul class="lead-list">
+							<li><strong>Launched-app rule.</strong> Preserve public function names, validator acceptance, existing item semantics, and old client flows unless a coordinated migration is complete.</li>
+							<li><strong>Closed waitlist.</strong> <code>joinWaitlist</code> returns a stable “closed” response instead of disappearing.</li>
+							<li><strong>Notification legacy state.</strong> The schema still admits <code>reviewAlert</code>, but runtime enqueue validation omits it and send processing cancels any legacy row.</li>
+							<li><strong>Usage migration.</strong> <code>householdEmailUsage</code> and legacy cap overrides coexist with the unified meter until cleanup is confirmed.</li>
+							<li><strong>Optional rollout fields.</strong> Item actionability/kid/provenance and notification preferences tolerate historical rows; normalizers supply defaults.</li>
+							<li><strong>Mobile onboarding.</strong> A durable one-way completion latch prevents a subscription lapse from re-entering a shipped client into onboarding.</li>
+							<li><strong>React is a separate root constraint.</strong> Backend package changes must not casually alter React/Expo singleton versions or make <code>@solenne/ui</code> a second React owner.</li>
+						</ul>
+						<div class="callout info" data-label="Pinned dependency">
+							<p>The workspace pins Convex <code>1.39.1</code> for <code>@convex-dev/resend</code> typing compatibility, while generated Convex AI guidance references <code>^1.41.0</code>. Treat the override as an intentional compatibility constraint until the integration is revalidated.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Operational-only utilities</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Utility</th><th>Status</th><th>Safety contract</th></tr></thead>
+								<tbody>
+									<tr><td><code>billing_acceptance.runPhase3Acceptance</code></td><td><span class="status internal">Internal</span></td><td>Requires enforcement, dedicated enable flag, and explicit confirmation; seeds and cleans acceptance data.</td></tr>
+									<tr><td><code>seed.seedScreenshotDemo</code></td><td><span class="status internal">Internal</span></td><td>Deterministic screenshot data; warning says development-only, but code has no deployment guard.</td></tr>
+									<tr><td><code>debug_ingestion_actions.debugIngestHardcodedTestEmail</code></td><td><span class="status risk">Use carefully</span></td><td>Creates a real message and runs the extraction pipeline/model; no explicit development guard.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Source anchors</h2>
+						<ul class="source-list">
+							<li><a href="../../convex/AGENTS.md"><code>convex/AGENTS.md</code></a><span>Backend ownership, public/internal boundary, email, generated-code, and validation rules.</span></li>
+							<li><a href="../../convex/convex.config.ts"><code>convex/convex.config.ts</code></a><span>Components and typed server environment contract.</span></li>
+							<li><a href="../../convex/http.ts"><code>convex/http.ts</code></a><span>Complete HTTP router.</span></li>
+							<li><a href="../../convex/auth.ts"><code>convex/auth.ts</code></a><span>Provider composition, account linking, redirect validation, and profile lifecycle.</span></li>
+							<li><a href="../../convex/lib/helpers.ts"><code>convex/lib/helpers.ts</code></a><span>Authentication, membership, ownership, and assignee checks.</span></li>
+							<li><a href="../../convex/crons.ts"><code>convex/crons.ts</code></a><span>All scheduled production jobs.</span></li>
+							<li><a href="../../convex/migrations.ts"><code>convex/migrations.ts</code></a><span>Resumable compatibility migrations and runners.</span></li>
+							<li><a href="../../pnpm-workspace.yaml"><code>pnpm-workspace.yaml</code></a><span>Convex dependency compatibility pin.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Solenne commands, configuration, routes, enums, limits, API modules, and glossary.">
+		<title>Reference — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="reference">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>Planning &amp; reference</span></div>
+					<p class="page-kicker">Lookup desk</p>
+					<h1>Reference</h1>
+					<p class="page-lede">Commands, environment-variable names, route maps, domain states, hard limits, backend module index, provider roles, and the vocabulary needed to navigate Solenne quickly.</p>
+					<div class="page-meta">
+						<span><strong>Values</strong> Names and safe defaults only</span>
+						<span><strong>Secrets</strong> Never documented here</span>
+						<span><strong>Verified</strong> 11 July 2026</span>
+					</div>
+
+					<section>
+						<h2>Root command index</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Command</th><th>Purpose</th><th>Notes</th></tr></thead>
+								<tbody>
+									<tr><td><code>pnpm dev</code></td><td>Marketing development server</td><td>Root default targets marketing only; do not start from automation.</td></tr>
+									<tr><td><code>pnpm build</code></td><td>Marketing production build</td><td>Browser + SSR + prerender.</td></tr>
+									<tr><td><code>pnpm preview</code></td><td>Marketing build preview</td><td>Root default.</td></tr>
+									<tr><td><code>pnpm dev:marketing</code></td><td>Marketing dev</td><td>Explicit alias.</td></tr>
+									<tr><td><code>pnpm build:marketing</code></td><td>Marketing build</td><td>Use for SEO/prerender verification.</td></tr>
+									<tr><td><code>pnpm dev:web</code></td><td>Web development server</td><td>Owner-managed.</td></tr>
+									<tr><td><code>pnpm build:web</code></td><td>Web typecheck + Vite build</td><td>Does not itself deploy unless invoked by Netlify config.</td></tr>
+									<tr><td><code>pnpm dev:mobile</code></td><td>Expo start</td><td>Owner-managed.</td></tr>
+									<tr><td><code>pnpm build:dev:mobile</code></td><td>Expo native development build</td><td>All supported native targets.</td></tr>
+									<tr><td><code>pnpm build:dev:mobile:ios</code></td><td>iOS development build</td><td>Native modules required for purchases/widget.</td></tr>
+									<tr><td><code>pnpm build:dev:mobile:android</code></td><td>Android development build</td><td>RevenueCat/widget currently no-op.</td></tr>
+									<tr><td><code>pnpm dev:evals</code></td><td>Local eval UI/API</td><td>Process-spawning local server; owner-managed.</td></tr>
+									<tr><td><code>pnpm build:evals</code></td><td>Typecheck + build eval UI</td><td>Local tool.</td></tr>
+									<tr><td><code>pnpm convex:dev</code></td><td>Push/watch selected Convex dev deployment</td><td>Owner-managed; uses <code>CONVEX_DEPLOYMENT</code>.</td></tr>
+									<tr><td><code>pnpm typecheck</code></td><td>Convex and all four apps</td><td>Primary cross-workspace static check.</td></tr>
+									<tr><td><code>pnpm lint</code></td><td>Biome check</td><td>Configured scope is not the entire repository.</td></tr>
+									<tr><td><code>pnpm format</code></td><td>Biome format write</td><td>Observe configured file scope.</td></tr>
+									<tr><td><code>pnpm check:react-singleton</code></td><td>React/React DOM dependency safety</td><td>Required after React/Vite/Expo/shared-UI metadata changes.</td></tr>
+									<tr><td><code>pnpm build:icons</code></td><td>Generate icon assets</td><td>Uses Sharp.</td></tr>
+									<tr><td><code>pnpm test:apple-client-secret</code></td><td>Apple JWT generation tests</td><td>Also used by rotation CI.</td></tr>
+									<tr><td><code>pnpm test:convex</code></td><td>Convex Vitest suite</td><td>Edge runtime, schema/module map.</td></tr>
+									<tr><td><code>pnpm test:web</code></td><td>Web Vitest suite</td><td>jsdom.</td></tr>
+									<tr><td><code>pnpm test:mobile</code></td><td>Mobile Jest suite</td><td>Jest Expo / React Native Testing Library.</td></tr>
+									<tr><td><code>pnpm test:shared</code></td><td>Selected package suites + email contract</td><td>Currently omits direct recurrence test config.</td></tr>
+									<tr><td><code>pnpm test:email-contract</code></td><td>Shared extraction contract</td><td>Production/eval synchronization.</td></tr>
+									<tr><td><code>pnpm test:eval:email</code></td><td>Email eval harness mechanics/scoring tests</td><td>No live provider quality threshold.</td></tr>
+									<tr><td><code>pnpm test:eval:nl</code></td><td>Quick-create fixture dry run</td><td>Schema/fixture validation only.</td></tr>
+									<tr><td><code>pnpm test:eval:assistant</code></td><td>Assistant fixture dry run</td><td>No model call or scoring.</td></tr>
+									<tr><td><code>pnpm test:resilience</code></td><td>Broad deterministic suite</td><td>Convex → web → shared → email/NL/assistant eval checks → mobile.</td></tr>
+									<tr><td><code>pnpm eval:email</code></td><td>Run live email extraction eval</td><td>Consumes provider API; writes local artifacts.</td></tr>
+									<tr><td><code>pnpm eval:email:smoke</code></td><td>Balanced email smoke eval</td><td>Currently 16 cases despite stale README saying 14.</td></tr>
+									<tr><td><code>pnpm eval:nl</code></td><td>Run quick-create model eval</td><td>Minimal scoring contract.</td></tr>
+									<tr><td><code>pnpm eval:assistant</code></td><td>Write/validate assistant cases</td><td>Offline runner does not call a model.</td></tr>
+									<tr><td><code>pnpm eval:assistant:live</code></td><td>Development assistant trace</td><td>May consume quota/create proposals/mutate if confirmed.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Environment variables</h2>
+						<p>Requiredness depends on the surface and feature. Backend values belong in the chosen Convex deployment; browser/mobile-prefixed values are public by design. Names below combine the example file, typed Convex config, current client readers, scripts, tests, CI, and future Maestro contract.</p>
+						<h3>Deployment, URLs, and client configuration</h3>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Name</th><th>Scope</th><th>Purpose</th></tr></thead>
+							<tbody>
+								<tr><td><code>CONVEX_DEPLOYMENT</code></td><td>Local</td><td>Selected Convex development deployment.</td></tr>
+								<tr><td><code>CONVEX_SITE_URL</code></td><td>Auth config</td><td>Convex site/auth issuer URL.</td></tr>
+								<tr><td><code>SITE_URL</code></td><td>Backend</td><td>Public app origin for links, redirects, and provider metadata.</td></tr>
+								<tr><td><code>PRIVACY_URL</code></td><td>Backend</td><td>Optional public privacy link.</td></tr>
+								<tr><td><code>VITE_CONVEX_URL</code></td><td>Browser public</td><td>Convex deployment URL for marketing/web as relevant.</td></tr>
+								<tr><td><code>VITE_APP_URL</code></td><td>Marketing public</td><td>Optional signed-in app base URL.</td></tr>
+								<tr><td><code>VITE_MARKETING_URL</code></td><td>Web public</td><td>Marketing origin for legal/support links.</td></tr>
+								<tr><td><code>EXPO_PUBLIC_CONVEX_URL</code></td><td>Mobile public</td><td>Native Convex deployment URL.</td></tr>
+								<tr><td><code>EXPO_PUBLIC_AUTH_REDIRECT_SCHEME</code></td><td>Mobile public</td><td>OAuth/deep-link scheme; normally <code>solenne</code>.</td></tr>
+								<tr><td><code>EXPO_PUBLIC_MARKETING_URL</code></td><td>Mobile public</td><td>Marketing/legal/support base URL.</td></tr>
+								<tr><td><code>AUTH_MOBILE_REDIRECT_SCHEME</code></td><td>Backend</td><td>Allowed native auth redirect scheme.</td></tr>
+								<tr><td><code>SOLENNE_MIN_SUPPORTED_VERSION</code></td><td>Backend</td><td>Optional forced-update floor.</td></tr>
+								<tr><td><code>SOLENNE_IOS_APP_STORE_URL</code></td><td>Backend</td><td>iOS update destination.</td></tr>
+								<tr><td><code>SOLENNE_ANDROID_PLAY_STORE_URL</code></td><td>Backend</td><td>Android update destination.</td></tr>
+							</tbody>
+						</table></div>
+
+						<h3>Email and notifications</h3>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Name</th><th>Purpose</th></tr></thead>
+							<tbody>
+								<tr><td><code>RESEND_API_KEY</code></td><td>Outbound email and inbound payload fetch.</td></tr>
+								<tr><td><code>RESEND_WEBHOOK_SECRET</code></td><td>Inbound HMAC verification.</td></tr>
+								<tr><td><code>INBOUND_EMAIL_DOMAIN</code></td><td>Forwarding alias domain.</td></tr>
+								<tr><td><code>GLENN_EMAIL</code></td><td>Owner/operator address fallback.</td></tr>
+								<tr><td><code>NOREPLY_EMAIL</code></td><td>Outbound sender.</td></tr>
+								<tr><td><code>SUPPORT_EMAIL</code></td><td>Public support destination.</td></tr>
+								<tr><td><code>NON_TRANSACTIONAL_EMAILS_DISABLED</code></td><td>Kill switch for reminders/digests/receipts and other non-transactional mail.</td></tr>
+							</tbody>
+						</table></div>
+
+						<h3>Authentication</h3>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Name</th><th>Purpose</th></tr></thead>
+							<tbody>
+								<tr><td><code>AUTH_GOOGLE_CLIENT_ID</code>, <code>AUTH_GOOGLE_CLIENT_SECRET</code></td><td>Preferred auth-only Google OAuth client.</td></tr>
+								<tr><td><code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code></td><td>Optional fallback Google client.</td></tr>
+								<tr><td><code>AUTH_APPLE_CLIENT_ID</code>, <code>AUTH_APPLE_CLIENT_SECRET</code></td><td>Apple service ID and generated client-secret JWT.</td></tr>
+								<tr><td><code>AUTH_APPLE_IOS_BUNDLE_ID</code></td><td>Allowed native Apple token audience.</td></tr>
+								<tr><td><code>AUTH_APPLE_LOCAL_JWKS</code></td><td>Optional local/test Apple JWKS.</td></tr>
+								<tr><td><code>APPLE_TEAM_ID</code>, <code>APPLE_KEY_ID</code>, <code>APPLE_PRIVATE_KEY</code></td><td>CI/local generation inputs; private key never enters a client bundle.</td></tr>
+								<tr><td><code>JWT_PRIVATE_KEY</code>, <code>JWKS</code></td><td>Convex Auth deployment material managed by auth tooling.</td></tr>
+								<tr><td><code>SOLENNE_TEST_PASSWORD_VERIFICATION_TOKEN</code></td><td>Test-only deterministic verification token; never production.</td></tr>
+							</tbody>
+						</table></div>
+
+						<h3>AI, extraction, quick create, and Sol</h3>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Name</th><th>Purpose / default</th></tr></thead>
+							<tbody>
+								<tr><td><code>OPENROUTER_API_KEY</code></td><td>Server and local eval provider credential.</td></tr>
+								<tr><td><code>OPENROUTER_BASE_URL</code></td><td>Optional API endpoint override; default OpenRouter v1.</td></tr>
+								<tr><td><code>OPENROUTER_MODEL</code></td><td>Email extraction and default quick-create model.</td></tr>
+								<tr><td><code>OPENROUTER_ATTACHMENT_MODEL</code></td><td>Attachment model; runtime default Gemini 2.5 Flash Lite.</td></tr>
+								<tr><td><code>OPENROUTER_PDF_ENGINE</code></td><td>Optional PDF processing-engine selection.</td></tr>
+								<tr><td><code>GEMINI_IMAGE_PROCESSING_TIMEOUT_MS</code></td><td>Optional attachment processing timeout.</td></tr>
+								<tr><td><code>EMAIL_EXTRACTION_PROVIDER</code></td><td>Provider selector; current implementation supports OpenRouter.</td></tr>
+								<tr><td><code>EMAIL_EXTRACTION_TIMEOUT_MS</code></td><td>Provider timeout; default 30,000 ms.</td></tr>
+								<tr><td><code>EMAIL_EXTRACTION_LOG_RAW_RESPONSE</code></td><td>Opt-in sensitive raw-response logging.</td></tr>
+								<tr><td><code>NL_MAX_INPUT_LENGTH</code></td><td>Quick-create default input cap; hard ceiling still applies.</td></tr>
+								<tr><td><code>NL_MAX_DRAFTS</code></td><td>Quick-create draft cap, maximum 10.</td></tr>
+								<tr><td><code>NL_QUICKCREATE_LOG_RAW_RESPONSE</code></td><td>Opt-in sensitive raw quick-create logging.</td></tr>
+								<tr><td><code>ASSISTANT_MODEL</code></td><td>Sol model; runtime default <code>openai/gpt-4.1-mini</code>.</td></tr>
+								<tr><td><code>ASSISTANT_MAX_STEPS</code></td><td>Tool-step cap; runtime default 8 (example file currently says 5).</td></tr>
+								<tr><td><code>ASSISTANT_MAX_OUTPUT_TOKENS</code></td><td>Default 1,200.</td></tr>
+								<tr><td><code>ASSISTANT_PROPOSAL_TTL_MS</code></td><td>Default 86,400,000 (24 hours).</td></tr>
+								<tr><td><code>ASSISTANT_RECENT_MESSAGES</code></td><td>Default transcript replay window 12.</td></tr>
+							</tbody>
+						</table></div>
+
+						<h3>Billing and commerce</h3>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Name</th><th>Scope / purpose</th></tr></thead>
+							<tbody>
+								<tr><td><code>VITE_REVENUECAT_WEB_BILLING_KEY</code></td><td>Public web SDK key.</td></tr>
+								<tr><td><code>EXPO_PUBLIC_REVENUECAT_IOS_KEY</code></td><td>Public native iOS SDK key.</td></tr>
+								<tr><td><code>REVENUECAT_SECRET_API_KEY</code></td><td>Server subscriber-state REST calls.</td></tr>
+								<tr><td><code>REVENUECAT_WEBHOOK_SECRET</code></td><td>Exact Authorization value expected on webhook.</td></tr>
+								<tr><td><code>STRIPE_SECRET_KEY</code></td><td>Server portal sessions and account-deletion subscription cancellation.</td></tr>
+								<tr><td><code>ENFORCE_BILLING</code></td><td>Only exact string <code>true</code> activates gates.</td></tr>
+								<tr><td><code>BILLING_ACCEPTANCE_RUNNER_ENABLED</code></td><td>Explicit safety flag for destructive/internal acceptance runner.</td></tr>
+							</tbody>
+						</table></div>
+
+						<h3>Analytics, attribution, and alerts</h3>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Name</th><th>Purpose</th></tr></thead>
+							<tbody>
+								<tr><td><code>VITE_POSTHOG_KEY</code>, <code>VITE_POSTHOG_HOST</code>, <code>VITE_POSTHOG_UI_HOST</code></td><td>Browser PostHog and optional proxy/project UI host.</td></tr>
+								<tr><td><code>EXPO_PUBLIC_POSTHOG_KEY</code>, <code>EXPO_PUBLIC_POSTHOG_HOST</code></td><td>Mobile PostHog.</td></tr>
+								<tr><td><code>POSTHOG_KEY</code>, <code>POSTHOG_HOST</code></td><td>Backend privacy-reduced LLM capture.</td></tr>
+								<tr><td><code>VITE_META_PIXEL_ID</code></td><td>Browser Pixel/Dataset identifier.</td></tr>
+								<tr><td><code>EXPO_PUBLIC_META_APP_ID</code>, <code>EXPO_PUBLIC_META_CLIENT_TOKEN</code></td><td>Mobile App Events public configuration.</td></tr>
+								<tr><td><code>META_PIXEL_ID</code>, <code>META_CONVERSIONS_API_ACCESS_TOKEN</code></td><td>Server Conversions API dataset and secret.</td></tr>
+								<tr><td><code>META_GRAPH_API_VERSION</code>, <code>META_CONVERSION_START_AT_MS</code>, <code>META_TEST_EVENT_CODE</code></td><td>Graph endpoint, launch cutoff, optional test event.</td></tr>
+								<tr><td><code>OWNER_ALERTS_DISABLED</code></td><td>Owner-alert kill switch.</td></tr>
+								<tr><td><code>TELEGRAM_BOT_TOKEN</code>, <code>TELEGRAM_ALERT_CHAT_ID</code></td><td>Server-only owner alert destination.</td></tr>
+							</tbody>
+						</table></div>
+
+						<h3>Local evals, CI, and future smoke flows</h3>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Names</th><th>Purpose</th></tr></thead>
+							<tbody>
+								<tr><td><code>PORT</code></td><td>Local eval dashboard/API port; example 4311.</td></tr>
+								<tr><td><code>EMAIL_EVAL_PROVIDER</code>, <code>EMAIL_EVAL_MODEL</code>, <code>EMAIL_EVAL_TEMPERATURE</code></td><td>Email eval provider settings.</td></tr>
+								<tr><td><code>EMAIL_EVAL_MIN_INTERVAL_MS</code>, <code>EMAIL_EVAL_RANDOM_SEED</code></td><td>Throttle and deterministic selection.</td></tr>
+								<tr><td><code>EMAIL_EVAL_SEMANTIC_JUDGE</code>, <code>EMAIL_EVAL_JUDGE_PROVIDER</code>, <code>EMAIL_EVAL_JUDGE_MODEL</code>, <code>EMAIL_EVAL_JUDGE_MIN_INTERVAL_MS</code></td><td>Optional semantic rescue judge.</td></tr>
+								<tr><td><code>EMAIL_EVAL_OUTPUT_DIR</code>, <code>EMAIL_EVAL_PROMPT_FILE</code>, <code>EMAIL_EVAL_JUDGE_CACHE_PATH</code></td><td>Local artifact/prompt/cache overrides.</td></tr>
+								<tr><td><code>EMAIL_EVAL_VERBOSE</code>, <code>EMAIL_EVAL_LOG_PROMPT</code>, <code>EMAIL_EVAL_LOG_RAW_TEXT</code></td><td>Sensitive/verbose local logging controls.</td></tr>
+								<tr><td><code>NL_EVAL_MODEL</code>, <code>NL_EVAL_OUTPUT_DIR</code>, <code>OPENROUTER_TEMPERATURE</code></td><td>Quick-create eval settings/fallback.</td></tr>
+								<tr><td><code>CONVEX_DEPLOY_KEY</code></td><td>CI authorization for production Convex operations.</td></tr>
+								<tr><td><code>SOLENNE_MOBILE_TEST_EMAIL</code>, <code>SOLENNE_MOBILE_TEST_PASSWORD</code>, <code>SOLENNE_MOBILE_TEST_HOUSEHOLD</code>, <code>SOLENNE_MOBILE_TEST_FORWARDING_ADDRESS</code></td><td>Future ignored/local Maestro fixtures.</td></tr>
+							</tbody>
+						</table></div>
+					</section>
+
+					<section>
+						<h2>Route maps</h2>
+						<h3>Signed-in web</h3>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Path</th><th>Role</th></tr></thead>
+							<tbody>
+								<tr><td><code>/</code></td><td>Authentication/onboarding/product entry redirect.</td></tr>
+								<tr><td><code>/sign-in</code>, <code>/sign-up</code>, <code>/verify-email</code></td><td>Authentication.</td></tr>
+								<tr><td><code>/accept-invite</code></td><td>Public invite token exchange and redirect.</td></tr>
+								<tr><td><code>/onboarding</code></td><td>Create/join household, forwarding, paywall.</td></tr>
+								<tr><td><code>/inbox</code></td><td>Candidate queue and operational action inbox.</td></tr>
+								<tr><td><code>/ask</code></td><td>Sol conversation and proposal flow.</td></tr>
+								<tr><td><code>/calendar</code></td><td>Month/week/day household calendar.</td></tr>
+								<tr><td><code>/emails</code>, <code>/emails/$messageId</code></td><td>Inbound message list and detail/review.</td></tr>
+								<tr><td><code>/settings</code></td><td>Account, billing, notifications, connections, household, help.</td></tr>
+								<tr><td><code>/design</code></td><td>Development-gated design surface.</td></tr>
+								<tr><td><code>/dev-assistant</code></td><td>Authenticated internal exercise surface; production gate needs review.</td></tr>
+							</tbody>
+						</table></div>
+
+						<h3>Mobile</h3>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Path group</th><th>Role</th></tr></thead>
+							<tbody>
+								<tr><td><code>/</code>, <code>/sign-in</code>, <code>/sign-up</code>, <code>/verify-email</code>, <code>/accept-invite</code></td><td>Boot/auth/invite entry.</td></tr>
+								<tr><td><code>/onboarding</code>, <code>/forwarding</code></td><td>Native onboarding and email setup.</td></tr>
+								<tr><td><code>/(tabs)/inbox</code>, <code>/calendar</code>, <code>/emails</code>, <code>/settings</code></td><td>Native tab shell.</td></tr>
+								<tr><td><code>/(tabs)/emails/[messageId]</code></td><td>Email detail.</td></tr>
+								<tr><td><code>/ask</code>, <code>/task</code>, <code>/search</code></td><td>Full-screen assistant, item editor, and search.</td></tr>
+								<tr><td><code>/settings/account</code>, <code>/billing</code>, <code>/connections</code>, <code>/get-started</code>, <code>/household</code>, <code>/notifications</code>, <code>/widget</code></td><td>Native settings subroutes.</td></tr>
+							</tbody>
+						</table></div>
+
+						<h3>Marketing</h3>
+						<p>Indexable static routes are <code>/</code>, <code>/pricing</code>, <code>/privacy</code>, <code>/support</code>, <code>/terms</code>, <code>/about</code>, <code>/forgot-permission-slip</code>, <code>/coparenting-school-emails</code>, <code>/buried-in-paragraph-6</code>, <code>/blog</code>, and 19 <code>/blog/:slug</code> articles. <code>/v2</code> is prerendered but noindex. <code>/ads</code>, <code>/icons</code>, <code>/splash</code>, and <code>/screenshots</code> are development-only.</p>
+					</section>
+
+					<section>
+						<h2>HTTP and scheduled entrypoints</h2>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Entrypoint</th><th>Method/cadence</th><th>Purpose</th></tr></thead>
+							<tbody>
+								<tr><td>Convex Auth routes</td><td>Provider-defined</td><td>Auth callbacks/session endpoints.</td></tr>
+								<tr><td><code>/webhooks/resend/inbound</code></td><td>POST</td><td>Authenticated inbound email.</td></tr>
+								<tr><td><code>/webhooks/revenuecat</code></td><td>POST</td><td>Authenticated subscription lifecycle.</td></tr>
+								<tr><td>Notification flush</td><td>Every 5 min</td><td>Deliver ready email/push rows.</td></tr>
+								<tr><td>Due reminders</td><td>Hourly</td><td>Member-local reminder evaluation.</td></tr>
+								<tr><td>Weekly digests</td><td>Hourly</td><td>Monday/member-local dispatch.</td></tr>
+								<tr><td>Proposal expiry</td><td>Hourly</td><td>Expire pending Sol writes.</td></tr>
+								<tr><td>Withheld prune</td><td>Daily</td><td>Age/count retention.</td></tr>
+								<tr><td>Recurrence top-up</td><td>Daily</td><td>Maintain rolling occurrence horizon.</td></tr>
+							</tbody>
+						</table></div>
+					</section>
+
+					<section>
+						<h2>Domain enums and states</h2>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Domain</th><th>Values</th><th>Meaning</th></tr></thead>
+							<tbody>
+								<tr><td>Member role</td><td><code>owner</code>, <code>member</code></td><td>Privilege level.</td></tr>
+								<tr><td>Member status</td><td><code>active</code>, <code>inactive</code></td><td>Current tenant access.</td></tr>
+								<tr><td>Source kind</td><td><code>forwardingEmail</code>, <code>outlook</code>, <code>manual</code></td><td>Schema supports more than the currently shipped forwarding path.</td></tr>
+								<tr><td>Message</td><td><code>received</code>, <code>processed</code>, <code>needsReview</code>, <code>archived</code>, <code>capped</code>, <code>withheld</code>, <code>error</code></td><td>Inbound lifecycle and billing outcomes.</td></tr>
+								<tr><td>Candidate</td><td><code>pendingReview</code>, <code>promoted</code>, <code>dismissed</code></td><td>Human review lifecycle.</td></tr>
+								<tr><td>Actionability</td><td><code>action</code>, <code>fyi</code></td><td>Whether the record requires action; separate from type.</td></tr>
+								<tr><td>Item type</td><td><code>task</code>, <code>event</code>, <code>deadline</code>, <code>payment</code>, <code>form</code>, <code>pickup</code>, <code>bring</code>, <code>other</code></td><td>Canonical planning taxonomy.</td></tr>
+								<tr><td>Item status</td><td><code>new</code>, <code>active</code>, <code>done</code>, <code>dismissed</code></td><td>Planning lifecycle.</td></tr>
+								<tr><td>Item origin</td><td><code>ai</code>, <code>manual</code></td><td>High-level provenance.</td></tr>
+								<tr><td>Created via</td><td><code>emailExtraction</code>, <code>nlQuickCreate</code>, <code>assistant</code>, <code>manual</code></td><td>Capture path.</td></tr>
+								<tr><td>Recurrence</td><td><code>daily</code>, <code>weekly</code>, <code>monthly</code>, <code>yearly</code></td><td>Series frequency.</td></tr>
+								<tr><td>Billing plan</td><td><code>household</code>, <code>comp</code>, <code>none</code></td><td>Product plan.</td></tr>
+								<tr><td>Billing status</td><td><code>trialing</code>, <code>active</code>, <code>in_grace</code>, <code>expired</code>, <code>canceled</code>, <code>none</code></td><td>Provider/local lifecycle.</td></tr>
+								<tr><td>Proposal kind</td><td><code>createItems</code>, <code>updateItem</code>, <code>setStatus</code>, <code>assign</code>, <code>dismiss</code>, <code>bulkItemAction</code>, <code>restoreItems</code></td><td>Sol write classes.</td></tr>
+								<tr><td>Proposal status</td><td><code>pending</code>, <code>applied</code>, <code>rejected</code>, <code>expired</code>, <code>superseded</code></td><td>Proposal lifecycle.</td></tr>
+								<tr><td>Notification status</td><td><code>pending</code>, <code>coalescing</code>, <code>ready</code>, <code>sent</code>, <code>canceled</code>, <code>failed</code></td><td>Logical event lifecycle.</td></tr>
+							</tbody>
+						</table></div>
+					</section>
+
+					<section>
+						<h2>Important limits and defaults</h2>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Area</th><th>Limit/default</th></tr></thead>
+							<tbody>
+								<tr><td>Household paid plan</td><td>14-day trial; 250 email, 75 image, 250 general AI monthly units; public fallback $9.99/month and $79.99/year copy.</td></tr>
+								<tr><td>Withheld mail</td><td>30 days; maximum 100 per household.</td></tr>
+								<tr><td>Inbox windows</td><td>Action horizon 7 days; completed visibility 14 days.</td></tr>
+								<tr><td>Email verification</td><td>Six digits, 15 minutes; password minimum eight characters.</td></tr>
+								<tr><td>Invite</td><td>48-hour invite expiry.</td></tr>
+								<tr><td>Kids</td><td>12 per household; name 60 chars; 8 aliases.</td></tr>
+								<tr><td>Inbound body</td><td>100,000 normalized characters; snippet 280; at most 25 attachment descriptors.</td></tr>
+								<tr><td>Attachment</td><td>5 processed/message; JPEG/PNG/WebP 10 MB; PDF 50 MB; extracted text 4,000; summary 1,000.</td></tr>
+								<tr><td>Email extraction core</td><td>12,000-character model input contract; up to 25 candidates.</td></tr>
+								<tr><td>Quick create</td><td>Default input 2,000; hard max 12,000; max 10 drafts.</td></tr>
+								<tr><td>Sol</td><td>8 tool steps; 1,200 output tokens; 12 recent messages; proposal TTL 24h; list source 200; bulk 25.</td></tr>
+								<tr><td>Recurrence</td><td>90-day horizon; interval 1–99; count max 730; expansion guard 10,000; top-up up to 200 series.</td></tr>
+								<tr><td>Widget</td><td>Two-day snapshot; max 8 rows; 30-day overdue lookback.</td></tr>
+								<tr><td>Notifications</td><td>Default reminder 08:00 local; flush batch 20; metadata 25; cron scans first 100 households.</td></tr>
+								<tr><td>Beta feedback</td><td>Eligible after 72h; snooze 7 days; stops after two dismissals.</td></tr>
+								<tr><td>Billing resilience</td><td>Trial reservation 30 min; last-known-good fail-open up to 72h; period-boundary tolerance 10 min.</td></tr>
+								<tr><td>Deletion</td><td>Batch size 128.</td></tr>
+							</tbody>
+						</table></div>
+					</section>
+
+					<section>
+						<h2>Backend module index</h2>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Module</th><th>Public/customer responsibility</th></tr></thead>
+							<tbody>
+								<tr><td><code>auth</code>, <code>users</code>, <code>account_deletion_actions</code></td><td>Identity, profile, product latches, account lifecycle.</td></tr>
+								<tr><td><code>households</code>, <code>household_members</code>, <code>kids</code>, <code>invites</code></td><td>Tenancy, membership, kid metadata, collaboration.</td></tr>
+								<tr><td><code>forwarding</code>, <code>resend_http</code>, <code>resend_actions</code></td><td>Inbound address and provider intake.</td></tr>
+								<tr><td><code>ingestion</code>, <code>ingestion_actions</code>, <code>attachment_extractions</code>, <code>attachment_actions</code></td><td>Extraction orchestration and review data.</td></tr>
+								<tr><td><code>items</code>, <code>item_series</code>, <code>inbox</code>, <code>widget</code></td><td>Planning records, recurrence, actionable count, glance snapshot.</td></tr>
+								<tr><td><code>quickcreate</code>, <code>assistant</code></td><td>Natural-language drafts and conversational read/propose flows.</td></tr>
+								<tr><td><code>billing</code>, <code>billing_portal</code>, <code>revenuecat_http</code>, <code>billing_metrics</code></td><td>Access mirror, purchase/sync/portal, lifecycle and economics.</td></tr>
+								<tr><td><code>ai_usage</code>, <code>email_usage</code>, <code>image_usage</code></td><td>Meter reservations and customer usage reads.</td></tr>
+								<tr><td><code>notifications</code>, <code>email</code></td><td>Preferences, logical events, channel deliveries, low-level transaction mail.</td></tr>
+								<tr><td><code>onboarding</code>, <code>betaFeedback</code></td><td>Backend-owned onboarding and feedback eligibility.</td></tr>
+								<tr><td><code>meta_conversions</code>, <code>owner_alerts</code></td><td>Acquisition and operator signals.</td></tr>
+								<tr><td><code>app_version_policy</code>, <code>waitlist</code></td><td>Mobile update policy and backward-compatible closed waitlist.</td></tr>
+								<tr><td><code>migrations</code>, <code>seed</code>, <code>billing_acceptance</code>, <code>debug_ingestion_actions</code></td><td>Internal operational/development utilities; never normal client APIs.</td></tr>
+							</tbody>
+						</table></div>
+						<p>See <a href="backend.html">Backend reference</a> for the public/internal function boundary and function-level overview.</p>
+					</section>
+
+					<section>
+						<h2>External service roles</h2>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Provider</th><th>Role</th><th>Not the authority for</th></tr></thead>
+							<tbody>
+								<tr><td>Convex</td><td>App backend, database, auth integration, jobs, HTTP</td><td>Store subscription source of truth</td></tr>
+								<tr><td>Resend</td><td>Inbound/outbound email transport</td><td>Household planning state</td></tr>
+								<tr><td>OpenRouter / models</td><td>Model routing and inference</td><td>Final item writes, auth, billing, deterministic IDs/dates</td></tr>
+								<tr><td>RevenueCat</td><td>Subscription lifecycle and entitlement authority</td><td>Household membership or item access rules beyond entitlement</td></tr>
+								<tr><td>Stripe</td><td>Web billing/portal and cancellation operations</td><td>Native App Store management</td></tr>
+								<tr><td>PostHog</td><td>Product/LLM telemetry</td><td>Runtime product behavior</td></tr>
+								<tr><td>Meta</td><td>Ad attribution/conversion measurement</td><td>Product analytics source of truth</td></tr>
+								<tr><td>Expo / EAS</td><td>Native modules, push, build, OTA, widget bridge</td><td>Backend data and auth authority</td></tr>
+								<tr><td>Netlify</td><td>Marketing/web static hosting and deploy orchestration</td><td>Native distribution or Convex data</td></tr>
+								<tr><td>Telegram</td><td>Optional owner alerts</td><td>Incident management system of record</td></tr>
+							</tbody>
+						</table></div>
+					</section>
+
+					<section>
+						<h2>Glossary</h2>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Term</th><th>Definition</th></tr></thead>
+							<tbody>
+								<tr><td>Action Inbox</td><td>Product center combining suggestions needing review with confirmed work needing attention and upcoming events.</td></tr>
+								<tr><td>Actionability</td><td>Whether a record requires action or is FYI; orthogonal to item type.</td></tr>
+								<tr><td>Candidate</td><td>AI-extracted suggestion awaiting human review.</td></tr>
+								<tr><td>Comp</td><td>Manual complimentary Household access with unlimited configured caps.</td></tr>
+								<tr><td>Created via</td><td>Capture provenance: extraction, quick create, assistant, or manual.</td></tr>
+								<tr><td>Evidence</td><td>Message/attachment text supporting an extraction.</td></tr>
+								<tr><td>Forwarding source</td><td>Household-specific inbound address/configuration record.</td></tr>
+								<tr><td>Household</td><td>Tenant, collaboration, timezone, plan, and usage boundary.</td></tr>
+								<tr><td>Invite handoff</td><td>Opaque short-lived identifier exchanged from a public invite token before auth; unrelated to planned caregiver handoff links.</td></tr>
+								<tr><td>Item</td><td>Confirmed/manual planning record consumed by inbox, calendar, reminders, widget, and Sol.</td></tr>
+								<tr><td>Item event</td><td>Audit record for a meaningful item lifecycle change.</td></tr>
+								<tr><td>Kid tag</td><td>“About whom” household metadata; never an assignee/account.</td></tr>
+								<tr><td>Materialization</td><td>Creation of ordinary item occurrences from a recurrence series over a rolling horizon.</td></tr>
+								<tr><td>Owner / assignee</td><td>Active household user responsible for an item.</td></tr>
+								<tr><td>Primary date</td><td>Normalized date used for sorting/grouping across due/start semantics.</td></tr>
+								<tr><td>Proposal</td><td>Pending structured Sol write requiring confirmation.</td></tr>
+								<tr><td>Quick Create</td><td>Natural-language capture that returns editable drafts before item creation.</td></tr>
+								<tr><td>Read-only</td><td>Customer-facing name for an unentitled enforced household: existing items and ordinary item mutations remain available, while inbound extraction and model processing are gated.</td></tr>
+								<tr><td>Sol</td><td>Conversational assistant inside Solenne.</td></tr>
+								<tr><td>Source fingerprint</td><td>Stable candidate identity used to deduplicate equivalent extraction results.</td></tr>
+								<tr><td>Withheld</td><td>Stored but intentionally unprocessed inbound message from a read-only household, eligible for bounded later reingest.</td></tr>
+							</tbody>
+						</table></div>
+					</section>
+
+					<section>
+						<h2>Quick troubleshooting index</h2>
+						<ul>
+							<li><strong>Auth/onboarding:</strong> <a href="journeys.html">User journeys</a> and <a href="backend.html">Backend</a>.</li>
+							<li><strong>Missing/wrong email extraction:</strong> <a href="ingestion-ai.html">Email &amp; AI ingestion</a> and <a href="testing-evals.html">Testing &amp; evals</a>.</li>
+							<li><strong>Inbox/calendar/recurrence:</strong> <a href="packages.html">Shared packages</a>, <a href="data-model.html">Data model</a>, and client page.</li>
+							<li><strong>Sol/proposals:</strong> <a href="assistant.html">Sol &amp; quick create</a>.</li>
+							<li><strong>Subscription/access:</strong> <a href="billing.html">Billing &amp; entitlements</a>.</li>
+							<li><strong>Missing reminders/push:</strong> <a href="notifications.html">Notifications</a>.</li>
+							<li><strong>Deployment/provider:</strong> <a href="operations.html">Operations &amp; delivery</a>.</li>
+							<li><strong>Access/content/deletion risk:</strong> <a href="security-privacy.html">Security &amp; privacy</a>.</li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

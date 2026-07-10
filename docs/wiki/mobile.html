@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Implementation reference for the Solenne Expo mobile application.">
+		<title>Mobile Application — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="mobile">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>Product surfaces</span></div>
+					<p class="page-kicker">Native client reference</p>
+					<h1>Mobile application</h1>
+					<p class="page-lede">The implementation map for <code>apps/mobile</code>: Expo boot gates, file routes and native navigation, feature parity, push and deep links, iOS billing and widgets, telemetry, release configuration, tests, and platform-specific limits.</p>
+					<div class="page-meta">
+						<span><strong>Status</strong> <span class="status shipped">Current code</span></span>
+						<span><strong>Runtime</strong> Expo 57 · React Native 0.86</span>
+						<span><strong>App metadata</strong> 1.3.0 · iOS build 36</span>
+						<span><strong>Tests</strong> 18 tracked files</span>
+					</div>
+
+					<section>
+						<h2>Current status and release evidence</h2>
+						<p>The native repository surface is substantially implemented: authentication, onboarding, inbox, planning, calendar, email review, Ask Sol, household settings, push, billing, version policy, telemetry, rating prompts, and an iOS widget all have current code paths. That makes “future client” and “foundation” descriptions stale as implementation summaries.</p>
+						<div class="callout warning" data-label="Do not overclaim release state">
+							<p>An App Store identifier, EAS production profile, OTA channel, iOS build number, and purchase code prove release preparation, not current public availability or provider acceptance. Verify App Store Connect, EAS, RevenueCat, Apple capabilities, push credentials, and the installed build externally.</p>
+						</div>
+						<div class="metric-grid">
+							<div class="metric"><span class="metric-value">4</span><span class="metric-label">Native tab destinations</span></div>
+							<div class="metric"><span class="metric-value">2</span><span class="metric-label">iOS widget sizes</span></div>
+							<div class="metric"><span class="metric-value">4s</span><span class="metric-label">Version-policy fail-open timeout</span></div>
+							<div class="metric"><span class="metric-value">18</span><span class="metric-label">Jest test files</span></div>
+						</div>
+					</section>
+
+					<section>
+						<h2>Runtime and boot sequence</h2>
+						<div class="flow" aria-label="Mobile boot sequence">
+							<div class="flow-step"><span class="flow-number">01 · Hold</span><strong>Keep splash visible</strong><span>Load fonts and block premature routing during startup gates.</span></div>
+							<div class="flow-step"><span class="flow-number">02 · Validate</span><strong>Check configuration</strong><span>Require public Convex configuration and resolve app version policy.</span></div>
+							<div class="flow-step"><span class="flow-number">03 · Protect</span><strong>Force update if needed</strong><span>Show store-directed update UI; fail open after timeout/unavailable policy.</span></div>
+							<div class="flow-step"><span class="flow-number">04 · Provide</span><strong>Install native services</strong><span>Auth, safe area, gestures, keyboard, sheets, telemetry, push, billing, and widget sync.</span></div>
+							<div class="flow-step"><span class="flow-number">05 · Route</span><strong>Resolve user state</strong><span>Signed out, onboarding, or authenticated tab stack.</span></div>
+						</div>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Layer</th><th>Implementation</th><th>Responsibility</th></tr></thead>
+								<tbody>
+									<tr><td>Root layout</td><td><a href="../../apps/mobile/app/_layout.tsx"><code>app/_layout.tsx</code></a></td><td>Splash/font/environment/version gates, provider stack, global error boundary, and Expo Router stack registry.</td></tr>
+									<tr><td>Route decision</td><td><a href="../../apps/mobile/app/index.tsx"><code>app/index.tsx</code></a></td><td>Redirects among authentication, onboarding, and the native tab group.</td></tr>
+									<tr><td>Auth route gate</td><td><a href="../../apps/mobile/src/auth/AuthenticatedRouteGate.tsx"><code>AuthenticatedRouteGate.tsx</code></a></td><td>Latches completed onboarding so a later subscription lapse cannot send an existing customer back through setup.</td></tr>
+									<tr><td>Convex client</td><td><a href="../../apps/mobile/src/convex/api.ts"><code>src/convex/api.ts</code></a></td><td>Uses generated API types with <code>anyApi</code> at runtime because Metro cannot resolve the repo-level generated module.</td></tr>
+									<tr><td>Token persistence</td><td><a href="../../apps/mobile/src/auth/secureTokenStorage.ts"><code>secureTokenStorage.ts</code></a></td><td>Stores Convex Auth tokens with Expo SecureStore.</td></tr>
+									<tr><td>Live data</td><td>Native Convex hooks</td><td>Uses reactive <code>useQuery</code> subscriptions rather than the web client’s TanStack Query prefetch layer.</td></tr>
+									<tr><td>Native UI</td><td><a href="../../apps/mobile/src/design/primitives"><code>src/design/primitives/</code></a></td><td>Mobile-owned primitives, NativeWind styling, sheets, native pickers, and haptics; shared React web UI is not imported.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Navigation and routes</h2>
+						<p>The native tab bar exposes Inbox, Calendar, Emails, and Settings. Ask Sol, task editing, search, authentication, onboarding, forwarding, and settings detail screens are stack routes. This differs intentionally from web, where Ask is a main navigation destination.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Route</th><th>Presentation</th><th>Owner</th><th>Purpose</th></tr></thead>
+								<tbody>
+									<tr><td><code>/(tabs)/inbox</code></td><td>Native tab + badge</td><td><a href="../../apps/mobile/app/(tabs)/inbox.tsx"><code>inbox.tsx</code></a></td><td>Operational inbox, review, filters, search entry, create, read-only and cap states.</td></tr>
+									<tr><td><code>/(tabs)/calendar</code></td><td>Native tab</td><td><a href="../../apps/mobile/app/(tabs)/calendar.tsx"><code>calendar.tsx</code></a></td><td>Month grid/day agenda, week and day navigation, filters, and planning editor.</td></tr>
+									<tr><td><code>/(tabs)/emails</code></td><td>Nested native tab stack</td><td><a href="../../apps/mobile/app/(tabs)/emails/index.tsx"><code>emails/index.tsx</code></a>, <a href="../../apps/mobile/app/(tabs)/emails/[messageId].tsx"><code>[messageId].tsx</code></a></td><td>Paginated list and message/candidate detail.</td></tr>
+									<tr><td><code>/(tabs)/settings</code></td><td>Native tab</td><td><a href="../../apps/mobile/app/(tabs)/settings.tsx"><code>settings.tsx</code></a></td><td>Account, notifications, connections, household, billing, setup help, widget guide, rating, and version.</td></tr>
+									<tr><td><code>/ask</code></td><td>Full-screen stack route</td><td><a href="../../apps/mobile/app/ask.tsx"><code>app/ask.tsx</code></a></td><td>Ask Sol thread, streaming transcript, suggestions, proposals, and clear action.</td></tr>
+									<tr><td><code>/task</code></td><td>Full-screen editor</td><td><a href="../../apps/mobile/app/task.tsx"><code>app/task.tsx</code></a></td><td>Create, candidate review, confirmed item editing, evidence, recurrence scope, and undo.</td></tr>
+									<tr><td><code>/search</code></td><td>Full-screen search</td><td><a href="../../apps/mobile/app/search.tsx"><code>app/search.tsx</code></a></td><td>Household-scoped item search and navigation into task detail.</td></tr>
+									<tr><td><code>/sign-in</code>, <code>/sign-up</code>, <code>/verify-email</code></td><td>Public auth stack</td><td><a href="../../apps/mobile/app/sign-in.tsx"><code>sign-in.tsx</code></a>, <a href="../../apps/mobile/app/sign-up.tsx"><code>sign-up.tsx</code></a>, <a href="../../apps/mobile/app/verify-email.tsx"><code>verify-email.tsx</code></a></td><td>Password, Google, Apple, and verification flows.</td></tr>
+									<tr><td><code>/accept-invite</code>, <code>/onboarding</code>, <code>/forwarding</code></td><td>Setup stack</td><td><a href="../../apps/mobile/app/accept-invite.tsx"><code>accept-invite.tsx</code></a>, <a href="../../apps/mobile/app/onboarding.tsx"><code>onboarding.tsx</code></a>, <a href="../../apps/mobile/app/forwarding.tsx"><code>forwarding.tsx</code></a></td><td>Invite handoff, household setup, forwarding, notification prompt, and paywall.</td></tr>
+									<tr><td><code>/settings/*</code></td><td>Settings stack</td><td><a href="../../apps/mobile/app/settings"><code>app/settings/</code></a></td><td>Account, billing, connections, household, notifications, get-started, and widget subroutes.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p><a href="../../apps/mobile/app/(tabs)/_layout.tsx"><code>app/(tabs)/_layout.tsx</code></a> is the tab authority. Push and widget deep links target the same file-route namespace through explicit parsers or native widget URLs.</p>
+					</section>
+
+					<section>
+						<h2>Authentication and onboarding</h2>
+						<div class="card-grid">
+							<article class="card"><span class="status shipped">Password</span><h3>Email identity</h3><p>Sign-in/signup, six-digit and link verification, resend, readable errors, and invite-aware completion redirects.</p></article>
+							<article class="card"><span class="status shipped">Google</span><h3>Browser OAuth</h3><p>Expo WebBrowser completes Google OAuth and returns to the application scheme while preserving the intended destination.</p></article>
+							<article class="card"><span class="status shipped">Apple</span><h3>Native on iOS</h3><p>Uses native Apple Sign In where available; other supported platforms use the OAuth fallback path.</p></article>
+							<article class="card"><span class="status shipped">Invite</span><h3>Deep-link handoff</h3><p>Universal/custom links preserve invite state through sign-in or signup before household acceptance.</p></article>
+						</div>
+						<p>Onboarding is backend-driven and currently progresses through intro, household create/join, forwarding, notification permission, paywall, and completion. The intro establishes the trust model: Solenne extracts from forwarded email, but users review before the result becomes part of the shared plan.</p>
+						<div class="flow" aria-label="Mobile onboarding flow">
+							<div class="flow-step"><span class="flow-number">01</span><strong>Introduce</strong><span>Email-to-plan value and human-review promise.</span></div>
+							<div class="flow-step"><span class="flow-number">02</span><strong>Household</strong><span>Create as owner or join from invite context.</span></div>
+							<div class="flow-step"><span class="flow-number">03</span><strong>Forwarding</strong><span>Simple address flow or advanced Gmail filter setup.</span></div>
+							<div class="flow-step"><span class="flow-number">04</span><strong>Notifications</strong><span>Explain value, then request native permission.</span></div>
+							<div class="flow-step"><span class="flow-number">05</span><strong>Paywall</strong><span>iOS purchase path; skip yields read-only access.</span></div>
+						</div>
+						<ul class="source-list">
+							<li><a href="../../apps/mobile/src/screens/auth/PasswordAuthScreen.tsx"><code>PasswordAuthScreen.tsx</code></a><span>Password, Google, Apple, and redirect behavior.</span></li>
+							<li><a href="../../apps/mobile/src/screens/onboarding/OnboardingScreen.tsx"><code>OnboardingScreen.tsx</code></a><span>Current step resolution; its top comment omitting paywall is stale.</span></li>
+							<li><a href="../../apps/mobile/src/screens/onboarding"><code>screens/onboarding/</code></a><span>Intro, household, invite, forwarding, notification, and paywall components.</span></li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Core native product experience</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Area</th><th>Native behavior</th><th>Parity note</th></tr></thead>
+								<tbody>
+									<tr><td>Inbox</td><td>Candidate review, read-only/withheld notices, forwarding address, activation checklist, first-candidate banner, assignee/kid filters, search, sections, quick actions, snooze, create, and contextual tips.</td><td>Core domain parity with web; native list, sheets, haptics, and full-screen routes.</td></tr>
+									<tr><td>Planning</td><td>Create/candidate/item modes, shared form validation, task types, actionability, owner, kid, timing, all-day, location, notes, recurrence, evidence, flags, and occurrence/future scope.</td><td>Uses <code>@solenne/planning</code>; UI is mobile-owned.</td></tr>
+									<tr><td>Calendar</td><td>Month grid with selected-day agenda, week agenda, day view, cached ranges, filters, date-seeded create, edit, refresh state, and analytics.</td><td>Shared range/grouping contract; visual treatment differs from browser grid.</td></tr>
+									<tr><td>Emails</td><td>Pages of 10 messages, detail, extraction candidates, approve/dismiss/review, promoted item, missed-extraction feedback, and evidence highlighting.</td><td>Smaller native pagination; no browser DOM.</td></tr>
+									<tr><td>Ask Sol</td><td>One user/household thread, streamed answer, suggestions, Markdown, working state, confirm/reject proposals, clear, and manual create escape hatch.</td><td>Full-screen route rather than a tab. Request IDs use timestamp plus random suffix.</td></tr>
+									<tr><td>Settings</td><td>Account/deletion/signout; email and push preferences; connections; household/members/invites/kids; billing; setup checklist; widget guide; rating; version.</td><td>Settings are native subroutes rather than one responsive split view.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Email content boundary">
+							<p>Mobile strips forbidden tags, event handlers, and JavaScript URLs before passing markup to <code>react-native-render-html</code>; links are allowlisted and images are opt-in. This regex-based sanitizer is deliberately restrictive but provides less assurance than the web app’s DOMPurify path. Re-review it whenever renderer behavior or permitted markup changes.</p>
+						</div>
+						<ul class="source-list">
+							<li><a href="../../apps/mobile/src/screens/InboxScreen.tsx"><code>screens/InboxScreen.tsx</code></a><span>Inbox composition and product-state orchestration.</span></li>
+							<li><a href="../../apps/mobile/src/screens/TaskScreen.tsx"><code>screens/TaskScreen.tsx</code></a><span>Create, candidate, confirmed-item, recurrence, and evidence experience.</span></li>
+							<li><a href="../../apps/mobile/src/screens/CalendarScreen.tsx"><code>screens/CalendarScreen.tsx</code></a><span>View state, range loading, filters, editor, and analytics.</span></li>
+							<li><a href="../../apps/mobile/src/screens/emails/EmailBodyViewer.tsx"><code>emails/EmailBodyViewer.tsx</code></a><span>Native body filtering, link rules, image policy, and rendering.</span></li>
+							<li><a href="../../apps/mobile/src/screens/ask"><code>screens/ask/</code></a><span>Transcript, composer, capabilities, suggestions, Markdown, and proposal UI.</span></li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Push notifications and deep links</h2>
+						<p>The push bridge reconciles authentication, onboarding, permission state, and backend token registration. It may auto-prompt only after the introductory step, outside the onboarding prompt screen, and only when the user has not already been prompted. Registration captures the Expo push token together with platform, device, application, and build metadata.</p>
+						<div class="flow" aria-label="Mobile push lifecycle">
+							<div class="flow-step"><span class="flow-number">01 · Permission</span><strong>Explain then ask</strong><span>Native OS result becomes local and backend preference state.</span></div>
+							<div class="flow-step"><span class="flow-number">02 · Register</span><strong>Upsert device</strong><span>Expo token, platform, device, app version, and build.</span></div>
+							<div class="flow-step"><span class="flow-number">03 · Deliver</span><strong>Backend schedules</strong><span>Preferences and delivery records remain server-authoritative.</span></div>
+							<div class="flow-step"><span class="flow-number">04 · Open</span><strong>Parse route</strong><span>Allowlisted destination only; reject schemes and unsupported parameters.</span></div>
+							<div class="flow-step"><span class="flow-number">05 · Resolve</span><strong>Navigate safely</strong><span>Inbox item, calendar, email detail, or settings destination.</span></div>
+						</div>
+						<p>Supported relative destinations include inbox with an item identifier, calendar, email list/detail, and selected settings routes. The parser rejects absolute schemes and extra parameters rather than handing arbitrary payloads to Expo Router.</p>
+						<ul class="source-list">
+							<li><a href="../../apps/mobile/src/notifications/PushNotificationBridge.tsx"><code>PushNotificationBridge.tsx</code></a><span>Prompt timing, registration, listeners, and response routing.</span></li>
+							<li><a href="../../apps/mobile/src/notifications/registerPushNotifications.ts"><code>registerPushNotifications.ts</code></a><span>Permission/token/device registration contract.</span></li>
+							<li><a href="../../apps/mobile/src/notifications/pushNotificationRouting.ts"><code>pushNotificationRouting.ts</code></a><span>Explicit route grammar and security boundary.</span></li>
+							<li><a href="../../apps/mobile/src/screens/settings/NotificationsSettingsScreen.tsx"><code>NotificationsSettingsScreen.tsx</code></a><span>Email/push preferences, OS reconciliation, and registration self-healing.</span></li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Billing, widget, updates, and rating</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Native capability</th><th>Status</th><th>Implementation contract</th><th>Boundary</th></tr></thead>
+								<tbody>
+									<tr><td>RevenueCat configuration</td><td><span class="status partial">iOS only</span></td><td>Key-gated bridge identifies with the Convex user ID; logout protects account switching.</td><td>No-op on Android and Expo Go.</td></tr>
+									<tr><td>Purchase and restore</td><td><span class="status partial">iOS only</span></td><td>Monthly/annual packages, native paywall, restore, customer center, and backend mirror sync.</td><td>Store/product/provider acceptance remains external.</td></tr>
+									<tr><td>Today widget</td><td><span class="status partial">iOS only</span></td><td>Small/medium widget, household-local timeline, privacy-sensitive titles, and item/calendar deep links.</td><td>Android bridge no-ops; cold-start sync needs verification.</td></tr>
+									<tr><td>App version policy</td><td><span class="status shipped">Implemented</span></td><td>Queries backend minimum version before auth and presents a store-directed force-update screen.</td><td>Four-second timeout and unavailable policy fail open.</td></tr>
+									<tr><td>OTA updates</td><td><span class="status verify">Configured</span></td><td>Expo Updates fingerprint runtime and environment-specific channels.</td><td>Published update state is not in repository code.</td></tr>
+									<tr><td>Rating prompt</td><td><span class="status partial">iOS context</span></td><td>One-time contextual request after qualifying second-or-later mobile email approval; explicit Settings rate link also exists.</td><td>The operating system may suppress the native prompt.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Widget verification">
+							<p><a href="../../apps/mobile/src/widgets/WidgetSyncBridge.tsx"><code>WidgetSyncBridge.tsx</code></a> initializes its foreground timestamp to zero and returns before syncing until an AppState <code>active</code> transition updates it. Verify initial cold-start population. The iPhone-specific widget tutorial is also reachable from Settings on Android.</p>
+						</div>
+						<ul class="source-list">
+							<li><a href="../../apps/mobile/src/billing/RevenueCatBridge.tsx"><code>billing/RevenueCatBridge.tsx</code></a><span>Identity lifecycle and platform/key guard.</span></li>
+							<li><a href="../../apps/mobile/src/lib/revenueCatNative.ts"><code>lib/revenueCatNative.ts</code></a><span>Native package, purchase, restore, paywall, and customer-center helpers.</span></li>
+							<li><a href="../../apps/mobile/src/widgets/SolenneTodayWidget.tsx"><code>widgets/SolenneTodayWidget.tsx</code></a><span>Widget layouts, privacy labels, and deep links.</span></li>
+							<li><a href="../../apps/mobile/src/lib/appVersionPolicy.ts"><code>lib/appVersionPolicy.ts</code></a><span>Version comparison, timeout, and fail-open decision contract.</span></li>
+							<li><a href="../../apps/mobile/src/lib/storeReview.ts"><code>lib/storeReview.ts</code></a><span>Native prompt eligibility and store fallback.</span></li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Platform capability matrix</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Capability</th><th>iOS device/build</th><th>Android device/build</th><th>Expo Go</th></tr></thead>
+								<tbody>
+									<tr><td>Core authenticated product</td><td><span class="status shipped">Implemented</span></td><td><span class="status shipped">Implemented</span></td><td><span class="status partial">Development-dependent</span></td></tr>
+									<tr><td>Native Apple authentication</td><td>Yes</td><td>OAuth fallback where configured</td><td>Capability-dependent</td></tr>
+									<tr><td>Google OAuth</td><td>Yes</td><td>Yes</td><td>Redirect/client configuration-dependent</td></tr>
+									<tr><td>Expo push registration</td><td>Physical/device credentials required</td><td>Physical/device credentials required</td><td>Development limitations apply</td></tr>
+									<tr><td>RevenueCat purchase UI</td><td>Yes, when key/configured</td><td>No-op</td><td>No-op</td></tr>
+									<tr><td>Today widget</td><td>Small + medium extension</td><td>No-op</td><td>Unavailable</td></tr>
+									<tr><td>Meta native events</td><td>Plugin added only when ID and token are present</td><td>Same conditional plugin</td><td>Native configuration-dependent</td></tr>
+									<tr><td>Product tour / beta feedback</td><td>Deferred</td><td>Deferred</td><td>Deferred</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Design system and telemetry</h2>
+						<p>Mobile uses NativeWind and native interaction patterns while sharing the underlying visual tokens through <a href="../../apps/mobile/src/design/tokens.ts"><code>src/design/tokens.ts</code></a>. It may import <code>@solenne/ui/tokens</code>, but must not import the web React component entry point. Mobile-owned primitives cover buttons, inputs, cards, sheets, alert dialogs, badges, type/status labels, dates, and selects.</p>
+						<div class="card-grid">
+							<article class="card"><span class="status shipped">PostHog</span><h3>Native product telemetry</h3><p>A provider bridge identifies users and household groups and emits the same typed event vocabulary used by web.</p></article>
+							<article class="card"><span class="status shipped">Meta</span><h3>Conditional native events</h3><p>The Expo plugin is only installed when both application ID and client token are present; automatic events are enabled while advertiser ID collection is disabled.</p></article>
+							<article class="card"><span class="status shipped">Privacy</span><h3>Data-minimized event contract</h3><p>Analytics helpers avoid household child identifiers in filter events and share payload types from <code>@solenne/analytics</code>.</p></article>
+							<article class="card"><span class="status partial">Theme</span><h3>Light appearance</h3><p>App configuration fixes light appearance. Shared CSS contains dormant dark tokens, but no active mobile dark-mode contract was found.</p></article>
+						</div>
+						<ul class="source-list">
+							<li><a href="../../apps/mobile/src/telemetry/MobilePostHogProvider.tsx"><code>MobilePostHogProvider.tsx</code></a><span>Native analytics provider configuration.</span></li>
+							<li><a href="../../apps/mobile/src/telemetry/TelemetryBridge.tsx"><code>telemetry/TelemetryBridge.tsx</code></a><span>Identity and household grouping.</span></li>
+							<li><a href="../../apps/mobile/app.config.ts"><code>app.config.ts</code></a><span>Conditional Meta plugin configuration.</span></li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Release and environment configuration</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>File</th><th>Authority</th><th>Important facts</th></tr></thead>
+								<tbody>
+									<tr><td><a href="../../apps/mobile/app.json"><code>app.json</code></a></td><td>Expo application metadata</td><td>Name/version/runtime, orientation, schemes, iOS and Android identifiers, universal links, update URL, Apple Sign In, and small/medium widget extension.</td></tr>
+									<tr><td><a href="../../apps/mobile/app.config.ts"><code>app.config.ts</code></a></td><td>Dynamic Expo config</td><td>Adds Meta plugin only when both required public values exist.</td></tr>
+									<tr><td><a href="../../apps/mobile/eas.json"><code>eas.json</code></a></td><td>EAS profiles</td><td>Development internal builds, preview internal/channel build, production auto-increment/channel/environment, and iOS submit target.</td></tr>
+									<tr><td><a href="../../apps/mobile/metro.config.cjs"><code>metro.config.cjs</code></a></td><td>Bundler</td><td>Workspace/native module resolution and CSS integration.</td></tr>
+									<tr><td><a href="../../apps/mobile/src/env.ts"><code>src/env.ts</code></a></td><td>Runtime environment</td><td>Public Convex, analytics, Meta, RevenueCat, redirect, and marketing URL inputs consumed by client code.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Environment docs gap">
+							<p>The root <code>.env.example</code> does not list <code>EXPO_PUBLIC_REVENUECAT_IOS_KEY</code> or <code>EXPO_PUBLIC_MARKETING_URL</code>, although mobile code reads them. Keep secrets out of public variables and update onboarding documentation when the environment contract changes.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Tests and verification</h2>
+						<p><code>pnpm test:mobile</code> runs Jest 29 with <code>jest-expo</code> and Testing Library. The config targets tests under <code>src</code> and explicitly ignores the <code>app</code> route directory, so route modules are generally covered through imported screens/helpers rather than route-file discovery.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Coverage area</th><th>Examples</th><th>Current boundary</th></tr></thead>
+								<tbody>
+									<tr><td>Auth and invites</td><td>Invite route rendering, redirect selection, secure/auth route behavior.</td><td>No device OAuth end-to-end test.</td></tr>
+									<tr><td>Billing</td><td>RevenueCat bridge, native helpers, billing screen, onboarding paywall.</td><td>Provider/store acceptance is manual.</td></tr>
+									<tr><td>Planning and inbox</td><td>Editor, footer, session transitions, inbox utilities, rating eligibility.</td><td>No full reactive household flow test.</td></tr>
+									<tr><td>Native integrations</td><td>App version policy, push route parser, store review, widget timeline.</td><td>Permissions, delivery, extension refresh, and store UI need physical-device checks.</td></tr>
+									<tr><td>Onboarding/settings</td><td>Create/join forms, paywall, billing, and connections settings.</td><td>Household setup and platform navigation remain partly manual.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Use <code>pnpm --filter @solenne/mobile typecheck</code> and <code>pnpm test:mobile</code> for normal verification. React/Expo dependency changes also require <code>pnpm check:react-singleton</code>. No mobile coverage threshold, broad native CI, or installed-app end-to-end evidence was found in the audited configuration.</p>
+					</section>
+
+					<section>
+						<h2>Known risks and stale guidance</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Finding</th><th>Status</th><th>Interpretation</th></tr></thead>
+								<tbody>
+									<tr><td>README and mobile guidance call the app a scaffold/foundation.</td><td><span class="status historical">Stale</span></td><td>Use current routes/components as implementation authority; retain guidance only for ownership and compatibility rules.</td></tr>
+									<tr><td>Migration checklist says push is deferred and native tests are absent.</td><td><span class="status historical">Stale</span></td><td>Push and 18 test files now exist; checklist remains useful as migration history, not current status.</td></tr>
+									<tr><td>RevenueCat and widget integrations no-op on Android.</td><td><span class="status partial">Platform gap</span></td><td>Do not promise Android purchase or widget parity.</td></tr>
+									<tr><td>Widget initial sync may wait for a foreground transition.</td><td><span class="status risk">Verify</span></td><td>Test a clean install/cold launch with widget already present.</td></tr>
+									<tr><td>Widget help is displayed on Android.</td><td><span class="status risk">UX mismatch</span></td><td>Platform-gate the row or provide Android-specific explanation.</td></tr>
+									<tr><td>Regex HTML sanitation has lower assurance than DOMPurify.</td><td><span class="status risk">Review</span></td><td>Keep rendering non-executable, link schemes allowlisted, and images opt-in; add adversarial fixtures.</td></tr>
+									<tr><td>Physical-device smoke checklist remains incomplete/historical.</td><td><span class="status verify">Manual</span></td><td>Reconfirm auth, push, billing, deep links, widget, updates, and release builds before shipping.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Source anchors</h2>
+						<ul class="source-list">
+							<li><a href="../../apps/mobile/AGENTS.md"><code>apps/mobile/AGENTS.md</code></a><span>Native ownership, NativeWind, shared-token, and backward-compatibility rules; status wording is stale.</span></li>
+							<li><a href="../../apps/mobile/package.json"><code>apps/mobile/package.json</code></a><span>Expo/React Native dependencies, commands, and platform integrations.</span></li>
+							<li><a href="../../apps/mobile/app"><code>apps/mobile/app/</code></a><span>Complete Expo Router file surface.</span></li>
+							<li><a href="../../apps/mobile/src/screens"><code>apps/mobile/src/screens/</code></a><span>Native product screens and reusable feature components.</span></li>
+							<li><a href="../../apps/mobile/src/notifications"><code>apps/mobile/src/notifications/</code></a><span>Push registration, bridge behavior, settings handoff, and safe routing.</span></li>
+							<li><a href="../../apps/mobile/src/widgets"><code>apps/mobile/src/widgets/</code></a><span>Widget data synchronization, timeline, rendering, deep links, and tests.</span></li>
+							<li><a href="../../apps/mobile/jest.config.cjs"><code>apps/mobile/jest.config.cjs</code></a><span>Native Jest discovery, aliases, and transform policy.</span></li>
+							<li><a href="../../apps/mobile/MIGRATION_CHECKLIST.md"><code>MIGRATION_CHECKLIST.md</code></a><span>Historical web-to-native migration record; verify claims against code.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

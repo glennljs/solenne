@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Plans, entitlement truth table, RevenueCat and Stripe integration, trials, restores, caps, fail-open, metrics, and rollout controls for Solenne billing.">
+		<title>Billing &amp; Entitlements — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="billing">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>Platform capabilities</span></div>
+					<p class="page-kicker">Access and economics</p>
+					<h1>Billing &amp; entitlements</h1>
+					<p class="page-lede">RevenueCat is the subscription authority; Convex mirrors household access, protects trial and restore identity, applies processing gates and caps, and uses Stripe only for web-subscription management and account-exit cancellation.</p>
+					<div class="page-meta">
+						<span><strong>Entitlement</strong> <code>household</code></span>
+						<span><strong>Default offering</strong> <code>default</code></span>
+						<span><strong>Access scope</strong> Household</span>
+						<span><strong>Rollout</strong> Environment-gated</span>
+					</div>
+
+					<section>
+						<h2>Commercial model</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Plan</th><th>Source</th><th>Email / month</th><th>Attachments / month</th><th>AI requests / month</th><th>Partner capability</th></tr></thead>
+								<tbody>
+									<tr><td><strong>Household</strong></td><td>RevenueCat entitlement</td><td>250</td><td>75</td><td>250</td><td>Enabled in plan config</td></tr>
+									<tr><td><strong>Comp</strong></td><td>Manual grant</td><td>Unlimited</td><td>Unlimited</td><td>Unlimited</td><td>Enabled</td></tr>
+									<tr><td><strong>None</strong></td><td>No current entitlement</td><td>0</td><td>0</td><td>0</td><td>Disabled in plan config</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Shared product constants name the plan “Household,” use a <strong>$9.99 monthly fallback</strong>, and describe a <strong>14-day default trial</strong>. Store/RevenueCat package data remains the price and eligibility authority shown at checkout; the fallback is not a price guarantee.</p>
+						<div class="callout info" data-label="Cap overrides">
+							<p>A household can retain explicit numeric cap overrides in its row. Otherwise <code>PLAN_CONFIG</code> supplies the plan caps. Legacy <code>unlimited</code> overrides have a dry-run-capable cleanup migration so old accounts can transition to standard plan limits safely.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Access truth table</h2>
+						<p><code>getAccess</code> returns plan version, plan/status/source, entitlement boolean, caps, partner capability, enforcement state, processing booleans, period/renewal data, and management route. Clients should render this serialized decision rather than recreate provider logic.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Condition</th><th>Effective access</th><th>New email / LLM processing</th><th>Existing household data</th><th>Notes</th></tr></thead>
+								<tbody>
+									<tr><td>Enforcement off</td><td>Compatibility mode</td><td>Pipeline gates are bypassed.</td><td>Readable/writable under existing app behavior.</td><td><code>access.enforced=false</code>; unmirrored households expose legacy caps.</td></tr>
+									<tr><td>Manual comp grant</td><td><code>comp / active</code></td><td>Allowed</td><td>Allowed</td><td>Manual grant wins over any RevenueCat row; unlimited caps.</td></tr>
+									<tr><td>RevenueCat trialing + active entitlement + valid period</td><td><code>household / trialing</code></td><td>Allowed</td><td>Allowed</td><td>Trial end and period metadata returned.</td></tr>
+									<tr><td>RevenueCat active + active entitlement + valid period</td><td><code>household / active</code></td><td>Allowed</td><td>Allowed</td><td>Numeric plan caps apply.</td></tr>
+									<tr><td>RevenueCat grace</td><td><code>household / in_grace</code></td><td><strong>Blocked</strong></td><td>Retained; membership still governs ordinary reads/writes.</td><td>Deliberate recovery window: entitlement can remain visible while paid processing pauses.</td></tr>
+									<tr><td>Expired/canceled/no entitlement</td><td><code>none</code> or terminal provider state</td><td>Blocked</td><td>Retained; this access layer does not delete plan data.</td><td>Inbound email is stored as withheld when enforcement is on.</td></tr>
+									<tr><td>Recent provider failure + last-known-good active</td><td>Temporary fail-open</td><td>Allowed for up to 72 hours</td><td>Allowed</td><td>Only when failure is newer than last successful sync and last-known-good is recent.</td></tr>
+									<tr><td>Provider failure beyond 72 hours / no known good</td><td>Fail closed</td><td>Blocked</td><td>Retained; membership checks remain authoritative.</td><td>Prevents indefinite paid processing from a stale mirror.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Grace is intentionally different">
+							<p><code>in_grace</code> counts as an active provider lifecycle state for display/recovery, but <code>canIngestEmail</code> and <code>canProcessLlm</code> admit only manual comp, trialing, or active. Do not “simplify” these conditions into one generic active check.</p>
+						</div>
+						<p>“Read-only” in billing comments describes the paid-processing posture. The access object directly gates inbound email and LLM work; ordinary item mutations still rely on authentication/membership rather than this billing check.</p>
+					</section>
+
+					<section>
+						<h2>RevenueCat identity and purchase preparation</h2>
+						<div class="flow" aria-label="Purchase preparation and synchronization">
+							<div class="flow-step"><span class="flow-number">01 · Owner</span><strong>Prepare checkout</strong><span>Verify active owner and choose current household.</span></div>
+							<div class="flow-step"><span class="flow-number">02 · Identity</span><strong>Map app user</strong><span>RevenueCat app user ID equals Convex user ID.</span></div>
+							<div class="flow-step"><span class="flow-number">03 · Trial</span><strong>Reserve claim</strong><span>Short-lived anti-abuse reservation when eligible.</span></div>
+							<div class="flow-step"><span class="flow-number">04 · Store</span><strong>Purchase package</strong><span>Client uses returned default offering.</span></div>
+							<div class="flow-step"><span class="flow-number">05 · Sync</span><strong>Fetch subscriber</strong><span>Server reads RevenueCat REST state.</span></div>
+							<div class="flow-step"><span class="flow-number">06 · Mirror</span><strong>Apply household access</strong><span>Update access, claims, purchase ledger, metrics, backlog.</span></div>
+						</div>
+						<ul class="lead-list">
+							<li><strong>Owner-only.</strong> <code>preparePurchase</code> requires active owner membership; members cannot bind a household to a billing identity.</li>
+							<li><strong>Stable identity.</strong> The RevenueCat app-user ID is the Convex user ID and is persisted in <code>billingCustomers</code>.</li>
+							<li><strong>One mapping.</strong> Purchase preparation rejects an app user already linked to another household.</li>
+							<li><strong>Thin response.</strong> The mutation returns only <code>appUserId</code> and the default offering ID; clients fetch/store-render the package through RevenueCat SDKs.</li>
+							<li><strong>Server authority.</strong> The access mirror is updated from a server-side RevenueCat subscriber fetch, not from client-reported purchase success.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Trial claim rules</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Rule</th><th>Implementation</th><th>Product consequence</th></tr></thead>
+								<tbody>
+									<tr><td>Reservation window</td><td>30 minutes from purchase preparation.</td><td>Abandoned checkout does not hold trial identity indefinitely.</td></tr>
+									<tr><td>Claim dimensions</td><td>Household, owner user, and RevenueCat app user.</td><td>Moving between households/accounts cannot trivially mint repeated trials.</td></tr>
+									<tr><td>Reservation states</td><td>reserved, started, converted, expired, canceled.</td><td>Provider sync, not client UI, advances consumed state.</td></tr>
+									<tr><td>Same lapsed subject</td><td>May prepare purchase again without a new reservation.</td><td>Resubscription at full price is not blocked; store controls introductory eligibility.</td></tr>
+									<tr><td>Missing reservation at sync</td><td>Positive provider state recreates a consumed claim.</td><td>A swept reservation cannot accidentally allow another trial later.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout info" data-label="Duration authority">
+							<p>The shared 14-day constant is product copy/default expectation. The backend does not manufacture trial duration; RevenueCat/store period data determines <code>trialEndsAt</code>.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Provider synchronization</h2>
+						<h3>What the server derives</h3>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>RevenueCat signal</th><th>Convex interpretation</th></tr></thead>
+								<tbody>
+									<tr><td><code>household</code> entitlement + subscription</td><td>Relevant product, expiration, trial/active state, renewal, and transaction identity.</td></tr>
+									<tr><td>App Store / Play Store</td><td><code>managedVia=app_store</code>; management URL retained.</td></tr>
+									<tr><td>Stripe</td><td><code>managedVia=web</code>; known Stripe product IDs map to monthly/annual period.</td></tr>
+									<tr><td>Grace-period expiration</td><td><code>in_grace</code> while explicit grace is active.</td></tr>
+									<tr><td>Stripe billing issue while provider access window remains open</td><td><code>in_grace</code>, because Stripe grace/retry can remain inside <code>expires_date</code>.</td></tr>
+									<tr><td>Trial period type</td><td><code>trialing</code>; current period end becomes trial end.</td></tr>
+									<tr><td>Unsubscribe/refund after period</td><td><code>canceled</code>; otherwise elapsed period becomes <code>expired</code>.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<h3>Sync entry points</h3>
+						<ul>
+							<li>Authenticated <code>syncCurrentUserBillingState</code> after purchase/login/settings refresh.</li>
+							<li><code>syncCurrentUserRestoredBillingState</code> for an explicit restore path with stricter provider-purchase requirements.</li>
+							<li>RevenueCat webhook → receipt → <code>syncByAppUserId</code> → REST subscriber refetch.</li>
+						</ul>
+						<p>Applying an ingest-capable transition schedules withheld-email re-ingestion immediately. Lifecycle metrics record trial start/conversion, recovery, lapse, cancellation, sync failure, conflict, and refund without blocking the access mutation if metrics fail.</p>
+					</section>
+
+					<section>
+						<h2>Restore protection</h2>
+						<p><code>billingProviderPurchases</code> binds a normalized <code>store:transaction</code> key to household, owner, and RevenueCat app user. The strict conflict rule currently targets active App Store purchases.</p>
+						<div class="flow" aria-label="Restore protection">
+							<div class="flow-step"><span class="flow-number">Restore</span><strong>Fetch provider state</strong><span>Require an entitled App Store restore to include transaction identity.</span></div>
+							<div class="flow-step"><span class="flow-number">Lookup</span><strong>Find purchase key</strong><span>Indexed by store + transaction.</span></div>
+							<div class="flow-step"><span class="flow-number">Compare</span><strong>Check ownership tuple</strong><span>Household, owner, and app-user must match.</span></div>
+							<div class="flow-step"><span class="flow-number">Settle</span><strong>Link or reject</strong><span>Upsert ledger or throw restore-linked-elsewhere.</span></div>
+						</div>
+						<div class="callout danger" data-label="Anti-transfer invariant">
+							<p>An App Store transaction already owned by a different household/owner/app-user is not reassigned during restore. The client receives the stable <code>restore_linked_elsewhere</code> error code and support metrics record the conflict.</p>
+						</div>
+						<p>The ledger has a dry-run-first backfill for existing access rows. Its retention during account deletion is unresolved: it is omitted from current household cleanup, so legal retention/anonymization must be decided explicitly.</p>
+					</section>
+
+					<section>
+						<h2>RevenueCat webhook contract</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Stage</th><th>Behavior</th><th>Retry semantics</th></tr></thead>
+								<tbody>
+									<tr><td>Authenticate</td><td>Exact <code>Authorization</code> header must equal <code>REVENUECAT_WEBHOOK_SECRET</code>.</td><td>Missing/mismatch returns 401.</td></tr>
+									<tr><td>Parse</td><td>Require event ID and type; derive app user from primary/original/transfer fields.</td><td>Invalid payload returns 400.</td></tr>
+									<tr><td>No app user</td><td>Acknowledge event with 200 because it cannot be mapped.</td><td>Avoid infinite provider retry.</td></tr>
+									<tr><td>Receipt</td><td>Insert/find <code>billingWebhookEvents</code> by event ID.</td><td>Already processed duplicate returns 200.</td></tr>
+									<tr><td>Synchronize</td><td>Fetch current subscriber REST state and apply mirror/ledger/claims/metrics.</td><td>Failure returns 500, allowing RevenueCat retry.</td></tr>
+									<tr><td>Finalize</td><td>Mark receipt processed; send production lifecycle Telegram alert once.</td><td>Idempotent processed marker.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout" data-label="Webhook role">
+							<p>The webhook event type is a trigger and analytics signal. Access truth comes from the subsequent RevenueCat subscriber refetch, avoiding state decisions based on a partial or out-of-order event payload.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Fail-open and period-boundary handling</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Mechanism</th><th>Window</th><th>Requires</th><th>Protects against</th></tr></thead>
+								<tbody>
+									<tr><td>Provider fail-open</td><td>72 hours</td><td>Last-known-good active within 72h and a newer failed sync.</td><td>RevenueCat/API outage unexpectedly blocking paying households.</td></tr>
+									<tr><td>Active sync lag</td><td>10 minutes</td><td>Row was synced at/after its period end and still reported active.</td><td>Clock/provider lag around renewal boundary.</td></tr>
+									<tr><td>Fail closed</td><td>After window</td><td>No qualifying recent good state/failure.</td><td>Indefinite stale entitlement.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>A successful provider sync clears failure fields and replaces last-known-good state. Error messages are truncated before persistence. Billing-sync failure metrics are support signals, not entitlement authority.</p>
+					</section>
+
+					<section>
+						<h2>Stripe responsibilities</h2>
+						<div class="card-grid">
+							<div class="card"><span class="status shipped">Web management</span><h3>Billing portal</h3><p>An owner-gated action resolves/caches a Stripe customer and creates a short-lived pre-authenticated portal session returning to billing settings.</p></div>
+							<div class="card"><span class="status shipped">Account exit</span><h3>Cancellation preflight</h3><p>Web subscriptions can be canceled immediately or marked cancel-at-period-end before data deletion begins.</p></div>
+						</div>
+						<ul class="lead-list">
+							<li><strong>Portal fallback.</strong> Missing Stripe configuration/customer, App Store management, or Stripe error returns <code>portalUrl: null</code>; clients fall back to RevenueCat’s management URL.</li>
+							<li><strong>No entitlement writes.</strong> Stripe actions do not directly grant access. Changes flow Stripe → RevenueCat → Convex sync.</li>
+							<li><strong>Deletion safety.</strong> Cancellation failure leaves the account intact. Period-end deletion is scheduled for the latest relevant period end.</li>
+							<li><strong>App-store exit.</strong> An active non-web subscription must be canceled through the store before account deletion proceeds.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Usage enforcement</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Feature</th><th>Gate</th><th>Meter</th><th>Exhaustion behavior</th></tr></thead>
+								<tbody>
+									<tr><td>Inbound email</td><td><code>canIngestEmail</code></td><td>Unified AI email-extraction bucket.</td><td>No access → withheld; numeric cap → capped.</td></tr>
+									<tr><td>Attachment understanding</td><td><code>canProcessLlm</code></td><td>Image meter.</td><td>Attachment row marked capped; email can continue with available content.</td></tr>
+									<tr><td>Quick create</td><td><code>canProcessLlm</code></td><td>General AI bucket.</td><td>Returns capped result before provider work.</td></tr>
+									<tr><td>Sol turn</td><td><code>canProcessLlm</code></td><td>General AI bucket.</td><td>Turn fails/caps before agent call; reservation released on later failure.</td></tr>
+									<tr><td>Partner invitation</td><td>Plan exposes <code>partnerInvite</code></td><td>No usage meter.</td><td>Current <code>sendInvite</code> backend mutation does not independently consult billing; client/UI enforcement must not be mistaken for server enforcement.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>All meters use reserve → count or release transitions with stable operation keys so provider retries and action retries do not double-consume a household’s month.</p>
+					</section>
+
+					<section>
+						<h2>Metrics and margin snapshot</h2>
+						<p>Billing analytics are persisted as idempotent lifecycle/activation events and provider-cost events, then folded into one household-period snapshot.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Category</th><th>Signals</th></tr></thead>
+								<tbody>
+									<tr><td>Activation</td><td>Forwarding activated, first email, first useful email, first accepted suggestion.</td></tr>
+									<tr><td>Checkout/trial</td><td>Checkout prepared, trial started, trial converted.</td></tr>
+									<tr><td>Lifecycle/support</td><td>Recovered, lapsed, canceled, sync failed, restore conflict, refund, unpaid inbound skip.</td></tr>
+									<tr><td>Provider cost</td><td>Email extraction, attachment extraction, quick create, assistant chat by provider/model/tokens.</td></tr>
+									<tr><td>Snapshot</td><td>Usage counts, cost, estimated revenue/margin, funnel counts, milestone timestamps, trial cohort week.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Snapshot refresh scans at most 512 metric events and 1,024 cost events for one household/month. The estimate assigns <strong>$9</strong> revenue only to <code>active</code> status, then subtracts recorded provider cost.</p>
+						<div class="callout warning" data-label="Pricing mismatch">
+							<p>Shared customer-facing fallback is <strong>$9.99</strong>, while billing margin snapshots estimate <strong>$9</strong>. Decide whether this is a deliberate net-revenue approximation or drift, then name it explicitly in code/docs.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Rollout and acceptance</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Control</th><th>Effect</th><th>Repository evidence</th><th>Production status</th></tr></thead>
+								<tbody>
+									<tr><td><code>ENFORCE_BILLING</code></td><td>Only exact string <code>true</code> activates processing gates and mobile paywall re-entry logic.</td><td>Implemented and extensively tested.</td><td><span class="status verify">Verify environment</span></td></tr>
+									<tr><td><code>BILLING_ACCEPTANCE_RUNNER_ENABLED</code></td><td>Allows internal destructive acceptance runner.</td><td>Runner also requires enforcement and explicit confirmation.</td><td><span class="status internal">Operator-only</span></td></tr>
+									<tr><td>RevenueCat secrets/catalog</td><td>REST sync, webhook auth, entitlement/offering/product mapping.</td><td>Code and expected identifiers exist.</td><td><span class="status verify">Provider state external</span></td></tr>
+									<tr><td>Stripe portal</td><td>Web subscription management.</td><td>Graceful null fallback exists.</td><td><span class="status verify">Portal config external</span></td></tr>
+									<tr><td>Provider ledger backfill</td><td>Protects older App Store restores.</td><td>Dry-run-first action exists.</td><td><span class="status verify">Run state unknown</span></td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>The acceptance runner checks the access truth table, enforcement behavior, withheld inbound, LLM/attachment caps, fail-open/closed, and browser cap notice, then cleans its fixtures. It deliberately skips end-to-end public trial authentication/store purchase lifecycle because those require external clients and providers.</p>
+						<div class="callout danger" data-label="Do not infer launch state">
+							<p>Billing code, paywalls, product constants, and acceptance utilities do not prove that enforcement is currently enabled in production or that App Store/RevenueCat/Stripe acceptance has passed. The production environment and provider dashboards are the missing authority.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Known decisions and open risks</h2>
+						<ul class="lead-list">
+							<li><strong>Deliberate:</strong> grace is read-only; active/trialing or comp is required for new model work.</li>
+							<li><strong>Deliberate:</strong> recent provider failure fails open for 72 hours, then closes.</li>
+							<li><strong>Deliberate:</strong> restore conflicts do not transfer App Store ownership.</li>
+							<li><strong>Deliberate:</strong> withheld inbound is preserved temporarily and reprocessed after recovery.</li>
+							<li><strong>Verify:</strong> production enforcement, catalog/package configuration, webhook secret, portal configuration, and ledger backfill.</li>
+							<li><strong>Resolve:</strong> $9 versus $9.99 metrics assumption.</li>
+							<li><strong>Resolve:</strong> partner-invite access is exposed in the serialized plan but not independently enforced by the invite mutation.</li>
+							<li><strong>Resolve:</strong> purchase-ledger retention/anonymization during account deletion.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Source anchors</h2>
+						<ul class="source-list">
+							<li><a href="../../packages/constants/src/index.ts"><code>packages/constants/src/index.ts</code></a><span>Plan name, trial copy, price fallback, caps, entitlement/offering IDs, and restore error code.</span></li>
+							<li><a href="../../convex/lib/billing_plans.ts"><code>convex/lib/billing_plans.ts</code></a><span>Household, comp, and none plan capabilities.</span></li>
+							<li><a href="../../convex/billing.ts"><code>convex/billing.ts</code></a><span>Access truth, trial claims, checkout, provider derivation, sync, restore ledger, fail-open, and lifecycle metrics.</span></li>
+							<li><a href="../../convex/revenuecat_http.ts"><code>convex/revenuecat_http.ts</code></a><span>Webhook authentication, parsing, receipt idempotency, and sync trigger.</span></li>
+							<li><a href="../../convex/billing_portal.ts"><code>convex/billing_portal.ts</code></a><span>Owner-gated Stripe portal session and fallback behavior.</span></li>
+							<li><a href="../../convex/account_deletion_actions.ts"><code>convex/account_deletion_actions.ts</code></a><span>Stripe cancellation and immediate/period-end account-deletion preflight.</span></li>
+							<li><a href="../../convex/billing_metrics.ts"><code>convex/billing_metrics.ts</code></a><span>Idempotent funnel/cost records and bounded household-period snapshot.</span></li>
+							<li><a href="../../convex/billing_acceptance.ts"><code>convex/billing_acceptance.ts</code></a><span>Manual guarded acceptance matrix and cleanup.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

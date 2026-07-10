@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Status-correct Solenne roadmap covering shipped work, stale plans, near-term gaps, planned features, experiments, and launch gates.">
+		<title>Roadmap &amp; Gaps — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="roadmap">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>Reference</span></div>
+					<p class="page-kicker">Evidence-backed planning register</p>
+					<h1>Roadmap &amp; gaps</h1>
+					<p class="page-lede">A status-correct view of work already in the repository, features still represented only by plans, dated audit findings that need revalidation, speculative product bets, and the operational gates between code complete and launched.</p>
+					<div class="page-meta">
+						<span><strong>Snapshot</strong> 11 July 2026</span>
+						<span><strong>Evidence</strong> Repository code + active docs</span>
+						<span><strong>Production state</strong> Not externally verified</span>
+					</div>
+
+					<section>
+						<h2>How to read status</h2>
+						<div class="card-grid three">
+							<article class="card"><span class="status shipped">Implemented</span><h3>Code-backed</h3><p>Current schema, functions, packages, or client UI demonstrate the capability. Store, device, provider, and production publication may still need verification.</p></article>
+							<article class="card"><span class="status partial">Partial</span><h3>Usable slice</h3><p>A meaningful subset exists, but the stated plan or cross-platform promise is incomplete.</p></article>
+							<article class="card"><span class="status planned">Planned</span><h3>Specified, not found</h3><p>An active plan defines the problem and design, but the audit found no corresponding implementation symbols.</p></article>
+							<article class="card"><span class="status idea">Idea</span><h3>Exploratory</h3><p>A concept sketch or strategic possibility, not an approved commitment.</p></article>
+							<article class="card"><span class="status historical">Stale source</span><h3>Dated or superseded</h3><p>The document was accurate at a prior point or still contains useful rationale, but its status claims are no longer current.</p></article>
+							<article class="card"><span class="status verify">Verify</span><h3>External gate</h3><p>Depends on a live environment, provider console, device build, store review, campaign, or operational observation outside this repository.</p></article>
+						</div>
+						<div class="callout" data-label="Roadmap discipline">
+							<p>Plans are evidence of intent, not evidence of implementation. Code is evidence of implementation, not evidence that a production user can access it. This page keeps those claims separate.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Current product baseline</h2>
+						<p>The roadmap starts after the existing intake-to-plan loop, not from a greenfield app. Current code supports adult accounts and households, invitations, household forwarding addresses, inbound email and attachment processing, evidence-linked candidate review, manual and natural-language item creation, inbox/calendar views, ownership and kid filters, reminders, Sol reads and confirmed proposals, usage metering, billing infrastructure, web/mobile clients, and static public marketing.</p>
+						<div class="flow" aria-label="Current product expansion sequence">
+							<div class="flow-step"><span class="flow-number">Now</span><strong>Protect the core</strong><span>Reliability, trust, pricing/legal agreement, billing gates.</span></div>
+							<div class="flow-step"><span class="flow-number">Next</span><strong>Reduce daily friction</strong><span>Reminders, message control, calendar ergonomics, mobile resilience.</span></div>
+							<div class="flow-step"><span class="flow-number">Extend</span><strong>Reach beyond the app</strong><span>Calendar feeds, capture shares, caregiver views.</span></div>
+							<div class="flow-step"><span class="flow-number">Explore</span><strong>Household intelligence</strong><span>Memory, collision detection, controlled automation.</span></div>
+						</div>
+					</section>
+
+					<section>
+						<h2>Implemented work whose plan is stale</h2>
+						<p>These features are present in current code even though their original plan or the July 2 gap audit still speaks about them as future work.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Capability</th><th>Current evidence</th><th>Status correction</th><th>Remaining verification</th></tr></thead>
+								<tbody>
+									<tr><td>Kid tags</td><td><a href="../../convex/kids.ts">convex/kids.ts</a>, shared kid helpers, web/mobile settings, extraction context, filters, and assistant proposal support</td><td><span class="status shipped">Implemented</span> The <a href="../../docs/kid-tags-product-plan.md">product plan</a> is now design history, not an unstarted roadmap item.</td><td>Migration completeness, production adoption, and edge-case UX</td></tr>
+									<tr><td>Recurring items</td><td><a href="../../packages/recurrence/src/index.ts">recurrence engine</a>, planning package integration, web/mobile fields, assistant handling, local-date rules, and rolling materialization</td><td><span class="status shipped">Implemented</span> The gap audit's “no recurring items/events” finding is obsolete.</td><td>Production data behavior, long-run materialization, complex edit expectations</td></tr>
+									<tr><td>iOS Today widget, phase 1</td><td><a href="../../convex/widget.ts">bounded widget query</a>, <a href="../../apps/mobile/src/widgets/WidgetSyncBridge.tsx">sync bridge</a>, small/medium widget UI, timeline tests, settings tutorial</td><td><span class="status partial">Implemented slice</span> Small/medium Phase 1 is code-backed; the plan still reads mainly as pre-build work.</td><td>Cold-start freshness, physical-device behavior, signed/store build availability</td></tr>
+									<tr><td>Undo, snooze, item-title search</td><td>Shared undo helpers, web/mobile actions, and mobile search route</td><td><span class="status shipped">Implemented</span> The July 2 audit was updated to call these shipped on July 3; older gap summaries should not re-open them.</td><td>Regression coverage and user-level discoverability</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Audit age">
+							<p><a href="../../docs/product-gap-audit-2026-07-02.md">product-gap-audit-2026-07-02.md</a> is a dated snapshot, not a live backlog. Every finding should be checked against current code before scheduling; recurrence and the widget already demonstrate why.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Specified product extensions</h2>
+						<div class="card-grid">
+							<article class="card"><span class="status planned">Planned</span><h3>Capture detail</h3><p>Extract verified action links and payment amounts into reviewable detail. Open links; do not execute payments. Preserve evidence and label source-verified fields.</p><p><a href="../../docs/capture-detail-product-plan.md">Read the plan</a></p></article>
+							<article class="card"><span class="status planned">Planned</span><h3>Caregiver handoff link</h3><p>An expiring, read-only, live household slice for a caregiver who will not sign up. Large-text, zero-edit view; omit source messages and history.</p><p><a href="../../docs/caregiver-handoff-link-product-plan.md">Read the plan</a></p></article>
+							<article class="card"><span class="status planned">Planned</span><h3>Calendar subscription feed</h3><p>A revocable, per-member, provider-neutral ICS URL. One-way and read-only, with bounded windows and optional due items; not two-way sync.</p><p><a href="../../docs/ics-calendar-feed-product-plan.md">Read the plan</a></p></article>
+							<article class="card"><span class="status planned">Planned</span><h3>Share to Solenne</h3><p>OS share-sheet capture for text and images, including a “Snap flyer” path and Capture Review. Proposed image retention is seven days. No WhatsApp API dependency.</p><p><a href="../../docs/share-to-solenne-product-plan.md">Read the plan</a></p></article>
+						</div>
+						<h3>Important boundaries</h3>
+						<ul>
+							<li>Capture detail increases information quality; it must not turn Solenne into a payment executor or financial-advice product.</li>
+							<li>Caregiver links expose a deliberately projected slice, not a hidden household account and not message source material.</li>
+							<li>ICS is an export/subscription interface. Provider refresh cadence is outside Solenne's control, and v1 is not a conflict-resolving two-way calendar integration.</li>
+							<li>Share-sheet media introduces native extension, storage, deletion, metering, and privacy obligations; image ingestion should land in review before durable household state.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Dated gap audit: revalidate before planning</h2>
+						<p>The remaining July 2 observations are useful discovery inputs. They are grouped below by product job, with no assertion that each remains absent on July 11.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Area</th><th>Candidate gaps from the audit</th><th>Planning question</th></tr></thead>
+								<tbody>
+									<tr><td>Daily action</td><td>Per-item reminders and lead time; swipe actions; duplicate item; item sharing</td><td>Which repeated friction most affects week-two retention?</td></tr>
+									<tr><td>Email control</td><td>Search/filter, archive/delete, re-run extraction, attachment viewing</td><td>Which controls preserve trust without recreating a full email client?</td></tr>
+									<tr><td>Calendar</td><td>One-item ICS, custom alerts, swipe navigation, actionable location, week-start preference, external sync</td><td>What belongs in the native plan versus interoperable calendar surfaces?</td></tr>
+									<tr><td>Sol</td><td>Multiple conversation UI, voice, image input, stop/retry, copy</td><td>Which modality improves task completion rather than widening generic-chat scope?</td></tr>
+									<tr><td>Mobile quality</td><td>Dark mode, offline snapshot, app badge, locale hardcoding</td><td>Which platform expectation most damages trust when absent?</td></tr>
+									<tr><td>Collaboration</td><td>Adult filter/colors, comments, simple shared lists, caregiver access, data export</td><td>What helps a second adult act independently without creating social overhead?</td></tr>
+									<tr><td>Time and travel</td><td>Timezone transitions, quiet hours, travel scenarios</td><td>Which semantics must be decided before adding richer reminders and external calendars?</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Known obsolete rows">
+							<p>Do not copy “no recurrence,” “no widget,” or already-shipped undo/snooze/title-search findings into tickets. Validate symbols, behavior, and platform parity first.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Billing and trial program</h2>
+						<p>Billing is the largest cross-cutting program because it changes authentication, household ownership, usage caps, forwarding, external AI spend, web checkout, iOS purchase/restore, provider webhooks, support, marketing, and legal state.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Workstream</th><th>Repository status</th><th>What remains outside the claim</th></tr></thead>
+								<tbody>
+									<tr><td>Convex mirror and gates</td><td><span class="status shipped">Implemented dark</span> Billing tables/functions, access helper, webhook sync, usage caps, tests, and enforcement flag were recorded shipped dark June 18.</td><td>Production flag state, deployed webhook, mirror freshness, comp grant, and legacy cleanup</td></tr>
+									<tr><td>RevenueCat catalog</td><td><span class="status partial">Configured in docs</span> Project/apps/products/offerings are recorded as created.</td><td>Current dashboard state, credentials, intro offers, and live acceptance must be checked at provider</td></tr>
+									<tr><td>Web billing</td><td><span class="status shipped">Code complete</span> Purchases SDK bridge, settings UI, checkout preparation/sync, and management path exist.</td><td>Environment key, live checkout lifecycle, portal configuration, receipt/tax behavior</td></tr>
+									<tr><td>iOS billing</td><td><span class="status shipped">Code complete</span> RevenueCat bridge, identity mapping, billing settings, purchase/restore/manage behavior, and tests exist.</td><td>EAS environment, sandbox device, TestFlight/App Store, restore/account-switch production behavior</td></tr>
+									<tr><td>Metrics</td><td><span class="status partial">Instrumented</span> Billing lifecycle metrics code exists.</td><td>Provider/PostHog dashboard views, alerts, owner routing, and margin-threshold operating process</td></tr>
+									<tr><td>Marketing</td><td><span class="status shipped">Code complete</span> Pricing page and trial CTAs exist.</td><td>Price/legal consistency and actual public deployment</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout danger" data-label="Do not call billing launched">
+							<p>The active implementation and testing plans still leave production secrets, custom domain/webhook verification, sandbox acceptance, production comp/migration, monitoring, soak, and enforcement gates open. The repository does not establish that paid access is fully launched or enforced.</p>
+						</div>
+						<h3>Unresolved commercial architecture</h3>
+						<ul>
+							<li>Public pricing says $9.99/month and $79.99/year; the older canonical pricing HTML says $9/month and $79/year.</li>
+							<li>The pricing HTML and early plan text describe RevenueCat Managed Payments with Stripe as merchant of record; later implementation notes and <a href="../../docs/stripe-customer-portal-setup.md">stripe-customer-portal-setup.md</a> describe Solenne's own connected Stripe account and server-minted portal sessions.</li>
+							<li>Current code retains bounded withheld email for read-only households for 30 days; older plan language says unpaid inbound bodies are skipped before storage.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Launch gates</h2>
+						<p>These are outcome gates compiled from the billing strategy, implementation plan, testing plan, and must-test checklist. A checked box in code review is not a substitute for provider or production evidence.</p>
+						<div class="card-grid">
+							<article class="card"><span class="status verify">Gate 1</span><h3>Safety net</h3><ul><li>Automated billing and client tests green</li><li>Dark mode is a behaviorally safe no-op</li><li>Kill switch is known and exercised</li><li>Old households remain compatible</li></ul></article>
+							<article class="card"><span class="status verify">Gate 2</span><h3>Access semantics</h3><ul><li>Truth table covers trial, active, grace, expired, canceled, comp</li><li>Ingestion/LLM/caps behave as specified</li><li>Fail-open TTL and fail-closed boundaries tested</li><li>Owner and member experiences agree</li></ul></article>
+							<article class="card"><span class="status verify">Gate 3</span><h3>Provider lifecycle</h3><ul><li>Web and iOS sandbox purchase</li><li>Webhook and manual sync mirror correctly</li><li>Renewal, failure, grace, cancellation, refund</li><li>Duplicate/replayed events remain safe</li></ul></article>
+							<article class="card"><span class="status verify">Gate 4</span><h3>Identity and restore</h3><ul><li>Identified owner before checkout</li><li>Cross-device and cross-platform access</li><li>iOS restore and account switching</li><li>Owner-leaves and lapsed recovery support path</li></ul></article>
+							<article class="card"><span class="status verify">Gate 5</span><h3>Operations</h3><ul><li>Production secrets and custom domain</li><li>Webhook delivery/replay visibility</li><li>Dashboards, alerts, margin threshold</li><li>Legacy-cap cleanup and comp household</li></ul></article>
+							<article class="card"><span class="status verify">Gate 6</span><h3>Release</h3><ul><li>Production dark soak</li><li>Web enforcement decision independent of iOS store timing</li><li>iOS build approved and restore verified</li><li>Rollback retains mirror and diagnostics</li></ul></article>
+						</div>
+						<p>Source checklists: <a href="../../docs/free-trial-must-test-checklist.md">must-test checklist</a>, <a href="../../docs/free-trial-testing-plan.md">testing plan</a>, and <a href="../../docs/free-trial-implementation-plan.md">implementation plan</a>.</p>
+					</section>
+
+					<section>
+						<h2>Trust and public-launch gates</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Gate</th><th>Current risk</th><th>Definition of resolved</th></tr></thead>
+								<tbody>
+									<tr><td>Canonical price</td><td>$9 versus $9.99 monthly across docs, UI, and JSON-LD</td><td>Catalog, checkout, app UI, marketing, structured data, support, and terms use one approved value</td></tr>
+									<tr><td>Billing provider truth</td><td>Managed Payments and own-Stripe architectures both described</td><td>One operational model is documented with tax, portal, refund, privacy, and support ownership</td></tr>
+									<tr><td>Retention truth</td><td>30-day withheld storage conflicts with old “not stored” promise</td><td>Backend, settings/recovery UI, privacy, terms, and support agree</td></tr>
+									<tr><td>Eligibility</td><td>Adult-only terms versus copy about inviting kids</td><td>Account copy names adult members; kid metadata is explained separately</td></tr>
+									<tr><td>Geography</td><td>Terms exclude EEA/UK/Switzerland while planning assumes global tax reach</td><td>Product availability, checkout gating, marketing, and policy are deliberately aligned</td></tr>
+									<tr><td>Paid terms</td><td>Early-access/may-charge language versus renewable paid offer</td><td>Counsel-reviewed terms cover trial, renewal, cancellation, refunds, lapse, and provider responsibilities</td></tr>
+									<tr><td>Proof and AI claims</td><td>Illustrative reviews appear real; ads guarantee accuracy or obscure confirmation</td><td>Only verified proof remains and every AI claim preserves review/uncertainty</td></tr>
+									<tr><td>Taxonomy and category</td><td>Marketing types and calendar-first framing drift from core model</td><td>Examples use canonical item types and explain intake-to-action as the durable category</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Speculative opportunity set</h2>
+						<p><a href="../../docs/crazy-ideas.md">crazy-ideas.md</a> is explicitly an exploration document. Its concepts should remain hypotheses until discovery, privacy review, data-model fit, and success criteria turn one into an approved plan.</p>
+						<div class="card-grid">
+							<article class="card"><span class="status idea">Idea</span><h3>Household Memory</h3><p>Recall durable family facts and prior decisions so repeated planning starts with context rather than recollection.</p></article>
+							<article class="card"><span class="status idea">Idea</span><h3>Fact Vault + Autopilot</h3><p>Maintain source-backed facts and cautiously automate repeatable actions under reviewable policy.</p></article>
+							<article class="card"><span class="status idea">Idea</span><h3>Collision Radar</h3><p>Detect schedule, ownership, or logistics conflicts before they become missed handoffs.</p></article>
+							<article class="card"><span class="status idea">Idea</span><h3>Nana Line</h3><p>A low-friction communication surface for a caregiver who does not use the full app.</p></article>
+							<article class="card"><span class="status idea">Idea</span><h3>Fridge Mode</h3><p>An ambient household display that makes the current plan visible without opening a personal device.</p></article>
+							<article class="card"><span class="status idea">Idea</span><h3>Linked households</h3><p>Deliberate sharing between distinct tenancy/billing boundaries for complex family structures.</p></article>
+							<article class="card"><span class="status idea">Idea</span><h3>Wrapped</h3><p>A reflective household summary designed around contribution and relief—not competitive scoring.</p></article>
+							<article class="card"><span class="status idea">Idea</span><h3>Almanac</h3><p>A long-range memory of seasons, recurring obligations, and household rhythms.</p></article>
+						</div>
+						<div class="callout" data-label="Recorded preference">
+							<p>The exploration document identifies <strong>Household Memory</strong> and <strong>Fact Vault / Autopilot</strong> as its strongest bets. That is a strategic signal, not a delivery commitment.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Planning sequence and decision gates</h2>
+						<ol class="lead-list">
+							<li><strong>Close trust contradictions.</strong> Decide price, provider/tax architecture, withheld retention, eligibility, geography, paid legal terms, testimonials, and AI claims.</li>
+							<li><strong>Prove the billing lifecycle.</strong> Complete provider/device tests and production-dark operational gates before access enforcement.</li>
+							<li><strong>Re-audit the product gaps.</strong> Remove already-shipped rows and quantify the highest-frequency daily friction with support/usage evidence.</li>
+							<li><strong>Choose one retention improvement.</strong> Prioritize a coherent user outcome rather than a bundle of unrelated polish.</li>
+							<li><strong>Choose one reach extension.</strong> ICS, share capture, or caregiver handoff each expands the boundary differently; sequence based on the validated job.</li>
+							<li><strong>Graduate ideas deliberately.</strong> A speculative idea needs audience, problem, non-goals, privacy model, compatibility plan, metric, and rollback before implementation.</li>
+						</ol>
+					</section>
+
+					<section>
+						<h2>Primary sources</h2>
+						<ul class="source-list">
+							<li><a href="../../docs/product-gap-audit-2026-07-02.md"><code>product-gap-audit-2026-07-02.md</code></a><span>Dated gap snapshot; individual rows require current-code revalidation.</span></li>
+							<li><a href="../../docs/kid-tags-product-plan.md"><code>kid-tags-product-plan.md</code></a><span>Original product design; implementation status is now code-backed.</span></li>
+							<li><a href="../../docs/home-screen-widget-product-plan.md"><code>home-screen-widget-product-plan.md</code></a><span>Widget scope and rationale; Phase 1 implementation exists, external delivery unverified.</span></li>
+							<li><a href="../../docs/capture-detail-product-plan.md"><code>capture-detail-product-plan.md</code></a><span>Planned action-link and payment-detail enrichment.</span></li>
+							<li><a href="../../docs/caregiver-handoff-link-product-plan.md"><code>caregiver-handoff-link-product-plan.md</code></a><span>Planned read-only live caregiver slice.</span></li>
+							<li><a href="../../docs/ics-calendar-feed-product-plan.md"><code>ics-calendar-feed-product-plan.md</code></a><span>Planned revocable one-way calendar subscription.</span></li>
+							<li><a href="../../docs/share-to-solenne-product-plan.md"><code>share-to-solenne-product-plan.md</code></a><span>Planned native text and image capture extension.</span></li>
+							<li><a href="../../docs/free-trial-implementation-plan.md"><code>free-trial-implementation-plan.md</code></a><span>Billing code status, deviations, provider notes, and open rollout work.</span></li>
+							<li><a href="../../docs/free-trial-testing-plan.md"><code>free-trial-testing-plan.md</code></a><span>Cross-provider acceptance and production enforcement gates.</span></li>
+							<li><a href="../../docs/crazy-ideas.md"><code>crazy-ideas.md</code></a><span>Explicitly speculative opportunity set, not committed roadmap.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

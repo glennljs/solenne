@@ -4,14 +4,24 @@ Solenne is organized as a small `pnpm` workspace with a shared Convex backend.
 
 ## Structure
 
-- `apps/marketing`: public marketing site and waitlist flow
-- `apps/web`: signed-in web app scaffold
-- `apps/mobile`: Expo/mobile scaffold
+- `apps/marketing`: public acquisition, pricing, trust/legal, support, and blog site
+- `apps/web`: signed-in browser product
+- `apps/mobile`: Expo/native product for iOS and Android
+- `apps/evals`: local internal dashboard for offline LLM evaluations
 - `convex/`: shared backend and data model
-- `packages/`: shared runtime-neutral packages used across backend and tooling
+- `packages/`: shared runtime-neutral product, UI, and tooling contracts
 - `docs/`: active docs and archived planning material
 - `evals/`: standalone evaluation harnesses and fixture corpora
-- `prototype/`: static reference prototypes
+- `maestro/`: future installed-app smoke-flow contract
+- `marketing-prototype/`: historical static marketing reference
+
+## Project Wiki
+
+Open [`docs/wiki/index.html`](docs/wiki/index.html) directly in a browser for the
+comprehensive product and engineering reference. It covers product decisions,
+features and platform status, architecture, data model, backend APIs, web,
+mobile, marketing, billing, notifications, security, operations, tests/evals,
+roadmap, and developer onboarding.
 
 ## Commands
 

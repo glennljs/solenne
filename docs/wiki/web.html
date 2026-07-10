@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Implementation reference for the Solenne signed-in web application.">
+		<title>Web Application — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="web">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>Product surfaces</span></div>
+					<p class="page-kicker">Signed-in browser client</p>
+					<h1>Web application</h1>
+					<p class="page-lede">The code-backed guide to <code>apps/web</code>: boot and provider wiring, route ownership, product behavior, Convex data loading, billing and telemetry bridges, tests, deployment, and the edges an engineer should treat carefully.</p>
+					<div class="page-meta">
+						<span><strong>Status</strong> <span class="status shipped">Current</span></span>
+						<span><strong>Runtime</strong> React 19.2.4 · Vite 8</span>
+						<span><strong>Backend</strong> Convex + Convex Auth</span>
+						<span><strong>Tests</strong> 23 tracked files</span>
+					</div>
+
+					<section>
+						<h2>Current status and ownership</h2>
+						<p><code>apps/web</code> is the current authenticated browser product, not a placeholder. It owns browser navigation, responsive shell behavior, authentication screens, onboarding, inbox and candidate review, planning drawers, calendar, email inspection, Ask Sol, billing and settings. Persistent state, tenancy, provider actions, usage enforcement, and authoritative business rules remain in Convex or shared packages.</p>
+						<div class="callout warning" data-label="Documentation drift">
+							<p>The root README still calls the browser client a scaffold. Current routes, components, integrations, and tests contradict that label. Treat the implementation and the nearest <a href="../../apps/web/AGENTS.md"><code>apps/web/AGENTS.md</code></a> as the active engineering contract.</p>
+						</div>
+						<div class="metric-grid">
+							<div class="metric"><span class="metric-value">5</span><span class="metric-label">Primary navigation destinations</span></div>
+							<div class="metric"><span class="metric-value">100</span><span class="metric-label">Inbox items and candidates prefetched</span></div>
+							<div class="metric"><span class="metric-value">50</span><span class="metric-label">Ask messages initially prefetched</span></div>
+							<div class="metric"><span class="metric-value">25</span><span class="metric-label">Emails in the first page</span></div>
+						</div>
+					</section>
+
+					<section>
+						<h2>Runtime topology</h2>
+						<div class="flow" aria-label="Web application boot sequence">
+							<div class="flow-step"><span class="flow-number">01 · Boot</span><strong>Validate environment</strong><span>Require the Convex URL; initialize production telemetry conditionally.</span></div>
+							<div class="flow-step"><span class="flow-number">02 · Data</span><strong>Connect clients</strong><span>ConvexReactClient, ConvexQueryClient, and TanStack QueryClient.</span></div>
+							<div class="flow-step"><span class="flow-number">03 · Context</span><strong>Install providers</strong><span>Auth, PostHog, Meta, RevenueCat, errors, Suspense, and router.</span></div>
+							<div class="flow-step"><span class="flow-number">04 · Gate</span><strong>Resolve identity</strong><span>Public auth routes or the authenticated onboarding/application boundary.</span></div>
+							<div class="flow-step"><span class="flow-number">05 · Render</span><strong>Load route data</strong><span>Best-effort loaders warm reactive Convex queries before the screen mounts.</span></div>
+						</div>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Layer</th><th>Implementation</th><th>Responsibility</th></tr></thead>
+								<tbody>
+									<tr><td>Entry point</td><td><a href="../../apps/web/src/main.tsx"><code>src/main.tsx</code></a></td><td>Requires <code>VITE_CONVEX_URL</code>, creates Convex/TanStack clients, connects them, and renders the typed router under React Strict Mode.</td></tr>
+									<tr><td>Router</td><td><a href="../../apps/web/src/router.ts"><code>src/router.ts</code></a></td><td>Supplies Convex and QueryClient context to TanStack Router; file routes are generated with automatic code splitting.</td></tr>
+									<tr><td>Root route</td><td><a href="../../apps/web/src/routes/__root.tsx"><code>src/routes/__root.tsx</code></a></td><td>Installs session persistence, Convex Auth, PostHog, Meta attribution/conversion, telemetry, RevenueCat sync, error boundary, Suspense, and toast infrastructure.</td></tr>
+									<tr><td>Auth boundary</td><td><a href="../../apps/web/src/routes/_auth.tsx"><code>src/routes/_auth.tsx</code></a></td><td>Redirects unauthenticated users and diverts incomplete household setup to onboarding without losing invite context.</td></tr>
+									<tr><td>Application shell</td><td><a href="../../apps/web/src/routes/_auth/_layout.tsx"><code>src/routes/_auth/_layout.tsx</code></a></td><td>Desktop sidebar, mobile top bar/drawer, product tour, read-only notice, beta feedback, and nested route outlet.</td></tr>
+									<tr><td>Shared UI</td><td><a href="../../packages/ui/src/index.ts"><code>@solenne/ui</code></a></td><td>Radix-backed primitives and recipes. React is a peer, not a bundled runtime dependency.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout info" data-label="React singleton rule">
+							<p>Browser applications use React and React DOM 19.2.4. Vite must continue to deduplicate both packages, and <code>@solenne/ui</code> must retain them as peers. After relevant dependency or Vite changes, run <code>pnpm check:react-singleton</code> plus the web typecheck.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Route map</h2>
+						<p>The root path is a decision route: authenticated users go to Inbox and signed-out users go to sign-in. Five destinations appear in the main shell navigation: Inbox, Ask Sol, Calendar, Emails, and Settings.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>URL</th><th>Access</th><th>Owner</th><th>Behavior</th></tr></thead>
+								<tbody>
+									<tr><td><code>/</code></td><td><span class="status shipped">Public decision</span></td><td><a href="../../apps/web/src/routes/index.tsx"><code>routes/index.tsx</code></a></td><td>Resolves authentication and redirects to Inbox or sign-in.</td></tr>
+									<tr><td><code>/sign-in</code>, <code>/sign-up</code></td><td>Public</td><td><a href="../../apps/web/src/routes/sign-in.tsx"><code>sign-in.tsx</code></a>, <a href="../../apps/web/src/routes/sign-up.tsx"><code>sign-up.tsx</code></a></td><td>Password and Google authentication with redirect/invite handoff state.</td></tr>
+									<tr><td><code>/verify-email</code></td><td>Public</td><td><a href="../../apps/web/src/routes/verify-email.tsx"><code>verify-email.tsx</code></a></td><td>Code or link verification, resend, status feedback, and completion redirect.</td></tr>
+									<tr><td><code>/accept-invite</code></td><td>Public handoff</td><td><a href="../../apps/web/src/routes/accept-invite.tsx"><code>accept-invite.tsx</code></a></td><td>Prepares an invitation handoff, then routes through signup or onboarding.</td></tr>
+									<tr><td><code>/onboarding</code></td><td>Authenticated</td><td><a href="../../apps/web/src/routes/_auth/onboarding.tsx"><code>_auth/onboarding.tsx</code></a></td><td>Household owner/joiner setup, forwarding, and owner paywall path.</td></tr>
+									<tr><td><code>/inbox</code></td><td>Authenticated shell</td><td><a href="../../apps/web/src/routes/_auth/_layout/inbox.tsx"><code>inbox.tsx</code></a></td><td>Review candidates, action list, upcoming items, filters, search, create/edit, and read-only/cap states.</td></tr>
+									<tr><td><code>/ask</code></td><td>Authenticated shell</td><td><a href="../../apps/web/src/routes/_auth/_layout/ask.tsx"><code>ask.tsx</code></a></td><td>Ask Sol transcript, suggestions, streaming state, and confirmable write proposals.</td></tr>
+									<tr><td><code>/calendar</code></td><td>Authenticated shell</td><td><a href="../../apps/web/src/routes/_auth/_layout/calendar.tsx"><code>calendar.tsx</code></a></td><td>Month, week, and day planning views with filters and item drawer.</td></tr>
+									<tr><td><code>/emails</code>, <code>/emails/:messageId</code></td><td>Authenticated shell</td><td><a href="../../apps/web/src/routes/_auth/_layout/emails.index.tsx"><code>emails.index.tsx</code></a>, <a href="../../apps/web/src/routes/_auth/_layout/emails.$messageId.tsx"><code>emails.$messageId.tsx</code></a></td><td>Paginated history, sanitized detail, candidates, evidence, and feedback.</td></tr>
+									<tr><td><code>/settings</code></td><td>Authenticated shell</td><td><a href="../../apps/web/src/routes/_auth/_layout/settings.tsx"><code>settings.tsx</code></a></td><td>Account, billing, notifications, connections, household, and help.</td></tr>
+									<tr><td><code>/design</code></td><td><span class="status internal">Development</span></td><td><a href="../../apps/web/src/routes/design.tsx"><code>design.tsx</code></a></td><td>Shared UI gallery; redirects away in production.</td></tr>
+									<tr><td><code>/dev-assistant</code></td><td><span class="status risk">Internal risk</span></td><td><a href="../../apps/web/src/routes/_auth/_layout/dev-assistant.tsx"><code>dev-assistant.tsx</code></a></td><td>Authenticated manual quick-create/assistant exercise page; unlike <code>/design</code>, no environment guard is evident.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Authentication and onboarding</h2>
+						<div class="card-grid">
+							<article class="card"><span class="status shipped">Shipped</span><h3>Password and Google</h3><p>The shared auth form supports email/password sign-in and signup, Google OAuth, deployment-aware redirect state, readable backend error mapping, and legal copy.</p></article>
+							<article class="card"><span class="status partial">Partial</span><h3>Apple on web</h3><p>An Apple handler remains in the auth component, but its button is commented out. Do not describe web Apple sign-in as an active user-facing capability.</p></article>
+							<article class="card"><span class="status shipped">Shipped</span><h3>Email verification</h3><p>Six-digit entry, link-aware completion, resend, status feedback, and authentication completion redirects share typed helper logic and tests.</p></article>
+							<article class="card"><span class="status shipped">Shipped</span><h3>Session choice</h3><p>“Remember me” chooses local storage; otherwise auth state uses session storage. The persistence bridge restores the selected mode before Convex Auth starts.</p></article>
+						</div>
+						<p>Onboarding resolves invitation state before asking the user to create or join a household. Owners choose simple forwarding or an advanced Gmail filter/verification path. Joiners bypass owner-only billing setup. An unentitled owner may skip the RevenueCat paywall and enter the product in read-only mode.</p>
+						<ul class="source-list">
+							<li><a href="../../apps/web/src/components/PasswordAuthForm.tsx"><code>components/PasswordAuthForm.tsx</code></a><span>Password, OAuth, remember-me, and provider button behavior.</span></li>
+							<li><a href="../../apps/web/src/lib/authSessionPersistence.ts"><code>lib/authSessionPersistence.ts</code></a><span>Local/session storage policy and deployment-aware keys.</span></li>
+							<li><a href="../../apps/web/src/components/routes/onboarding"><code>components/routes/onboarding/</code></a><span>Household, invite, forwarding, and paywall UI.</span></li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Inbox and planning</h2>
+						<p>The operational inbox combines three concerns in one surface: pending extraction review, confirmed actionable work, and upcoming informational events. The controller subscribes to the current user, household, members, candidates, items, forwarding state, and access limits; presentation components keep sectioning and row behavior separate.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Area</th><th>User behavior</th><th>Implementation boundary</th></tr></thead>
+								<tbody>
+									<tr><td>Candidate queue</td><td>Open evidence, edit, approve, dismiss, restore, flag, or change kid context.</td><td><a href="../../apps/web/src/components/routes/inbox/CandidateQueue.tsx"><code>CandidateQueue.tsx</code></a> and the planning drawer host.</td></tr>
+									<tr><td>Activation</td><td>See forwarding, first email, first approval, and household-partner milestones plus first-candidate guidance.</td><td><a href="../../apps/web/src/components/routes/inbox/ActivationChecklist.tsx"><code>ActivationChecklist.tsx</code></a>.</td></tr>
+									<tr><td>Sections</td><td>Overdue, needs action, upcoming/later FYI, and recently done; dismissed items stay hidden.</td><td>Shared grouping from <a href="../../packages/items/src/index.ts"><code>@solenne/items</code></a> with web display adapters.</td></tr>
+									<tr><td>Find and focus</td><td>Search by title and filter by responsible adult or kid.</td><td>Household-scoped backend results; analytics does not transmit kid IDs.</td></tr>
+									<tr><td>Quick actions</td><td>Complete, reopen, snooze until tomorrow/next week, and undo.</td><td>Row action menu, controller mutations, and toast-level undo state.</td></tr>
+									<tr><td>Create and edit</td><td>Set title, type, actionability, owner, kid, timing, all-day, location, notes, and recurrence.</td><td><a href="../../apps/web/src/components/planning/PlanningItemDrawer.tsx"><code>PlanningItemDrawer.tsx</code></a> plus shared planning contracts.</td></tr>
+									<tr><td>Natural language</td><td>Parse one draft into the form or review several drafts and add them together.</td><td><a href="../../apps/web/src/components/planning/QuickCreateCreateBody.tsx"><code>QuickCreateCreateBody.tsx</code></a>; AI caps and clarification are surfaced.</td></tr>
+									<tr><td>Recurring scope</td><td>Choose only this occurrence or this-and-future when saving/dismissing a recurring item.</td><td><a href="../../apps/web/src/components/planning/EditScopeDialog.tsx"><code>EditScopeDialog.tsx</code></a>.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout" data-label="Trust model">
+							<p>Extraction candidates are never silently promoted. The source email and evidence remain inspectable, and manual edits happen before approval. Natural-language creation similarly exposes editable drafts before persistence.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Calendar and emails</h2>
+						<div class="card-grid">
+							<article class="card"><span class="status shipped">Calendar</span><h3>Month, week, and day</h3><p>Household-local ranges, previous/next navigation, adjacent-range prefetch, assignee/kid filters, create-from-date actions, a responsive view renderer, and a shared planning drawer.</p></article>
+							<article class="card"><span class="status shipped">Email list</span><h3>Paginated history</h3><p>The first 25 messages are prefetched. Empty households receive forwarding/Gmail setup guidance; subsequent pages load through the route screen.</p></article>
+							<article class="card"><span class="status shipped">Email detail</span><h3>Review with provenance</h3><p>Header metadata, extraction candidates, promoted items, source evidence, missed-extraction feedback, and optional evidence highlighting live alongside the message body.</p></article>
+							<article class="card"><span class="status shipped">Content safety</span><h3>Sanitized body viewer</h3><p>DOMPurify removes executable or embedding elements and event handlers. A shadow root isolates content, remote images are opt-in, and opened links receive safe target/relationship behavior.</p></article>
+						</div>
+						<ul class="source-list">
+							<li><a href="../../apps/web/src/components/routes/calendar"><code>components/routes/calendar/</code></a><span>Calendar view model, controls, renderers, agendas, and planning drawer.</span></li>
+							<li><a href="../../apps/web/src/components/routes/emails/EmailListPage.tsx"><code>EmailListPage.tsx</code></a><span>History, pagination, empty state, and forwarding call to action.</span></li>
+							<li><a href="../../apps/web/src/components/routes/emails/EmailBodyViewer.tsx"><code>EmailBodyViewer.tsx</code></a><span>Sanitization, shadow DOM, link handling, images, and highlighting.</span></li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Ask Sol</h2>
+						<p>Ask Sol uses one private thread per user and household. The first 50 streamed messages, thread metadata, suggestions, and pending proposals are warmed before render. Earlier messages paginate into the transcript. Clearing a thread removes its messages and pending proposals; already-confirmed planning items remain.</p>
+						<div class="flow" aria-label="Ask Sol write flow">
+							<div class="flow-step"><span class="flow-number">01 · Ask</span><strong>Send a turn</strong><span>Idempotent request with household-scoped context.</span></div>
+							<div class="flow-step"><span class="flow-number">02 · Reason</span><strong>Read or draft</strong><span>Answer directly or construct structured write proposals.</span></div>
+							<div class="flow-step"><span class="flow-number">03 · Review</span><strong>Show the change</strong><span>Labels, summaries, diffs, edits, and grouped controls.</span></div>
+							<div class="flow-step"><span class="flow-number">04 · Decide</span><strong>Confirm or reject</strong><span>Apply one/all, reject one/all, or revise a creation proposal.</span></div>
+							<div class="flow-step"><span class="flow-number">05 · Apply</span><strong>Validate again</strong><span>Backend checks tenancy, item state, and proposal freshness.</span></div>
+						</div>
+						<p>Proposal kinds cover item creation, update, status, assignment, dismissal, bulk item action, and restoration. Read-only answers need no confirmation; every write remains pending until the user acts. Usage-cap and working states are visible in the transcript.</p>
+						<ul class="source-list">
+							<li><a href="../../apps/web/src/components/routes/ask/AskPage.tsx"><code>AskPage.tsx</code></a><span>Thread creation, clear behavior, data wiring, and page-level states.</span></li>
+							<li><a href="../../apps/web/src/components/routes/ask/AskTranscript.tsx"><code>AskTranscript.tsx</code></a><span>Streaming transcript, pagination, suggestions, Markdown, and working indicator.</span></li>
+							<li><a href="../../apps/web/src/components/routes/ask/AssistantProposalCard.tsx"><code>AssistantProposalCard.tsx</code></a><span>Visible proposal contract and confirmation controls.</span></li>
+							<li><a href="../../packages/planning/src/assistant.ts"><code>packages/planning/src/assistant.ts</code></a><span>Cross-platform labels, summaries, acknowledgements, diffs, and quick-create helpers.</span></li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Settings, billing, and access</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Tab</th><th>Controls</th><th>Ownership and restrictions</th></tr></thead>
+								<tbody>
+									<tr><td>Account</td><td>Name/profile, scheduled deletion, deletion cancellation, sign out.</td><td>Personal state; backend performs subscription-aware deletion lifecycle.</td></tr>
+									<tr><td>Billing</td><td>Status, period, plan choice, purchase, management portal, usage/caps.</td><td>Household owner gated. RevenueCat prices override the shared fallback when available.</td></tr>
+									<tr><td>Notifications</td><td>Email master, processing receipts, due, assignment, digest, reminder hour.</td><td>Preferences are personal; reminder choices run from 06:00–22:00 in household time.</td></tr>
+									<tr><td>Connections</td><td>Forwarding address, simple setup, advanced Gmail filter/verification help.</td><td>Household intake configuration; this is forwarding-first rather than Gmail inbox OAuth.</td></tr>
+									<tr><td>Household</td><td>Members, invites, kids/aliases/colors/archive, name, timezone, date format.</td><td>Destructive and household-wide controls are owner gated.</td></tr>
+									<tr><td>Help</td><td>Replay product tour and contact support.</td><td>Tour completion is persisted but can be intentionally reset for replay.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>The shared plan contract exposes a $9.99 monthly fallback, 14-day trial, and monthly caps of 250 processed emails, 75 image extractions, and 250 AI actions. Live web pricing is sourced from RevenueCat when configured. A lapsed or skipped household retains read access while creation, invitations, and paid processing are gated by backend entitlement checks.</p>
+						<div class="callout warning" data-label="External verification">
+							<p>Billing code does not prove production RevenueCat products, Stripe portal configuration, webhook delivery, or store approval. Treat those as operational acceptance checks; see <a href="billing.html">Billing &amp; entitlements</a>.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Data loading and state strategy</h2>
+						<p>Convex remains the reactive source of truth. <code>@convex-dev/react-query</code> maps typed Convex query options into TanStack Query so route loaders can prefetch without replacing subscriptions. Prefetch failures are intentionally best-effort: a route may still mount and let its live query resolve.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Destination</th><th>Warm data</th><th>Source</th></tr></thead>
+								<tbody>
+									<tr><td>Inbox</td><td>Household, members, 100 candidates, 100 items.</td><td><a href="../../apps/web/src/lib/inboxPrefetch.ts"><code>lib/inboxPrefetch.ts</code></a></td></tr>
+									<tr><td>Emails</td><td>First page of 25 messages.</td><td><a href="../../apps/web/src/lib/emailListPrefetch.ts"><code>lib/emailListPrefetch.ts</code></a></td></tr>
+									<tr><td>Ask</td><td>Suggestions, threads, first 50 messages, proposals.</td><td><a href="../../apps/web/src/lib/askPrefetch.ts"><code>lib/askPrefetch.ts</code></a></td></tr>
+									<tr><td>Settings</td><td>User, household, members, forwarding, billing, invites, notification preferences, extraction/image/AI usage.</td><td><a href="../../apps/web/src/lib/settingsPrefetch.ts"><code>lib/settingsPrefetch.ts</code></a></td></tr>
+									<tr><td>Calendar</td><td>Current range plus adjacent range warming during navigation.</td><td><a href="../../apps/web/src/routes/_auth/_layout/calendar.tsx"><code>calendar route</code></a></td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p><a href="../../apps/web/src/lib/convexQuery.ts"><code>lib/convexQuery.ts</code></a> is the typed adapter. Avoid creating a second client cache or moving authorization decisions into loaders; UI caches are performance layers, not tenancy boundaries.</p>
+					</section>
+
+					<section>
+						<h2>Analytics, attribution, and UI safety</h2>
+						<div class="card-grid">
+							<article class="card"><span class="status shipped">PostHog</span><h3>Identified product telemetry</h3><p>Production-only initialization, identified-person profiles, session recording, household grouping, and typed events from <code>@solenne/analytics</code>.</p></article>
+							<article class="card"><span class="status shipped">Meta</span><h3>Acquisition attribution</h3><p>Production/configuration-gated Pixel events plus stored UTM and ad-click context. Signup conversion bridges browser and backend event paths.</p></article>
+							<article class="card"><span class="status shipped">Product tour</span><h3>Guided activation</h3><p>Active provider, empty-inbox demo rows, complete/skip/reset mutations, and Help replay. Its archived design contract is historical, but the current component is not.</p></article>
+							<article class="card"><span class="status partial">Accessibility</span><h3>Strong primitives, manual acceptance</h3><p>Semantic form labels, keyboard-capable Radix primitives, focusable navigation, live statuses, and error boundaries are present. Automated coverage is not a substitute for keyboard, screen-reader, zoom, and contrast checks.</p></article>
+						</div>
+						<ul class="source-list">
+							<li><a href="../../apps/web/src/lib/posthog.ts"><code>lib/posthog.ts</code></a><span>Production PostHog configuration and privacy-sensitive defaults.</span></li>
+							<li><a href="../../apps/web/src/components/TelemetryBridge.tsx"><code>components/TelemetryBridge.tsx</code></a><span>User identification, email-domain property, and household grouping.</span></li>
+							<li><a href="../../apps/web/src/lib/metaAttribution.ts"><code>lib/metaAttribution.ts</code></a><span>Attribution capture and sanitized browser context.</span></li>
+							<li><a href="../../apps/web/src/components/ProductTour.tsx"><code>components/ProductTour.tsx</code></a><span>Current tour state machine and demo experience.</span></li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Build, tests, and deployment</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Concern</th><th>Contract</th><th>Notes</th></tr></thead>
+								<tbody>
+									<tr><td>Development</td><td><code>pnpm dev:web</code></td><td>Runs Vite through the workspace package script. Repository instructions prohibit agents from starting it during implementation checks.</td></tr>
+									<tr><td>Typecheck</td><td><code>pnpm --filter @solenne/web typecheck</code></td><td>Strict TypeScript, no emit.</td></tr>
+									<tr><td>Unit/component tests</td><td><code>pnpm test:web</code></td><td>Vitest + jsdom + Testing Library; 23 tracked files.</td></tr>
+									<tr><td>Coverage gate</td><td>55% statements · 60% lines · 50% functions · 50% branches</td><td>Configured in <a href="../../apps/web/vite.config.ts"><code>apps/web/vite.config.ts</code></a>.</td></tr>
+									<tr><td>Build</td><td><code>tsc --noEmit &amp;&amp; vite build</code></td><td>Route generation/code splitting and shared source aliases are part of the Vite build.</td></tr>
+									<tr><td>Deployment</td><td>Netlify + Convex deploy</td><td>The web Netlify command runs <code>convex deploy</code> around the web build, publishes <code>apps/web/dist</code>, and installs an SPA fallback.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Coverage includes auth verification/errors, route redirects and shell, onboarding forms, planning drawers/quick create, Ask proposals, calendar models, email candidates, inbox sectioning/read-only/caps/tour data, logger/PostHog, product tour, and settings routes. No browser end-to-end suite or general CI workflow was found in this scope.</p>
+					</section>
+
+					<section>
+						<h2>Known risks and change checklist</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Risk</th><th>Status</th><th>Engineering response</th></tr></thead>
+								<tbody>
+									<tr><td>Internal assistant route can be known-address accessed in production.</td><td><span class="status risk">Verify</span></td><td>Environment-gate or remove <code>/dev-assistant</code> before treating it as safe internal tooling.</td></tr>
+									<tr><td>Provider code is not release evidence.</td><td><span class="status verify">External</span></td><td>Verify RevenueCat, Stripe portal, PostHog, Meta, Netlify, and Convex environment state separately.</td></tr>
+									<tr><td>React duplication can break hooks at runtime.</td><td><span class="status risk">Guarded</span></td><td>Keep Vite dedupe and UI peer dependencies; run the singleton checker after dependency changes.</td></tr>
+									<tr><td>Read-only behavior spans client and backend.</td><td><span class="status partial">Cross-cutting</span></td><td>Preserve existing visibility and ordinary item mutations while the backend gates inbound extraction and model processing; test both notice and processing behavior.</td></tr>
+									<tr><td>Route/component tests are not full interaction coverage.</td><td><span class="status partial">Gap</span></td><td>Manually exercise keyboard, responsive shell, email content, billing, and critical onboarding flows.</td></tr>
+									<tr><td>Root lint does not cover the entire monorepo.</td><td><span class="status risk">Tooling</span></td><td>Web is included by Biome, but do not infer package/evals coverage from a successful root lint.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<ol class="lead-list">
+							<li><strong>Read local guidance.</strong> Preserve SLAP behavior, shared UI conventions, and launched-app backward compatibility.</li>
+							<li><strong>Keep authorization server-side.</strong> Route gates improve UX; Convex membership and entitlement checks remain authoritative.</li>
+							<li><strong>Reuse shared contracts.</strong> Planning, items, calendar, timezones, analytics, constants, and UI are intentionally cross-surface.</li>
+							<li><strong>Verify proportionally.</strong> Typecheck and targeted tests are the floor; cross-app React or shared UI changes require the singleton check and visual QA.</li>
+						</ol>
+					</section>
+
+					<section>
+						<h2>Source anchors</h2>
+						<ul class="source-list">
+							<li><a href="../../apps/web/AGENTS.md"><code>apps/web/AGENTS.md</code></a><span>Application ownership, component conventions, compatibility, and testing expectations.</span></li>
+							<li><a href="../../apps/web/package.json"><code>apps/web/package.json</code></a><span>Runtime dependencies and package commands.</span></li>
+							<li><a href="../../apps/web/vite.config.ts"><code>apps/web/vite.config.ts</code></a><span>React dedupe, aliases, router generation, Tailwind, tests, and coverage.</span></li>
+							<li><a href="../../apps/web/src/routeTree.gen.ts"><code>apps/web/src/routeTree.gen.ts</code></a><span>Generated route inventory; regenerate through the router plugin rather than editing.</span></li>
+							<li><a href="../../apps/web/src/components"><code>apps/web/src/components/</code></a><span>Current shell, product, route, planning, telemetry, auth, and internal UI implementation.</span></li>
+							<li><a href="../../apps/web/src/lib"><code>apps/web/src/lib/</code></a><span>Prefetch, analytics, auth, billing, logging, Meta, PostHog, and shared client helpers.</span></li>
+							<li><a href="../../apps/web/netlify.toml"><code>apps/web/netlify.toml</code></a><span>Production build/publish and SPA redirect contract.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

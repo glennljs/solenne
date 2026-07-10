@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Solenne system architecture, monorepo boundaries, runtime topology, and data flows.">
+		<title>System Architecture — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="architecture">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>System</span></div>
+					<p class="page-kicker">Engineering map</p>
+					<h1>System architecture</h1>
+					<p class="page-lede">Solenne is a pnpm monorepo with three customer-facing React clients, one local evaluation client, a shared Convex backend, and runtime-neutral domain packages. The household is the dominant tenancy, collaboration, time, and billing boundary.</p>
+					<div class="page-meta">
+						<span><strong>Backend</strong> Convex 1.39.1 pin</span>
+						<span><strong>Browser</strong> React 19.2.4 + Vite</span>
+						<span><strong>Native</strong> Expo 57 + React 19.2.3</span>
+						<span><strong>Workspace</strong> pnpm + TypeScript</span>
+					</div>
+
+					<section>
+						<h2>Architecture at a glance</h2>
+						<div class="system-map" aria-label="Runtime architecture">
+							<div class="system-node"><span class="system-node-label">solenne.life</span><strong>Marketing</strong><p>Static prerendered React acquisition, content, pricing, trust, and legal surface on Netlify.</p></div>
+							<div class="system-node"><span class="system-node-label">app.solenne.life</span><strong>Web</strong><p>Authenticated Vite SPA with TanStack Router/Query, Convex Auth, RevenueCat Web, and PostHog.</p></div>
+							<div class="system-node"><span class="system-node-label">life.solenne.mobile</span><strong>Mobile</strong><p>Expo Router client for iOS/Android, native tabs, SecureStore, push, RevenueCat iOS, OTA, and widget.</p></div>
+							<div class="system-node core wide"><span class="system-node-label">Shared system of record and orchestration</span><strong>Convex</strong><p>Reactive queries and transactional mutations, Node/provider actions, Auth, Agent, HTTP webhooks, scheduled jobs, storage schema, billing mirror, notifications, and migrations.</p></div>
+							<div class="system-node"><span class="system-node-label">Inbound + outbound mail</span><strong>Resend</strong><p>Household email routing, inbound webhook/payload fetch, and notification delivery.</p></div>
+							<div class="system-node"><span class="system-node-label">AI provider router</span><strong>OpenRouter</strong><p>Email/attachment extraction, quick create, and Sol; downstream model selected by environment.</p></div>
+							<div class="system-node"><span class="system-node-label">Commerce</span><strong>RevenueCat + Stripe</strong><p>Cross-platform entitlement authority, web billing/store products, portal sessions, and lifecycle webhooks.</p></div>
+							<div class="system-node"><span class="system-node-label">Measurement</span><strong>PostHog + Meta</strong><p>Product events, privacy-reduced LLM traces, browser/mobile attribution, and hashed signup conversions.</p></div>
+							<div class="system-node"><span class="system-node-label">Mobile delivery</span><strong>Expo / EAS</strong><p>Native builds, push tokens, OTA update channels, and iOS widget integration.</p></div>
+							<div class="system-node"><span class="system-node-label">Operator signal</span><strong>Telegram</strong><p>Optional owner alerts for signups and recognized production billing lifecycle events.</p></div>
+						</div>
+						<div class="callout" data-label="Key property">
+							<p>There is no separate application server. Clients speak to the Convex deployment; provider callbacks enter through narrow Convex HTTP actions; external calls and long-running work execute as actions or scheduled internal functions.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Repository map and ownership</h2>
+						<div class="file-tree">solenne/
+├── apps/
+│   ├── marketing/       # public static acquisition + trust site
+│   ├── web/             # signed-in browser product
+│   ├── mobile/          # Expo/native product
+│   └── evals/           # local-only email eval dashboard + API
+├── convex/              # shared schema, auth, APIs, jobs, provider actions
+├── packages/            # 10 runtime-neutral shared contracts
+├── docs/                # active plans, this wiki, and archived docs/old
+├── evals/               # offline email, quick-create, and assistant harnesses
+├── maestro/             # future installed-app smoke-flow contract
+├── marketing-prototype/ # static historical/reference artifact
+├── scripts/             # singleton, icon, and Apple-secret tooling
+├── .github/workflows/   # focused automation, not general CI
+├── .agents/             # repository-local agent workflow skills
+└── root config          # pnpm, TypeScript, Biome, Turbo, Vitest, env example</div>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Boundary</th><th>Owns</th><th>Must not own</th></tr></thead>
+								<tbody>
+									<tr><td><code>apps/marketing</code></td><td>Unauthenticated acquisition, public pricing/trust/legal/support, SEO content</td><td>Signed-in household workflows or backend business logic</td></tr>
+									<tr><td><code>apps/web</code></td><td>Browser product routing, presentation, prefetch/caching, web provider bridges</td><td>Public marketing or shared backend rules</td></tr>
+									<tr><td><code>apps/mobile</code></td><td>Native navigation, storage, push, widgets, purchase UI, device affordances</td><td>Web-only React UI or duplicated backend rules</td></tr>
+									<tr><td><code>apps/evals</code></td><td>Local process-control and artifact-inspection UI</td><td>Convex or production runtime behavior</td></tr>
+									<tr><td><code>convex</code></td><td>System of record, authorization, state transitions, provider orchestration</td><td>Frontend state or canonical docs</td></tr>
+									<tr><td><code>packages</code></td><td>Intentionally shared, runtime-neutral contracts and pure domain logic</td><td>App-to-app imports or provider secrets</td></tr>
+									<tr><td><code>evals</code></td><td>Synthetic corpora, runners, scorers, ignored run artifacts</td><td>Production decisions merely because a model scored well locally</td></tr>
+									<tr><td><code>docs</code></td><td>Current product/implementation guidance and archived history</td><td>Executable runtime behavior</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Layering and dependency direction</h2>
+						<ol class="lead-list">
+							<li><strong>Presentation layers</strong> own route composition, interaction, and platform affordances. They consume Convex references and shared package contracts.</li>
+							<li><strong>Runtime-neutral packages</strong> own deterministic calculations used by more than one surface: dates, recurrence, item grouping, planning validation, invite copy, analytics types, and UI tokens.</li>
+							<li><strong>Convex public functions</strong> are the client API. They validate arguments, derive identity server-side, enforce membership/ownership, and commit transactions.</li>
+							<li><strong>Convex internal functions</strong> are the orchestration substrate for actions, webhooks, jobs, metering, migrations, and state-machine continuations.</li>
+							<li><strong>External providers</strong> never become client-side authorization authorities. Provider state is verified or mirrored server-side before product access changes.</li>
+						</ol>
+						<div class="callout info" data-label="No sibling coupling">
+							<p>Apps do not import from one another. Shared behavior moves into a package deliberately. Mobile may import <code>@solenne/ui/tokens</code>, but must not import the web React component entry point.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>State ownership</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>State</th><th>Authority</th><th>Client behavior</th></tr></thead>
+								<tbody>
+									<tr><td>Identity and sessions</td><td>Convex Auth + provider verification</td><td>Web chooses local/session token storage; mobile uses SecureStore.</td></tr>
+									<tr><td>Household membership and roles</td><td>Convex tables + helper guards</td><td>Routes query current household and never trust a supplied user ID for auth.</td></tr>
+									<tr><td>Messages, candidates, items, events</td><td>Convex</td><td>Reactive read surfaces; mutations perform server validation and audit writes.</td></tr>
+									<tr><td>Planning form/draft state</td><td>Client + <code>@solenne/planning</code></td><td>Validated/normalized into backend mutation payloads at commit.</td></tr>
+									<tr><td>Recurrence rules</td><td>Shared recurrence package + Convex series records</td><td>Clients edit a rule; server materializes ordinary item occurrences.</td></tr>
+									<tr><td>Subscription truth</td><td>RevenueCat</td><td>Convex mirror is the fast authorization read path; clients render that contract.</td></tr>
+									<tr><td>Usage and cost</td><td>Convex reservation/event ledgers</td><td>Clients show caps/remaining state; provider calls occur only after reservation.</td></tr>
+									<tr><td>Product analytics</td><td>Typed package + PostHog/Meta destinations</td><td>Optional/config-gated; sensitive household detail is intentionally reduced.</td></tr>
+									<tr><td>Eval runs</td><td>Local filesystem</td><td>Local dashboard reads artifacts and process memory; no Convex dependency.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Core runtime flows</h2>
+						<h3>Authentication and route entry</h3>
+						<div class="flow">
+							<div class="flow-step"><span class="flow-number">Client</span><strong>Provider or password</strong><span>Start auth and preserve post-auth destination.</span></div>
+							<div class="flow-step"><span class="flow-number">Auth</span><strong>Verify identity</strong><span>Codes, OAuth, or native Apple token.</span></div>
+							<div class="flow-step"><span class="flow-number">Backend</span><strong>Resolve user</strong><span>Normalize email, link verified profile, update snapshots.</span></div>
+							<div class="flow-step"><span class="flow-number">Gate</span><strong>Resolve onboarding</strong><span>Create/join household, forwarding, notifications, paywall.</span></div>
+							<div class="flow-step"><span class="flow-number">App</span><strong>Enter household</strong><span>Reactive product routes with current access state.</span></div>
+						</div>
+						<h3>Email to plan</h3>
+						<div class="flow">
+							<div class="flow-step"><span class="flow-number">Webhook</span><strong>Authenticate Resend</strong><span>Timestamped HMAC and idempotent provider event.</span></div>
+							<div class="flow-step"><span class="flow-number">Normalize</span><strong>Route message</strong><span>Source lookup, recursion guard, verification detection.</span></div>
+							<div class="flow-step"><span class="flow-number">Gate</span><strong>Reserve capacity</strong><span>Billing access plus email/image/AI buckets.</span></div>
+							<div class="flow-step"><span class="flow-number">Infer</span><strong>Attachments + body</strong><span>OpenRouter structured output and deterministic resolution.</span></div>
+							<div class="flow-step"><span class="flow-number">Review</span><strong>Candidate → item</strong><span>User confirmation, provenance, audit event, notification.</span></div>
+						</div>
+						<h3>Sol write</h3>
+						<div class="flow">
+							<div class="flow-step"><span class="flow-number">Turn</span><strong>Reserve + dedupe</strong><span>Request ID, lock, thread, AI unit.</span></div>
+							<div class="flow-step"><span class="flow-number">Tools</span><strong>Re-read state</strong><span>Bounded household queries and name resolution.</span></div>
+							<div class="flow-step"><span class="flow-number">Draft</span><strong>Create proposal</strong><span>Structured payload, optional diff, actor, expiry.</span></div>
+							<div class="flow-step"><span class="flow-number">Human</span><strong>Confirm or reject</strong><span>Only the creating active member may settle it.</span></div>
+							<div class="flow-step"><span class="flow-number">Mutation</span><strong>Apply transaction</strong><span>Validate current state, write item/events, record result.</span></div>
+						</div>
+					</section>
+
+					<section>
+						<h2>Convex execution model</h2>
+						<div class="card-grid">
+							<article class="card"><h3>Queries</h3><p>Public reactive reads. They must be bounded/index-backed and use query-safe signed-out behavior where a route can render before auth settles.</p></article>
+							<article class="card"><h3>Mutations</h3><p>Transactional state transitions. Authorization, validators, related-document checks, event logging, and scheduler enqueue happen here.</p></article>
+							<article class="card"><h3>Actions</h3><p>Provider/network or Node-runtime work. Actions cannot access the database directly; they cross into internal queries/mutations using generated references.</p></article>
+							<article class="card"><h3>Internal functions</h3><p>Private orchestration surface for webhook stages, provider sync, reservations, notification delivery, migration runners, and cleanup continuations.</p></article>
+						</div>
+						<p>Convex typed environment variables are declared in <code>convex/convex.config.ts</code> and read from generated <code>env</code>. Public versus internal registration is a security boundary, not only an organizational choice. Generated files under <code>convex/_generated/</code> are never edited manually.</p>
+						<div class="callout warning" data-label="Version caveat">
+							<p>The workspace intentionally overrides Convex to <strong>1.39.1</strong> because a later signature split breaks <code>@convex-dev/resend</code> typing. The generated AI guidance says it targets <code>^1.41.0</code>. Follow repository code and the pin until the Resend incompatibility is resolved; do not upgrade casually.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Shared-package graph</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Package</th><th>Consumers</th><th>Architectural role</th></tr></thead>
+								<tbody>
+									<tr><td><code>@solenne/constants</code></td><td>Backend, web, mobile, items</td><td>Cross-runtime limits, URLs, plan copy, kid tokens, reminder defaults.</td></tr>
+									<tr><td><code>@solenne/items</code></td><td>Web, mobile, planning</td><td>Taxonomy, date display, inbox grouping, relative labels.</td></tr>
+									<tr><td><code>@solenne/recurrence</code></td><td>Backend, planning</td><td>DST-safe local-date recurrence engine and natural-language recurrence parser.</td></tr>
+									<tr><td><code>@solenne/planning</code></td><td>Web, mobile</td><td>Form state, validation, payloads, assistant proposal/draft presentation.</td></tr>
+									<tr><td><code>@solenne/calendar</code></td><td>Web, mobile</td><td>Calendar range/grid and multi-day grouping primitives.</td></tr>
+									<tr><td><code>@solenne/analytics</code></td><td>Web, mobile</td><td>Compile-time event/payload contract.</td></tr>
+									<tr><td><code>@solenne/email-extraction-core</code></td><td>Backend, email evals</td><td>Production/eval extraction contract, prompts, parsing, timing, dedupe.</td></tr>
+									<tr><td><code>@solenne/ui</code></td><td>Web; token-only mobile</td><td>Branded web primitives/recipes and shared design tokens.</td></tr>
+									<tr><td><code>@solenne/invites</code></td><td>Web, mobile</td><td>Invite types, copy, normalization, errors.</td></tr>
+									<tr><td><code>@solenne/timezones</code></td><td>Web, mobile</td><td>IANA timezone choices and labels.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>React and UI runtime safety</h2>
+						<ul>
+							<li>Browser apps use React/React DOM 19.2.4 and configure Vite <code>resolve.dedupe</code> for both singletons.</li>
+							<li>Mobile stays on Expo-supported React 19.2.3; it must not be bumped merely to match browser apps.</li>
+							<li><code>@solenne/ui</code> keeps React and React DOM as peer plus development dependencies, not runtime dependencies.</li>
+							<li>After React, Expo, Vite, plugin, or shared-UI metadata changes, run <code>pnpm check:react-singleton</code> and relevant typechecks.</li>
+							<li>Shared visual tokens originate in <code>packages/ui/src/tokens.json</code>; web consumes UI components, mobile mirrors native affordances and imports token data only.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Deployment topology</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Surface</th><th>Build/deploy contract</th><th>Routing model</th></tr></thead>
+								<tbody>
+									<tr><td>Marketing</td><td>Vite browser build → SSR bundle → prerender script → Netlify static publish</td><td>One real HTML file per route, real static 404, no SPA catch-all</td></tr>
+									<tr><td>Web</td><td>Netlify command deploys Convex with the web build command, then publishes <code>apps/web/dist</code></td><td>SPA fallback to <code>index.html</code></td></tr>
+									<tr><td>Mobile</td><td>EAS development/preview/production profiles; local app version; production auto-increment; fingerprint OTA runtime</td><td>Expo Router, custom <code>solenne://</code> scheme, iOS associated domain, Android intent filters</td></tr>
+									<tr><td>Backend</td><td>Convex deployment selected by root environment; web Netlify path deploys it</td><td>Generated client functions plus exact HTTP webhook paths</td></tr>
+									<tr><td>Evals</td><td>Local Vite UI and small Node API only</td><td>Local filesystem/process API; should remain loopback-only</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Architectural invariants</h2>
+						<ul class="checklist">
+							<li>Household membership is verified server-side for every household record access.</li>
+							<li>Owner-only operations use a centralized owner guard.</li>
+							<li>Clients never supply a user identifier as proof of authorization.</li>
+							<li>LLM writes become proposals; models do not directly mutate household data.</li>
+							<li>External spend is preceded by idempotent capacity reservation.</li>
+							<li>Every current item read surface can consume materialized recurring occurrences.</li>
+							<li>Household-local dates and timezone semantics are preserved through DST.</li>
+							<li>Provider callbacks are authenticated and receipt handling is idempotent.</li>
+							<li>Large deletes/migrations are batched and scheduled rather than forced into one transaction.</li>
+							<li>Launched-product changes protect backward compatibility and old rows.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Primary sources</h2>
+						<ul class="source-list">
+							<li><a href="../../AGENTS.md"><code>AGENTS.md</code></a><span>Monorepo ownership, launched-app and React singleton rules.</span></li>
+							<li><a href="../../package.json"><code>package.json</code></a><span>Workspace commands and top-level dependency set.</span></li>
+							<li><a href="../../pnpm-workspace.yaml"><code>pnpm-workspace.yaml</code></a><span>Workspace membership and Convex compatibility override.</span></li>
+							<li><a href="../../convex/convex.config.ts"><code>convex/convex.config.ts</code></a><span>Components and typed backend environment contract.</span></li>
+							<li><a href="../../convex/http.ts"><code>convex/http.ts</code></a><span>Exact public HTTP entrypoints.</span></li>
+							<li><a href="../../apps/web/src/routes/__root.tsx"><code>apps/web/src/routes/__root.tsx</code></a><span>Browser provider stack.</span></li>
+							<li><a href="../../apps/mobile/app/_layout.tsx"><code>apps/mobile/app/_layout.tsx</code></a><span>Native boot gates and provider stack.</span></li>
+							<li><a href="../../apps/marketing/AGENTS.md"><code>apps/marketing/AGENTS.md</code></a><span>Marketing prerender and deployment design.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

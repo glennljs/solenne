@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Shared package contracts and ownership reference for the Solenne monorepo.">
+		<title>Shared Packages — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="packages">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>Platform capabilities</span></div>
+					<p class="page-kicker">Runtime-neutral contracts</p>
+					<h1>Shared packages</h1>
+					<p class="page-lede">The ownership and compatibility guide for all ten packages under <code>packages/</code>: what belongs in each contract, how it is exported and consumed, invariants that must stay aligned across runtimes, test coverage, and known sources of drift.</p>
+					<div class="page-meta">
+						<span><strong>Packages</strong> 10 private workspaces</span>
+						<span><strong>Delivery</strong> Source exports, no package build step</span>
+						<span><strong>Consumers</strong> Convex · web · mobile · evals</span>
+						<span><strong>Direct tests</strong> 7 tracked files</span>
+					</div>
+
+					<section>
+						<h2>Why the package layer exists</h2>
+						<p>Shared packages hold logic that must mean the same thing in multiple runtimes but does not belong to Convex persistence or a client-specific rendering system. They are intentionally private workspace dependencies and normally export TypeScript or JavaScript source directly. Consumers transpile that source through their own toolchains.</p>
+						<div class="system-map" aria-label="Shared package ownership map">
+							<div class="system-node"><span class="system-node-label">Product language</span><strong>constants · analytics · invites</strong><p>Limits, identifiers, statuses, event names, copy, and normalized UI semantics.</p></div>
+							<div class="system-node core"><span class="system-node-label">Planning domain</span><strong>items · planning · recurrence</strong><p>Taxonomy, forms, payloads, grouping, assistant proposals, and recurring wall-clock behavior.</p></div>
+							<div class="system-node"><span class="system-node-label">Time and presentation</span><strong>calendar · timezones · UI</strong><p>Range math, time-zone choices, tokens, web primitives, and cross-screen recipes.</p></div>
+							<div class="system-node wide"><span class="system-node-label">Email/AI contract</span><strong>email-extraction-core</strong><p>Runtime-neutral input preparation, prompt/schema contract, timing and dedupe helpers, and production/eval parity.</p></div>
+						</div>
+						<div class="callout" data-label="Ownership test">
+							<p>Put code here when it is deterministic, runtime-neutral, and intentionally shared. Keep database reads/writes, authorization, environment access, provider calls, browser APIs, native APIs, and surface-specific UI in their owning app or Convex module.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Package catalog</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Package</th><th>Owns</th><th>Exports</th><th>Direct dependencies</th><th>Test</th></tr></thead>
+								<tbody>
+									<tr><td><a href="../../packages/analytics/src/index.ts"><code>@solenne/analytics</code></a></td><td>Typed telemetry event namespace and payloads.</td><td><code>.</code> → TypeScript source</td><td>None</td><td><span class="status risk">None</span></td></tr>
+									<tr><td><a href="../../packages/calendar/src/index.ts"><code>@solenne/calendar</code></a></td><td>Calendar range/grid/grouping math and display helpers.</td><td><code>.</code> → TypeScript source</td><td>None</td><td><span class="status shipped">Vitest</span></td></tr>
+									<tr><td><a href="../../packages/constants/src/index.ts"><code>@solenne/constants</code></a></td><td>Cross-runtime product limits, URLs, plan, kid, and reminder constants.</td><td><code>.</code> → TypeScript source</td><td>None</td><td><span class="status risk">None</span></td></tr>
+									<tr><td><a href="../../packages/email-extraction-core/index.js"><code>@solenne/email-extraction-core</code></a></td><td>Email text preparation and shared extraction/timing/dedupe contract.</td><td><code>.</code>, <code>./shared</code> → ESM + declarations</td><td>chrono-node, email-reply-parser, Luxon</td><td><span class="status shipped">Node contract</span></td></tr>
+									<tr><td><a href="../../packages/invites/src/index.ts"><code>@solenne/invites</code></a></td><td>Invite types, normalization, errors, and UI copy.</td><td><code>.</code> → TypeScript source</td><td>None</td><td><span class="status shipped">Vitest</span></td></tr>
+									<tr><td><a href="../../packages/items/src/index.ts"><code>@solenne/items</code></a></td><td>Item taxonomy, date labels, and inbox grouping.</td><td><code>.</code> → TypeScript source</td><td><code>@solenne/constants</code></td><td><span class="status shipped">Vitest</span></td></tr>
+									<tr><td><a href="../../packages/planning/src/index.ts"><code>@solenne/planning</code></a></td><td>Planning form/payload validation and assistant proposal presentation.</td><td><code>.</code> → TypeScript source</td><td><code>@solenne/items</code>, <code>@solenne/recurrence</code></td><td><span class="status shipped">Vitest</span></td></tr>
+									<tr><td><a href="../../packages/recurrence/src/index.ts"><code>@solenne/recurrence</code></a></td><td>DST-safe recurrence validation, parsing, labels, and expansion.</td><td><code>.</code> → TypeScript source</td><td>None</td><td><span class="status shipped">Vitest</span></td></tr>
+									<tr><td><a href="../../packages/timezones/src/index.ts"><code>@solenne/timezones</code></a></td><td>Time-zone choices, aliases, and current-offset labels.</td><td><code>.</code> → TypeScript source</td><td><code>@vvo/tzdb</code></td><td><span class="status shipped">Vitest</span></td></tr>
+									<tr><td><a href="../../packages/ui/src/index.ts"><code>@solenne/ui</code></a></td><td>Web React primitives/recipes plus cross-runtime tokens and CSS.</td><td><code>.</code>, <code>./tokens</code>, token/style CSS</td><td>Lucide, Radix, react-day-picker</td><td><span class="status risk">None direct</span></td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Every manifest is private. Nine packages point their root export directly at source; extraction core exports hand-written JavaScript with matching declaration files. None declares a package-local build script.</p>
+					</section>
+
+					<section>
+						<h2>Analytics contract</h2>
+						<p><a href="../../packages/analytics/src/index.ts"><code>@solenne/analytics</code></a> is the canonical event vocabulary shared by browser and native clients. It defines event names and payload types without importing PostHog, Meta, browser, or React Native SDKs. Platform adapters decide when and how to emit.</p>
+						<div class="card-grid three">
+							<div class="card"><h3>Acquisition and identity</h3><p>Authentication, email verification, invitation, onboarding, and billing events.</p></div>
+							<div class="card"><h3>Household work</h3><p>Inbox, candidates, planning, calendar, kid management, search, and feedback events.</p></div>
+							<div class="card"><h3>Guidance and AI</h3><p>Tour, mobile intro, Ask Sol, assistant proposals, quick capture, and rating events.</p></div>
+						</div>
+						<div class="callout warning" data-label="Privacy boundary">
+							<p>A typed payload is still product data. Do not add child names, raw email text, private planning text, or source content merely because the type system permits a new field. Keep platform adapters and privacy review in the change loop.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Calendar contract</h2>
+						<p><a href="../../packages/calendar/src/index.ts"><code>@solenne/calendar</code></a> is presentation-neutral date-range logic used by both clients. It defines view modes and calendar item shape, Monday-first weekday labels, visible month/week/day ranges, navigation offsets, formatting, and grouping.</p>
+						<ul class="checklist">
+							<li>Month grids include the leading/trailing days required to render complete weeks.</li>
+							<li>Week calculations remain Monday-first across browser and native clients.</li>
+							<li>Multi-day items are placed on every spanned local date rather than only the starting day.</li>
+							<li>A 366-day guard prevents pathological multi-day grouping loops.</li>
+							<li>Formatting accepts a household date format and time-zone context rather than assuming device locale alone.</li>
+						</ul>
+						<p>The direct suite is <a href="../../packages/calendar/src/index.test.ts"><code>src/index.test.ts</code></a>, executed through <a href="../../packages/calendar/vitest.config.ts"><code>vitest.config.ts</code></a>.</p>
+					</section>
+
+					<section>
+						<h2>Constants contract</h2>
+						<p><a href="../../packages/constants/src/index.ts"><code>@solenne/constants</code></a> centralizes values whose drift would change visible product behavior or backend enforcement.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Domain</th><th>Current contract</th><th>Why shared</th></tr></thead>
+								<tbody>
+									<tr><td>Withheld email</td><td>30-day retention, maximum 100 per household.</td><td>Backend enforcement and client copy/notices must agree.</td></tr>
+									<tr><td>Inbox</td><td>Seven-day upcoming horizon.</td><td>Shared grouping and product expectations must stay aligned.</td></tr>
+									<tr><td>Email verification</td><td>Six-digit code length.</td><td>Auth UI, validation, and backend semantics.</td></tr>
+									<tr><td>Plan</td><td>$9.99 fallback, 14-day trial, 250 email, 75 image, and 250 AI monthly caps.</td><td>Fallback copy, paywalls, settings, usage, and backend limits.</td></tr>
+									<tr><td>Kids</td><td>Palette, maximum 12 kids, name length 60, maximum eight aliases.</td><td>Household UI and backend validators.</td></tr>
+									<tr><td>Reminders</td><td>Default 08:00; selectable hours 06:00–22:00.</td><td>Settings presentation and scheduled notification behavior.</td></tr>
+									<tr><td>Links and identifiers</td><td>Support/product URLs, RevenueCat IDs, and related shared identifiers.</td><td>Prevents surface-specific literal drift.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>There is no direct constants test. Changes should therefore be verified through every backend/client consumer and through plan/limit acceptance tests.</p>
+					</section>
+
+					<section>
+						<h2>Invites and items contracts</h2>
+						<div class="card-grid">
+							<article class="card"><span class="status shipped">Invites</span><h3>Normalized collaboration state</h3><p><code>@solenne/invites</code> defines owner/member roles, invite status, pending presentation shape, error normalization, and shared copy so web and native do not invent divergent labels.</p></article>
+							<article class="card"><span class="status shipped">Items</span><h3>Confirmed planning taxonomy</h3><p><code>@solenne/items</code> defines task, event, deadline, payment, form, pickup, bring, FYI, and other semantics plus actionability, status, date labels, and sectioning.</p></article>
+					</div>
+					<p>Inbox grouping from <code>@solenne/items</code> places overdue actionable work first; “Needs action” includes undated actionable items and work due within seven days; future informational events become Upcoming/Later; completed items remain visible for 14 days; dismissed items remain hidden. Keep extraction item type and actionability separate: “FYI” can describe non-actionable content without becoming a substitute for all domain types.</p>
+					<ul class="source-list">
+						<li><a href="../../packages/invites/src/index.test.ts"><code>invites/src/index.test.ts</code></a><span>Normalization and shared invite presentation behavior.</span></li>
+						<li><a href="../../packages/items/src/index.test.ts"><code>items/src/index.test.ts</code></a><span>Date labels, statuses, and section grouping behavior.</span></li>
+					</ul>
+					</section>
+
+					<section>
+						<h2>Planning contract</h2>
+						<p><a href="../../packages/planning/src/index.ts"><code>@solenne/planning</code></a> is the primary cross-client editing contract. It keeps a web drawer and a native full-screen editor semantically compatible without sharing their components.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Area</th><th>Shared behavior</th></tr></thead>
+								<tbody>
+									<tr><td>Form model</td><td>Title, item type, actionability, assignee, kid, timing mode, all-day, location, summary/notes, and recurrence.</td></tr>
+									<tr><td>Timing</td><td>None, start, range, or due; form hydration and payload normalization preserve the selected meaning.</td></tr>
+									<tr><td>Validation</td><td>Required fields, date/range consistency, recurrence interval 1–99, count 1–730, and normalized mutation arguments.</td></tr>
+									<tr><td>Recurrence interaction</td><td>An undated item cannot retain recurrence; recurring edits expose occurrence/future scope in the client.</td></tr>
+									<tr><td>Quick create</td><td>Draft shape, provenance, editable working copies, single/multiple draft behavior, and create arguments.</td></tr>
+									<tr><td>Assistant proposals</td><td>Kinds, labels, summaries, diffs, acknowledgements, suggestion chips, and capability descriptions.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p><a href="../../packages/planning/src/assistant.ts"><code>src/assistant.ts</code></a> owns assistant-specific presentation and quick-capture helpers; it does not authorize or apply backend proposals. The direct suite is <a href="../../packages/planning/src/index.test.ts"><code>src/index.test.ts</code></a>.</p>
+					</section>
+
+					<section>
+						<h2>Recurrence contract</h2>
+						<p><a href="../../packages/recurrence/src/index.ts"><code>@solenne/recurrence</code></a> preserves local wall-clock intent across daylight-saving transitions. It validates and labels daily, weekly, monthly, and yearly rules, expands occurrences, computes series timing, and conservatively parses a bounded natural-language recurrence vocabulary.</p>
+						<div class="card-grid">
+							<div class="card"><h3>Safety limits</h3><p>Default rolling horizon 90 days; maximum interval 99; maximum count 730; expansion guard 10,000.</p></div>
+							<div class="card"><h3>Calendar semantics</h3><p>Impossible monthly/yearly dates are skipped instead of silently moved to another date.</p></div>
+							<div class="card"><h3>DST handling</h3><p>IANA time-zone helpers translate between UTC instants and household-local wall-clock values.</p></div>
+							<div class="card"><h3>Parser boundary</h3><p>Daily/weekly/monthly/yearly, weekdays, and intervals are accepted; ordinal or ambiguous schedules are rejected rather than guessed.</p></div>
+						</div>
+						<div class="callout warning" data-label="Test command gap">
+							<p>A direct suite exists at <a href="../../packages/recurrence/src/index.test.ts"><code>packages/recurrence/src/index.test.ts</code></a>, but the root <code>test:shared</code> command currently omits its Vitest configuration. Run it explicitly for recurrence changes.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Time-zone contract</h2>
+						<p><a href="../../packages/timezones/src/index.ts"><code>@solenne/timezones</code></a> adapts the tz database into a stable chooser contract: canonical names, aliases, display labels, and current UTC offsets. Its labels are intended for settings discovery, not historical event-time calculation—the displayed offset is the zone’s current offset and may differ at another date because of daylight saving.</p>
+						<p>The direct suite is <a href="../../packages/timezones/src/index.test.ts"><code>src/index.test.ts</code></a>. Calendar and recurrence code should continue to use IANA identifiers as the stored authority, never a fixed display offset.</p>
+					</section>
+
+					<section>
+						<h2>Email extraction core</h2>
+						<p><a href="../../packages/email-extraction-core/index.js"><code>@solenne/email-extraction-core</code></a> is the parity boundary between production ingestion and offline email evaluations. Provider calls stay outside the package; deterministic text preparation, schemas, timing interpretation, and comparison helpers live here.</p>
+						<div class="flow" aria-label="Extraction core responsibilities">
+							<div class="flow-step"><span class="flow-number">01 · Normalize</span><strong>Build input text</strong><span>Subject, sender, time, snippet, body, attachment/image text, and summary.</span></div>
+							<div class="flow-step"><span class="flow-number">02 · Clean</span><strong>Remove noise</strong><span>Replies, quotes, signatures, and boilerplate while preserving forwarded content.</span></div>
+							<div class="flow-step"><span class="flow-number">03 · Bound</span><strong>Cap the prompt</strong><span>Deterministic 12,000-character extraction input limit.</span></div>
+							<div class="flow-step"><span class="flow-number">04 · Parse</span><strong>Validate output</strong><span>Strict candidates, actionability, item type, kids, evidence, and no-candidate reasons.</span></div>
+							<div class="flow-step"><span class="flow-number">05 · Resolve</span><strong>Normalize meaning</strong><span>Timing, relative dates, recurrence text, fingerprints, dedupe, and merges.</span></div>
+						</div>
+						<ul class="checklist">
+							<li>Forwarded content is preserved even when ordinary reply history is removed.</li>
+							<li>Kid context contains only active household names/aliases, and extraction must not guess an unprovided child.</li>
+							<li>Passive email relative dates can be treated as untrusted while direct instruction text can opt into trusted interpretation.</li>
+							<li>Prompt/schema versions are explicit so eval artifacts can be traced to a contract.</li>
+							<li>Deduplication helpers produce stable candidate fingerprints before promotion/merge behavior.</li>
+						</ul>
+						<div class="callout warning" data-label="Declaration asymmetry">
+							<p>The root and <code>./shared</code> entry points are not perfectly symmetrical. Instruction-oriented <code>recurrenceText</code> and <code>trustRelativeDates</code> appear in the shared contract but are not represented identically in the root declaration. Import the intended entry point explicitly and update JavaScript plus declarations together.</p>
+						</div>
+						<ul class="source-list">
+							<li><a href="../../packages/email-extraction-core/index.d.ts"><code>index.d.ts</code></a><span>Root public declaration contract.</span></li>
+							<li><a href="../../packages/email-extraction-core/shared.js"><code>shared.js</code></a><span>Shared extraction/instruction schema, timing, and merge helpers.</span></li>
+							<li><a href="../../packages/email-extraction-core/shared.d.ts"><code>shared.d.ts</code></a><span>Shared entry-point declarations.</span></li>
+							<li><a href="../../packages/email-extraction-core/tests/contract.test.mjs"><code>tests/contract.test.mjs</code></a><span>Production/eval extraction contract synchronization.</span></li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>UI and token contract</h2>
+						<p><a href="../../packages/ui/src/index.ts"><code>@solenne/ui</code></a> serves the browser applications with React primitives and reusable recipes. Its component entry point exports alert dialog, avatar, badge, button, calendar, card, chip, date picker, icon button, input, label, popover, time field, select, separator, sheet, and textarea, plus higher-level assignee, empty/loading, page, review-row, section, status, and type recipes.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Export</th><th>Consumer</th><th>Contract</th></tr></thead>
+								<tbody>
+									<tr><td><code>@solenne/ui</code></td><td>Web/marketing React applications</td><td>React primitives and recipes; React/DOM remain peer dependencies.</td></tr>
+									<tr><td><code>@solenne/ui/tokens</code></td><td>Browser, mobile, config files</td><td>ESM TypeScript import with a CommonJS wrapper for config tooling.</td></tr>
+									<tr><td><code>@solenne/ui/tokens.css</code></td><td>Browser styles</td><td>CSS custom properties for palette, radii, spacing, typography, and shadows.</td></tr>
+									<tr><td><code>@solenne/ui/styles.css</code></td><td>Browser styles</td><td>Shared component styling layer.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Single-source drift risk">
+							<p><a href="../../packages/ui/src/tokens.json"><code>tokens.json</code></a> is declared the single source of truth, but <a href="../../packages/ui/src/tokens.css"><code>tokens.css</code></a> manually repeats literal values. The TypeScript and CommonJS wrappers are thin; CSS is not generated in the audited code. Keep all representations synchronized or generate them mechanically.</p>
+						</div>
+						<p>Mobile may import tokens but must not import the React component entry point. A shared UI change requires visual QA in marketing, web, and mobile token consumers, plus the React singleton check and relevant typechecks. See <a href="../../packages/ui/AGENTS.md"><code>packages/ui/AGENTS.md</code></a>.</p>
+					</section>
+
+					<section>
+						<h2>Consumption and dependency rules</h2>
+						<div class="file-tree" aria-label="Shared package dependency outline">planning → items → constants
+         └→ recurrence
+
+timezones → @vvo/tzdb
+email-extraction-core → chrono-node + email-reply-parser + luxon
+ui → lucide-react + radix-ui + react-day-picker
+
+analytics · calendar · invites → no runtime package dependencies</div>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Consumer</th><th>Expected package use</th><th>Do not do</th></tr></thead>
+								<tbody>
+									<tr><td>Convex</td><td>Constants, recurrence, and extraction contracts where runtime-safe.</td><td>Import React, browser, or native UI code.</td></tr>
+									<tr><td>Web</td><td>Analytics, calendar, constants, invites, items, planning, timezones, and UI.</td><td>Fork domain enums or package logic into route components.</td></tr>
+									<tr><td>Mobile</td><td>Analytics, calendar, constants, invites, items, planning, timezones, and UI tokens.</td><td>Import <code>@solenne/ui</code> React components.</td></tr>
+									<tr><td>Evals/harnesses</td><td>Extraction core and other deterministic contracts required for production parity.</td><td>Reimplement production schemas or mutate product runtime behavior.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Because manifests export source and do not own build scripts, every consumer’s resolver/transpiler is part of the integration contract. Vite aliases shared sources explicitly, Jest maps package names to source, and Convex must only import modules compatible with its runtime.</p>
+					</section>
+
+					<section>
+						<h2>Tests and quality gaps</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Package</th><th>Direct suite</th><th>Included by root <code>test:shared</code></th><th>Gap</th></tr></thead>
+								<tbody>
+									<tr><td>analytics</td><td>None</td><td>No</td><td>Event-name/payload compatibility relies on client typechecks and tests.</td></tr>
+									<tr><td>calendar</td><td>Vitest</td><td>Yes</td><td>No package script; root invokes config directly.</td></tr>
+									<tr><td>constants</td><td>None</td><td>No</td><td>Critical caps and plan literals lack isolated tests.</td></tr>
+									<tr><td>email extraction</td><td>Node contract test</td><td>Yes</td><td>Must remain synchronized with Convex and eval harness suites.</td></tr>
+									<tr><td>invites</td><td>Vitest</td><td>Yes</td><td>No package script.</td></tr>
+									<tr><td>items</td><td>Vitest</td><td>Yes</td><td>No package script.</td></tr>
+									<tr><td>planning</td><td>Vitest</td><td>Yes</td><td>Assistant helpers receive client-level coverage in addition to this suite.</td></tr>
+									<tr><td>recurrence</td><td>Vitest</td><td><span class="status risk">No</span></td><td>Direct config is omitted from the root shared/resilience chain.</td></tr>
+									<tr><td>timezones</td><td>Vitest</td><td>Yes</td><td>Current-offset labels need time-sensitive assertions kept deterministic.</td></tr>
+									<tr><td>UI</td><td>None direct</td><td>No</td><td>Relies on app typechecks/component tests and manual cross-app visual QA.</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Lint scope">
+							<p>The root Biome configuration does not include <code>packages/</code>. A successful <code>pnpm lint</code> therefore does not establish package lint coverage, despite the root README’s broader wording.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Safe-change checklist</h2>
+						<ol class="lead-list">
+							<li><strong>Confirm ownership.</strong> Keep runtime and provider behavior in the owning app/backend; packages define deterministic contracts.</li>
+							<li><strong>Search all consumers.</strong> A source export has no compatibility layer, so enum, type, or function changes can break multiple builds immediately.</li>
+							<li><strong>Preserve old inputs when possible.</strong> Solenne is launched; widen contracts before narrowing and avoid silently changing visible grouping, timing, or plan semantics.</li>
+							<li><strong>Update paired representations.</strong> JavaScript and declaration files, token JSON/TS/CJS/CSS, and production/eval schemas must move together.</li>
+							<li><strong>Run targeted tests and consumers.</strong> Package suite, web/mobile/backend typechecks as applicable, React singleton check for UI/dependency changes, and cross-app visual QA for tokens/UI.</li>
+							<li><strong>Document compatibility decisions.</strong> If a shared change is intentionally breaking, record migration order and rollout expectations before implementation.</li>
+						</ol>
+					</section>
+
+					<section>
+						<h2>Source anchors</h2>
+						<ul class="source-list">
+							<li><a href="../../packages"><code>packages/</code></a><span>All runtime-neutral workspace packages.</span></li>
+							<li><a href="../../pnpm-workspace.yaml"><code>pnpm-workspace.yaml</code></a><span>Workspace discovery and Convex compatibility override.</span></li>
+							<li><a href="../../package.json"><code>package.json</code></a><span>Root shared tests, resilience chain, singleton check, and package dependencies.</span></li>
+							<li><a href="../../apps/web/vite.config.ts"><code>apps/web/vite.config.ts</code></a><span>Browser source aliases and React deduplication.</span></li>
+							<li><a href="../../apps/mobile/jest.config.cjs"><code>apps/mobile/jest.config.cjs</code></a><span>Native test aliases to package source and token-only UI mapping.</span></li>
+							<li><a href="../../packages/ui/AGENTS.md"><code>packages/ui/AGENTS.md</code></a><span>Shared UI/token ownership, React safety, and visual verification rules.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

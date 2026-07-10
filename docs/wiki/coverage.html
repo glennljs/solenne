@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Repository-wide coverage ledger and maintenance contract for the Solenne wiki.">
+		<title>Coverage Ledger — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="coverage">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>Planning &amp; reference</span></div>
+					<p class="page-kicker">Completeness audit</p>
+					<h1>Coverage ledger</h1>
+					<p class="page-lede">What the wiki inspected, how every repository area maps into the documentation, what was intentionally excluded, which sources disagree, and how to keep this reference trustworthy after the snapshot date.</p>
+					<div class="page-meta">
+						<span><strong>Repository snapshot</strong> 11 July 2026</span>
+						<span><strong>Tracked files</strong> 1,087</span>
+						<span><strong>Wiki pages</strong> 23 + shared assets</span>
+						<span><strong>Audit mode</strong> Read-only source archaeology</span>
+					</div>
+
+					<section>
+						<h2>Completeness statement</h2>
+						<p>This wiki covers every tracked top-level product, application, backend, shared-package, documentation, evaluation, test, deployment, and tooling area in the Solenne repository at the snapshot date. “Covered” means a reader can identify the area’s responsibility, current status, important contracts, operational role, and source entry points; it does not mean every generated file or leaf component is paraphrased line by line.</p>
+						<div class="callout" data-label="How omissions are prevented">
+							<p>Completeness comes from a repository inventory, route/API/schema extraction, package manifest review, every applicable <code>AGENTS.md</code>, active-doc and archive catalogs, test/eval inventory, configuration/workflow review, and explicit cross-checks between plans and current symbols.</p>
+						</div>
+						<div class="callout warning" data-label="What source code cannot prove">
+							<p>The audit does not prove current production data, secret values, live provider settings, App Store/Play status, deployed build versions, RevenueCat/Stripe products, migration execution, dashboard alerts, or test pass status. Those require authorized external inspection or command execution and are marked accordingly.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Audit method</h2>
+						<ol>
+							<li>Read root and subtree ownership/instruction files.</li>
+							<li>Enumerated tracked files and directories; ignored dependencies, caches, output, coverage, and local secrets.</li>
+							<li>Read workspace manifests, scripts, TypeScript/Biome/Vitest/Turbo configuration, environment example, workflows, deploy files, Expo/EAS metadata, and Maestro contract.</li>
+							<li>Extracted every current marketing/web/mobile route and inspected route composition/provider wiring.</li>
+							<li>Read the complete Convex schema, function export surface, HTTP registry, cron registry, config, auth/access helpers, core provider pipelines, and migration/deletion plans.</li>
+							<li>Cataloged all ten shared packages and their exported contracts/tests.</li>
+							<li>Cataloged all test files and three evaluation systems, including current fixtures, runners, scoring, artifacts, and local dashboard.</li>
+							<li>Read all active documentation headings/content relevant to product status and the archive policy; sampled/organized every archived document by role.</li>
+							<li>Compared active plans and dated gap claims against current schema, routes, components, functions, and tests.</li>
+							<li>Recorded contradictions rather than choosing a convenient version silently.</li>
+						</ol>
+					</section>
+
+					<section>
+						<h2>Tracked repository inventory</h2>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Area</th><th>Tracked files at audit</th><th>Coverage</th><th>Primary wiki pages</th></tr></thead>
+							<tbody>
+								<tr><td><code>apps/</code></td><td>672</td><td>All four app responsibilities, routes, runtime/provider structure, feature status, configuration, tests, and risks</td><td><a href="web.html">Web</a>, <a href="mobile.html">Mobile</a>, <a href="marketing.html">Marketing</a>, <a href="testing-evals.html">Evals</a></td></tr>
+								<tr><td><code>convex/</code></td><td>136</td><td>Complete schema table catalog; public/internal module surface; provider flows; auth; jobs; migrations; tests; generated guidance</td><td><a href="data-model.html">Data</a>, <a href="backend.html">Backend</a>, <a href="ingestion-ai.html">Ingestion</a>, <a href="assistant.html">Sol</a>, <a href="billing.html">Billing</a>, <a href="notifications.html">Notifications</a></td></tr>
+								<tr><td><code>packages/</code></td><td>70</td><td>All ten packages, exports, consumers, invariants, tests, and drift risks</td><td><a href="packages.html">Shared packages</a>, <a href="architecture.html">Architecture</a></td></tr>
+								<tr><td><code>docs/</code></td><td>45 before this wiki</td><td>Every active document classified; archive grouped; contradictions and status drift recorded</td><td><a href="roadmap.html">Roadmap</a>, <a href="decisions.html">Decisions</a>, this page</td></tr>
+								<tr><td><code>evals/</code></td><td>38</td><td>Email/NL/assistant fixtures, runners, scoring, live behavior, outputs, gaps</td><td><a href="testing-evals.html">Testing &amp; evals</a></td></tr>
+								<tr><td><code>.agents/</code></td><td>100</td><td>Developer workflow skills noted as tooling, not runtime or product authority</td><td><a href="onboarding.html">Onboarding</a>, <a href="architecture.html">Architecture</a></td></tr>
+								<tr><td><code>scripts/</code></td><td>5</td><td>React singleton, icons, and Apple client-secret generation/expiry tests</td><td><a href="operations.html">Operations</a>, <a href="reference.html">Reference</a></td></tr>
+								<tr><td><code>maestro/</code></td><td>2</td><td>Future installed-app smoke contract; no flow implementation</td><td><a href="testing-evals.html">Testing &amp; evals</a>, <a href="roadmap.html">Roadmap</a></td></tr>
+								<tr><td><code>.github/</code></td><td>2 workflows</td><td>Email-extraction sync and Apple secret rotation; general CI gap</td><td><a href="operations.html">Operations</a></td></tr>
+								<tr><td><code>marketing-prototype/</code></td><td>1</td><td>Historical static concept; obsolete beta/export/pricing promises separated from live product</td><td><a href="marketing.html">Marketing</a>, <a href="decisions.html">Decisions</a></td></tr>
+								<tr><td>Root config/docs</td><td>17</td><td>Workspace, dependency, test, env, formatting, guidance, and README contracts</td><td><a href="architecture.html">Architecture</a>, <a href="operations.html">Operations</a>, <a href="onboarding.html">Onboarding</a>, <a href="reference.html">Reference</a></td></tr>
+							</tbody>
+						</table></div>
+						<p>The high app count includes the checked-in iOS native project and public assets. Those were covered at architectural/configuration and feature-contract level; generated CocoaPods/build internals and image pixels were not individually narrated.</p>
+					</section>
+
+					<section>
+						<h2>Wiki page manifest</h2>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Page</th><th>Coverage contract</th></tr></thead>
+							<tbody>
+								<tr><td><a href="index.html">Wiki home</a></td><td>One-minute orientation, reading paths, source hierarchy, status legend.</td></tr>
+								<tr><td><a href="product.html">Product foundations</a></td><td>Problem, users, JTBD, principles, positioning, non-goals, business model, language.</td></tr>
+								<tr><td><a href="journeys.html">User journeys</a></td><td>Acquisition through account exit and failure branches.</td></tr>
+								<tr><td><a href="features.html">Feature catalog</a></td><td>Current/partial/planned/internal status and platform matrix.</td></tr>
+								<tr><td><a href="architecture.html">System architecture</a></td><td>Repo/runtime topology, boundaries, state ownership, dependencies, flows.</td></tr>
+								<tr><td><a href="data-model.html">Data model</a></td><td>All schema domains, relationships, states, indexes, lifecycle invariants.</td></tr>
+								<tr><td><a href="backend.html">Backend reference</a></td><td>Convex public/internal APIs, auth, HTTP, crons, migrations, compatibility.</td></tr>
+								<tr><td><a href="ingestion-ai.html">Email &amp; AI ingestion</a></td><td>Inbound/body/attachment/extraction/review/meter pipeline and failure states.</td></tr>
+								<tr><td><a href="assistant.html">Sol &amp; quick create</a></td><td>Natural-language contracts, tools, proposals, confirmation, usage, evals.</td></tr>
+								<tr><td><a href="web.html">Web application</a></td><td>Routes, providers, features, data loading, tests, browser-specific risk.</td></tr>
+								<tr><td><a href="mobile.html">Mobile application</a></td><td>Expo routes, boot, native features, platform differences, release config, tests.</td></tr>
+								<tr><td><a href="marketing.html">Marketing site</a></td><td>Messaging, routes, SEO, blog, prerender, analytics, trust, dev studios.</td></tr>
+								<tr><td><a href="billing.html">Billing &amp; entitlements</a></td><td>Plans, access states, caps, providers, lifecycle, resilience, rollout ambiguity.</td></tr>
+								<tr><td><a href="notifications.html">Notifications</a></td><td>Preferences, event/delivery model, email/push, queue, schedules, bounds.</td></tr>
+								<tr><td><a href="packages.html">Shared packages</a></td><td>All package APIs and governance.</td></tr>
+								<tr><td><a href="testing-evals.html">Testing &amp; evaluations</a></td><td>Every test layer, threshold, CI path, harness, and quality gap.</td></tr>
+								<tr><td><a href="operations.html">Operations &amp; delivery</a></td><td>Environment/deploy/CI/observability/migrations/runbook gaps.</td></tr>
+								<tr><td><a href="security-privacy.html">Security &amp; privacy</a></td><td>Trust boundaries, content safety, AI, retention, deletion, legal constraints.</td></tr>
+								<tr><td><a href="onboarding.html">Developer onboarding</a></td><td>First hour, environment, workflow, tests, debugging, traps.</td></tr>
+								<tr><td><a href="roadmap.html">Roadmap &amp; open work</a></td><td>Implemented stale plans, real planned work, dated gaps, ideas, launch gates.</td></tr>
+								<tr><td><a href="decisions.html">Decision register</a></td><td>Recovered product/technical decisions and superseded context.</td></tr>
+								<tr><td><a href="reference.html">Reference</a></td><td>Commands, env names, routes, enums, limits, modules, glossary.</td></tr>
+								<tr><td><a href="coverage.html">Coverage ledger</a></td><td>Audit scope, source register, contradictions, exclusions, maintenance.</td></tr>
+							</tbody>
+						</table></div>
+					</section>
+
+					<section>
+						<h2>Active document register</h2>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Document</th><th>Classification at audit</th><th>Wiki treatment</th></tr></thead>
+							<tbody>
+								<tr><td><code>docs/free-trial-pricing-plan.html</code></td><td>Active product/technical decision source, but contains stale price/provider assumptions</td><td>Billing rationale preserved; conflicts explicitly flagged.</td></tr>
+								<tr><td><code>docs/free-trial-implementation-plan.md</code></td><td>Active engineering/ops runbook with code completion notes and pending production gates</td><td>Used for rollout status; never treated as proof of external completion.</td></tr>
+								<tr><td><code>docs/free-trial-testing-plan.md</code></td><td>Active acceptance/rollback plan; sign-offs unchecked</td><td>Manual gate and ambiguity source.</td></tr>
+								<tr><td><code>docs/free-trial-must-test-checklist.md</code></td><td>Active condensed safety checklist</td><td>Linked from testing/operations/billing.</td></tr>
+								<tr><td><code>docs/stripe-customer-portal-setup.md</code></td><td>Active own-Stripe portal runbook</td><td>Resolves part of provider-architecture deviation.</td></tr>
+								<tr><td><code>docs/kid-tags-product-plan.md</code></td><td>Implementation plan now substantially shipped</td><td>Decisions retained; status corrected to implemented.</td></tr>
+								<tr><td><code>docs/home-screen-widget-product-plan.md</code></td><td>Phase-one plan now implemented in repo</td><td>Status corrected; store/cold-start verification left open.</td></tr>
+								<tr><td><code>docs/capture-detail-product-plan.md</code></td><td>Planned</td><td>Roadmap, no shipped claim.</td></tr>
+								<tr><td><code>docs/caregiver-handoff-link-product-plan.md</code></td><td>Planned</td><td>Roadmap; distinguished from auth invite handoffs.</td></tr>
+								<tr><td><code>docs/ics-calendar-feed-product-plan.md</code></td><td>Planned</td><td>Roadmap, no endpoint/token found.</td></tr>
+								<tr><td><code>docs/share-to-solenne-product-plan.md</code></td><td>Planned</td><td>Roadmap, no share-extension/capture flow found.</td></tr>
+								<tr><td><code>docs/product-gap-audit-2026-07-02.md</code></td><td>Dated gap snapshot; several gaps already closed</td><td>Preserved as dated evidence, not current feature truth.</td></tr>
+								<tr><td><code>docs/crazy-ideas.md</code></td><td>Explicit brainstorm, not plan</td><td>Idea status only.</td></tr>
+							</tbody>
+						</table></div>
+						<div class="callout warning" data-label="Docs index drift">
+							<p><code>docs/AGENTS.md</code> previously named only the billing HTML as an active responsibility despite the other active top-level documents above. This wiki adds an explicit comprehensive-doc responsibility and the index should be kept synchronized.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Archived source register</h2>
+						<p>All material under <code>docs/old/</code> is historical even when an older file calls itself “canonical” or “source of truth.” It was grouped as follows:</p>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Archive group</th><th>Files / responsibility</th><th>Use</th></tr></thead>
+							<tbody>
+								<tr><td>Product strategy</td><td><code>final-product-strategy</code>, <code>codex-product-plan</code>, <code>claude-product-plan</code>, merged strategies, <code>old-spec</code></td><td>Category, user, problem, sequencing, and rationale history.</td></tr>
+								<tr><td>Monetization</td><td><code>potential-monetisation</code>, <code>pricing-implementation-plan</code></td><td>Superseded pricing/tier/provider exploration only.</td></tr>
+								<tr><td>Feature contracts</td><td>Candidate review, Gmail, natural language, product tour, cockpit</td><td>Historical UX/technical intent; code/current docs win.</td></tr>
+								<tr><td>Engineering/reference</td><td>Build plan, provider strategy, date semantics, mobile release, resilience, design system, maintainability audit</td><td>Prior architecture/testing rationale and known historical debt.</td></tr>
+								<tr><td>UI migration</td><td><code>docs/old/ui-migration/**</code></td><td>Closed migration plan, iteration log, parity/deprecation/addition ledgers.</td></tr>
+							</tbody>
+						</table></div>
+						<p>The static <code>marketing-prototype/index.html</code> is treated similarly. Its Daybreak design, free-beta/no-card pricing, export promise, and taxonomy are not current product truth.</p>
+					</section>
+
+					<section>
+						<h2>Known contradictions and drift</h2>
+						<h3>P0 — resolve before relying on the affected contract</h3>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Issue</th><th>Conflicting sources</th><th>Wiki position</th></tr></thead>
+							<tbody>
+								<tr><td>Pricing</td><td>Billing plans: $9/$79; public/constants/provider notes: $9.99/$79.99; structured data numeric price still 9</td><td>Public/store-facing price is current customer truth; reconcile plans and JSON-LD.</td></tr>
+								<tr><td>Billing launch state</td><td>Public trial sales vs dark/pending production runbooks and unchecked sign-off</td><td>Code implemented; live enforcement/provider acceptance unverified.</td></tr>
+								<tr><td>Web payment architecture</td><td>Managed Payments/Stripe merchant wording vs own Stripe account/portal code</td><td>Current code uses RevenueCat lifecycle + own Stripe portal/cancellation; canonical plan needs update.</td></tr>
+								<tr><td>Withheld content</td><td>Older plan says unpaid body not fetched/stored; current code retains bounded unprocessed messages</td><td>30 days / 100 current behavior wins.</td></tr>
+								<tr><td>Fabricated social proof</td><td>Source marks testimonials illustrative; public component renders named quotes, stars, 4.9</td><td>Trust risk, not evidence; remove or clearly label.</td></tr>
+								<tr><td>Minor accounts</td><td>Marketing says invite older kids; Terms/Privacy require adults</td><td>Adult-only legal contract wins.</td></tr>
+								<tr><td>Geography</td><td>Legal excludes EEA/UK/Switzerland; billing plan reasons from global availability</td><td>Legal restriction wins until formally changed.</td></tr>
+								<tr><td>Deletion completeness</td><td>Schema vs deletion steps omit kids, item series, provider purchases</td><td>P0 implementation/retention decision; do not claim complete cascade.</td></tr>
+							</tbody>
+						</table></div>
+
+						<h3>P1 — material maintenance risk</h3>
+						<ul>
+							<li>Terms still describe early access and future paid features while public pages offer a renewable subscription.</li>
+							<li>Active ad copy says “Sol can’t” get it wrong or implies immediate writes, contradicting fallibility and confirmation.</li>
+							<li>Marketing visuals use FYI as a type and omit canonical types; schema treats FYI as actionability.</li>
+							<li>Internal strategy centers Action Inbox, acquisition centers shared calendar, and <code>/v2</code> tests assistant-first identity. Treat these as category/core/campaign layers, not one contradiction to flatten.</li>
+							<li>README/mobile guidance still calls mature apps scaffolds/future.</li>
+							<li>Marketing AGENTS prerender list, mobile migration checklist, blog reminders, and email-eval README are stale.</li>
+							<li><code>.env.example</code>, lint scope, shared test composition, and runtime defaults have drift.</li>
+							<li>Public AI no-retention promise depends on provider/account configuration not visibly enforced in request code.</li>
+							<li>No general CI, SLO, incident, backup/restore, or migration execution ledger exists.</li>
+						</ul>
+
+						<h3>P2 — clarity and historical cleanup</h3>
+						<ul>
+							<li>Root guidance names nonexistent <code>prototype/</code> and top-level <code>constants/</code>; actual paths are <code>marketing-prototype/</code> and <code>packages/constants/</code>.</li>
+							<li>Archived docs still self-identify as canonical, conflicting with archive policy.</li>
+							<li>Prototype export/free-beta promises are obsolete and should remain visually separated from current product.</li>
+							<li><code>tokens.css</code> manually mirrors token JSON despite a declared single source of truth.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Intentionally excluded material</h2>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Excluded</th><th>Reason</th><th>Coverage substitute</th></tr></thead>
+							<tbody>
+								<tr><td><code>node_modules</code>, pnpm stores</td><td>Third-party/vendor content</td><td>Package manifests and lockfile constraints.</td></tr>
+								<tr><td>Build output, caches, <code>dist</code>, <code>.next</code>, coverage</td><td>Generated/reproducible artifacts</td><td>Build/deploy/test contracts.</td></tr>
+								<tr><td>Local Convex data/cache</td><td>Ignored mutable developer state</td><td>Schema and deployment configuration.</td></tr>
+								<tr><td>Local key/secret directories and real environment values</td><td>Sensitive; not needed for architecture</td><td>Variable names and secret-handling rules only.</td></tr>
+								<tr><td>Every generated Convex/TanStack line</td><td>Machine generated and non-authoritative for behavior</td><td>Schema, source functions, route files, and generation contract.</td></tr>
+								<tr><td>Every asset pixel/native project support file</td><td>No separate product decision</td><td>Asset classes, app metadata, widget/native configuration, build contract.</td></tr>
+								<tr><td>Live customer data and provider dashboards</td><td>Outside repository and potentially sensitive</td><td>Explicit external-verification checklist and uncertainty labels.</td></tr>
+							</tbody>
+						</table></div>
+					</section>
+
+					<section>
+						<h2>Wiki maintenance contract</h2>
+						<p>Update this wiki in the same change whenever any of the following moves:</p>
+						<ul class="checklist">
+							<li>A customer-visible feature ships, changes platform coverage, or is removed.</li>
+							<li>A planned feature gains implementation or an active plan is superseded.</li>
+							<li>A route, top-level directory, package, backend module, table, HTTP endpoint, or cron is added/removed.</li>
+							<li>An auth, tenancy, billing, retention, deletion, AI privacy, or public legal contract changes.</li>
+							<li>A provider, model, plan limit, price, environment variable, deployment path, or CI workflow changes.</li>
+							<li>A migration completes in production or compatibility field is removed.</li>
+							<li>A test/eval suite, fixture count, score contract, or quality gate changes.</li>
+							<li>A discrepancy in this ledger is resolved or a new one is discovered.</li>
+						</ul>
+						<h3>Suggested ownership</h3>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Change owner</th><th>Wiki responsibility</th></tr></thead>
+							<tbody>
+								<tr><td>Product/design</td><td>Product, journeys, feature status, roadmap, decisions.</td></tr>
+								<tr><td>Backend engineer</td><td>Architecture, data model, backend, ingestion, assistant, billing, notifications, security, reference.</td></tr>
+								<tr><td>Web/mobile engineer</td><td>Client page, shared packages, platform matrix, routes, tests.</td></tr>
+								<tr><td>Growth/content</td><td>Marketing, public promises, SEO/blog route counts, pricing/trust consistency.</td></tr>
+								<tr><td>Release/operator</td><td>Operations, provider verification, migration ledger, external launch state.</td></tr>
+							</tbody>
+						</table></div>
+						<h3>Mechanical checks</h3>
+						<pre><code># Find wiki links that point to missing local HTML/assets (see repository validation script/check)
+# Confirm every data-page id appears in assets/wiki.js
+# Confirm every page has one H1, a footer mount, nav mount, TOC mount, and shared assets
+# Re-run route/table/function/package/test inventories after major changes</code></pre>
+					</section>
+
+					<section>
+						<h2>Audit limitations and confidence</h2>
+						<div class="table-wrap"><table>
+							<thead><tr><th>Area</th><th>Confidence</th><th>Why</th></tr></thead>
+							<tbody>
+								<tr><td>Repository architecture and implemented code paths</td><td><span class="status shipped">High</span></td><td>Direct source/schema/route/API/package inspection.</td></tr>
+								<tr><td>Product intent and active plans</td><td><span class="status shipped">High</span></td><td>Current public code plus active and archived docs, with conflicts retained.</td></tr>
+								<tr><td>Feature release status</td><td><span class="status partial">Medium</span></td><td>Implementation is visible; deployment/store/provider proof is not.</td></tr>
+								<tr><td>Production configuration/migrations</td><td><span class="status verify">Unverified</span></td><td>Requires authorized runtime/dashboard inspection.</td></tr>
+								<tr><td>Current test health</td><td><span class="status verify">Pending validation</span></td><td>Audit initially inspected tests without executing them; final wiki validation records executed checks separately in handoff.</td></tr>
+								<tr><td>AI model quality</td><td><span class="status partial">Not established</span></td><td>Harness mechanics exist; no current live quality threshold or benchmark run is authoritative.</td></tr>
+							</tbody>
+						</table></div>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

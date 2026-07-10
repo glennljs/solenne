@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Architecture and operating reference for Solenne's public marketing site, routes, SEO, content, analytics, legal pages, and creative studios.">
+		<title>Marketing &amp; Public Site — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="marketing">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>Operations</span></div>
+					<p class="page-kicker">Public surface reference</p>
+					<h1>Marketing &amp; public site</h1>
+					<p class="page-lede">How Solenne's acquisition site is routed, pre-rendered, indexed, measured, and governed—and where public promises currently diverge from product, billing, or legal documentation.</p>
+					<div class="page-meta">
+						<span><strong>Workspace</strong> <code>apps/marketing</code></span>
+						<span><strong>Runtime</strong> Vite + React, static pre-render</span>
+						<span><strong>External deployment</strong> Not verified here</span>
+					</div>
+
+					<section>
+						<h2>Mandate and boundaries</h2>
+						<p>The marketing app owns the public acquisition experience, product education, search content, pricing presentation, trust pages, and support entry point. It sends identified prospects to the signed-in web app; it does not own authentication, household data, checkout state, or the product's durable planning records.</p>
+						<div class="card-grid three">
+							<article class="card"><span class="status shipped">Public</span><h3>Acquisition</h3><p>Homepage, focused pain-point landing pages, pricing, about, campaign variants, and signup attribution.</p></article>
+							<article class="card"><span class="status shipped">Editorial</span><h3>Education</h3><p>A structured blog teaches practical family-logistics systems and explains the email-to-action category.</p></article>
+							<article class="card"><span class="status risk">Trust</span><h3>Claims and policy</h3><p>Privacy, terms, support, pricing, testimonials, and ad claims must agree with the launched product and operating reality.</p></article>
+						</div>
+						<div class="callout warning" data-label="Verification boundary">
+							<p>Repository configuration describes intended hosting, analytics, pixels, and public URLs. It does not prove that the latest build, DNS, environment variables, provider dashboards, or campaigns are live. Treat those as operational checks.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Route inventory</h2>
+						<p><a href="../../apps/marketing/src/App.tsx">App.tsx</a> selects a page from the normalized pathname; <a href="../../apps/marketing/src/seo.ts">seo.ts</a> is the canonical list for public routes, metadata, sitemap membership, and known-path checks.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Route</th><th>Purpose</th><th>Indexing / delivery</th></tr></thead>
+								<tbody>
+									<tr><td><code>/</code></td><td>Primary email-to-shared-plan product story</td><td>Pre-rendered and indexable</td></tr>
+									<tr><td><code>/pricing</code></td><td>14-day Household trial and monthly/annual offer</td><td>Pre-rendered and indexable; price conflict remains</td></tr>
+									<tr><td><code>/about</code></td><td>Mission, audience, and category explanation</td><td>Pre-rendered and indexable</td></tr>
+									<tr><td><code>/privacy</code></td><td>Data practices and service-provider disclosure</td><td>Pre-rendered and indexable</td></tr>
+									<tr><td><code>/terms</code></td><td>Contract, eligibility, limitations, account duties</td><td>Pre-rendered and indexable</td></tr>
+									<tr><td><code>/support</code></td><td>Support topics, FAQs, and contact path</td><td>Pre-rendered and indexable</td></tr>
+									<tr><td><code>/forgot-permission-slip</code></td><td>Permission-slip and missed-deadline pain page</td><td>Pre-rendered and indexable</td></tr>
+									<tr><td><code>/coparenting-school-emails</code></td><td>Shared ownership and handoff landing page</td><td>Pre-rendered and indexable</td></tr>
+									<tr><td><code>/buried-in-paragraph-6</code></td><td>Long-newsletter campaign landing page</td><td>Pre-rendered and indexable</td></tr>
+									<tr><td><code>/v2</code></td><td>Sol-first acquisition experiment</td><td>Pre-rendered, <code>noindex</code>, omitted from sitemap</td></tr>
+									<tr><td><code>/blog</code></td><td>Editorial index</td><td>Pre-rendered and indexable</td></tr>
+									<tr><td><code>/blog/:slug</code></td><td>19 current JSON-backed articles</td><td>Known slugs pre-rendered with article metadata</td></tr>
+									<tr><td>Unknown path</td><td>Dedicated not-found experience</td><td><code>dist/404.html</code>, <code>noindex</code>, intended real 404</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<h3>Development-only studios</h3>
+						<p><code>/ads</code>, <code>/icons</code>, <code>/splash</code>, and <code>/screenshots</code> exist only when <code>import.meta.env.DEV</code> is true. They are not in the pre-render route list and must not be linked as public pages.</p>
+						<div class="callout warning" data-label="Documentation drift">
+							<p><a href="../../apps/marketing/AGENTS.md">apps/marketing/AGENTS.md</a> still describes only a subset of public routes. Code and <code>seo.ts</code> are the current route authority until that instruction file is updated.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Build, pre-render, and hosting</h2>
+						<div class="flow" aria-label="Marketing build pipeline">
+							<div class="flow-step"><span class="flow-number">01 · Compile</span><strong>Vite browser build</strong><span>Produces client assets and the base document.</span></div>
+							<div class="flow-step"><span class="flow-number">02 · Render</span><strong>SSR bundle</strong><span>A server entry renders each known pathname at build time.</span></div>
+							<div class="flow-step"><span class="flow-number">03 · Inject</span><strong>SEO and JSON-LD</strong><span>Route metadata and rendered markup are written into HTML.</span></div>
+							<div class="flow-step"><span class="flow-number">04 · Publish</span><strong>Static <code>dist</code></strong><span>Netlify is configured to serve the generated directory.</span></div>
+						</div>
+						<ul>
+							<li><a href="../../apps/marketing/scripts/prerender.mjs">scripts/prerender.mjs</a> imports the server renderer, iterates the route list, injects page HTML and SEO tags, and writes nested <code>index.html</code> files.</li>
+							<li>The same step writes the synthetic <code>404.html</code> and sitemap. There is no request-time application server.</li>
+							<li><a href="../../apps/marketing/netlify.toml">netlify.toml</a> points publishing at <code>apps/marketing/dist</code>. There is no blanket SPA fallback, so missing routes should reach the static 404.</li>
+							<li><a href="../../apps/marketing/public/_redirects">public/_redirects</a> contains a narrow cleanup redirect for a malformed privacy URL rather than a catch-all.</li>
+						</ul>
+						<div class="callout danger" data-label="Release truth">
+							<p>A successful local build would validate generation, not production publication. Custom-domain routing, CDN contents, response status, environment-backed scripts, and the live sitemap still require an external check.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>SEO architecture</h2>
+						<p><a href="../../apps/marketing/src/seo.ts">seo.ts</a> intentionally centralizes what search engines see. A route addition is incomplete until routing, metadata, known-path validation, pre-rendering, and sitemap behavior agree.</p>
+						<div class="card-grid">
+							<article class="card"><h3>Per-route metadata</h3><p>Title, description, canonical path, OG image, content type, and optional <code>noindex</code>.</p></article>
+							<article class="card"><h3>Structured data</h3><p>Organization, WebSite/WebPage, BreadcrumbList, SoftwareApplication, FAQPage, and BlogPosting graphs where applicable.</p></article>
+							<article class="card"><h3>Shared copy</h3><p><a href="../../apps/marketing/src/content/marketingFaqs.ts">marketingFaqs.ts</a> feeds both visible FAQ content and FAQ JSON-LD to prevent silent wording drift.</p></article>
+							<article class="card"><h3>Crawl artifacts</h3><p><a href="../../apps/marketing/public/robots.txt">robots.txt</a>, generated sitemap, <a href="../../apps/marketing/public/llms.txt">llms.txt</a>, canonical URLs, and public social images form the discoverability surface.</p></article>
+						</div>
+						<h3>Route-change checklist</h3>
+						<ol>
+							<li>Add the page component and route branch in <code>App.tsx</code>.</li>
+							<li>Add the path type, route list entry, metadata, and appropriate structured-data behavior in <code>seo.ts</code>.</li>
+							<li>Decide explicitly whether the route is indexable and belongs in the sitemap.</li>
+							<li>Add visible navigation only when the route belongs in the durable information architecture.</li>
+							<li>Inspect generated HTML, canonical URL, JSON-LD, image dimensions, internal links, and 404 behavior.</li>
+						</ol>
+						<div class="callout warning" data-label="Current metadata conflict">
+							<p>The homepage SoftwareApplication graph emits an offer price of <strong>9</strong>, while visible pricing and metadata say <strong>$9.99/month</strong>. Search-facing structured data is therefore part of the unresolved price decision, not an independent source of truth.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Information architecture and conversion</h2>
+						<p><a href="../../apps/marketing/src/components/shared/MarketingLayout.tsx">MarketingLayout</a> supplies the durable shell. The primary navigation points to the product explanation, pricing, blog, and FAQ; account actions lead to sign-in or trial signup. Footer groups cover product, family-use cases, company, legal, and support.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Layer</th><th>Primary message</th><th>Conversion job</th></tr></thead>
+								<tbody>
+									<tr><td>Homepage</td><td>Turn school and family communication into a shared plan</td><td>Establish category, trust, mechanics, and trial</td></tr>
+									<tr><td>Pain landing pages</td><td>Permission slips, coparent handoffs, buried dates</td><td>Mirror a high-intent problem and carry campaign context</td></tr>
+									<tr><td>Sol-first variant</td><td>Ask and tell a household assistant</td><td>Test assistant-led positioning without competing in organic search</td></tr>
+									<tr><td>Pricing</td><td>One Household plan after a 14-day trial</td><td>Explain inclusions and renewal before app handoff</td></tr>
+									<tr><td>Blog</td><td>Useful manual systems plus product-fit context</td><td>Earn search demand and informed intent</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p><a href="../../apps/marketing/src/lib/appUrl.ts">lib/appUrl.ts</a> preserves recognized acquisition parameters when links cross to signup, including UTM fields and major advertising click IDs. This is a handoff mechanism, not proof that every downstream event is joined successfully.</p>
+						<div class="callout warning" data-label="Positioning tension">
+							<p>Internal strategy makes the action inbox the core product and calendar the secondary view. Current acquisition is often calendar-first; <code>/v2</code> is assistant-first. These can be campaign frames, but foundational claims should still explain that Solenne owns intake-to-action rather than claiming to be only a calendar or only a chatbot.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Blog and editorial system</h2>
+						<p>The blog currently contains 19 structured JSON posts indexed by <a href="../../apps/marketing/src/content/blog/index.ts">content/blog/index.ts</a>. Typed content feeds the index, article layout, metadata, dates, byline, social image, and BlogPosting graph. Current topic clusters include school-email overload, permission slips, invisible household labor, family task systems, coparenting, weekly planning, and factual category comparisons.</p>
+						<div class="card-grid three">
+							<article class="card"><span class="status shipped">Rule</span><h3>Help before signup</h3><p>An article should teach a workable manual system even if the reader never adopts Solenne.</p></article>
+							<article class="card"><span class="status shipped">Rule</span><h3>Source comparisons</h3><p>Competitor and market claims require current, attributable evidence; describe workflow fit rather than inventing superiority.</p></article>
+							<article class="card"><span class="status risk">Rule</span><h3>No invented proof</h3><p>No fake statistics, quotations, reviews, urgency, or guarantees. Product claims must match supported behavior and terms.</p></article>
+						</div>
+						<p>Each article should have a unique slug, title, description, publish/update date, cover asset, category, body structure, internal links, and CTA that follows the content rather than interrupting it.</p>
+						<div class="callout warning" data-label="Stale editorial notes">
+							<p><a href="../../apps/marketing/src/content/blog/REMAINDERS.md">content/blog/REMAINDERS.md</a> still describes roughly six posts without covers or a byline. The implementation has 19 posts, cover images, and a team byline; use the typed content index for current inventory.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Analytics and attribution</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Mechanism</th><th>Repository behavior</th><th>Privacy / verification note</th></tr></thead>
+								<tbody>
+									<tr><td>PostHog</td><td>Client initialization and marketing conversion events</td><td>Configuration and actual receipt require environment/dashboard verification</td></tr>
+									<tr><td>Meta Pixel</td><td>Production-only script when a pixel ID is configured; captures PageView</td><td>Privacy disclosure names Meta; consent and regional applicability remain operating concerns</td></tr>
+									<tr><td>Conversions API</td><td>Referenced in privacy/measurement architecture</td><td>Server-side delivery and deduplication are external state, not established by this page</td></tr>
+									<tr><td>Signup link attribution</td><td>UTMs, campaign IDs, and click IDs are copied to the web-app signup URL</td><td>Do not place sensitive household content in campaign parameters</td></tr>
+									<tr><td>CTA events</td><td>Homepage and pricing interactions emit named events</td><td>Event definitions, retention, and dashboards should be versioned with funnel decisions</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Relevant implementation: <a href="../../apps/marketing/src/posthog.ts">posthog.ts</a>, <a href="../../apps/marketing/src/metaPixel.ts">metaPixel.ts</a>, and <a href="../../apps/marketing/src/main.tsx">main.tsx</a>.</p>
+					</section>
+
+					<section>
+						<h2>Legal, privacy, and support surface</h2>
+						<div class="card-grid">
+							<article class="card"><span class="status shipped">Published copy</span><h3>Privacy</h3><p>Effective June 7, 2026. Describes account, household, forwarded-message, usage, support, and marketing data; names providers including Convex, Resend, OpenRouter, Google, PostHog, and Meta.</p></article>
+							<article class="card"><span class="status shipped">Published copy</span><h3>Terms</h3><p>Effective April 28, 2026. Adult-only, operated from Singapore, excludes EEA/UK/Switzerland, requires authorized content, and warns that extracted information can be wrong.</p></article>
+							<article class="card"><span class="status shipped">Public path</span><h3>Support</h3><p><code>support@solenne.life</code> covers account access, forwarding, processing, household invites, planning/reminders, and privacy or data requests. No fixed response-time promise is made.</p></article>
+							<article class="card"><span class="status risk">Drift</span><h3>Paid-service wording</h3><p>Terms still frame the product as early access and say fees may be offered, while pricing presents a concrete renewable subscription. Contract and commercial copy need reconciliation.</p></article>
+						</div>
+						<h3>Current policy constraints</h3>
+						<ul>
+							<li>Accounts are for adults 18 and older. Kid records are metadata under an authorized adult household, not user accounts.</li>
+							<li>The public service is not offered to people located in the EEA, United Kingdom, or Switzerland under current terms.</li>
+							<li>Official messages and records remain authoritative. Solenne is not the only record for deadlines, payments, medication, travel, emergencies, or legal obligations.</li>
+							<li>Forwarded and uploaded content must be authorized. Product retention and billing-withholding behavior must match the privacy description.</li>
+						</ul>
+						<div class="callout danger" data-label="Eligibility conflict">
+							<p>A shared How It Works component suggests inviting older kids or any kids. That conflicts with the current adult-only terms. Until the legal/account model changes, public copy should describe invited <strong>adults</strong> and separately explain kid tagging.</p>
+						</div>
+						<div class="callout warning" data-label="Geography conflict">
+							<p>Billing strategy discusses global merchant-of-record and tax considerations, but current terms exclude major European regions and the marketing funnel does not prominently state that boundary. Do not infer worldwide availability.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Advertising and asset studios</h2>
+						<p>The development-only Ads page renders upload-ready campaign frames in 1080×1080, 1080×1920, and 1200×628 formats. Current active concepts include <strong>Buried Paragraph</strong>, <strong>Ask Anything</strong>, <strong>Shows Before Saves</strong>, and <strong>Tell It Done</strong>; code comments identify Buried Paragraph as the best-performing concept, but campaign performance is external and not re-verified here.</p>
+						<p>Icons, splash, and screenshot studios provide consistent visual export surfaces for application and store assets. They are production tooling inside the marketing app, not public product routes.</p>
+						<div class="callout danger" data-label="Ad-claim risk">
+							<p><strong>Shows Before Saves</strong> says Sol “can't” get it wrong, contradicting the terms and the reviewable-AI product principle. <strong>Tell It Done</strong> can read as an immediate write even though durable assistant mutations require proposal confirmation. These creatives should be revised before reuse.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Open risks and contradictions</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Issue</th><th>Conflicting state</th><th>Required resolution</th></tr></thead>
+								<tbody>
+									<tr><td>Price</td><td>Public $9.99/$79; billing docs $9/$79; JSON-LD 9</td><td>Choose canonical catalog price and update every surface atomically</td></tr>
+									<tr><td>Social proof</td><td><a href="../../apps/marketing/src/components/marketing/Reviews.tsx">Reviews.tsx</a> labels quotes illustrative in code but presents “Loved by busy families” and 4.9 publicly</td><td>Replace with verified testimonials/ratings or remove the proof treatment</td></tr>
+									<tr><td>AI certainty</td><td>Ads promise impossibility of error; terms disclaim extraction accuracy</td><td>Use reviewable, evidence-backed language without guarantees</td></tr>
+									<tr><td>Assistant writes</td><td>Campaign copy implies immediate action; product uses confirmed proposals</td><td>Describe propose-and-confirm behavior</td></tr>
+									<tr><td>Item taxonomy</td><td>Canonical types include deadline and other; homepage calendar treats FYI as a type and omits both</td><td>Align marketing examples with the data model; keep FYI as actionability</td></tr>
+									<tr><td>Minors</td><td>Terms prohibit child accounts; shared component suggests inviting kids</td><td>Restrict account copy to adults or change the legal/product model deliberately</td></tr>
+									<tr><td>Commercial terms</td><td>Concrete paid renewal versus early-access/may-charge legal wording</td><td>Update counsel-reviewed terms before relying on the paid promise</td></tr>
+									<tr><td>Billing provider</td><td>Active docs disagree between RevenueCat Managed Payments/Stripe MoR and a user-owned Stripe account</td><td>Declare the operational architecture and reflect it in privacy/support copy</td></tr>
+									<tr><td>Read-only retention</td><td>Current backend retains bounded withheld email for 30 days; older docs say unpaid body is not stored</td><td>Make implementation, UI explanation, privacy, and support guidance agree</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Change and launch checklist</h2>
+						<div class="card-grid three">
+							<article class="card"><h3>Content</h3><ul><li>Supported, specific claim</li><li>Current price and eligibility</li><li>No fabricated proof</li><li>Manual value in editorial</li></ul></article>
+							<article class="card"><h3>Search</h3><ul><li>Unique title and description</li><li>Canonical and index decision</li><li>Valid JSON-LD</li><li>Sitemap and internal links</li></ul></article>
+							<article class="card"><h3>Experience</h3><ul><li>Mobile and keyboard pass</li><li>Images sized and compressed</li><li>Signup attribution retained</li><li>404 and hash links correct</li></ul></article>
+							<article class="card"><h3>Trust</h3><ul><li>Terms/privacy match feature</li><li>Provider list current</li><li>Support path ready</li><li>Risky AI language reviewed</li></ul></article>
+							<article class="card"><h3>Measurement</h3><ul><li>Event names documented</li><li>No sensitive properties</li><li>Pixel/analytics consent fit</li><li>Dashboard receipt verified</li></ul></article>
+							<article class="card"><h3>Release</h3><ul><li>Static build and generated HTML checked</li><li>Live deploy and status verified</li><li>Rollback path known</li><li>Public claims spot-checked</li></ul></article>
+						</div>
+					</section>
+
+					<section>
+						<h2>Primary sources</h2>
+						<ul class="source-list">
+							<li><a href="../../apps/marketing/src/App.tsx"><code>apps/marketing/src/App.tsx</code></a><span>Public route dispatch, known-path handling, and development-only studio gates.</span></li>
+							<li><a href="../../apps/marketing/src/seo.ts"><code>apps/marketing/src/seo.ts</code></a><span>Route inventory, metadata, JSON-LD, canonical URLs, and sitemap authority.</span></li>
+							<li><a href="../../apps/marketing/scripts/prerender.mjs"><code>apps/marketing/scripts/prerender.mjs</code></a><span>Build-time static generation, SEO injection, sitemap, and 404 output.</span></li>
+							<li><a href="../../apps/marketing/src/content/blog/index.ts"><code>apps/marketing/src/content/blog/index.ts</code></a><span>Typed blog registry and article route inventory.</span></li>
+							<li><a href="../../apps/marketing/src/pages/PrivacyPolicyPage.tsx"><code>PrivacyPolicyPage.tsx</code></a><span>Current public collection, use, provider, retention, and rights statements.</span></li>
+							<li><a href="../../apps/marketing/src/pages/TermsPage.tsx"><code>TermsPage.tsx</code></a><span>Current eligibility, region, responsibility, and service limitations.</span></li>
+							<li><a href="../../apps/marketing/src/pages/SupportPage.tsx"><code>SupportPage.tsx</code></a><span>Public support topics, FAQ, and contact path.</span></li>
+							<li><a href="../../apps/marketing/src/pages/AdsPage.tsx"><code>AdsPage.tsx</code></a><span>Development-only creative export surface; campaigns are registered under components/ads.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

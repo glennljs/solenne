@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="description" content="Solenne operations, environments, delivery, CI, observability, release controls, and runbooks.">
+		<title>Operations &amp; Delivery — Solenne Wiki</title>
+		<link rel="stylesheet" href="assets/wiki.css">
+	</head>
+	<body data-page="operations">
+		<a class="skip-link" href="#main-content">Skip to content</a>
+		<div class="wiki-layout">
+			<aside data-wiki-nav></aside>
+			<div class="wiki-main">
+				<header data-wiki-topbar></header>
+				<main id="main-content" class="doc-page">
+					<div class="breadcrumb"><a href="index.html">Solenne</a><span class="breadcrumb-separator">/</span><span>Delivery</span></div>
+					<p class="page-kicker">Operator handbook</p>
+					<h1>Operations &amp; delivery</h1>
+					<p class="page-lede">How Solenne is configured, built, deployed, observed, migrated, and safely rolled forward. Repository evidence covers code and runbooks; external dashboards and live provider state still require operator verification.</p>
+					<div class="page-meta">
+						<span><strong>Production posture</strong> Launched app</span>
+						<span><strong>Priority</strong> Uptime · compatibility · zero regressions</span>
+						<span><strong>External state</strong> Never inferred from code alone</span>
+					</div>
+
+					<section>
+						<h2>Operating principles</h2>
+						<ul class="checklist">
+							<li>Treat every client and backend API as production-compatible unless a surface is explicitly development-only.</li>
+							<li>Prefer additive schema and API evolution; backfill before narrowing or removing compatibility fields.</li>
+							<li>Keep expensive/provider-dependent work behind billing and idempotency gates.</li>
+							<li>Ship risky billing enforcement dark, exercise it in development/sandbox, soak production with the flag off, then stage activation.</li>
+							<li>Do not equate a checked-in config, provider ID, or completed code path with a verified live integration.</li>
+							<li>Do not run repository dev servers from automation; the project owner keeps them running.</li>
+							<li>Keep secrets out of source, public client variables, eval fixtures, committed Maestro flows, and documentation.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Environment model</h2>
+						<p>The root environment is shared deliberately: Vite reads from the repository root, Expo uses <code>EXPO_PUBLIC_*</code>, Convex stores backend variables in the selected deployment, and local eval tooling reads operator-only variables. Copy <code>.env.example</code> for names and placeholders, never real values.</p>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Scope</th><th>Prefix / storage</th><th>Examples of responsibility</th><th>Exposure</th></tr></thead>
+								<tbody>
+									<tr><td>Local deployment selection</td><td><code>CONVEX_DEPLOYMENT</code></td><td>Chooses the development deployment for CLI operations</td><td>Developer machine</td></tr>
+									<tr><td>Browser clients</td><td><code>VITE_*</code></td><td>Convex URL, marketing URL, PostHog, Meta Pixel, RevenueCat Web key</td><td>Public bundle; never secrets</td></tr>
+									<tr><td>Mobile client</td><td><code>EXPO_PUBLIC_*</code></td><td>Convex URL, auth scheme, marketing URL, analytics, Meta app events, iOS RevenueCat key</td><td>Public app bundle; never secrets</td></tr>
+									<tr><td>Convex runtime</td><td>Deployment environment</td><td>Resend, OpenRouter, RevenueCat secret/webhook, Stripe, auth providers, alerts, enforcement, app policy</td><td>Server only</td></tr>
+									<tr><td>Local evals</td><td>Root environment</td><td>Models, temperature, throttles, semantic judge, output overrides, logging</td><td>Developer machine</td></tr>
+									<tr><td>GitHub Actions</td><td>Repository secrets</td><td>Apple key material and Convex production deploy key</td><td>Workflow runtime only</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Known configuration drift">
+							<p><code>.env.example</code> omits currently used RevenueCat client keys and several typed backend variables. It also shows <code>ASSISTANT_MAX_STEPS=5</code> while the runtime default is 8. Use <a href="reference.html">Reference</a> plus <code>convex/convex.config.ts</code> and client env readers for the complete contract.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Build and deploy matrix</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>System</th><th>Build command</th><th>Delivery</th><th>Key verification</th></tr></thead>
+								<tbody>
+									<tr><td>Marketing</td><td><code>pnpm build:marketing</code></td><td>Netlify static publish from <code>apps/marketing/dist</code></td><td>Prerendered copy, title, canonical, OG/Twitter, JSON-LD, sitemap, real 404</td></tr>
+									<tr><td>Web</td><td><code>pnpm build:web</code></td><td>Netlify; configured deploy command also deploys Convex</td><td>Typecheck, generated router, SPA fallback, environment-specific provider bridges</td></tr>
+									<tr><td>Mobile</td><td>EAS profiles or repository build scripts</td><td>Development/preview/production EAS; App Store metadata configured</td><td>Native auth, push, purchases, deep links, widget, OTA runtime, device acceptance</td></tr>
+									<tr><td>Convex</td><td><code>pnpm exec convex deploy</code> in authorized workflow</td><td>Selected Convex deployment</td><td>Schema/API compatibility, environment, migrations, HTTP secrets, crons</td></tr>
+									<tr><td>Evals UI</td><td><code>pnpm build:evals</code></td><td>Local preview only</td><td>Local API isolation, filesystem permissions, command argument construction</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>Root <code>dev</code>, <code>build</code>, and <code>preview</code> target the marketing app only. Use app-specific scripts for web, mobile, and evals. Turbo configuration exists, but most root workflows call pnpm filters directly.</p>
+					</section>
+
+					<section>
+						<h2>Deployment-specific behavior</h2>
+						<h3>Marketing</h3>
+						<p>The build produces a browser bundle, a temporary Node-renderable SSR bundle, and then real route-level HTML. Netlify publishes only <code>dist</code>. There is intentionally no request-time SSR and no catch-all rewrite: unknown paths resolve to a prerendered 404 with an actual 404 status.</p>
+						<h3>Web</h3>
+						<p>The web Netlify configuration deploys Convex through the build command and publishes the SPA build. Every URL falls back to <code>index.html</code>; TanStack Router resolves the product route client-side.</p>
+						<h3>Mobile</h3>
+						<p>Version 1.3.0/build 36 is present in checked-in metadata. EAS production auto-increments and uses a production OTA channel with a fingerprint runtime. Universal/deep links cover invite acceptance and email verification. iOS records an App Store URL and widget extension; Android package/intent filters exist, while billing and widget code intentionally no-op there.</p>
+						<div class="callout info" data-label="Verification boundary">
+							<p>Checked-in App Store IDs, project IDs, build numbers, and provider product IDs are configuration facts. Public availability, review approval, current build, active webhook, and live entitlement behavior are external facts and require dashboard/device verification.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Automation and CI</h2>
+						<div class="card-grid">
+							<article class="card"><span class="status shipped">Active workflow</span><h3>Email extraction sync</h3><p>On selected extraction paths, pull requests and main pushes install dependencies, run the shared extraction contract, eval-harness tests, and Convex tests.</p></article>
+							<article class="card"><span class="status shipped">Scheduled workflow</span><h3>Apple client-secret rotation</h3><p>Monthly/manual Node 22 workflow generates a short-lived Apple JWT, masks it, updates production Convex, and checks the resulting expiry.</p></article>
+							<article class="card"><span class="status partial">Gap</span><h3>General CI</h3><p>No repository-wide workflow was found for lint, full typecheck, web, mobile, shared packages, recurrence, all evals, or build smoke tests.</p></article>
+							<article class="card"><span class="status planned">Future</span><h3>Installed-app smoke</h3><p><code>maestro/</code> defines intended journeys and credential rules, but contains no flow YAML files and is not part of the deterministic resilience suite.</p></article>
+						</div>
+						<p><code>pnpm test:resilience</code> is the broad local deterministic command. It runs Convex, web, shared-package, email-eval, NL dry-run, assistant dry-run, and mobile tests. Known omissions include the eval-dashboard test and recurrence’s direct suite from <code>test:shared</code>.</p>
+					</section>
+
+					<section>
+						<h2>Scheduled jobs and scale bounds</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Job</th><th>Cadence</th><th>Purpose</th><th>Current bound / concern</th></tr></thead>
+								<tbody>
+									<tr><td>Flush notification queue</td><td>5 minutes</td><td>Resolve and deliver ready events</td><td>Maximum 20 deliveries per invocation</td></tr>
+									<tr><td>Due reminders</td><td>Hourly</td><td>Evaluate member-local reminder time and due items</td><td>First 100 households per scan</td></tr>
+									<tr><td>Weekly digests</td><td>Hourly</td><td>Send Monday at member reminder hour</td><td>First 100 households; per-query item bounds</td></tr>
+									<tr><td>Expire Sol proposals</td><td>Hourly</td><td>Move stale pending proposals to expired</td><td>Bounded internal query/mutation lifecycle</td></tr>
+									<tr><td>Prune withheld emails</td><td>Daily</td><td>Enforce age/count retention</td><td>Review query breadth as volume grows</td></tr>
+									<tr><td>Top up recurrence</td><td>Daily</td><td>Keep materialized horizon populated</td><td>Scans up to 200 series; work batches of 50</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p>These limits are safety bounds, not established production capacity targets. Monitor backlog age and add cursor-based continuation or sharding before volume makes the first-N scan lossy.</p>
+					</section>
+
+					<section>
+						<h2>Observability and operator signals</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Signal</th><th>What it covers</th><th>Privacy / failure behavior</th></tr></thead>
+								<tbody>
+									<tr><td>PostHog client events</td><td>Auth, onboarding, product use, billing UI, Sol, settings, rating prompts</td><td>Optional/config-gated; typed payloads reduce accidental drift</td></tr>
+									<tr><td>PostHog LLM events</td><td>Provider/model, tokens, latency, success/failure, cost context</td><td>Deliberately excludes prompts, outputs, email text, and PII; silently no-ops when unset</td></tr>
+									<tr><td>Billing metric/cost records</td><td>Activation milestones, lifecycle, usage, provider cost, margin estimate</td><td>Idempotent event keys and household-period snapshots</td></tr>
+									<tr><td>Meta browser/app events</td><td>Acquisition attribution and campaign events</td><td>Public client IDs/tokens only</td></tr>
+									<tr><td>Meta Conversions API</td><td>Signup conversion</td><td>Hashed account identifiers; launch timestamp excludes prior users</td></tr>
+									<tr><td>Telegram owner alerts</td><td>Signup and selected production RevenueCat lifecycle events</td><td>Disabled/unconfigured/development paths no-op</td></tr>
+									<tr><td>Provider/state records</td><td>Webhook receipts, extraction runs, deliveries, sync failures, flags</td><td>Persisted operational audit; inspect through Convex tooling</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="callout warning" data-label="Missing operational layer">
+							<p>No canonical SLO, uptime/error-budget policy, backup/restore drill, incident-response playbook, escalation tree, on-call rotation, or provider-outage runbook was found. The code has useful signals and kill switches, but the human response contract remains undocumented.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Migrations and one-time operations</h2>
+						<p>Convex migrations use <code>@convex-dev/migrations</code> and explicit runners. Existing definitions cover item primary dates, member profile snapshots, waitlist aggregate, household date format, AI caps, <code>createdVia</code>, unified usage backfills, reservations/buckets, and deprecated notification preferences.</p>
+						<ol>
+							<li>Widen schema and preserve optional compatibility fields.</li>
+							<li>Deploy code capable of reading old and new shapes.</li>
+							<li>Dry-run or inspect the relevant migration/backfill.</li>
+							<li>Run against development, verify counts and behavior.</li>
+							<li>Run against production under an explicit operator command.</li>
+							<li>Record completion outside source comments, then narrow only when every live row/client is safe.</li>
+						</ol>
+						<div class="callout warning" data-label="Unknown completion state">
+							<p>Repository source cannot prove which migrations ran in production. A comment says deprecated notification fields were cleared in development but still awaited production on 2 July 2026. Maintain a real deployment ledger before removing those fields.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Billing rollout and rollback</h2>
+						<p>The active billing plans define a safety-first sequence:</p>
+						<ol>
+							<li>Configure Apple, Stripe, RevenueCat, products, entitlement, offering, webhook, and secrets.</li>
+							<li>Deploy backend mirror, caps, metrics, and gates with <code>ENFORCE_BILLING</code> off.</li>
+							<li>Run automated regression and dedicated acceptance checks in development.</li>
+							<li>Exercise RevenueCat Test Store/sandbox and both web/native purchase lifecycles.</li>
+							<li>Complete production migrations and provider setup; dark-soak with enforcement off.</li>
+							<li>Enable surfaces independently only after their own acceptance gates pass.</li>
+							<li>Monitor conversion, support signals, provider errors, unpaid skips, costs, and margin.</li>
+						</ol>
+						<p>The primary kill switch is to disable billing enforcement, returning compatibility access while leaving the mirror and metrics intact. Non-transactional emails have a separate kill switch. Mobile minimum-version enforcement is server-controlled and must always have valid store URLs before raising the threshold.</p>
+						<div class="callout danger" data-label="Current ambiguity">
+							<p>Public pages sell a trial, while active testing documents still describe production as dark/unverified and contain unchecked sign-off matrices. Confirm the live state in Convex, RevenueCat, Stripe, Netlify, and App Store dashboards before any operator follows the rollout or rollback section as if launch were complete.</p>
+						</div>
+					</section>
+
+					<section>
+						<h2>Provider runbook index</h2>
+						<div class="table-wrap">
+							<table>
+								<thead><tr><th>Provider</th><th>Failure symptoms</th><th>First checks</th><th>Safe fallback</th></tr></thead>
+								<tbody>
+									<tr><td>Convex</td><td>Auth/query/action failures across clients</td><td>Deployment, logs, schema/function status, configured URLs</td><td>Stop writes/deploys; preserve existing clients; use provider incident status</td></tr>
+									<tr><td>Resend inbound</td><td>Emails missing, signature errors, fetch failures</td><td>Webhook secret, event receipt, source address, skip/error records</td><td>Users can retain original email; do not fabricate successful processing</td></tr>
+									<tr><td>Resend outbound</td><td>Invites/reminders delayed or failed</td><td>Delivery rows, API key, queue, kill switch, cron</td><td>Retry safely through idempotent events; tell users notifications are non-authoritative</td></tr>
+									<tr><td>OpenRouter/model</td><td>Extraction/quick create/Sol failure or latency</td><td>Provider/model env, timeout, run/error and usage reservation state</td><td>Release reservation on failure; preserve message/manual planning path</td></tr>
+									<tr><td>RevenueCat</td><td>Purchase/restore/access drift</td><td>Webhook receipts, sync failure, app user ID, provider ledger</td><td>72-hour last-known-good fail-open only where coded; use manual comp deliberately</td></tr>
+									<tr><td>Stripe</td><td>Portal/deletion cancellation unavailable</td><td>Secret, customer mapping, account mode</td><td>Return safe portal failure; never delete account after failed cancellation preflight</td></tr>
+									<tr><td>Expo push</td><td>Push absent or device errors</td><td>Token/device row, preference, delivery result, route allowlist</td><td>Disable invalid token; email remains separate where enabled</td></tr>
+									<tr><td>PostHog/Meta</td><td>Missing analytics/conversions</td><td>Client/server keys, proxy host, launch cutoff, browser blockers</td><td>Product behavior continues; analytics intentionally fail soft</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2>Operational gaps to close</h2>
+						<ul>
+							<li>Create general CI for lint, typecheck, builds, all packages, clients, and deterministic eval checks.</li>
+							<li>Reconcile the environment example with typed/runtime/client variables and defaults.</li>
+							<li>Create a production migration/backfill ledger with dry-run counts, execution date, operator, and rollback.</li>
+							<li>Define SLOs and alert thresholds for inbound latency, extraction failures, notification backlog, billing sync, and cron coverage.</li>
+							<li>Document backup/restore assumptions and run a recovery drill.</li>
+							<li>Bind the local eval API explicitly to loopback, add cancellation, and test server/store/API behavior.</li>
+							<li>Guard potentially production-capable seed/debug functions as strongly as the billing acceptance runner.</li>
+							<li>Verify first-N cron scans remain complete at current production scale.</li>
+							<li>Reconcile pricing, provider architecture, public billing posture, and store release state across active docs.</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2>Primary sources</h2>
+						<ul class="source-list">
+							<li><a href="../../package.json"><code>package.json</code></a><span>Workspace build, test, eval, and safety commands.</span></li>
+							<li><a href="../../.env.example"><code>.env.example</code></a><span>Public example; useful but incomplete environment inventory.</span></li>
+							<li><a href="../../convex/convex.config.ts"><code>convex/convex.config.ts</code></a><span>Typed backend environment authority.</span></li>
+							<li><a href="../../convex/crons.ts"><code>convex/crons.ts</code></a><span>Scheduled-job registry.</span></li>
+							<li><a href="../../apps/marketing/netlify.toml"><code>apps/marketing/netlify.toml</code></a><span>Static marketing deployment.</span></li>
+							<li><a href="../../apps/web/netlify.toml"><code>apps/web/netlify.toml</code></a><span>Web + Convex Netlify deployment.</span></li>
+							<li><a href="../../apps/mobile/eas.json"><code>apps/mobile/eas.json</code></a><span>Native build and submit profiles.</span></li>
+							<li><a href="../../.github/workflows"><code>.github/workflows/</code></a><span>Current focused automation.</span></li>
+							<li><a href="../../docs/free-trial-testing-plan.md"><code>docs/free-trial-testing-plan.md</code></a><span>Billing acceptance, sign-off, staged launch, and rollback plan.</span></li>
+						</ul>
+					</section>
+
+					<footer data-page-footer></footer>
+				</main>
+			</div>
+			<aside data-wiki-toc></aside>
+		</div>
+		<script src="assets/wiki.js"></script>
+	</body>
+</html>

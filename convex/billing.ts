@@ -2072,14 +2072,14 @@ export const markWebhookEventProcessed = internalMutation({
 		eventId: v.string(),
 		processedAt: v.number(),
 	},
-	returns: v.null(),
+	returns: v.boolean(),
 	handler: async (ctx, args) => {
 		const event = await ctx.db
 			.query("billingWebhookEvents")
 			.withIndex("by_eventId", (q) => q.eq("eventId", args.eventId))
 			.unique();
-		if (!event || event.processedAt !== undefined) return null;
+		if (!event || event.processedAt !== undefined) return false;
 		await ctx.db.patch(event._id, { processedAt: args.processedAt });
-		return null;
+		return true;
 	},
 });

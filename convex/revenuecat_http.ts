@@ -24,11 +24,17 @@ function firstString(value: unknown): string | undefined {
 		: undefined;
 }
 
-function parseRevenueCatWebhook(payload: unknown): {
+export function parseRevenueCatWebhook(payload: unknown): {
 	eventId: string;
 	type: string;
 	appUserId?: string;
+	periodType?: string;
+	isTrialConversion?: boolean;
+	productId?: string;
+	store?: string;
+	environment?: string;
 	cancelReason?: string;
+	expirationAt?: number;
 } | null {
 	const root = asRecord(payload);
 	const event = asRecord(root?.event);
@@ -42,7 +48,26 @@ function parseRevenueCatWebhook(payload: unknown): {
 		firstString(event.transferred_to) ??
 		asString(event.original_app_user_id);
 	const cancelReason = asString(event.cancel_reason);
-	return { eventId, type, appUserId, cancelReason };
+	const expirationAtRaw = event.expiration_at_ms;
+	const expirationAt =
+		typeof expirationAtRaw === "number" && Number.isFinite(expirationAtRaw)
+			? expirationAtRaw
+			: undefined;
+	return {
+		eventId,
+		type,
+		appUserId,
+		periodType: asString(event.period_type)?.toUpperCase(),
+		isTrialConversion:
+			typeof event.is_trial_conversion === "boolean"
+				? event.is_trial_conversion
+				: undefined,
+		productId: asString(event.product_id),
+		store: asString(event.store),
+		environment: asString(event.environment)?.toUpperCase(),
+		cancelReason,
+		expirationAt,
+	};
 }
 
 function isAuthorized(headers: Headers): boolean {
@@ -92,10 +117,27 @@ export const revenueCatWebhook = httpAction(async (ctx, request) => {
 		await ctx.runAction(internal.billing.syncByAppUserId, {
 			appUserId: parsed.appUserId,
 		});
-		await ctx.runMutation(internal.billing.markWebhookEventProcessed, {
-			eventId: parsed.eventId,
-			processedAt: Date.now(),
-		});
+		const didFinalize = await ctx.runMutation(
+			internal.billing.markWebhookEventProcessed,
+			{
+				eventId: parsed.eventId,
+				processedAt: Date.now(),
+			},
+		);
+		if (didFinalize) {
+			await ctx.runAction(internal.owner_alerts.sendRevenueCatLifecycleAlert, {
+				eventId: parsed.eventId,
+				type: parsed.type,
+				appUserId: parsed.appUserId,
+				periodType: parsed.periodType,
+				isTrialConversion: parsed.isTrialConversion,
+				productId: parsed.productId,
+				store: parsed.store,
+				environment: parsed.environment,
+				cancelReason: parsed.cancelReason,
+				expirationAt: parsed.expirationAt,
+			});
+		}
 		return new Response(null, { status: 200 });
 	} catch (error) {
 		console.error("RevenueCat webhook failed", error);

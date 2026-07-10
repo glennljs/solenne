@@ -2,7 +2,11 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { buildSignupAlertText } from "./owner_alerts";
+import {
+	buildRevenueCatLifecycleAlertText,
+	buildSignupAlertText,
+	isDevelopmentOwnerAlertSource,
+} from "./owner_alerts";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
@@ -23,6 +27,7 @@ beforeEach(() => {
 	delete process.env.TELEGRAM_BOT_TOKEN;
 	delete process.env.TELEGRAM_ALERT_CHAT_ID;
 	delete process.env.OWNER_ALERTS_DISABLED;
+	delete process.env.SITE_URL;
 });
 
 afterEach(() => {
@@ -31,6 +36,14 @@ afterEach(() => {
 });
 
 describe("owner alerts", () => {
+	test("recognizes local dev server URLs", () => {
+		expect(isDevelopmentOwnerAlertSource("http://localhost:5173")).toBe(true);
+		expect(isDevelopmentOwnerAlertSource("http://127.0.0.1:5173")).toBe(true);
+		expect(isDevelopmentOwnerAlertSource("https://app.solenne.life")).toBe(
+			false,
+		);
+	});
+
 	test("builds a readable signup alert", () => {
 		const text = buildSignupAlertText({
 			userId: "users:test" as Id<"users">,
@@ -70,6 +83,7 @@ describe("owner alerts", () => {
 	test("sends signup alerts to Telegram", async () => {
 		process.env.TELEGRAM_BOT_TOKEN = "123:token";
 		process.env.TELEGRAM_ALERT_CHAT_ID = "456";
+		process.env.SITE_URL = "https://app.solenne.life";
 		const { t, userId } = await createUserId();
 		const fetchMock = vi
 			.fn()
@@ -96,6 +110,87 @@ describe("owner alerts", () => {
 			chat_id: "456",
 			text: expect.stringContaining("New Solenne signup"),
 			disable_web_page_preview: true,
+		});
+	});
+
+	test("does not send owner alerts from the dev server", async () => {
+		process.env.TELEGRAM_BOT_TOKEN = "123:token";
+		process.env.TELEGRAM_ALERT_CHAT_ID = "456";
+		process.env.SITE_URL = "http://localhost:5173";
+		const { t, userId } = await createUserId();
+		const fetchMock = vi.fn();
+		vi.stubGlobal("fetch", fetchMock);
+
+		await t.action(internal.owner_alerts.sendSignupAlert, {
+			userId,
+			createdAt: Date.UTC(2026, 4, 18, 1, 2, 3),
+		});
+
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	test("builds trial and cancellation lifecycle alerts", () => {
+		expect(
+			buildRevenueCatLifecycleAlertText({
+				eventId: "evt_trial",
+				type: "INITIAL_PURCHASE",
+				appUserId: "users:one",
+				periodType: "TRIAL",
+				productId: "household_monthly",
+				store: "APP_STORE",
+			}),
+		).toContain("RevenueCat: free trial started");
+
+		const cancellation = buildRevenueCatLifecycleAlertText({
+			eventId: "evt_cancel",
+			type: "CANCELLATION",
+			appUserId: "users:one",
+			expirationAt: Date.UTC(2026, 5, 1),
+		});
+		expect(cancellation).toContain("RevenueCat: subscription canceled");
+		expect(cancellation).toContain("Access until: 2026-06-01T00:00:00.000Z");
+		expect(
+			buildRevenueCatLifecycleAlertText({
+				eventId: "evt_conversion",
+				type: "RENEWAL",
+				appUserId: "users:one",
+				isTrialConversion: true,
+			}),
+		).toContain("RevenueCat: trial converted to subscription");
+	});
+
+	test("sends production RevenueCat lifecycle alerts but ignores sandbox", async () => {
+		process.env.TELEGRAM_BOT_TOKEN = "123:token";
+		process.env.TELEGRAM_ALERT_CHAT_ID = "456";
+		process.env.SITE_URL = "https://app.solenne.life";
+		const { t } = await createUserId();
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValue(new Response("{}", { status: 200 }));
+		vi.stubGlobal("fetch", fetchMock);
+
+		await t.action(internal.owner_alerts.sendRevenueCatLifecycleAlert, {
+			eventId: "evt_prod",
+			type: "INITIAL_PURCHASE",
+			appUserId: "users:one",
+			periodType: "TRIAL",
+			productId: "household_monthly",
+			store: "APP_STORE",
+			environment: "PRODUCTION",
+		});
+		await t.action(internal.owner_alerts.sendRevenueCatLifecycleAlert, {
+			eventId: "evt_sandbox",
+			type: "INITIAL_PURCHASE",
+			appUserId: "users:one",
+			periodType: "TRIAL",
+			productId: "household_monthly",
+			store: "APP_STORE",
+			environment: "SANDBOX",
+		});
+
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
+			text: expect.stringContaining("RevenueCat: free trial started"),
 		});
 	});
 });

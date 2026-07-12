@@ -201,6 +201,7 @@ export type InboxItemLike<TItemId = string, TUserId = string> = {
 export type InboxSections<TItem extends InboxItemLike> = {
 	overdue: TItem[];
 	needsAction: TItem[];
+	laterNeedsAction: TItem[];
 	upcomingEvents: TItem[];
 	laterEvents: TItem[];
 	done: TItem[];
@@ -231,6 +232,7 @@ export const groupItemsIntoInboxSections = <TItem extends InboxItemLike>(
 
 	const overdue: TItem[] = [];
 	const needsAction: TItem[] = [];
+	const laterNeedsAction: TItem[] = [];
 	const upcomingEvents: TItem[] = [];
 	const laterEvents: TItem[] = [];
 	const done: TItem[] = [];
@@ -259,6 +261,8 @@ export const groupItemsIntoInboxSections = <TItem extends InboxItemLike>(
 				overdue.push(item);
 			} else if (due <= needsActionDueEnd) {
 				needsAction.push(item);
+			} else {
+				laterNeedsAction.push(item);
 			}
 			continue;
 		}
@@ -276,11 +280,19 @@ export const groupItemsIntoInboxSections = <TItem extends InboxItemLike>(
 
 	overdue.sort(compareByDueAsc);
 	needsAction.sort(compareByDueAsc);
+	laterNeedsAction.sort(compareByDueAsc);
 	upcomingEvents.sort(compareByStartAsc);
 	laterEvents.sort(compareByStartAsc);
 	done.sort(compareByCompletedDesc);
 
-	return { overdue, needsAction, upcomingEvents, laterEvents, done };
+	return {
+		overdue,
+		needsAction,
+		laterNeedsAction,
+		upcomingEvents,
+		laterEvents,
+		done,
+	};
 };
 
 export type DatedItemGroup<TItem> = {
@@ -298,13 +310,27 @@ export type DatedItemGroup<TItem> = {
 export const groupEventsByMonth = <TItem extends { startAt?: number }>(
 	items: TItem[],
 	now = Date.now(),
+): DatedItemGroup<TItem>[] =>
+	groupDatedItemsByMonth(items, (item) => item.startAt, now);
+
+export const groupDueItemsByMonth = <TItem extends { dueAt?: number }>(
+	items: TItem[],
+	now = Date.now(),
+): DatedItemGroup<TItem>[] =>
+	groupDatedItemsByMonth(items, (item) => item.dueAt, now);
+
+const groupDatedItemsByMonth = <TItem>(
+	items: TItem[],
+	getDateAt: (item: TItem) => number | undefined,
+	now: number,
 ): DatedItemGroup<TItem>[] => {
 	const currentYear = new Date(now).getFullYear();
 	const groups: DatedItemGroup<TItem>[] = [];
 	const byKey = new Map<string, DatedItemGroup<TItem>>();
 	for (const item of items) {
-		if (item.startAt === undefined) continue;
-		const date = new Date(item.startAt);
+		const dateAt = getDateAt(item);
+		if (dateAt === undefined) continue;
+		const date = new Date(dateAt);
 		const key = `${date.getFullYear()}-${date.getMonth()}`;
 		let group = byKey.get(key);
 		if (group === undefined) {

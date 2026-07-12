@@ -9,6 +9,7 @@ import {
 	getItemType,
 	getItemTypeLabel,
 	groupEventsByMonth,
+	groupDueItemsByMonth,
 	groupItemsIntoInboxSections,
 	type InboxItemLike,
 } from "./index";
@@ -46,6 +47,18 @@ describe("groupItemsIntoInboxSections", () => {
 		const item = makeItem({ _id: "c", dueAt: now + 3 * DAY_MS });
 		const sections = groupItemsIntoInboxSections([item], now);
 		expect(sections.needsAction.map((i) => i._id)).toEqual(["c"]);
+	});
+
+	test("splits action items into near and later due-date buckets", () => {
+		const items = [
+			makeItem({ _id: "soon-action", dueAt: now + 2 * DAY_MS }),
+			makeItem({ _id: "later-action", dueAt: now + 20 * DAY_MS }),
+		];
+		const sections = groupItemsIntoInboxSections(items, now);
+		expect(sections.needsAction.map((i) => i._id)).toEqual(["soon-action"]);
+		expect(sections.laterNeedsAction.map((i) => i._id)).toEqual([
+			"later-action",
+		]);
 	});
 
 	test("splits events into upcoming (<=7d) and later (>7d) buckets", () => {
@@ -145,6 +158,19 @@ describe("groupItemsIntoInboxSections", () => {
 });
 
 describe("item display helpers", () => {
+	test("groups future actions by due month", () => {
+		const now = new Date(2026, 3, 23, 12, 0).getTime();
+		const groups = groupDueItemsByMonth(
+			[
+				{ dueAt: new Date(2026, 4, 5).getTime(), title: "May" },
+				{ dueAt: new Date(2026, 5, 5).getTime(), title: "June" },
+			],
+			now,
+		);
+
+		expect(groups.map((group) => group.label)).toEqual(["May", "June"]);
+	});
+
 	test("formats all-day due dates", () => {
 		const dueAt = new Date(2026, 3, 10).getTime();
 		expect(formatItemDateLabel({ dueAt, allDay: true })).toBe("Due Fri, Apr 10");

@@ -64,6 +64,18 @@ describe("groupItemsIntoSections", () => {
 		expect(sections.needsAction.map((i) => i._id)).toEqual([item._id]);
 	});
 
+	test("places dueAt beyond 7 days in later Needs action", () => {
+		const item = makeItem({
+			_id: "later-action" as unknown as InboxItem["_id"],
+			type: "deadline",
+			status: "active",
+			dueAt: now + 20 * DAY_MS,
+		});
+		const sections = groupItemsIntoSections([item], now);
+		expect(sections.needsAction).toHaveLength(0);
+		expect(sections.laterNeedsAction.map((i) => i._id)).toEqual([item._id]);
+	});
+
 	test("places undated open action items in Needs action", () => {
 		const item = makeItem({
 			_id: "h" as unknown as InboxItem["_id"],

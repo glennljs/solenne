@@ -120,6 +120,7 @@ export const useOperationalInboxController = () => {
 		const hasVisibleTourSectionItems =
 			realSections.overdue.length > 0 ||
 			realSections.needsAction.length > 0 ||
+			realSections.laterNeedsAction.length > 0 ||
 			realSections.upcomingEvents.length > 0;
 		const { candidates: visibleCandidates, items: visibleItems } =
 			getTourPreviewRows({
@@ -164,6 +165,7 @@ export const useOperationalInboxController = () => {
 		const hasVisibleSectionItems =
 			sections.overdue.length > 0 ||
 			sections.needsAction.length > 0 ||
+			sections.laterNeedsAction.length > 0 ||
 			sections.upcomingEvents.length > 0 ||
 			sections.laterEvents.length > 0 ||
 			sections.done.length > 0;

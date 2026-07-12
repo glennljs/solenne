@@ -155,6 +155,7 @@ export const useMobileInboxController = ({
 	const hasVisibleSectionItems =
 		groups.overdue.length > 0 ||
 		groups.needsAction.length > 0 ||
+		groups.laterNeedsAction.length > 0 ||
 		groups.upcomingEvents.length > 0 ||
 		groups.laterEvents.length > 0 ||
 		groups.done.length > 0;

@@ -8,6 +8,7 @@ import {
 	type GroupedItems,
 	type InboxItem,
 } from "./inboxUtils";
+import { NeedsActionSection } from "./NeedsActionSection";
 import type { QuickAction } from "./QuickActionButton";
 import { RowMeta } from "./RowMeta";
 import { UpcomingEventMeta } from "./UpcomingEventMeta";
@@ -65,14 +66,10 @@ export const MobileInboxSections = ({
 			))}
 		</InboxSection>
 
-		<InboxSection
-			title="Needs action"
-			count={groups.needsAction.length}
-			tone="neutral"
-			icon="clock"
-			emptyMessage="Nothing needs action."
-		>
-			{groups.needsAction.map((item) => (
+		<NeedsActionSection
+			needsAction={groups.needsAction}
+			laterNeedsAction={groups.laterNeedsAction}
+			renderRow={(item) => (
 				<InboxItemRow
 					key={item._id}
 					item={item}
@@ -87,8 +84,8 @@ export const MobileInboxSections = ({
 					}
 					actions={buildOpenActions(item)}
 				/>
-			))}
-		</InboxSection>
+			)}
+		/>
 
 		<UpcomingEventsSection
 			upcomingEvents={groups.upcomingEvents}

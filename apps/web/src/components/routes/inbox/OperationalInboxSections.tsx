@@ -1,10 +1,5 @@
 import type { Id } from "@convex/_generated/dataModel";
-import {
-	AlertTriangle,
-	Calendar,
-	CalendarClock,
-	CheckCircle2,
-} from "lucide-react";
+import { AlertTriangle, Calendar, CheckCircle2 } from "lucide-react";
 import { formatItemDateLabel } from "@/lib/itemDates";
 import { InboxItemRow, type InboxRowQuickAction } from "./InboxItemRow";
 import { InboxSection } from "./InboxSection";
@@ -15,6 +10,7 @@ import {
 	type InboxSections,
 } from "./inboxSections";
 import type { InboxItem } from "./inboxTypes";
+import { NeedsActionSection } from "./NeedsActionSection";
 import { UpcomingEventMeta } from "./UpcomingEventMeta";
 import { UpcomingEventsSection } from "./UpcomingEventsSection";
 
@@ -68,14 +64,10 @@ export const OperationalInboxSections = ({
 			))}
 		</InboxSection>
 
-		<InboxSection
-			title="Needs action"
-			count={sections.needsAction.length}
-			tone="neutral"
-			icon={<CalendarClock className="h-4 w-4" />}
-			emptyMessage="Nothing needs action."
-		>
-			{sections.needsAction.map((item) => {
+		<NeedsActionSection
+			needsAction={sections.needsAction}
+			laterNeedsAction={sections.laterNeedsAction}
+			renderRow={(item) => {
 				const relative = getDueSoonRelativeLabel(item);
 				return (
 					<InboxItemRow
@@ -99,8 +91,8 @@ export const OperationalInboxSections = ({
 						</div>
 					</InboxItemRow>
 				);
-			})}
-		</InboxSection>
+			}}
+		/>
 
 		<UpcomingEventsSection
 			upcomingEvents={sections.upcomingEvents}

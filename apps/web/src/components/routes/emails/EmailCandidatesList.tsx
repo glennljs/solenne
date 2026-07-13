@@ -7,7 +7,12 @@ import type { FunctionReturnType } from "convex/server";
 import { Check, Loader2, Lock, Paperclip, Sparkles, X } from "lucide-react";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
 import { getItemType } from "@/lib/itemTypeConfig";
-import { EmailExtractionFeedback } from "./EmailExtractionFeedback";
+import {
+	EmailReprocessBanner,
+	EmailReprocessButton,
+	EmailReprocessProgress,
+} from "./EmailReprocessControls";
+import type { EmailReprocessControlsState } from "./emailReprocess";
 
 type MessageForReview = FunctionReturnType<
 	typeof api.ingestion.getMessageForReview
@@ -18,12 +23,11 @@ type ExtractionRunSummary = NonNullable<
 >;
 
 type EmailCandidatesListProps = {
-	messageId: Id<"messages">;
 	candidates: CandidateSummary[];
 	extractionRun: ExtractionRunSummary | null;
 	isExtractionProcessing: boolean;
 	isWithheld: boolean;
-	missedExtractionFeedbackSubmitted: boolean;
+	reprocess: EmailReprocessControlsState;
 	inflightCandidateId: Id<"extractionCandidates"> | null;
 	onReviewCandidate: (candidate: CandidateReviewItemData) => void;
 	onOpenPromotedItem: (itemId: Id<"items">) => void;
@@ -89,12 +93,11 @@ const toReviewItem = (
 });
 
 export const EmailCandidatesList = ({
-	messageId,
 	candidates,
 	extractionRun,
 	isExtractionProcessing,
 	isWithheld,
-	missedExtractionFeedbackSubmitted,
+	reprocess,
 	inflightCandidateId,
 	onReviewCandidate,
 	onOpenPromotedItem,
@@ -131,7 +134,7 @@ export const EmailCandidatesList = ({
 				</div>
 			);
 		}
-		if (isExtractionProcessing) {
+		if (isExtractionProcessing || reprocess.isReprocessing) {
 			return (
 				<div className="rounded-xl border border-dashed border-stone/60 px-5 py-6">
 					<div className="flex items-center gap-2">
@@ -154,10 +157,12 @@ export const EmailCandidatesList = ({
 				<p className="m-0 text-sm text-espresso-50">
 					{getNoExtractionReasonLabel(extractionRun?.noExtractionReason)}
 				</p>
-				<EmailExtractionFeedback
-					messageId={messageId}
-					alreadySubmitted={missedExtractionFeedbackSubmitted}
-				/>
+				{reprocess.banner ? (
+					<div className="mt-3">
+						<EmailReprocessBanner banner={reprocess.banner} />
+					</div>
+				) : null}
+				<EmailReprocessButton reprocess={reprocess} className="mt-3" />
 			</div>
 		);
 	}
@@ -172,7 +177,10 @@ export const EmailCandidatesList = ({
 				<span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-oat-light px-1.5 text-[11px] font-medium text-espresso-75">
 					{candidates.length}
 				</span>
+				<EmailReprocessButton reprocess={reprocess} className="ml-auto" />
 			</div>
+			{reprocess.isReprocessing ? <EmailReprocessProgress /> : null}
+			<EmailReprocessBanner banner={reprocess.banner} />
 			<div className="divide-y divide-oat overflow-hidden rounded-2xl border border-oat bg-surface shadow-sm">
 				{candidates.map((candidate) => {
 					const isReviewable = candidate.status === "pendingReview";
@@ -189,10 +197,16 @@ export const EmailCandidatesList = ({
 					const promotedItemId =
 						candidate.status === "promoted" ? candidate.promotedItemId : null;
 					const fromAttachment = candidate.evidenceSource === "attachment";
+					const isNew = reprocess.newCandidateIds.has(candidate._id);
 					const candidateContent = (
 						<>
 							<div className="flex flex-wrap items-center gap-2">
 								<TypeBadge className="shrink-0" itemType={itemType} />
+								{isNew ? (
+									<span className="inline-flex shrink-0 items-center rounded-full bg-sage px-2 py-0.5 text-[11px] font-medium text-white">
+										New
+									</span>
+								) : null}
 								{confidencePct !== null ? (
 									<span className="inline-flex items-center gap-1 text-[11px] text-espresso-50">
 										<span

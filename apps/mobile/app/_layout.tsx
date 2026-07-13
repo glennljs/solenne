@@ -196,6 +196,17 @@ export default function RootLayout() {
 													}}
 												/>
 												<Stack.Screen
+													name="reprocess-email"
+													options={{
+														// Native form sheet so the email content stays
+														// visible behind the guidance form.
+														presentation: "formSheet",
+														sheetAllowedDetents: "fitToContents",
+														sheetGrabberVisible: true,
+														sheetCornerRadius: 20,
+													}}
+												/>
+												<Stack.Screen
 													name="verify-email"
 													options={{ animation: "none" }}
 												/>

@@ -30,7 +30,11 @@ export type JsonChatUsage = {
 };
 
 export class JsonResponseParseError extends Error {
-	constructor(message: string) {
+	constructor(
+		message: string,
+		readonly usage?: JsonChatUsage,
+		readonly httpStatus?: number,
+	) {
 		super(message);
 		this.name = "JsonResponseParseError";
 	}
@@ -160,7 +164,7 @@ function getOpenRouterJsonProvider(): JsonChatProvider {
 			} catch (error) {
 				const message =
 					error instanceof Error ? error.message : "invalid_json_response";
-				throw new JsonResponseParseError(message);
+				throw new JsonResponseParseError(message, usage, response.status);
 			}
 		},
 	};

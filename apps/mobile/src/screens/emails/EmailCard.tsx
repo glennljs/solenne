@@ -55,7 +55,18 @@ export const EmailCard = ({ message, onPress }: EmailCardProps) => {
 	const subject = message.subject?.trim() ? message.subject : "(no subject)";
 	const snippet = stripGreeting(message.snippet);
 
-	// Pick a single most-informative status chip to keep the row compact.
+	const hasCandidates =
+		message.pendingCount + message.promotedCount + message.dismissedCount > 0;
+	const runFailed =
+		message.extractionRun?.status === "failed" || message.status === "error";
+	const runCompletedEmpty =
+		!hasCandidates &&
+		(message.extractionRun?.status === "completed" ||
+			message.status === "processed" ||
+			message.status === "needsReview");
+
+	// Pick a single most-informative status chip to keep the row compact. The
+	// empty/failed fallbacks hint that opening the email offers a reprocess.
 	const primaryChip =
 		message.status === "withheld"
 			? { tone: "withheld" as const, label: "Held — subscribe" }
@@ -76,7 +87,11 @@ export const EmailCard = ({ message, onPress }: EmailCardProps) => {
 									tone: "dismissed" as const,
 									label: `${message.dismissedCount} dismissed`,
 								}
-							: null;
+							: runFailed
+								? { tone: "failed" as const, label: "Failed" }
+								: runCompletedEmpty
+									? { tone: "dismissed" as const, label: "No items found" }
+									: null;
 
 	// Leading dot for at-a-glance status.
 	const dotColor =

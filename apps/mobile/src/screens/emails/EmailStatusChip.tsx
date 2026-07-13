@@ -8,7 +8,8 @@ export type EmailStatusChipTone =
 	| "added"
 	| "dismissed"
 	| "processing"
-	| "withheld";
+	| "withheld"
+	| "failed";
 
 type EmailStatusChipProps = {
 	tone: EmailStatusChipTone;
@@ -55,5 +56,9 @@ const chipPalette: Record<
 	withheld: {
 		background: solenneColors.oatLight,
 		text: solenneColors.espresso75,
+	},
+	failed: {
+		background: mixColor(solenneColors.typeDeadline, 0.1),
+		text: solenneColors.typeDeadline,
 	},
 };

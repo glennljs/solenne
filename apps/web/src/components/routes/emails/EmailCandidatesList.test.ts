@@ -6,6 +6,16 @@ import {
 	EmailCandidatesList,
 	getNoExtractionReasonLabel,
 } from "./EmailCandidatesList";
+import type { EmailReprocessControlsState } from "./emailReprocess";
+
+const idleReprocess: EmailReprocessControlsState = {
+	available: true,
+	disabled: false,
+	isReprocessing: false,
+	banner: null,
+	newCandidateIds: new Set(),
+	openSheet: vi.fn(),
+};
 
 describe("getNoExtractionReasonLabel", () => {
 	test("maps known no-extraction reasons to short labels", () => {
@@ -58,12 +68,11 @@ describe("EmailCandidatesList", () => {
 
 		render(
 			createElement(EmailCandidatesList, {
-				messageId: "message1" as Id<"messages">,
 				candidates: [promotedCandidate],
 				extractionRun: null,
 				isExtractionProcessing: false,
 				isWithheld: false,
-				missedExtractionFeedbackSubmitted: false,
+				reprocess: idleReprocess,
 				inflightCandidateId: null,
 				onReviewCandidate: vi.fn(),
 				onOpenPromotedItem,
@@ -75,5 +84,126 @@ describe("EmailCandidatesList", () => {
 		fireEvent.click(screen.getByRole("button", { name: /School concert/ }));
 
 		expect(onOpenPromotedItem).toHaveBeenCalledWith("item1");
+	});
+
+	const pendingCandidate = {
+		_id: "candidate2" as Id<"extractionCandidates">,
+		status: "pendingReview",
+		itemType: "task",
+		actionability: "action",
+		title: "Return the library book",
+		summary: "Due back at the branch",
+		confidenceScore: 0.8,
+		requiresReview: false,
+		updatedAt: 1,
+		promotedItemId: null,
+		message: {
+			_id: "message1" as Id<"messages">,
+			receivedAt: 1,
+		},
+	} as Parameters<typeof EmailCandidatesList>[0]["candidates"][number];
+
+	const baseProps = {
+		candidates: [pendingCandidate],
+		extractionRun: null,
+		isExtractionProcessing: false,
+		isWithheld: false,
+		reprocess: idleReprocess,
+		inflightCandidateId: null,
+		onReviewCandidate: vi.fn(),
+		onOpenPromotedItem: vi.fn(),
+		onApproveCandidate: vi.fn(),
+		onDismissCandidate: vi.fn(),
+	};
+
+	test("zero-result state offers the reprocess action instead of the old feedback form", () => {
+		const openSheet = vi.fn();
+		render(
+			createElement(EmailCandidatesList, {
+				...baseProps,
+				candidates: [],
+				reprocess: { ...idleReprocess, openSheet },
+			}),
+		);
+
+		expect(screen.queryByText(/Should we have found something/)).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: /Reprocess email/ }));
+		expect(openSheet).toHaveBeenCalledTimes(1);
+	});
+
+	test("hides the reprocess action for ineligible messages", () => {
+		render(
+			createElement(EmailCandidatesList, {
+				...baseProps,
+				candidates: [],
+				reprocess: { ...idleReprocess, available: false },
+			}),
+		);
+
+		expect(
+			screen.queryByRole("button", { name: /Reprocess email/ }),
+		).toBeNull();
+	});
+
+	test("disables the reprocess action while an extraction run is active", () => {
+		render(
+			createElement(EmailCandidatesList, {
+				...baseProps,
+				reprocess: { ...idleReprocess, disabled: true },
+			}),
+		);
+
+		expect(
+			screen.getByRole("button", { name: /Reprocess email/ }),
+		).toBeDisabled();
+	});
+
+	test("keeps existing candidates visible with an inline progress state while reprocessing", () => {
+		render(
+			createElement(EmailCandidatesList, {
+				...baseProps,
+				reprocess: { ...idleReprocess, disabled: true, isReprocessing: true },
+			}),
+		);
+
+		expect(screen.getByText("Return the library book")).toBeDefined();
+		expect(screen.getByText(/Reprocessing email/)).toBeDefined();
+	});
+
+	test("places the reprocess action in the heading row when candidates exist", () => {
+		render(createElement(EmailCandidatesList, baseProps));
+
+		expect(screen.getByText("Extracted items")).toBeDefined();
+		expect(
+			screen.getByRole("button", { name: /Reprocess email/ }),
+		).toBeDefined();
+	});
+
+	test("shows a New badge only on candidates from the latest reprocess", () => {
+		render(
+			createElement(EmailCandidatesList, {
+				...baseProps,
+				reprocess: {
+					...idleReprocess,
+					newCandidateIds: new Set([pendingCandidate._id]),
+				},
+			}),
+		);
+
+		expect(screen.getByText("New")).toBeDefined();
+	});
+
+	test("shows the result banner alongside candidates", () => {
+		render(
+			createElement(EmailCandidatesList, {
+				...baseProps,
+				reprocess: {
+					...idleReprocess,
+					banner: { kind: "success", message: "Found 2 new items." },
+				},
+			}),
+		);
+
+		expect(screen.getByRole("status")).toHaveTextContent("Found 2 new items.");
 	});
 });

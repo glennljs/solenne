@@ -84,6 +84,25 @@ type AttachmentUsage = {
 	totalCostUsd?: number;
 };
 
+export type AttachmentReprocessResult =
+	| {
+			status: "completed";
+			attachmentCount: number;
+	  }
+	| {
+			status: "unavailable";
+			attachmentCount: 0;
+	  }
+	| {
+			status: "skipped";
+			reason:
+				| "message_not_found"
+				| "archived"
+				| "no_attachments"
+				| "missing_external_message_id";
+			attachmentCount: 0;
+	  };
+
 type OpenRouterChatCompletionResponse = {
 	choices?: Array<{
 		message?: {
@@ -456,6 +475,7 @@ async function processOneAttachment(
 	},
 	attachment: AttachmentMetadata,
 	index: number,
+	options?: { preserveSkipped?: boolean },
 ) {
 	const nowTs = Date.now();
 	const skipReason = getSkipReason(attachment, index);
@@ -480,6 +500,7 @@ async function processOneAttachment(
 			byteSize: attachment.byteSize,
 			status: skipReason ? "skipped" : "pending",
 			...(skipReason ? { skipReason } : {}),
+			preserveSkipped: options?.preserveSkipped,
 			nowTs,
 		},
 	);
@@ -657,6 +678,95 @@ async function processOneAttachment(
 			},
 		);
 	}
+}
+
+/**
+ * Re-run attachment discovery and extraction for a manually reprocessed email.
+ *
+ * The caller owns authorization, billing, and email extraction scheduling. This
+ * helper only updates attachment extraction state and deliberately allows a
+ * message whose email-level status is `capped` after the caller has validated
+ * that it may be reprocessed.
+ */
+export async function reprocessMessageAttachments(
+	ctx: ActionCtx,
+	messageId: Id<"messages">,
+): Promise<AttachmentReprocessResult> {
+	console.log("[attachment-extraction] manual reprocess start", { messageId });
+	const message = await ctx.runQuery(
+		internal.attachment_extractions.getMessageForAttachmentProcessing,
+		{ messageId },
+	);
+	if (!message) {
+		console.log("[attachment-extraction] manual reprocess skipped", {
+			messageId,
+			reason: "message_not_found",
+		});
+		return {
+			status: "skipped",
+			reason: "message_not_found",
+			attachmentCount: 0,
+		};
+	}
+	if (message.status === "archived") {
+		console.log("[attachment-extraction] manual reprocess skipped", {
+			messageId,
+			reason: "archived",
+		});
+		return { status: "skipped", reason: "archived", attachmentCount: 0 };
+	}
+	if (!message.hasAttachments) {
+		console.log("[attachment-extraction] manual reprocess skipped", {
+			messageId,
+			reason: "no_attachments",
+		});
+		return {
+			status: "skipped",
+			reason: "no_attachments",
+			attachmentCount: 0,
+		};
+	}
+	if (!message.externalMessageId) {
+		console.log("[attachment-extraction] manual reprocess skipped", {
+			messageId,
+			reason: "missing_external_message_id",
+		});
+		return {
+			status: "skipped",
+			reason: "missing_external_message_id",
+			attachmentCount: 0,
+		};
+	}
+
+	let attachments: AttachmentMetadata[];
+	try {
+		attachments = await listResendAttachments(message.externalMessageId);
+	} catch (error) {
+		console.error("[attachment-extraction] manual reprocess list failed", {
+			messageId,
+			errorMessage:
+				error instanceof Error ? error.message : "attachment_list_failed",
+		});
+		return { status: "unavailable", attachmentCount: 0 };
+	}
+
+	console.log("[attachment-extraction] manual attachments discovered", {
+		messageId,
+		attachmentCount: attachments.length,
+		processableCount: attachments.filter(
+			(attachment, index) => getSkipReason(attachment, index) === undefined,
+		).length,
+	});
+	for (const [index, attachment] of attachments.entries()) {
+		await processOneAttachment(ctx, message, attachment, index, {
+			preserveSkipped: true,
+		});
+	}
+	console.log("[attachment-extraction] manual reprocess completed", {
+		messageId,
+		attachmentCount: attachments.length,
+	});
+	return { status: "completed", attachmentCount: attachments.length };
 }
 
 export const processMessageAttachments = internalAction({

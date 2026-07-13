@@ -371,7 +371,25 @@ describe("ingestion candidate editing", () => {
 	test("stores no-extraction reason for completed zero-candidate runs", async () => {
 		const t = convexTest(schema, modules);
 		const now = 1_712_330_000_000;
-		const { messageId, runId } = await seedCandidate(t, now);
+		const { householdId, sourceId, messageId } = await seedMessageOnly(
+			t,
+			now,
+			"received",
+		);
+		const runId = await t.run(async (ctx) =>
+			ctx.db.insert("messageExtractionRuns", {
+				messageId,
+				householdId,
+				sourceId,
+				provider: "test",
+				model: "test-model",
+				promptVersion: "v1",
+				inputHash: "hash",
+				status: "running",
+				startedAt: now,
+				candidateCount: 0,
+			}),
+		);
 
 		await t.mutation(internal.ingestion.completeExtractionRun, {
 			runId,
@@ -669,7 +687,7 @@ describe("email usage caps", () => {
 			messageId,
 			nowTs: now,
 		});
-		const runId = await t.mutation(internal.ingestion.startExtractionRun, {
+		const startedRun = await t.mutation(internal.ingestion.startExtractionRun, {
 			messageId,
 			householdId,
 			sourceId,
@@ -679,6 +697,9 @@ describe("email usage caps", () => {
 			inputHash: "hash",
 			startedAt: now,
 		});
+		expect(startedRun.status).toBe("started");
+		if (startedRun.status !== "started") throw new Error("Expected run start");
+		const runId = startedRun.runId;
 		await t.mutation(internal.ingestion.completeExtractionRun, {
 			runId,
 			messageId,
@@ -781,7 +802,7 @@ describe("email usage caps", () => {
 			messageId,
 			nowTs: now,
 		});
-		const runId = await t.mutation(internal.ingestion.startExtractionRun, {
+		const startedRun = await t.mutation(internal.ingestion.startExtractionRun, {
 			messageId,
 			householdId,
 			sourceId,
@@ -791,6 +812,9 @@ describe("email usage caps", () => {
 			inputHash: "hash",
 			startedAt: now,
 		});
+		expect(startedRun.status).toBe("started");
+		if (startedRun.status !== "started") throw new Error("Expected run start");
+		const runId = startedRun.runId;
 		await t.mutation(internal.ingestion.failExtractionRun, {
 			runId,
 			messageId,

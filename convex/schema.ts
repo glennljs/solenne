@@ -60,6 +60,13 @@ const extractionRunStatus = v.union(
 	v.literal("completed"),
 	v.literal("failed"),
 );
+const extractionRunTrigger = v.literal("manualReprocess");
+const extractionRunFailureCode = v.union(
+	v.literal("provider_failed"),
+	v.literal("parse_failed"),
+	v.literal("timeout"),
+	v.literal("stale_timeout"),
+);
 const aiUsageKind = v.union(
 	v.literal("emailExtraction"),
 	v.literal("nlCreate"),
@@ -613,18 +620,41 @@ export default defineSchema({
 		messageId: v.id("messages"),
 		householdId: v.id("households"),
 		sourceId: v.id("sources"),
+		// Optional manual-run metadata keeps all historical automatic rows valid.
+		trigger: v.optional(extractionRunTrigger),
+		actorUserId: v.optional(v.id("users")),
+		requestId: v.optional(v.string()),
+		baseRunId: v.optional(v.id("messageExtractionRuns")),
+		guidanceHash: v.optional(v.string()),
+		requestFlagId: v.optional(v.id("extractionFlags")),
 		provider: v.string(),
 		model: v.string(),
 		promptVersion: v.string(),
 		inputHash: v.string(),
 		status: extractionRunStatus,
 		errorMessage: v.optional(v.string()),
+		failureCode: v.optional(extractionRunFailureCode),
 		noExtractionReason: v.optional(noExtractionReason),
 		startedAt: v.number(),
 		finishedAt: v.optional(v.number()),
 		candidateCount: v.number(),
 	})
 		.index("by_messageId", ["messageId"])
+		.index("by_messageId_and_status_and_startedAt", [
+			"messageId",
+			"status",
+			"startedAt",
+		])
+		.index("by_messageId_and_actorUserId_and_requestId", [
+			"messageId",
+			"actorUserId",
+			"requestId",
+		])
+		.index("by_messageId_and_trigger_and_startedAt", [
+			"messageId",
+			"trigger",
+			"startedAt",
+		])
 		.index("by_householdId", ["householdId"]),
 
 	quickCreateRuns: defineTable({
@@ -910,6 +940,10 @@ export default defineSchema({
 		updatedAt: v.number(),
 	})
 		.index("by_messageId", ["messageId"])
+		.index("by_messageId_and_sourceFingerprint", [
+			"messageId",
+			"sourceFingerprint",
+		])
 		.index("by_runId", ["runId"])
 		.index("by_householdId_and_status", ["householdId", "status"]),
 
@@ -921,6 +955,7 @@ export default defineSchema({
 		candidateId: v.optional(v.id("extractionCandidates")),
 		messageId: v.optional(v.id("messages")),
 		runId: v.optional(v.id("messageExtractionRuns")),
+		actorUserId: v.optional(v.id("users")),
 		category: v.optional(v.string()),
 		comment: v.optional(v.string()),
 		createdAt: v.number(),

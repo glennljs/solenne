@@ -93,6 +93,9 @@
 	--color-primary-fixed: var(--primary-fixed);
 	--color-secondary-container: var(--secondary-container);
 	--color-on-secondary-container: var(--on-secondary-container);
+
+	/* Accent used by status chips and warning notices (see --solenne-amber). */
+	--color-solenne-amber: var(--solenne-amber);
 }
 
 :root {

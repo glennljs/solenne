@@ -10,6 +10,7 @@ import {
 	type QueryCtx,
 	query,
 } from "./_generated/server";
+import { getHouseholdBillingAccess } from "./billing";
 import { safeRecordBillingMetricEventForMutation } from "./billing_metrics";
 import { applyCreateItem } from "./items";
 import {
@@ -52,6 +53,61 @@ const extractionCandidateEvidenceSource = v.union(
 	v.literal("body"),
 	v.literal("attachment"),
 );
+const manualReprocessFailureCode = v.union(
+	v.literal("provider_failed"),
+	v.literal("parse_failed"),
+	v.literal("timeout"),
+	v.literal("stale_timeout"),
+);
+const manualReprocessBlockedReason = v.union(
+	v.literal("billing_required"),
+	v.literal("email_cap"),
+	v.literal("not_eligible"),
+);
+const beginManualReprocessResult = v.union(
+	v.object({
+		status: v.literal("started"),
+		runId: v.id("messageExtractionRuns"),
+	}),
+	v.object({
+		status: v.literal("completed"),
+		runId: v.id("messageExtractionRuns"),
+		candidateIds: v.array(v.id("extractionCandidates")),
+	}),
+	v.object({
+		status: v.literal("failed"),
+		runId: v.id("messageExtractionRuns"),
+		failureCode: manualReprocessFailureCode,
+	}),
+	v.object({
+		status: v.literal("already_processing"),
+		runId: v.id("messageExtractionRuns"),
+	}),
+	v.object({
+		status: v.literal("rate_limited"),
+		retryAt: v.number(),
+	}),
+	v.object({
+		status: v.literal("blocked"),
+		reason: manualReprocessBlockedReason,
+	}),
+);
+const startExtractionRunResult = v.union(
+	v.object({
+		status: v.literal("started"),
+		runId: v.id("messageExtractionRuns"),
+	}),
+	v.object({
+		status: v.literal("existing"),
+		runId: v.id("messageExtractionRuns"),
+	}),
+);
+
+export const MANUAL_REPROCESS_GUIDANCE_MAX_LENGTH = 500;
+export const MANUAL_REPROCESS_REQUEST_ID_MAX_LENGTH = 128;
+export const MANUAL_REPROCESS_LIMIT = 3;
+export const MANUAL_REPROCESS_LIMIT_WINDOW_MS = 24 * 60 * 60 * 1000;
+export const EXTRACTION_RUN_STALE_AFTER_MS = 10 * 60 * 1000;
 const persistedCandidateValidator = v.object({
 	actionability: v.optional(actionabilityValidator),
 	itemType,
@@ -368,6 +424,278 @@ export const getMessageForExtraction = internalQuery({
 	},
 });
 
+export const getManualReprocessContext = internalQuery({
+	args: { messageId: v.id("messages") },
+	handler: async (ctx, args) => {
+		const message = await ctx.db.get(args.messageId);
+		if (!message) return null;
+		const membership = await requireHouseholdMember(ctx, message.householdId);
+		const existingCandidates = await ctx.db
+			.query("extractionCandidates")
+			.withIndex("by_messageId", (q) => q.eq("messageId", message._id))
+			.order("desc")
+			.take(25);
+		return {
+			messageId: message._id,
+			householdId: message.householdId,
+			actorUserId: membership.userId,
+			existingCandidates: existingCandidates.map((candidate) => ({
+				itemType: candidate.itemType,
+				title: candidate.title,
+				summary: candidate.summary,
+				location: candidate.location,
+				dueAt: candidate.dueAt,
+				startAt: candidate.startAt,
+				endAt: candidate.endAt,
+				allDay: candidate.allDay,
+				evidenceText: candidate.evidenceText,
+				status: candidate.status,
+				sourceFingerprint: candidate.sourceFingerprint,
+			})),
+		};
+	},
+});
+
+export const beginManualReprocessRun = internalMutation({
+	args: {
+		messageId: v.id("messages"),
+		requestId: v.string(),
+		guidance: v.optional(v.string()),
+		guidanceHash: v.optional(v.string()),
+		provider: v.string(),
+		model: v.string(),
+		promptVersion: v.string(),
+		inputHash: v.string(),
+		startedAt: v.number(),
+	},
+	returns: beginManualReprocessResult,
+	handler: async (ctx, args) => {
+		const message = await ctx.db.get(args.messageId);
+		if (!message) {
+			return { status: "blocked" as const, reason: "not_eligible" as const };
+		}
+		const membership = await requireHouseholdMember(ctx, message.householdId);
+		const requestId = args.requestId.trim();
+		if (
+			requestId.length === 0 ||
+			requestId.length > MANUAL_REPROCESS_REQUEST_ID_MAX_LENGTH
+		) {
+			throw new ConvexError("Invalid reprocess request ID");
+		}
+		const guidance = args.guidance?.trim();
+		if ((guidance?.length ?? 0) > MANUAL_REPROCESS_GUIDANCE_MAX_LENGTH) {
+			throw new ConvexError("Reprocess guidance is too long");
+		}
+		if (guidance && !args.guidanceHash) {
+			throw new ConvexError("Reprocess guidance hash is required");
+		}
+
+		const existingRequest = await ctx.db
+			.query("messageExtractionRuns")
+			.withIndex("by_messageId_and_actorUserId_and_requestId", (q) =>
+				q
+					.eq("messageId", args.messageId)
+					.eq("actorUserId", membership.userId)
+					.eq("requestId", requestId),
+			)
+			.unique();
+		if (existingRequest) {
+			if (existingRequest.guidanceHash !== args.guidanceHash) {
+				throw new ConvexError("Reprocess request ID reused with new guidance");
+			}
+			if (existingRequest.status === "running") {
+				if (
+					args.startedAt - existingRequest.startedAt >=
+					EXTRACTION_RUN_STALE_AFTER_MS
+				) {
+					await ctx.db.patch(existingRequest._id, {
+						status: "failed",
+						failureCode: "stale_timeout",
+						errorMessage: "Extraction run exceeded the stale timeout",
+						finishedAt: args.startedAt,
+					});
+					await ctx.runMutation(
+						internal.email_usage.releaseEmailProcessingReservation,
+						{ messageId: args.messageId, nowTs: args.startedAt },
+					);
+					return {
+						status: "failed" as const,
+						runId: existingRequest._id,
+						failureCode: "stale_timeout" as const,
+					};
+				}
+				return {
+					status: "already_processing" as const,
+					runId: existingRequest._id,
+				};
+			}
+			if (existingRequest.status === "failed") {
+				return {
+					status: "failed" as const,
+					runId: existingRequest._id,
+					failureCode: existingRequest.failureCode ?? "provider_failed",
+				};
+			}
+			const candidates = await ctx.db
+				.query("extractionCandidates")
+				.withIndex("by_runId", (q) => q.eq("runId", existingRequest._id))
+				.take(25);
+			return {
+				status: "completed" as const,
+				runId: existingRequest._id,
+				candidateIds: candidates.map((candidate) => candidate._id),
+			};
+		}
+
+		let recoveredStaleAutomaticRun = false;
+		const runningRuns = await ctx.db
+			.query("messageExtractionRuns")
+			.withIndex("by_messageId_and_status_and_startedAt", (q) =>
+				q.eq("messageId", args.messageId).eq("status", "running"),
+			)
+			.order("desc")
+			.take(5);
+		for (const runningRun of runningRuns) {
+			if (
+				args.startedAt - runningRun.startedAt <
+				EXTRACTION_RUN_STALE_AFTER_MS
+			) {
+				return {
+					status: "already_processing" as const,
+					runId: runningRun._id,
+				};
+			}
+			await ctx.db.patch(runningRun._id, {
+				status: "failed",
+				failureCode: "stale_timeout",
+				errorMessage: "Extraction run exceeded the stale timeout",
+				finishedAt: args.startedAt,
+			});
+			if (runningRun.trigger === undefined) recoveredStaleAutomaticRun = true;
+		}
+		if (runningRuns.length > 0) {
+			await ctx.runMutation(
+				internal.email_usage.releaseEmailProcessingReservation,
+				{ messageId: args.messageId, nowTs: args.startedAt },
+			);
+		}
+		if (message.status === "received" && recoveredStaleAutomaticRun) {
+			await ctx.db.patch(message._id, { status: "error" });
+		}
+
+		const isNormallyEligible =
+			message.status === "processed" ||
+			message.status === "needsReview" ||
+			message.status === "error" ||
+			message.status === "capped";
+		if (
+			!isNormallyEligible &&
+			!(message.status === "received" && recoveredStaleAutomaticRun)
+		) {
+			return { status: "blocked" as const, reason: "not_eligible" as const };
+		}
+
+		const recentRuns = await ctx.db
+			.query("messageExtractionRuns")
+			.withIndex("by_messageId_and_trigger_and_startedAt", (q) =>
+				q
+					.eq("messageId", args.messageId)
+					.eq("trigger", "manualReprocess")
+					.gte("startedAt", args.startedAt - MANUAL_REPROCESS_LIMIT_WINDOW_MS),
+			)
+			.take(MANUAL_REPROCESS_LIMIT);
+		if (recentRuns.length >= MANUAL_REPROCESS_LIMIT) {
+			const oldestRecentRun = recentRuns[0];
+			if (!oldestRecentRun) {
+				throw new ConvexError("Failed to resolve reprocess rate limit");
+			}
+			return {
+				status: "rate_limited" as const,
+				retryAt: oldestRecentRun.startedAt + MANUAL_REPROCESS_LIMIT_WINDOW_MS,
+			};
+		}
+
+		const access = await getHouseholdBillingAccess(
+			ctx,
+			message.householdId,
+			args.startedAt,
+		);
+		if (access.enforced && !access.canProcessLlm) {
+			return {
+				status: "blocked" as const,
+				reason: "billing_required" as const,
+			};
+		}
+		const reservation = await ctx.runMutation(
+			internal.email_usage.reserveEmailProcessingCapacity,
+			{
+				messageId: args.messageId,
+				householdId: message.householdId,
+				nowTs: args.startedAt,
+			},
+		);
+		if (!reservation.reserved) {
+			return { status: "blocked" as const, reason: "email_cap" as const };
+		}
+
+		const baseRun = (
+			await ctx.db
+				.query("messageExtractionRuns")
+				.withIndex("by_messageId", (q) => q.eq("messageId", args.messageId))
+				.order("desc")
+				.take(1)
+		)[0];
+		const requestFlagId = guidance
+			? await ctx.db.insert("extractionFlags", {
+					householdId: message.householdId,
+					messageId: message._id,
+					runId: baseRun?._id,
+					actorUserId: membership.userId,
+					category: "manual_reprocess",
+					comment: guidance,
+					createdAt: args.startedAt,
+				})
+			: undefined;
+
+		const runId = await ctx.db.insert("messageExtractionRuns", {
+			messageId: message._id,
+			householdId: message.householdId,
+			sourceId: message.sourceId,
+			trigger: "manualReprocess",
+			actorUserId: membership.userId,
+			requestId,
+			baseRunId: baseRun?._id,
+			guidanceHash: args.guidanceHash,
+			requestFlagId,
+			provider: args.provider,
+			model: args.model,
+			promptVersion: args.promptVersion,
+			inputHash: args.inputHash,
+			status: "running",
+			startedAt: args.startedAt,
+			candidateCount: 0,
+		});
+		return { status: "started" as const, runId };
+	},
+});
+
+export const updateManualReprocessInputHash = internalMutation({
+	args: {
+		runId: v.id("messageExtractionRuns"),
+		inputHash: v.string(),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const run = await ctx.db.get(args.runId);
+		if (!run || run.trigger !== "manualReprocess") {
+			throw new ConvexError("Manual reprocess run not found");
+		}
+		if (run.status !== "running") return null;
+		await ctx.db.patch(run._id, { inputHash: args.inputHash });
+		return null;
+	},
+});
+
 export const getExistingRunForInput = internalQuery({
 	args: {
 		messageId: v.id("messages"),
@@ -407,9 +735,31 @@ export const startExtractionRun = internalMutation({
 		inputHash: v.string(),
 		startedAt: v.number(),
 	},
-	returns: v.id("messageExtractionRuns"),
+	returns: startExtractionRunResult,
 	handler: async (ctx, args) => {
-		return await ctx.db.insert("messageExtractionRuns", {
+		const runningRuns = await ctx.db
+			.query("messageExtractionRuns")
+			.withIndex("by_messageId_and_status_and_startedAt", (q) =>
+				q.eq("messageId", args.messageId).eq("status", "running"),
+			)
+			.order("desc")
+			.take(5);
+		for (const runningRun of runningRuns) {
+			if (
+				args.startedAt - runningRun.startedAt <
+				EXTRACTION_RUN_STALE_AFTER_MS
+			) {
+				return { status: "existing" as const, runId: runningRun._id };
+			}
+			await ctx.db.patch(runningRun._id, {
+				status: "failed",
+				failureCode: "stale_timeout",
+				errorMessage: "Extraction run exceeded the stale timeout",
+				finishedAt: args.startedAt,
+			});
+		}
+
+		const runId = await ctx.db.insert("messageExtractionRuns", {
 			messageId: args.messageId,
 			householdId: args.householdId,
 			sourceId: args.sourceId,
@@ -421,6 +771,7 @@ export const startExtractionRun = internalMutation({
 			startedAt: args.startedAt,
 			candidateCount: 0,
 		});
+		return { status: "started" as const, runId };
 	},
 });
 
@@ -432,21 +783,40 @@ export const completeExtractionRun = internalMutation({
 		noExtractionReason: v.optional(noExtractionReason),
 		finishedAt: v.number(),
 	},
-	returns: v.null(),
+	returns: v.object({
+		candidateIds: v.array(v.id("extractionCandidates")),
+	}),
 	handler: async (ctx, args) => {
 		const run = await ctx.db.get(args.runId);
 		if (!run) throw new ConvexError("Extraction run not found");
-
-		await ctx.db.patch(run._id, {
-			status: "completed",
-			finishedAt: args.finishedAt,
-			candidateCount: args.candidates.length,
-			noExtractionReason: args.noExtractionReason,
-		});
+		if (run.messageId !== args.messageId) {
+			throw new ConvexError("Extraction run message mismatch");
+		}
+		if (run.status !== "running") {
+			const existingCandidates = await ctx.db
+				.query("extractionCandidates")
+				.withIndex("by_runId", (q) => q.eq("runId", run._id))
+				.take(25);
+			return {
+				candidateIds: existingCandidates.map((candidate) => candidate._id),
+			};
+		}
+		const message = await ctx.db.get(args.messageId);
+		if (!message) throw new ConvexError("Message not found");
 
 		const candidateIds: Id<"extractionCandidates">[] = [];
 		const candidateTitles: string[] = [];
+		let insertedRequiresReview = false;
 		for (const candidate of args.candidates) {
+			const existingCandidate = await ctx.db
+				.query("extractionCandidates")
+				.withIndex("by_messageId_and_sourceFingerprint", (q) =>
+					q
+						.eq("messageId", args.messageId)
+						.eq("sourceFingerprint", candidate.sourceFingerprint),
+				)
+				.first();
+			if (existingCandidate) continue;
 			const candidateId = await ctx.db.insert("extractionCandidates", {
 				householdId: run.householdId,
 				sourceId: run.sourceId,
@@ -474,13 +844,22 @@ export const completeExtractionRun = internalMutation({
 			});
 			candidateIds.push(candidateId);
 			candidateTitles.push(candidate.title);
+			if (candidate.requiresReview) insertedRequiresReview = true;
 		}
 
-		const nextStatus: Doc<"messages">["status"] = args.candidates.some(
-			(candidate) => candidate.requiresReview,
-		)
-			? "needsReview"
-			: "processed";
+		await ctx.db.patch(run._id, {
+			status: "completed",
+			finishedAt: args.finishedAt,
+			candidateCount: candidateIds.length,
+			noExtractionReason: args.noExtractionReason,
+			errorMessage: undefined,
+			failureCode: undefined,
+		});
+
+		const nextStatus: Doc<"messages">["status"] =
+			message.status === "needsReview" || insertedRequiresReview
+				? "needsReview"
+				: "processed";
 		await ctx.runMutation(internal.email_usage.completeEmailProcessingUsage, {
 			messageId: args.messageId,
 			nowTs: args.finishedAt,
@@ -499,8 +878,7 @@ export const completeExtractionRun = internalMutation({
 				metadata: { candidateCount: candidateIds.length },
 			});
 			const household = await ctx.db.get(run.householdId);
-			const message = await ctx.db.get(args.messageId);
-			if (household) {
+			if (household && run.trigger !== "manualReprocess") {
 				await ctx.runMutation(internal.notifications.enqueue, {
 					type: "ingestionReceipt",
 					idempotencyKey: `ingestionReceipt:${run.householdId}:${household.createdBy}:${run._id}`,
@@ -511,7 +889,7 @@ export const completeExtractionRun = internalMutation({
 						householdName: household.name,
 						candidateIds,
 						candidateTitles,
-						messageSubjects: message?.subject ? [message.subject] : [],
+						messageSubjects: message.subject ? [message.subject] : [],
 						totalCount: candidateIds.length,
 					},
 				});
@@ -520,7 +898,7 @@ export const completeExtractionRun = internalMutation({
 				});
 			}
 		}
-		return null;
+		return { candidateIds };
 	},
 });
 
@@ -529,16 +907,22 @@ export const failExtractionRun = internalMutation({
 		runId: v.id("messageExtractionRuns"),
 		messageId: v.id("messages"),
 		errorMessage: v.string(),
+		failureCode: v.optional(manualReprocessFailureCode),
 		finishedAt: v.number(),
 	},
 	returns: v.null(),
 	handler: async (ctx, args) => {
 		const run = await ctx.db.get(args.runId);
 		if (!run) throw new ConvexError("Extraction run not found");
+		if (run.messageId !== args.messageId) {
+			throw new ConvexError("Extraction run message mismatch");
+		}
+		if (run.status !== "running") return null;
 
 		await ctx.db.patch(run._id, {
 			status: "failed",
 			errorMessage: args.errorMessage,
+			failureCode: args.failureCode,
 			finishedAt: args.finishedAt,
 		});
 		await ctx.runMutation(
@@ -548,9 +932,11 @@ export const failExtractionRun = internalMutation({
 				nowTs: args.finishedAt,
 			},
 		);
-		await ctx.db.patch(args.messageId, {
-			status: "error",
-		});
+		if (run.trigger !== "manualReprocess") {
+			await ctx.db.patch(args.messageId, {
+				status: "error",
+			});
+		}
 		return null;
 	},
 });

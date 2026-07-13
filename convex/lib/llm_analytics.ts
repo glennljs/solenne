@@ -22,6 +22,7 @@ export type AiGenerationEvent = {
 	spanName:
 		| "assistant_chat"
 		| "email_extraction"
+		| "email_manual_reprocess"
 		| "quickcreate_parse"
 		| "attachment_extraction";
 	/** PostHog person key: a Convex userId when known, else `household:<id>`. */

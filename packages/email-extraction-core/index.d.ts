@@ -85,6 +85,19 @@ export type MergeDependentPrepCandidatesOptions = {
 	includeTaskPrep?: boolean;
 };
 
+export type ExistingExtractionCandidateInput = {
+	itemType?: string | null;
+	title?: string | null;
+	summary?: string | null;
+	location?: string | null;
+	dueAt?: string | null;
+	startAt?: string | null;
+	endAt?: string | null;
+	allDay?: boolean | null;
+	evidenceText?: string | null;
+	status?: string | null;
+};
+
 export function stripHtmlToText(value: string): string;
 export function normalizeActionability(value: unknown): Actionability;
 export function isItemType(value: unknown): value is ItemType;
@@ -104,6 +117,8 @@ export function buildExtractionPrompt(
 	options?: {
 		promptTemplateOverride?: string | null;
 		kids?: readonly KidPromptInput[] | null;
+		focusHint?: string | null;
+		existingCandidates?: readonly ExistingExtractionCandidateInput[] | null;
 	},
 ): string;
 export function getDefaultInstructionPromptTemplate(): string;

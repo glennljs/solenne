@@ -156,6 +156,23 @@ export type AnalyticsEvents = {
 	item_dismissed: { source: "drawer" };
 	item_flagged: { source: "drawer" };
 	missed_extraction_feedback_submitted: { hasComment: boolean };
+	// Guided email reprocessing. Never include guidance text, subject, sender,
+	// body content, or message ids in these payloads.
+	email_reprocess_started: {
+		surface: "web" | "mobile";
+		hasGuidance: boolean;
+	};
+	email_reprocess_completed: {
+		surface: "web" | "mobile";
+		outcome:
+			| "new_items"
+			| "no_new_items"
+			| "already_processing"
+			| "rate_limited"
+			| "blocked"
+			| "error";
+		newCandidateCount: number;
+	};
 	calendar_view_changed: { view: "month" | "week" | "day" };
 	calendar_range_navigated: {
 		direction: "next" | "previous";

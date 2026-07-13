@@ -18,19 +18,23 @@ import { Card } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
 
 import { EmailCandidateRow } from "./EmailCandidateRow";
-import { EmailExtractionFeedback } from "./EmailExtractionFeedback";
+import {
+	EmailReprocessBanner,
+	EmailReprocessButton,
+	EmailReprocessProgress,
+} from "./EmailReprocessControls";
+import type { EmailReprocessControlsState } from "./emailReprocess";
 
 type EmailDetail = NonNullable<
 	FunctionReturnType<typeof api.ingestion.getMessageForReview>
 >;
 
 type EmailCandidatesSectionProps = {
-	messageId: Id<"messages">;
 	candidates: EmailDetail["candidates"];
 	extractionRun: EmailDetail["extractionRun"];
 	isExtractionProcessing: boolean;
 	isWithheld: boolean;
-	missedExtractionFeedbackSubmitted: boolean;
+	reprocess: EmailReprocessControlsState;
 	inflightCandidateId: Id<"extractionCandidates"> | null;
 	onApproveCandidate: (candidateId: Id<"extractionCandidates">) => void;
 	onDismissCandidate: (candidateId: Id<"extractionCandidates">) => void;
@@ -60,12 +64,11 @@ const getNoExtractionReasonLabel = (reason: NoExtractionReason | undefined) => {
 };
 
 export const EmailCandidatesSection = ({
-	messageId,
 	candidates,
 	extractionRun,
 	isExtractionProcessing,
 	isWithheld,
-	missedExtractionFeedbackSubmitted,
+	reprocess,
 	inflightCandidateId,
 	onApproveCandidate,
 	onDismissCandidate,
@@ -118,7 +121,7 @@ export const EmailCandidatesSection = ({
 				</View>
 			);
 		}
-		if (isExtractionProcessing) {
+		if (isExtractionProcessing || reprocess.isReprocessing) {
 			return (
 				<View
 					className="rounded-lg border border-dashed gap-2 px-4 py-4"
@@ -153,10 +156,8 @@ export const EmailCandidatesSection = ({
 				>
 					{getNoExtractionReasonLabel(extractionRun?.noExtractionReason)}
 				</Text>
-				<EmailExtractionFeedback
-					messageId={messageId}
-					alreadySubmitted={missedExtractionFeedbackSubmitted}
-				/>
+				<EmailReprocessBanner banner={reprocess.banner} />
+				<EmailReprocessButton reprocess={reprocess} />
 			</View>
 		);
 	}
@@ -176,7 +177,20 @@ export const EmailCandidatesSection = ({
 						{candidates.length}
 					</Text>
 				</View>
+				<View className="flex-1 items-end">
+					<EmailReprocessButton reprocess={reprocess} />
+				</View>
 			</View>
+			{reprocess.isReprocessing ? (
+				<View className="pb-2 px-1">
+					<EmailReprocessProgress />
+				</View>
+			) : null}
+			{reprocess.banner ? (
+				<View className="pb-2">
+					<EmailReprocessBanner banner={reprocess.banner} />
+				</View>
+			) : null}
 			<Card padding="none" className="overflow-hidden">
 				{candidates.map((candidate, index) => (
 					<Fragment key={candidate._id}>
@@ -189,6 +203,7 @@ export const EmailCandidatesSection = ({
 						<EmailCandidateRow
 							candidate={candidate}
 							isBusy={inflightCandidateId === candidate._id}
+							isNew={reprocess.newCandidateIds.has(candidate._id)}
 							onApprove={onApproveCandidate}
 							onDismiss={onDismissCandidate}
 							onOpenCandidate={onReviewCandidate}

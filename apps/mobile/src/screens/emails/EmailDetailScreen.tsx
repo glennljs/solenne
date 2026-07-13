@@ -1,7 +1,7 @@
 import type { Id } from "@convex/_generated/dataModel";
 import { Feather } from "@expo/vector-icons";
 import { useMutation, useQuery } from "convex/react";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 
@@ -15,6 +15,8 @@ import { useTaskNavigator } from "@/screens/useTaskNavigator";
 
 import { EmailBodyViewer } from "./EmailBodyViewer";
 import { EmailCandidatesSection } from "./EmailCandidatesSection";
+import { registerReprocessResolver } from "./reprocessRouteResolvers";
+import { useEmailReprocess } from "./useEmailReprocess";
 
 type EmailDetailScreenProps = {
 	messageId: string;
@@ -48,6 +50,28 @@ export const EmailDetailScreen = ({
 	const [inflightCandidateId, setInflightCandidateId] =
 		useState<Id<"extractionCandidates"> | null>(null);
 	const [candidateError, setCandidateError] = useState<string | null>(null);
+	const router = useRouter();
+	const reprocess = useEmailReprocess({
+		messageId: messageId as Id<"messages">,
+		status: message?.status,
+		isExtractionProcessing: message?.isExtractionProcessing ?? false,
+	});
+	// The guidance form is a modal route (like /task); it hands the collected
+	// guidance back through a one-shot resolver and this screen runs the call.
+	const openReprocessSheet = () => {
+		const resolverId = registerReprocessResolver((guidance) => {
+			void reprocess.submit(guidance);
+		});
+		router.push({ pathname: "/reprocess-email", params: { resolverId } });
+	};
+	const reprocessControls = {
+		available: reprocess.available,
+		disabled: reprocess.disabled,
+		isReprocessing: reprocess.isReprocessing,
+		banner: reprocess.banner,
+		newCandidateIds: reprocess.newCandidateIds,
+		openSheet: openReprocessSheet,
+	};
 
 	if (message === undefined) {
 		return (
@@ -213,14 +237,11 @@ export const EmailDetailScreen = ({
 			) : null}
 
 			<EmailCandidatesSection
-				messageId={message._id}
 				candidates={message.candidates}
 				extractionRun={message.extractionRun}
 				isExtractionProcessing={message.isExtractionProcessing}
 				isWithheld={message.status === "withheld"}
-				missedExtractionFeedbackSubmitted={
-					message.missedExtractionFeedbackSubmitted
-				}
+				reprocess={reprocessControls}
 				inflightCandidateId={inflightCandidateId}
 				onReviewCandidate={(candidate) =>
 					openCandidateTask(candidate, { source: "inbox" })

@@ -17,6 +17,8 @@ type EmailCandidate = EmailDetail["candidates"][number];
 type EmailCandidateRowProps = {
 	candidate: EmailCandidate;
 	isBusy?: boolean;
+	// Session-scoped: true when this candidate came from the latest reprocess.
+	isNew?: boolean;
 	onApprove: (candidateId: Id<"extractionCandidates">) => void;
 	onDismiss: (candidateId: Id<"extractionCandidates">) => void;
 	onOpenCandidate: (candidate: EmailCandidate) => void;
@@ -32,6 +34,7 @@ const getConfidenceColor = (score: number) => {
 export const EmailCandidateRow = ({
 	candidate,
 	isBusy = false,
+	isNew = false,
 	onApprove,
 	onDismiss,
 	onOpenCandidate,
@@ -69,6 +72,16 @@ export const EmailCandidateRow = ({
 			>
 				<View className="items-center flex-row flex-wrap gap-2">
 					<TypeBadge itemType={displayRecord.itemType} />
+					{isNew ? (
+						<View
+							className="rounded-full px-2 py-[2px]"
+							style={{ backgroundColor: solenneColors.sage }}
+						>
+							<Text className="text-white font-body-medium text-[11px] leading-[15px]">
+								New
+							</Text>
+						</View>
+					) : null}
 					{confidencePct !== null ? (
 						<View className="items-center flex-row gap-1">
 							<View

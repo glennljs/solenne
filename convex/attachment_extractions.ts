@@ -51,6 +51,7 @@ export const prepareAttachmentExtraction = internalMutation({
 		...attachmentMetadata,
 		status: attachmentExtractionStatus,
 		skipReason: v.optional(attachmentExtractionSkipReason),
+		preserveSkipped: v.optional(v.boolean()),
 		nowTs: v.number(),
 	},
 	returns: v.object({
@@ -101,10 +102,13 @@ export const prepareAttachmentExtraction = internalMutation({
 					shouldProcess: false,
 				};
 			}
-			if (existing.status === "skipped" && args.status === "skipped") {
+			if (
+				existing.status === "skipped" &&
+				(args.preserveSkipped || args.status === "skipped")
+			) {
 				await ctx.db.patch(existing._id, {
 					...patch,
-					skipReason: args.skipReason,
+					...(args.status === "skipped" ? { skipReason: args.skipReason } : {}),
 				});
 				const status =
 					"skipped" as Doc<"messageAttachmentExtractions">["status"];

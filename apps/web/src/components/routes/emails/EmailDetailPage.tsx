@@ -12,6 +12,8 @@ import { LoadingScreen } from "../../LoadingScreen";
 import { EmailBodyViewer } from "./EmailBodyViewer";
 import { EmailCandidatesList } from "./EmailCandidatesList";
 import { EmailDetailHeader } from "./EmailDetailHeader";
+import { EmailReprocessSheet } from "./EmailReprocessSheet";
+import { useEmailReprocess } from "./useEmailReprocess";
 
 type EmailDetailPageProps = {
 	messageId: Id<"messages">;
@@ -37,6 +39,11 @@ export const EmailDetailPage = ({
 	});
 	const [inflightCandidateId, setInflightCandidateId] =
 		useState<Id<"extractionCandidates"> | null>(null);
+	const reprocess = useEmailReprocess({
+		messageId,
+		status: message?.status,
+		isExtractionProcessing: message?.isExtractionProcessing ?? false,
+	});
 
 	if (message === undefined) {
 		return <LoadingScreen />;
@@ -115,14 +122,11 @@ export const EmailDetailPage = ({
 				/>
 
 				<EmailCandidatesList
-					messageId={message._id}
 					candidates={message.candidates}
 					extractionRun={message.extractionRun}
 					isExtractionProcessing={message.isExtractionProcessing}
 					isWithheld={message.status === "withheld"}
-					missedExtractionFeedbackSubmitted={
-						message.missedExtractionFeedbackSubmitted
-					}
+					reprocess={reprocess.controls}
 					inflightCandidateId={inflightCandidateId}
 					onReviewCandidate={(candidate) =>
 						setDrawerState({ type: "candidate", candidate })
@@ -132,6 +136,15 @@ export const EmailDetailPage = ({
 					}
 					onApproveCandidate={(id) => void handleApprove(id)}
 					onDismissCandidate={(id) => void handleDismiss(id)}
+				/>
+
+				<EmailReprocessSheet
+					open={reprocess.sheetOpen}
+					guidance={reprocess.guidance}
+					submitting={reprocess.submitting}
+					onOpenChange={reprocess.setSheetOpen}
+					onGuidanceChange={reprocess.setGuidance}
+					onSubmit={() => void reprocess.submit()}
 				/>
 
 				{drawerState.type === "candidate" ? (

@@ -58,7 +58,12 @@ export const WeekDayColumn = ({
 
 			<div className="flex min-h-[300px] flex-col space-y-1.5 p-2">
 				{dayItems.map((item) => (
-					<WeekItemButton key={item._id} item={item} onOpenItem={onOpenItem} />
+					<WeekItemButton
+						key={item._id}
+						item={item}
+						date={date}
+						onOpenItem={onOpenItem}
+					/>
 				))}
 				<button
 					type="button"

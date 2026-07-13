@@ -62,7 +62,12 @@ export const MonthDayCell = ({
 
 			<div className="space-y-0.5">
 				{visibleItems.map((item) => (
-					<MonthItemButton key={item._id} item={item} onOpenItem={onOpenItem} />
+					<MonthItemButton
+						key={item._id}
+						item={item}
+						date={date}
+						onOpenItem={onOpenItem}
+					/>
 				))}
 				{overflowCount > 0 ? (
 					<MonthOverflowCount

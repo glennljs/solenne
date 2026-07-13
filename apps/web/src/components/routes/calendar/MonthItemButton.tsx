@@ -8,12 +8,17 @@ import type { CalendarItem, CalendarItemOpenHandler } from "./calendarTypes";
 
 type MonthItemButtonProps = {
 	item: CalendarItem;
+	date: Date;
 	onOpenItem: CalendarItemOpenHandler;
 };
 
-export const MonthItemButton = ({ item, onOpenItem }: MonthItemButtonProps) => {
+export const MonthItemButton = ({
+	item,
+	date,
+	onOpenItem,
+}: MonthItemButtonProps) => {
 	const { kidById, multiKid } = useKidTags();
-	const time = formatItemTime(item);
+	const time = formatItemTime(item, date);
 	const itemType = getCalendarItemType(item.type);
 	// Kid color wins over the type color in multi-kid households (single-kid
 	// households skip per-kid coloring — it carries no disambiguation value).

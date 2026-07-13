@@ -10,12 +10,17 @@ import type { CalendarItem, CalendarItemOpenHandler } from "./calendarTypes";
 
 type WeekItemButtonProps = {
 	item: CalendarItem;
+	date: Date;
 	onOpenItem: CalendarItemOpenHandler;
 };
 
-export const WeekItemButton = ({ item, onOpenItem }: WeekItemButtonProps) => {
+export const WeekItemButton = ({
+	item,
+	date,
+	onOpenItem,
+}: WeekItemButtonProps) => {
 	const { kidById, multiKid } = useKidTags();
-	const time = formatItemTime(item);
+	const time = formatItemTime(item, date);
 	const itemType = getCalendarItemType(item.type);
 	// Kid color wins over the type color in multi-kid households.
 	const kid = multiKid && item.kidId ? kidById.get(item.kidId) : undefined;

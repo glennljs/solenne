@@ -45,6 +45,7 @@ export const DayAgenda = ({
 					<View key={item._id}>
 						<AgendaRow
 							item={item}
+							date={date}
 							isFirst={index === 0}
 							onOpenItem={onOpenItem}
 						/>

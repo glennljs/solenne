@@ -60,6 +60,7 @@ export const WeekDayAgendaRow = ({
 							<WeekItemButton
 								key={item._id}
 								item={item}
+								date={date}
 								onOpenItem={onOpenItem}
 							/>
 						))}

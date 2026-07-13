@@ -19,14 +19,15 @@ import {
 
 type AgendaRowProps = {
 	item: MobileCalendarItem;
+	date: Date;
 	compact?: boolean;
 	isFirst?: boolean;
 	onOpenItem: (item: MobileCalendarItem) => void;
 };
 
-export const AgendaRow = ({ item, onOpenItem }: AgendaRowProps) => {
+export const AgendaRow = ({ item, date, onOpenItem }: AgendaRowProps) => {
 	const kidTags = useKidTags();
-	const time = formatCalendarItemTime(item);
+	const time = formatCalendarItemTime(item, date);
 	const typeColor = getCalendarDotColor(item, kidTags);
 
 	// The title takes priority, time is always shown, and the location is the

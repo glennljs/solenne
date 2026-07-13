@@ -59,6 +59,7 @@ export const DayCalendar = ({
 							<WeekItemButton
 								key={item._id}
 								item={item}
+								date={dayDate}
 								onOpenItem={onOpenItem}
 							/>
 						))}

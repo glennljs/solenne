@@ -259,6 +259,55 @@ describe("@solenne/calendar", () => {
 		).toBe("6:00 PM");
 	});
 
+	test("labels multi-day timed items relative to the rendered day", () => {
+		const festival = item({
+			calendarAt: new Date(2026, 6, 23, 12, 0).getTime(),
+			startAt: new Date(2026, 6, 23, 12, 0).getTime(),
+			endAt: new Date(2026, 6, 26, 9, 0).getTime(),
+			calendarTimeKind: "start",
+		});
+
+		expect(formatItemTime(festival, new Date(2026, 6, 23))).toBe("12:00 PM");
+		expect(formatItemTime(festival, new Date(2026, 6, 24))).toBe("All day");
+		expect(formatItemTime(festival, new Date(2026, 6, 25))).toBe("All day");
+		expect(formatItemTime(festival, new Date(2026, 6, 26))).toBe(
+			"Ends 9:00 AM",
+		);
+	});
+
+	test("labels a fully covered final day as all-day when the item ends at midnight", () => {
+		const conference = item({
+			calendarAt: new Date(2026, 4, 19, 14, 0).getTime(),
+			startAt: new Date(2026, 4, 19, 14, 0).getTime(),
+			endAt: new Date(2026, 4, 21, 0, 0).getTime(),
+			calendarTimeKind: "start",
+		});
+
+		expect(formatItemTime(conference, new Date(2026, 4, 19))).toBe("2:00 PM");
+		expect(formatItemTime(conference, new Date(2026, 4, 20))).toBe("All day");
+	});
+
+	test("keeps per-day labels unchanged for single-day and all-day items", () => {
+		const singleDay = item({
+			calendarAt: new Date(2026, 4, 19, 9, 0).getTime(),
+			startAt: new Date(2026, 4, 19, 9, 0).getTime(),
+			endAt: new Date(2026, 4, 19, 10, 30).getTime(),
+			calendarTimeKind: "start",
+		});
+		const trip = item({
+			calendarAt: new Date(2026, 4, 19).getTime(),
+			startAt: new Date(2026, 4, 19).getTime(),
+			endAt: new Date(2026, 4, 21).getTime(),
+			allDay: true,
+			calendarTimeKind: "start",
+		});
+
+		expect(formatItemTime(singleDay, new Date(2026, 4, 19))).toBe("9:00 AM");
+		expect(formatItemTime(trip, new Date(2026, 4, 19))).toBeNull();
+		expect(formatItemTime(trip, new Date(2026, 4, 20))).toBeNull();
+		expect(formatItemTime(trip, new Date(2026, 4, 21))).toBeNull();
+	});
+
 	test("compares dates by calendar day and month boundaries", () => {
 		const lateTuesday = new Date(2026, 4, 19, 23, 59);
 		const earlyTuesday = new Date(2026, 4, 19, 1, 0);

@@ -107,6 +107,7 @@ export const WeekAgenda = ({
 										<AgendaRow
 											key={item._id}
 											item={item}
+											date={date}
 											compact
 											onOpenItem={onOpenItem}
 										/>

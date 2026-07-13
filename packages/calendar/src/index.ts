@@ -241,13 +241,27 @@ export const isSameDay = (left: Date, right: Date): boolean =>
 export const isSameMonth = (left: Date, right: Date): boolean =>
 	left.getFullYear() === right.getFullYear() && left.getMonth() === right.getMonth();
 
-export const formatItemTime = (item: CalendarItem): string | null => {
-	if (item.allDay) return null;
-	const timestamp = item.startAt ?? item.dueAt ?? item.calendarAt;
-	return new Date(timestamp).toLocaleTimeString("en-US", {
+const formatTimeOfDay = (timestamp: number): string =>
+	new Date(timestamp).toLocaleTimeString("en-US", {
 		hour: "numeric",
 		minute: "2-digit",
 	});
+
+// When `day` is provided, multi-day timed items are labeled relative to the
+// rendered day: start time on the first day, "All day" on fully covered middle
+// days, and "Ends {time}" on the final day.
+export const formatItemTime = (item: CalendarItem, day?: Date): string | null => {
+	if (item.allDay) return null;
+	const startDay = startOfDay(new Date(item.calendarAt));
+	if (day === undefined || item.endAt === undefined) {
+		return formatTimeOfDay(item.startAt ?? item.dueAt ?? item.calendarAt);
+	}
+	const dayStart = startOfDay(day);
+	if (dayStart.getTime() <= startDay.getTime()) {
+		return formatTimeOfDay(item.startAt ?? item.dueAt ?? item.calendarAt);
+	}
+	if (item.endAt >= addDays(dayStart, 1).getTime()) return "All day";
+	return `Ends ${formatTimeOfDay(item.endAt)}`;
 };
 
 // Guards against runaway loops if an item carries a corrupt far-future endAt.

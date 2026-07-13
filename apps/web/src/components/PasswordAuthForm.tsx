@@ -181,13 +181,12 @@ export const PasswordAuthForm = ({
 		} catch (err) {
 			cancelRedirectWait();
 			const message = config.getErrorMessage(err);
-			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
 			setError(message);
 			trackEvent("auth_failed", {
 				flow: isSignIn ? "password_sign_in" : "password_sign_up",
 				source: "password_form",
 			});
-			log.warn(config.failureLogMessage, { message, rawMessage });
+			log.warn(config.failureLogMessage, { message });
 		} finally {
 			if (!shouldKeepSubmitting) {
 				setLoading(false);
@@ -211,14 +210,13 @@ export const PasswordAuthForm = ({
 			});
 			trackEvent("verification_email_resent", { source: "password_form" });
 			setInfo("Verification email sent. Check your inbox for a fresh link.");
-		} catch (err) {
-			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
+		} catch {
 			setError("We couldn't resend the verification email right now.");
 			trackEvent("auth_failed", {
 				flow: "verification_resend",
 				source: "password_form",
 			});
-			log.warn("Resend verification failed", { rawMessage });
+			log.warn("Resend verification failed");
 		} finally {
 			setLoading(false);
 		}
@@ -246,7 +244,6 @@ export const PasswordAuthForm = ({
 			const message = isApple
 				? getAppleAuthErrorMessage(err)
 				: getGoogleAuthErrorMessage(err);
-			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
 			setError(message);
 			trackEvent("auth_failed", {
 				flow: isSignIn
@@ -262,10 +259,7 @@ export const PasswordAuthForm = ({
 				isSignIn
 					? `${providerLabel} sign in failed`
 					: `${providerLabel} sign up failed`,
-				{
-					message,
-					rawMessage,
-				},
+				{ message },
 			);
 		} finally {
 			setProviderLoading(false);
@@ -289,7 +283,7 @@ export const PasswordAuthForm = ({
 		loading || isWaitingForRedirect || isAppleLoading || isGoogleLoading;
 
 	return (
-		<div className="min-h-screen bg-gradient-to-b from-cream via-cream to-oat-light flex flex-col">
+		<div className="min-h-screen bg-gradient-to-b from-cream via-cream to-oat-light flex flex-col ph-no-capture">
 			{/* Top bar */}
 			<header className="h-16 flex items-center px-6 md:px-8 border-b border-oat/60">
 				<SolenneLogo />
@@ -376,12 +370,18 @@ export const PasswordAuthForm = ({
 										Password
 									</label>
 									{isSignIn ? (
-										<button
-											type="button"
+										<Link
+											to="/reset-password"
+											search={{
+												email: email || undefined,
+												postAuth: authRedirectState.postAuth,
+												invite: authRedirectState.invite,
+												inviteStatus: authRedirectState.inviteStatus,
+											}}
 											className="text-xs text-sage hover:text-sage-dark font-medium bg-transparent border-none cursor-pointer p-0"
 										>
 											Forgot password?
-										</button>
+										</Link>
 									) : null}
 								</div>
 								<div className="relative">

@@ -51,7 +51,9 @@ function RootLayout() {
 				storageNamespace={storageNamespace}
 				shouldHandleCode={() =>
 					typeof window === "undefined" ||
-					window.location.pathname !== "/verify-email"
+					!["/reset-password", "/verify-email"].includes(
+						window.location.pathname,
+					)
 				}
 			>
 				<PostHogProvider client={posthog}>

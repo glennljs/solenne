@@ -81,6 +81,10 @@ let billingAccessState: BillingAccessState = {
 
 vi.mock("@convex/_generated/api", () => ({
 	api: {
+		auth: {
+			getPasswordCapabilities: { name: "getPasswordCapabilities" },
+			changePassword: { name: "changePassword" },
+		},
 		users: {
 			getCurrentUser: queryRefs.currentUser,
 			cancelScheduledAccountDeletion: {

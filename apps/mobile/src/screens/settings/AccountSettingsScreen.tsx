@@ -1,4 +1,5 @@
 import { useAction, useMutation, useQuery } from "convex/react";
+import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { useMobileSignOut } from "@/auth/useMobileSignOut";
@@ -22,7 +23,9 @@ const initialsFor = (name: string) =>
 		.toUpperCase();
 
 export const AccountSettingsScreen = () => {
+	const router = useRouter();
 	const user = useQuery(api.users.getCurrentUser);
+	const passwordCapabilities = useQuery(api.auth.getPasswordCapabilities);
 	const household = useQuery(api.households.getCurrentHousehold);
 	const members = useQuery(
 		api.household_members.getMembersWithUsers,
@@ -157,6 +160,17 @@ export const AccountSettingsScreen = () => {
 				/>
 				<SettingsRow label="Email" value={email} />
 			</SettingsGroup>
+
+			{passwordCapabilities?.canChangePassword ? (
+				<SettingsGroup title="Security">
+					<SettingsRow
+						label="Change password"
+						description="Signs out your other sessions"
+						showChevron
+						onPress={() => router.push("/settings/change-password")}
+					/>
+				</SettingsGroup>
+			) : null}
 
 			<SettingsGroup title="Session">
 				<SettingsRow

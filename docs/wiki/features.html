@@ -40,6 +40,7 @@
 								<tbody>
 									<tr><td>Password signup/sign-in</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>Convex Auth; shared error semantics.</td></tr>
 									<tr><td>Email verification + resend</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>Six-digit code and link-aware route handling.</td></tr>
+									<tr><td>Password recovery + change</td><td><span class="status partial">Implemented; rollout-gated</span></td><td>Code/link reset and settings change</td><td>Manual code and settings change</td><td>Reset revokes prior sessions; change preserves only the current session. Native universal-link activation remains phased.</td></tr>
 									<tr><td>Google authentication</td><td><span class="status shipped">Shipped</span></td><td>Yes</td><td>Yes</td><td>Dedicated auth credentials preferred; general Google credentials are fallback.</td></tr>
 									<tr><td>Apple authentication</td><td><span class="status partial">Partial</span></td><td>Code exists; UI disabled</td><td>Native on iOS, OAuth fallback elsewhere</td><td>Monthly CI rotates the Apple client secret.</td></tr>
 									<tr><td>Remember-me session persistence</td><td><span class="status shipped">Shipped</span></td><td>Local or session storage</td><td>SecureStore</td><td>Storage namespaces are deployment-aware.</td></tr>

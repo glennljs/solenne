@@ -20,6 +20,11 @@ describe("initPostHog", () => {
 			defaults: "2026-01-30",
 			disable_session_recording: false,
 			person_profiles: "identified_only",
+			before_send: expect.any(Function),
+			session_recording: {
+				blockSelector: ".ph-no-capture",
+				maskAllInputs: true,
+			},
 		});
 	});
 });

@@ -16,6 +16,11 @@ export type EmailVerificationRedirectState = AuthRedirectState & {
 	next: AuthCompletionTarget;
 };
 
+export type PasswordResetRedirectState = AuthRedirectState & {
+	code?: string;
+	email?: string;
+};
+
 type SearchParamValue = string | string[] | undefined;
 
 type SearchParams = Record<string, SearchParamValue>;
@@ -81,6 +86,19 @@ export const readEmailVerificationRedirectState = (
 	};
 };
 
+export const readPasswordResetRedirectState = (
+	searchParams: SearchParams,
+): PasswordResetRedirectState => {
+	const redirectState = readAuthRedirectState(searchParams);
+	const code = firstString(searchParams.code);
+	const email = firstString(searchParams.email);
+	return {
+		...redirectState,
+		code: typeof code === "string" ? code : undefined,
+		email: typeof email === "string" ? email : undefined,
+	};
+};
+
 export const buildEmailVerificationRedirectTo = ({
 	defaultTo,
 	email,
@@ -110,6 +128,21 @@ export const buildEmailVerificationRedirectTo = ({
 	return `/verify-email?${searchParams.toString()}`;
 };
 
+export const buildPasswordResetRedirectTo = ({
+	email,
+	redirectState,
+}: {
+	email: string;
+	redirectState: AuthRedirectState;
+}) => {
+	const searchParams = new URLSearchParams({ email });
+	const redirectParams = buildHrefParams(redirectState);
+	for (const [key, value] of Object.entries(redirectParams)) {
+		searchParams.set(key, value);
+	}
+	return `/reset-password?${searchParams.toString()}`;
+};
+
 export const getAuthCompletionHref = (
 	defaultTo: AuthCompletionTarget,
 	redirectState: AuthRedirectState,
@@ -137,4 +170,15 @@ export const getAlternateAuthHref = (
 ): Href => ({
 	pathname,
 	params: buildHrefParams(redirectState),
+});
+
+export const getPasswordResetHref = (
+	email: string,
+	redirectState: AuthRedirectState,
+): Href => ({
+	pathname: "/reset-password",
+	params: {
+		...buildHrefParams(redirectState),
+		...(email.trim() ? { email: email.trim() } : {}),
+	},
 });

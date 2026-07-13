@@ -200,7 +200,7 @@
 							<thead><tr><th>Path</th><th>Role</th></tr></thead>
 							<tbody>
 								<tr><td><code>/</code></td><td>Authentication/onboarding/product entry redirect.</td></tr>
-								<tr><td><code>/sign-in</code>, <code>/sign-up</code>, <code>/verify-email</code></td><td>Authentication.</td></tr>
+								<tr><td><code>/sign-in</code>, <code>/sign-up</code>, <code>/verify-email</code>, <code>/reset-password</code></td><td>Authentication and password recovery.</td></tr>
 								<tr><td><code>/accept-invite</code></td><td>Public invite token exchange and redirect.</td></tr>
 								<tr><td><code>/onboarding</code></td><td>Create/join household, forwarding, paywall.</td></tr>
 								<tr><td><code>/inbox</code></td><td>Candidate queue and operational action inbox.</td></tr>
@@ -217,12 +217,12 @@
 						<div class="table-wrap"><table>
 							<thead><tr><th>Path group</th><th>Role</th></tr></thead>
 							<tbody>
-								<tr><td><code>/</code>, <code>/sign-in</code>, <code>/sign-up</code>, <code>/verify-email</code>, <code>/accept-invite</code></td><td>Boot/auth/invite entry.</td></tr>
+								<tr><td><code>/</code>, <code>/sign-in</code>, <code>/sign-up</code>, <code>/verify-email</code>, <code>/reset-password</code>, <code>/accept-invite</code></td><td>Boot/auth/recovery/invite entry.</td></tr>
 								<tr><td><code>/onboarding</code>, <code>/forwarding</code></td><td>Native onboarding and email setup.</td></tr>
 								<tr><td><code>/(tabs)/inbox</code>, <code>/calendar</code>, <code>/emails</code>, <code>/settings</code></td><td>Native tab shell.</td></tr>
 								<tr><td><code>/(tabs)/emails/[messageId]</code></td><td>Email detail.</td></tr>
 								<tr><td><code>/ask</code>, <code>/task</code>, <code>/search</code></td><td>Full-screen assistant, item editor, and search.</td></tr>
-								<tr><td><code>/settings/account</code>, <code>/billing</code>, <code>/connections</code>, <code>/get-started</code>, <code>/household</code>, <code>/notifications</code>, <code>/widget</code></td><td>Native settings subroutes.</td></tr>
+								<tr><td><code>/settings/account</code>, <code>/settings/change-password</code>, <code>/billing</code>, <code>/connections</code>, <code>/get-started</code>, <code>/household</code>, <code>/notifications</code>, <code>/widget</code></td><td>Native settings subroutes.</td></tr>
 							</tbody>
 						</table></div>
 

@@ -6,19 +6,31 @@ import {
 	convexAuth,
 	type EmailConfig,
 	type GenericActionCtxWithAuthConfig,
+	getAuthSessionId,
+	getAuthUserId,
+	invalidateSessions,
+	modifyAccountCredentials,
+	retrieveAccount,
 } from "@convex-dev/auth/server";
 import { Resend } from "@convex-dev/resend";
 import { EMAIL_VERIFICATION_CODE_LENGTH } from "@solenne/constants";
+import { ConvexError, v } from "convex/values";
 import { components, internal } from "./_generated/api";
 import type { DataModel, Id } from "./_generated/dataModel";
-import { env, type MutationCtx } from "./_generated/server";
+import {
+	action,
+	env,
+	internalQuery,
+	type MutationCtx,
+	query,
+} from "./_generated/server";
 import { buildAppleAuthProfile } from "./lib/appleAuth";
 import {
 	type AppleNativeProviderOptions,
 	appleNativeCredentialsProvider,
 } from "./lib/appleNativeAuth";
 import { normalizeEmailAddress } from "./lib/email_addresses";
-import { getNoreplyFromAddress } from "./lib/email_config";
+import { getNoreplyFromAddress, getSupportEmail } from "./lib/email_config";
 import { buildGoogleAuthProfile } from "./lib/googleAuth";
 import { syncHouseholdMemberProfilesForUser } from "./lib/householdMemberProfiles";
 import { escapeHtml } from "./lib/html";
@@ -67,7 +79,7 @@ export async function generatePasswordVerificationToken() {
 	}
 }
 
-function validatePasswordRequirements(password: string) {
+export function validatePasswordRequirements(password: string) {
 	if (!password || password.length < 8) {
 		throw new Error("Invalid password");
 	}
@@ -132,6 +144,61 @@ const sendPasswordVerificationRequest = (async (...args: unknown[]) => {
 	});
 }) satisfies EmailConfig<DataModel>["sendVerificationRequest"];
 
+export function renderPasswordResetEmail({
+	token,
+	url,
+}: {
+	token: string;
+	url: string;
+}) {
+	const safeUrl = escapeHtml(url);
+	const safeToken = escapeHtml(token);
+	return {
+		subject: "Reset your Solenne password",
+		html: `<p>We received a request to reset your Solenne password.</p><p>Enter this code in Solenne: <strong>${safeToken}</strong></p><p>This code expires in 15 minutes. Requesting another code makes this one stop working.</p><p>Or continue here: <a href="${safeUrl}">${safeUrl}</a></p><p>If you didn't request this, you can ignore this email. Your password has not changed.</p>`,
+		text: `We received a request to reset your Solenne password.\n\nEnter this code in Solenne: ${token}\n\nThis code expires in 15 minutes. Requesting another code makes this one stop working.\n\nOr continue here: ${url}\n\nIf you didn't request this, you can ignore this email. Your password has not changed.`,
+	};
+}
+
+export function renderPasswordChangedEmail() {
+	const supportEmail = getSupportEmail();
+	const safeSupportEmail = escapeHtml(supportEmail);
+	return {
+		subject: "Your Solenne password was changed",
+		html: `<p>Your Solenne password was changed.</p><p>If you made this change, no further action is needed.</p><p>If you didn't make this change, reset your password immediately from Solenne and contact us at <a href="mailto:${safeSupportEmail}">${safeSupportEmail}</a>.</p>`,
+		text: `Your Solenne password was changed.\n\nIf you made this change, no further action is needed.\n\nIf you didn't make this change, reset your password immediately from Solenne and contact us at ${supportEmail}.`,
+	};
+}
+
+const sendPasswordResetRequest = (async (...args: unknown[]) => {
+	const [{ identifier, url, token }, ctx] = args as [
+		Parameters<EmailConfig<DataModel>["sendVerificationRequest"]>[0],
+		GenericActionCtxWithAuthConfig<DataModel>,
+	];
+	if (isTestEnv) return;
+	await resend.sendEmail(ctx, {
+		from: getNoreplyFromAddress(),
+		to: identifier,
+		...renderPasswordResetEmail({ token, url }),
+	});
+}) satisfies EmailConfig<DataModel>["sendVerificationRequest"];
+
+async function sendPasswordChangedNotice(
+	ctx: Parameters<typeof resend.sendEmail>[0],
+	email: string,
+) {
+	if (isTestEnv) return;
+	try {
+		await resend.sendEmail(ctx, {
+			from: getNoreplyFromAddress(),
+			to: email,
+			...renderPasswordChangedEmail(),
+		});
+	} catch {
+		console.error("Password changed security email could not be queued");
+	}
+}
+
 const passwordVerificationEmail = Email({
 	id: "password-verification",
 	maxAge: PASSWORD_VERIFICATION_MAX_AGE_SECONDS,
@@ -150,6 +217,49 @@ const passwordVerificationEmail = Email({
 	},
 	sendVerificationRequest: sendPasswordVerificationRequest,
 });
+
+const passwordResetEmail = Email({
+	id: "password-reset",
+	maxAge: PASSWORD_VERIFICATION_MAX_AGE_SECONDS,
+	generateVerificationToken: generatePasswordVerificationToken,
+	authorize: async (params, account) => {
+		if (typeof params.email !== "string") {
+			throw new Error(
+				"Password reset requires an `email` in params of `signIn`.",
+			);
+		}
+		if (account.providerAccountId !== normalizeEmailAddress(params.email)) {
+			throw new Error("Password reset code does not match this email.");
+		}
+	},
+	sendVerificationRequest: sendPasswordResetRequest,
+});
+
+const basePasswordProvider = Password({
+	profile: getPasswordProfile,
+	validatePasswordRequirements,
+	verify: passwordVerificationEmail,
+	reset: passwordResetEmail,
+});
+
+const basePasswordAuthorize = basePasswordProvider.authorize;
+const passwordProvider = {
+	...basePasswordProvider,
+	authorize: async (
+		params: Parameters<typeof basePasswordAuthorize>[0],
+		ctx: Parameters<typeof basePasswordAuthorize>[1],
+	) => {
+		const result = await basePasswordAuthorize(params, ctx);
+		if (
+			params.flow === "reset-verification" &&
+			result !== null &&
+			typeof params.email === "string"
+		) {
+			await sendPasswordChangedNotice(ctx, normalizeEmailAddress(params.email));
+		}
+		return result;
+	},
+};
 
 export function buildOptionalOAuthProviders(
 	options: { appleNative?: AppleNativeProviderOptions } = {},
@@ -224,14 +334,7 @@ async function redirect({ redirectTo }: { redirectTo: string }) {
 }
 
 export const { auth, signIn, signOut, store } = convexAuth({
-	providers: [
-		...buildOptionalOAuthProviders(),
-		Password({
-			profile: getPasswordProfile,
-			validatePasswordRequirements,
-			verify: passwordVerificationEmail,
-		}),
-	],
+	providers: [...buildOptionalOAuthProviders(), passwordProvider],
 	callbacks: {
 		redirect,
 		createOrUpdateUser: async (ctx, args) => {
@@ -362,5 +465,90 @@ export const { auth, signIn, signOut, store } = convexAuth({
 			}
 			return userId;
 		},
+	},
+});
+
+export const getPasswordCapabilities = query({
+	args: {},
+	returns: v.object({ canChangePassword: v.boolean() }),
+	handler: async (ctx) => {
+		const userId = await getAuthUserId(ctx);
+		if (!userId) throw new ConvexError("Not authenticated");
+		const account = await ctx.db
+			.query("authAccounts")
+			.withIndex("userIdAndProvider", (q) =>
+				q.eq("userId", userId).eq("provider", "password"),
+			)
+			.unique();
+		return { canChangePassword: account !== null };
+	},
+});
+
+export const getPasswordAccountForChange = internalQuery({
+	args: { userId: v.id("users") },
+	returns: v.union(v.object({ providerAccountId: v.string() }), v.null()),
+	handler: async (ctx, args) => {
+		const account = await ctx.db
+			.query("authAccounts")
+			.withIndex("userIdAndProvider", (q) =>
+				q.eq("userId", args.userId).eq("provider", "password"),
+			)
+			.unique();
+		return account ? { providerAccountId: account.providerAccountId } : null;
+	},
+});
+
+export const changePassword = action({
+	args: {
+		currentPassword: v.string(),
+		newPassword: v.string(),
+	},
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const userId = await getAuthUserId(ctx);
+		const sessionId = await getAuthSessionId(ctx);
+		if (!userId || !sessionId) throw new ConvexError("Not authenticated");
+		try {
+			validatePasswordRequirements(args.newPassword);
+		} catch {
+			throw new ConvexError("Use a password with at least 8 characters.");
+		}
+		if (args.currentPassword === args.newPassword) {
+			throw new ConvexError("Choose a new password you have not just used.");
+		}
+
+		const account: { providerAccountId: string } | null = await ctx.runQuery(
+			internal.auth.getPasswordAccountForChange,
+			{ userId },
+		);
+		if (!account) throw new ConvexError("Password sign-in is not enabled.");
+
+		let retrieved: Awaited<ReturnType<typeof retrieveAccount>>;
+		try {
+			retrieved = await retrieveAccount(ctx, {
+				provider: "password",
+				account: {
+					id: account.providerAccountId,
+					secret: args.currentPassword,
+				},
+			});
+		} catch (error) {
+			const message = error instanceof Error ? error.message : "";
+			if (message.includes("TooManyFailedAttempts")) {
+				throw new ConvexError("Too many attempts. Try again later.");
+			}
+			throw new ConvexError("Current password is incorrect.");
+		}
+		if (retrieved.user._id !== userId) {
+			throw new ConvexError("Unauthorized");
+		}
+
+		await modifyAccountCredentials(ctx, {
+			provider: "password",
+			account: { id: account.providerAccountId, secret: args.newPassword },
+		});
+		await invalidateSessions(ctx, { userId, except: [sessionId] });
+		await sendPasswordChangedNotice(ctx, account.providerAccountId);
+		return null;
 	},
 });

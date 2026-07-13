@@ -86,9 +86,7 @@ export const EmailVerificationScreen = () => {
 				});
 				trackEvent("user_signed_in", { method: "email_verification" });
 				setWaitingForSession(true);
-			} catch (err) {
-				const rawMessage =
-					err instanceof Error ? err.message : String(err ?? "");
+			} catch {
 				setError(
 					"That code didn't match. Double-check the email we sent, or request a new one.",
 				);
@@ -100,7 +98,7 @@ export const EmailVerificationScreen = () => {
 					flow: "email_verification",
 					source: "verify_email_route",
 				});
-				log.warn("Email verification failed", { rawMessage });
+				log.warn("Email verification failed");
 			} finally {
 				setSubmitting(false);
 			}
@@ -154,14 +152,13 @@ export const EmailVerificationScreen = () => {
 				source: "verify_email_route",
 			});
 			setInfo("We sent a fresh code to your inbox. It expires in 15 minutes.");
-		} catch (err) {
-			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
+		} catch {
 			setError("We couldn't resend the verification email right now.");
 			trackEvent("auth_failed", {
 				flow: "verification_resend",
 				source: "verify_email_route",
 			});
-			log.warn("Resend verification from route failed", { rawMessage });
+			log.warn("Resend verification from route failed");
 		} finally {
 			setResending(false);
 		}

@@ -211,6 +211,10 @@ export default function RootLayout() {
 													options={{ animation: "none" }}
 												/>
 												<Stack.Screen
+													name="reset-password"
+													options={{ animation: "none" }}
+												/>
+												<Stack.Screen
 													name="onboarding"
 													options={{ animation: "none" }}
 												/>
@@ -225,6 +229,13 @@ export default function RootLayout() {
 												<Stack.Screen
 													name="settings/account"
 													options={{ ...headerScreenOptions, title: "Account" }}
+												/>
+												<Stack.Screen
+													name="settings/change-password"
+													options={{
+														...headerScreenOptions,
+														title: "Change password",
+													}}
 												/>
 												<Stack.Screen
 													name="settings/notifications"

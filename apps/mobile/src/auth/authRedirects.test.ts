@@ -1,9 +1,11 @@
 import {
 	buildEmailVerificationRedirectTo,
+	buildPasswordResetRedirectTo,
 	getAlternateAuthHref,
 	getAuthCompletionHref,
 	readAuthRedirectState,
 	readEmailVerificationRedirectState,
+	readPasswordResetRedirectState,
 } from "./authRedirects";
 
 describe("mobile auth redirect state", () => {
@@ -95,6 +97,33 @@ describe("mobile auth redirect state", () => {
 			postAuth: undefined,
 			invite: undefined,
 			inviteStatus: undefined,
+		});
+	});
+
+	test("keeps password reset links and parsed codes invite-aware", () => {
+		const redirectState = {
+			postAuth: "onboarding" as const,
+			invite: "handoff_123",
+			inviteStatus: "accepted" as const,
+		};
+		expect(
+			buildPasswordResetRedirectTo({
+				email: "parent@example.com",
+				redirectState,
+			}),
+		).toBe(
+			"/reset-password?email=parent%40example.com&postAuth=onboarding&invite=handoff_123&inviteStatus=accepted",
+		);
+		expect(
+			readPasswordResetRedirectState({
+				email: "parent@example.com",
+				code: "123456",
+				...redirectState,
+			}),
+		).toEqual({
+			email: "parent@example.com",
+			code: "123456",
+			...redirectState,
 		});
 	});
 });

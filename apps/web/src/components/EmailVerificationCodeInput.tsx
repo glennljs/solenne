@@ -10,6 +10,7 @@ import {
 export const VERIFICATION_CODE_LENGTH = EMAIL_VERIFICATION_CODE_LENGTH;
 
 type EmailVerificationCodeInputProps = {
+	ariaLabel?: string;
 	value: string;
 	onChange: (next: string) => void;
 	onComplete?: (code: string) => void;
@@ -18,14 +19,15 @@ type EmailVerificationCodeInputProps = {
 	hasError?: boolean;
 };
 
-export function EmailVerificationCodeInput({
+export const EmailVerificationCodeInput = ({
+	ariaLabel = "Email verification code",
 	value,
 	onChange,
 	onComplete,
 	disabled,
 	autoFocus,
 	hasError,
-}: EmailVerificationCodeInputProps) {
+}: EmailVerificationCodeInputProps) => {
 	const inputsRef = useRef<Array<HTMLInputElement | null>>([]);
 	const digits = padToLength(sanitizeDigits(value), VERIFICATION_CODE_LENGTH);
 
@@ -108,8 +110,9 @@ export function EmailVerificationCodeInput({
 
 	return (
 		<fieldset
-			aria-label="Email verification code"
-			className="flex items-center justify-between gap-2 border-0 p-0 m-0 sm:gap-3"
+			aria-label={ariaLabel}
+			// fieldsets default to min-inline-size: min-content, which blocks shrinking
+			className="flex min-w-0 items-center justify-between gap-2 border-0 p-0 m-0 sm:gap-3"
 		>
 			{digits.map((digit, index) => (
 				<input
@@ -131,14 +134,14 @@ export function EmailVerificationCodeInput({
 					onFocus={(event) => event.currentTarget.select()}
 					className={
 						hasError
-							? "h-14 w-12 sm:w-14 rounded-2xl border bg-surface text-center font-display text-2xl text-espresso shadow-sm transition-all outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60 border-[color-mix(in_srgb,var(--ui-color-type-deadline)_55%,white)] focus:border-[var(--ui-color-type-deadline)] focus:ring-[color-mix(in_srgb,var(--ui-color-type-deadline)_25%,white)]"
-							: "h-14 w-12 sm:w-14 rounded-2xl border bg-surface text-center font-display text-2xl text-espresso shadow-sm transition-all outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60 border-oat hover:border-stone focus:border-sage focus:ring-sage-light"
+							? "h-14 min-w-0 flex-1 max-w-14 rounded-2xl border bg-surface text-center font-display text-2xl text-espresso shadow-sm transition-all outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60 border-[color-mix(in_srgb,var(--ui-color-type-deadline)_55%,white)] focus:border-[var(--ui-color-type-deadline)] focus:ring-[color-mix(in_srgb,var(--ui-color-type-deadline)_25%,white)]"
+							: "h-14 min-w-0 flex-1 max-w-14 rounded-2xl border bg-surface text-center font-display text-2xl text-espresso shadow-sm transition-all outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60 border-oat hover:border-stone focus:border-sage focus:ring-sage-light"
 					}
 				/>
 			))}
 		</fieldset>
 	);
-}
+};
 
 function sanitizeDigits(input: string) {
 	return (input ?? "").replace(/\D+/g, "");

@@ -306,6 +306,231 @@ describe("auth.signIn", () => {
 		).rejects.toThrow("Could not verify code");
 	});
 
+	test("resets a verified password account and revokes older sessions", async () => {
+		const t = convexTest(schema, modules);
+		process.env.SOLENNE_TEST_PASSWORD_VERIFICATION_TOKEN = "123456";
+		await t.action(api.auth.signIn, {
+			provider: "password",
+			params: {
+				email: "User@Example.com",
+				password: "password123",
+				flow: "signUp",
+				redirectTo: "/verify-email?email=user%40example.com&next=inbox",
+			},
+		});
+		await t.action(api.auth.signIn, {
+			provider: "password",
+			params: {
+				email: "user@example.com",
+				code: "123456",
+				flow: "email-verification",
+			},
+		});
+
+		process.env.SOLENNE_TEST_PASSWORD_VERIFICATION_TOKEN = "654321";
+		const startedAt = Date.now();
+		const requested = await t.action(api.auth.signIn, {
+			provider: "password",
+			params: {
+				email: "USER@example.com",
+				flow: "reset",
+				redirectTo: "/reset-password?email=user%40example.com",
+			},
+		});
+		expect(requested.tokens).toBeNull();
+
+		await t.run(async (ctx) => {
+			const account = await ctx.db
+				.query("authAccounts")
+				.withIndex("providerAndAccountId", (q) =>
+					q
+						.eq("provider", "password")
+						.eq("providerAccountId", "user@example.com"),
+				)
+				.unique();
+			expect(account).not.toBeNull();
+			if (!account) return;
+			const code = await ctx.db
+				.query("authVerificationCodes")
+				.withIndex("accountId", (q) => q.eq("accountId", account._id))
+				.unique();
+			expect(code?.provider).toBe("password-reset");
+			expect(code?.expirationTime).toBeGreaterThanOrEqual(
+				startedAt + 14 * 60 * 1000,
+			);
+			await ctx.db.insert("authSessions", {
+				userId: account.userId,
+				expirationTime: Date.now() + 60_000,
+			});
+		});
+
+		const reset = await t.action(api.auth.signIn, {
+			provider: "password",
+			params: {
+				email: "user@example.com",
+				code: "654321",
+				newPassword: "new-password-123",
+				flow: "reset-verification",
+			},
+		});
+		expect(reset.tokens).not.toBeNull();
+
+		await expect(
+			t.action(api.auth.signIn, {
+				provider: "password",
+				params: {
+					email: "user@example.com",
+					password: "password123",
+					flow: "signIn",
+				},
+			}),
+		).rejects.toThrow("InvalidSecret");
+		const signedIn = await t.action(api.auth.signIn, {
+			provider: "password",
+			params: {
+				email: "user@example.com",
+				password: "new-password-123",
+				flow: "signIn",
+			},
+		});
+		expect(signedIn.tokens).not.toBeNull();
+
+		await t.run(async (ctx) => {
+			const account = await ctx.db
+				.query("authAccounts")
+				.withIndex("providerAndAccountId", (q) =>
+					q
+						.eq("provider", "password")
+						.eq("providerAccountId", "user@example.com"),
+				)
+				.unique();
+			const sessions = account
+				? await ctx.db
+						.query("authSessions")
+						.withIndex("userId", (q) => q.eq("userId", account.userId))
+						.take(10)
+				: [];
+			// Reset leaves its new session; the final sign-in above adds one more.
+			expect(sessions).toHaveLength(2);
+		});
+	});
+
+	test("changes a password for the authenticated account and preserves its session", async () => {
+		const t = convexTest(schema, modules);
+		process.env.SOLENNE_TEST_PASSWORD_VERIFICATION_TOKEN = "123456";
+		await t.action(api.auth.signIn, {
+			provider: "password",
+			params: {
+				email: "user@example.com",
+				password: "password123",
+				flow: "signUp",
+				redirectTo: "/verify-email?email=user%40example.com&next=inbox",
+			},
+		});
+		await t.action(api.auth.signIn, {
+			provider: "password",
+			params: {
+				email: "user@example.com",
+				code: "123456",
+				flow: "email-verification",
+			},
+		});
+
+		const seeded = await t.run(async (ctx) => {
+			const account = await ctx.db
+				.query("authAccounts")
+				.withIndex("providerAndAccountId", (q) =>
+					q
+						.eq("provider", "password")
+						.eq("providerAccountId", "user@example.com"),
+				)
+				.unique();
+			if (!account) throw new Error("Expected password account");
+			const sessions = await ctx.db
+				.query("authSessions")
+				.withIndex("userId", (q) => q.eq("userId", account.userId))
+				.take(10);
+			const currentSession = sessions[0];
+			if (!currentSession) throw new Error("Expected auth session");
+			const otherSessionId = await ctx.db.insert("authSessions", {
+				userId: account.userId,
+				expirationTime: Date.now() + 60_000,
+			});
+			return {
+				userId: account.userId,
+				currentSessionId: currentSession._id,
+				otherSessionId,
+			};
+		});
+		const authed = t.withIdentity({
+			subject: `${seeded.userId}|${seeded.currentSessionId}`,
+			tokenIdentifier: `test|${seeded.userId}`,
+		});
+
+		expect(await authed.query(api.auth.getPasswordCapabilities, {})).toEqual({
+			canChangePassword: true,
+		});
+		await authed.action(api.auth.changePassword, {
+			currentPassword: "password123",
+			newPassword: "changed-password-123",
+		});
+
+		await t.run(async (ctx) => {
+			expect(await ctx.db.get(seeded.currentSessionId)).not.toBeNull();
+			expect(await ctx.db.get(seeded.otherSessionId)).toBeNull();
+		});
+		await expect(
+			t.action(api.auth.signIn, {
+				provider: "password",
+				params: {
+					email: "user@example.com",
+					password: "password123",
+					flow: "signIn",
+				},
+			}),
+		).rejects.toThrow("InvalidSecret");
+		expect(
+			(
+				await t.action(api.auth.signIn, {
+					provider: "password",
+					params: {
+						email: "user@example.com",
+						password: "changed-password-123",
+						flow: "signIn",
+					},
+				})
+			).tokens,
+		).not.toBeNull();
+	});
+
+	test("reports no password capability for an OAuth-only account", async () => {
+		const t = convexTest(schema, modules);
+		const seeded = await t.run(async (ctx) => {
+			const userId = await ctx.db.insert("users", {
+				email: "oauth@example.com",
+				emailVerificationTime: Date.now(),
+			});
+			await ctx.db.insert("authAccounts", {
+				userId,
+				provider: "google",
+				providerAccountId: "google-account",
+			});
+			const sessionId = await ctx.db.insert("authSessions", {
+				userId,
+				expirationTime: Date.now() + 60_000,
+			});
+			return { userId, sessionId };
+		});
+		const authed = t.withIdentity({
+			subject: `${seeded.userId}|${seeded.sessionId}`,
+			tokenIdentifier: `test|${seeded.userId}`,
+		});
+
+		expect(await authed.query(api.auth.getPasswordCapabilities, {})).toEqual({
+			canChangePassword: false,
+		});
+	});
+
 	test("rejects password sign-up for an email already registered with Google", async () => {
 		const t = convexTest(schema, modules);
 
@@ -487,6 +712,31 @@ describe("auth.signIn", () => {
 			"redirectTo=solenne%3A%2F%2Fauth-callback%3Fnext%3Donboarding",
 		);
 		expect(result.verifier).toBeTypeOf("string");
+	});
+});
+
+describe("password auth email rendering", () => {
+	test("escapes reset email HTML and includes expiry guidance", async () => {
+		const { renderPasswordResetEmail } = await import("./auth");
+		const email = renderPasswordResetEmail({
+			token: "123<456",
+			url: "https://app.example.com/reset-password?value=<unsafe>",
+		});
+
+		expect(email.subject).toBe("Reset your Solenne password");
+		expect(email.html).not.toContain("<unsafe>");
+		expect(email.html).toContain("123&lt;456");
+		expect(email.text).toContain("expires in 15 minutes");
+		expect(email.text).toContain("password has not changed");
+	});
+
+	test("renders the password changed security notice without secrets", async () => {
+		const { renderPasswordChangedEmail } = await import("./auth");
+		const email = renderPasswordChangedEmail();
+
+		expect(email.subject).toBe("Your Solenne password was changed");
+		expect(email.text).toContain("support@solenne.life");
+		expect(email.text.toLowerCase()).not.toContain("code");
 	});
 });
 

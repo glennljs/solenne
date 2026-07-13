@@ -5,28 +5,12 @@ import { useEffect, useMemo, useRef } from "react";
 import { api } from "@/convex/api";
 import { trackEvent } from "@/lib/analytics";
 import { groupHousehold, identifyUser, resetUser } from "@/lib/posthog";
+import { getTelemetryPagePath } from "./authTelemetry";
 
 function getEmailDomain(email: string | null | undefined): string | undefined {
 	if (!email) return undefined;
 	const [, domain] = email.trim().toLowerCase().split("@");
 	return domain || undefined;
-}
-
-function serializeSearchParams(params: Record<string, unknown>): string {
-	const entries = Object.entries(params)
-		.flatMap(([key, value]) => {
-			if (typeof value === "undefined") return [];
-			if (Array.isArray(value)) {
-				return value.map((nestedValue) => [key, String(nestedValue)] as const);
-			}
-			return [[key, String(value)] as const];
-		})
-		.sort(([leftKey], [rightKey]) => leftKey.localeCompare(rightKey));
-
-	const query = new URLSearchParams(
-		entries.map(([key, value]) => [key, value]),
-	).toString();
-	return query ? `?${query}` : "";
 }
 
 export const TelemetryBridge = () => {
@@ -36,7 +20,7 @@ export const TelemetryBridge = () => {
 	const user = useQuery(api.users.getCurrentUser);
 	const household = useQuery(api.households.getCurrentHousehold);
 	const href = useMemo(
-		() => `${pathname}${serializeSearchParams(searchParams)}`,
+		() => getTelemetryPagePath(pathname, searchParams),
 		[pathname, searchParams],
 	);
 	const lastTrackedHrefRef = useRef<string | null>(null);

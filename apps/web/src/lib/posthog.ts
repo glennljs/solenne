@@ -1,4 +1,5 @@
 import posthog from "posthog-js";
+import { sanitizePostHogCapture } from "./posthogPrivacy";
 
 function getUiHost(apiHost: string): string {
 	return apiHost.includes("eu.")
@@ -17,6 +18,11 @@ export function initPostHog(
 		defaults: "2026-01-30",
 		disable_session_recording: false,
 		person_profiles: "identified_only",
+		before_send: sanitizePostHogCapture,
+		session_recording: {
+			blockSelector: ".ph-no-capture",
+			maskAllInputs: true,
+		},
 	});
 }
 

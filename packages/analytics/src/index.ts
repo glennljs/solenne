@@ -204,6 +204,7 @@ export type AnalyticsEvents = {
 	calendar_range_navigated: {
 		direction: "next" | "previous";
 		view: "month" | "week" | "day";
+		method?: "buttons" | "swipe";
 	};
 	calendar_create_started: { source: "toolbar" | "calendar_cell" | "fab" };
 	calendar_item_opened: { view: "month" | "week" | "day" };

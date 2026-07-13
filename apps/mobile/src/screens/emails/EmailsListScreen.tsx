@@ -12,6 +12,7 @@ import { typography } from "@/design/typography";
 import { trackEvent } from "@/lib/analytics";
 import { ForwardingHint } from "@/screens/inbox/ForwardingHint";
 import { ReadOnlyBanner } from "@/screens/inbox/ReadOnlyBanner";
+import { ScreenScaffold } from "@/screens/ScreenScaffold";
 
 import { EmailCard, type EmailCardMessage } from "./EmailCard";
 
@@ -88,102 +89,109 @@ export const EmailsListScreen = () => {
 	const messages = results.map(toEmailCardMessage);
 
 	return (
-		<View className="gap-4">
-			<View className="gap-1">
-				<Text style={typography.eyebrow}>Ingested emails</Text>
-				<Text style={typography.title}>Emails</Text>
-			</View>
+		<ScreenScaffold
+			header={
+				<View className="gap-1">
+					<Text style={typography.eyebrow}>Ingested emails</Text>
+					<Text style={typography.title}>Emails</Text>
+				</View>
+			}
+		>
+			<View className="gap-4">
+				{showReadOnlyBanner && access ? (
+					<ReadOnlyBanner
+						status={access.status}
+						withheldCount={withheldCount}
+					/>
+				) : null}
 
-			{showReadOnlyBanner && access ? (
-				<ReadOnlyBanner status={access.status} withheldCount={withheldCount} />
-			) : null}
-
-			{household === undefined || isLoadingInitial ? (
-				<Text className="text-espresso-50 font-body text-[14px] leading-[20px]">
-					Loading emails...
-				</Text>
-			) : household === null ? (
-				<Text className="text-espresso-50 font-body text-[14px] leading-[20px]">
-					Create or join a household to review ingested emails.
-				</Text>
-			) : isEmpty ? (
-				<Card className="items-center gap-3 px-5 py-8">
-					<View
-						className="items-center justify-center rounded-full"
-						style={{
-							backgroundColor: solenneColors.oatLight,
-							height: 48,
-							width: 48,
-						}}
-					>
-						<Feather
-							name="corner-up-right"
-							size={20}
-							color={solenneColors.espresso75}
-						/>
-					</View>
-					<Text style={typography.eyebrow}>No emails yet</Text>
-					<Text className="text-espresso font-display text-[18px] leading-[24px] text-center">
-						Forward your first email
+				{household === undefined || isLoadingInitial ? (
+					<Text className="text-espresso-50 font-body text-[14px] leading-[20px]">
+						Loading emails...
 					</Text>
-					<Text className="text-espresso-50 font-body text-center text-[14px] leading-[20px]">
-						Send any email to your Solenne address and we'll pull out anything
-						worth tracking.
+				) : household === null ? (
+					<Text className="text-espresso-50 font-body text-[14px] leading-[20px]">
+						Create or join a household to review ingested emails.
 					</Text>
-					{forwardingInbox?.forwardingAddress ? (
-						<View className="w-full pt-1">
-							<ForwardingHint address={forwardingInbox.forwardingAddress} />
-						</View>
-					) : null}
-					<Pressable
-						accessibilityRole="button"
-						onPress={() => {
-							trackEvent("gmail_setup_opened", { source: "emails_empty" });
-							router.push("/forwarding");
-						}}
-						className="items-center flex-row gap-1 pt-1"
-					>
-						<Text className="text-espresso-75 font-body-medium text-[13px] leading-[18px]">
-							Set up auto-forwarding (on the web)
-						</Text>
-						<Feather
-							name="arrow-up-right"
-							size={14}
-							color={solenneColors.espresso75}
-						/>
-					</Pressable>
-				</Card>
-			) : (
-				<Card padding="none" className="overflow-hidden">
-					{messages.map((message, index) => (
-						<Fragment key={message._id}>
-							{index > 0 ? <Separator /> : null}
-							<EmailCard
-								message={message}
-								onPress={() =>
-									router.push({
-										pathname: "/emails/[messageId]",
-										params: { messageId: message._id, from: "emails" },
-									})
-								}
+				) : isEmpty ? (
+					<Card className="items-center gap-3 px-5 py-8">
+						<View
+							className="items-center justify-center rounded-full"
+							style={{
+								backgroundColor: solenneColors.oatLight,
+								height: 48,
+								width: 48,
+							}}
+						>
+							<Feather
+								name="corner-up-right"
+								size={20}
+								color={solenneColors.espresso75}
 							/>
-						</Fragment>
-					))}
-				</Card>
-			)}
+						</View>
+						<Text style={typography.eyebrow}>No emails yet</Text>
+						<Text className="text-espresso font-display text-[18px] leading-[24px] text-center">
+							Forward your first email
+						</Text>
+						<Text className="text-espresso-50 font-body text-center text-[14px] leading-[20px]">
+							Send any email to your Solenne address and we'll pull out anything
+							worth tracking.
+						</Text>
+						{forwardingInbox?.forwardingAddress ? (
+							<View className="w-full pt-1">
+								<ForwardingHint address={forwardingInbox.forwardingAddress} />
+							</View>
+						) : null}
+						<Pressable
+							accessibilityRole="button"
+							onPress={() => {
+								trackEvent("gmail_setup_opened", { source: "emails_empty" });
+								router.push("/forwarding");
+							}}
+							className="items-center flex-row gap-1 pt-1"
+						>
+							<Text className="text-espresso-75 font-body-medium text-[13px] leading-[18px]">
+								Set up auto-forwarding (on the web)
+							</Text>
+							<Feather
+								name="arrow-up-right"
+								size={14}
+								color={solenneColors.espresso75}
+							/>
+						</Pressable>
+					</Card>
+				) : (
+					<Card padding="none" className="overflow-hidden">
+						{messages.map((message, index) => (
+							<Fragment key={message._id}>
+								{index > 0 ? <Separator /> : null}
+								<EmailCard
+									message={message}
+									onPress={() =>
+										router.push({
+											pathname: "/emails/[messageId]",
+											params: { messageId: message._id, from: "emails" },
+										})
+									}
+								/>
+							</Fragment>
+						))}
+					</Card>
+				)}
 
-			{household && status === "CanLoadMore" ? (
-				<Button
-					variant="outline"
-					onPress={() => loadMore(EMAIL_LIST_PAGE_SIZE)}
-				>
-					Load more
-				</Button>
-			) : household && status === "LoadingMore" ? (
-				<Text className="text-espresso-50 font-body text-center text-[14px] leading-[20px]">
-					Loading...
-				</Text>
-			) : null}
-		</View>
+				{household && status === "CanLoadMore" ? (
+					<Button
+						variant="outline"
+						onPress={() => loadMore(EMAIL_LIST_PAGE_SIZE)}
+					>
+						Load more
+					</Button>
+				) : household && status === "LoadingMore" ? (
+					<Text className="text-espresso-50 font-body text-center text-[14px] leading-[20px]">
+						Loading...
+					</Text>
+				) : null}
+			</View>
+		</ScreenScaffold>
 	);
 };

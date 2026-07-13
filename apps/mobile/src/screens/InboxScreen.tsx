@@ -13,6 +13,7 @@ import { trackEvent } from "@/lib/analytics";
 import { KidTagsValueProvider } from "@/lib/kidTags";
 import { KidFilterChips } from "@/screens/KidFilterChips";
 import { KidPickerSheet } from "@/screens/KidPickerSheet";
+import { ScreenScaffold } from "@/screens/ScreenScaffold";
 import { useTaskNavigator } from "@/screens/useTaskNavigator";
 
 import { AssigneeFilterToggle } from "./AssigneeFilterToggle";
@@ -114,230 +115,238 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 
 	if (isLoading || candidates === undefined) {
 		return (
-			<View className="gap-2 py-8">
-				<Text style={typography.eyebrow}>Today</Text>
-				<Text style={typography.title}>Inbox</Text>
+			<ScreenScaffold
+				header={
+					<View className="gap-1">
+						<Text style={typography.eyebrow}>Today</Text>
+						<Text style={typography.title}>Inbox</Text>
+					</View>
+				}
+			>
 				<Text className="text-espresso-50 font-body text-[14px] leading-[20px]">
 					Loading inbox...
 				</Text>
-			</View>
+			</ScreenScaffold>
 		);
 	}
 
 	if (household === null) {
 		return (
-			<View className="gap-2 py-8">
-				<Text style={typography.title}>Inbox</Text>
+			<ScreenScaffold header={<Text style={typography.title}>Inbox</Text>}>
 				<Text className="text-espresso-50 font-body text-[14px] leading-[20px]">
 					Create or join a household to start using your inbox.
 				</Text>
-			</View>
+			</ScreenScaffold>
 		);
 	}
 
+	const header = (
+		<View className="flex-row items-center justify-between gap-3">
+			<View className="gap-1">
+				<Text style={typography.eyebrow}>Today</Text>
+				<Text style={typography.title}>Inbox</Text>
+			</View>
+			<View className="flex-row items-center gap-2">
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel="Search items"
+					hitSlop={8}
+					onPress={() => router.push("/search")}
+					className="h-9 w-9 items-center justify-center rounded-full bg-sage-light"
+				>
+					<Feather name="search" size={15} color={solenneColors.sageDark} />
+				</Pressable>
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel="New task"
+					hitSlop={8}
+					onPress={onManualCreate}
+					className="h-9 flex-row items-center gap-1.5 rounded-full bg-sage-light px-3"
+				>
+					<Feather name="clipboard" size={15} color={solenneColors.sageDark} />
+					<Text className="font-body-medium text-[13px] text-sage-dark">
+						New task
+					</Text>
+				</Pressable>
+			</View>
+		</View>
+	);
+
 	return (
 		<KidTagsValueProvider value={kidTags}>
-			<View className="gap-5">
-				<View className="flex-row items-center justify-between gap-3">
-					<View className="gap-1">
-						<Text style={typography.eyebrow}>Today</Text>
-						<Text style={typography.title}>Inbox</Text>
-					</View>
-					<View className="flex-row items-center gap-2">
-						<Pressable
-							accessibilityRole="button"
-							accessibilityLabel="Search items"
-							hitSlop={8}
-							onPress={() => router.push("/search")}
-							className="h-9 w-9 items-center justify-center rounded-full bg-sage-light"
-						>
-							<Feather name="search" size={15} color={solenneColors.sageDark} />
-						</Pressable>
-						<Pressable
-							accessibilityRole="button"
-							accessibilityLabel="New task"
-							hitSlop={8}
-							onPress={onManualCreate}
-							className="h-9 flex-row items-center gap-1.5 rounded-full bg-sage-light px-3"
-						>
-							<Feather
-								name="clipboard"
-								size={15}
-								color={solenneColors.sageDark}
-							/>
-							<Text className="font-body-medium text-[13px] text-sage-dark">
-								New task
+			<ScreenScaffold header={header}>
+				<View className="gap-5">
+					{showReadOnlyBanner && access ? (
+						<ReadOnlyBanner
+							status={access.status}
+							withheldCount={withheldCount}
+						/>
+					) : null}
+
+					{forwardingInbox?.forwardingAddress ? (
+						<ForwardingHint address={forwardingInbox.forwardingAddress} />
+					) : null}
+
+					{showActivationChecklist && !isChecklistDismissedLocally ? (
+						<ActivationChecklist
+							forwardingAddress={forwardingInbox?.forwardingAddress}
+							hasReceivedEmail={hasReceivedEmail}
+							hasApprovedItem={hasApprovedItem}
+							hasHouseholdPartner={hasHouseholdPartner}
+							onDismiss={() => setIsChecklistDismissedLocally(true)}
+						/>
+					) : null}
+
+					{error ? (
+						<View className="rounded-lg border border-[#d8aaa1] bg-[#fff7f4] px-3 py-2">
+							<Text className="text-[#9b3d32] font-body text-[13px] leading-[18px]">
+								{error}
 							</Text>
-						</Pressable>
-					</View>
-				</View>
+						</View>
+					) : null}
 
-				{showReadOnlyBanner && access ? (
-					<ReadOnlyBanner
-						status={access.status}
-						withheldCount={withheldCount}
-					/>
-				) : null}
-
-				{forwardingInbox?.forwardingAddress ? (
-					<ForwardingHint address={forwardingInbox.forwardingAddress} />
-				) : null}
-
-				{showActivationChecklist && !isChecklistDismissedLocally ? (
-					<ActivationChecklist
-						forwardingAddress={forwardingInbox?.forwardingAddress}
-						hasReceivedEmail={hasReceivedEmail}
-						hasApprovedItem={hasApprovedItem}
-						hasHouseholdPartner={hasHouseholdPartner}
-						onDismiss={() => setIsChecklistDismissedLocally(true)}
-					/>
-				) : null}
-
-				{error ? (
-					<View className="rounded-lg border border-[#d8aaa1] bg-[#fff7f4] px-3 py-2">
-						<Text className="text-[#9b3d32] font-body text-[13px] leading-[18px]">
-							{error}
-						</Text>
-					</View>
-				) : null}
-
-				{hasCandidates ? (
-					<>
-						{showFirstCandidateBanner ? (
-							<FirstCandidateBanner
-								onDismiss={() => setIsFirstCandidateBannerDismissed(true)}
+					{hasCandidates ? (
+						<>
+							{showFirstCandidateBanner ? (
+								<FirstCandidateBanner
+									onDismiss={() => setIsFirstCandidateBannerDismissed(true)}
+								/>
+							) : null}
+							<CandidateSection
+								candidates={candidates}
+								filter={candidateFilter}
+								onFilterChange={setCandidateFilter}
+								busyCandidateId={busyCandidateId}
+								onOpen={(candidate) => {
+									trackEvent("inbox_candidate_opened", {
+										itemType: candidate.itemType,
+									});
+									openCandidateTask(candidate, { source: "inbox" });
+								}}
+								onApprove={(candidateId) => {
+									void handleCandidateApprove(candidateId);
+								}}
+								onDismiss={(candidateId) => {
+									void handleCandidateDismiss(candidateId);
+								}}
+								onKidPress={handleCandidateKidPress}
 							/>
-						) : null}
-						<CandidateSection
-							candidates={candidates}
-							filter={candidateFilter}
-							onFilterChange={setCandidateFilter}
-							busyCandidateId={busyCandidateId}
-							onOpen={(candidate) => {
-								trackEvent("inbox_candidate_opened", {
-									itemType: candidate.itemType,
-								});
-								openCandidateTask(candidate, { source: "inbox" });
-							}}
-							onApprove={(candidateId) => {
-								void handleCandidateApprove(candidateId);
-							}}
-							onDismiss={(candidateId) => {
-								void handleCandidateDismiss(candidateId);
-							}}
-							onKidPress={handleCandidateKidPress}
-						/>
-					</>
-				) : null}
+						</>
+					) : null}
 
-				{showAssigneeFilter ? (
-					<View className="gap-2">
-						<Text className="text-espresso-50 font-body-medium text-[12px] leading-[16px]">
-							Assigned to
-						</Text>
-						<AssigneeFilterToggle
-							value={assigneeFilter}
-							otherMembers={otherMembers}
-							onChange={handleAssigneeFilterChange}
-							accessibilityLabel="Filter inbox by assignee"
-						/>
-					</View>
-				) : null}
+					{showAssigneeFilter ? (
+						<View className="gap-2">
+							<Text className="text-espresso-50 font-body-medium text-[12px] leading-[16px]">
+								Assigned to
+							</Text>
+							<AssigneeFilterToggle
+								value={assigneeFilter}
+								otherMembers={otherMembers}
+								onChange={handleAssigneeFilterChange}
+								accessibilityLabel="Filter inbox by assignee"
+							/>
+						</View>
+					) : null}
 
-				{kidTags.multiKid ? (
-					<View className="gap-2">
-						<Text className="text-espresso-50 font-body-medium text-[12px] leading-[16px]">
-							Kids
-						</Text>
-						<KidFilterChips
-							value={kidFilter}
-							onChange={handleKidFilterChange}
-							accessibilityLabel="Filter inbox by kid"
-						/>
-					</View>
-				) : null}
+					{kidTags.multiKid ? (
+						<View className="gap-2">
+							<Text className="text-espresso-50 font-body-medium text-[12px] leading-[16px]">
+								Kids
+							</Text>
+							<KidFilterChips
+								value={kidFilter}
+								onChange={handleKidFilterChange}
+								accessibilityLabel="Filter inbox by kid"
+							/>
+						</View>
+					) : null}
 
-				{!hasCandidates && !hasItems ? (
-					<View
-						testID="tour-inbox-sections"
-						className="items-center gap-3 rounded-xl border border-dashed px-5 py-8"
-						style={{ borderColor: mixColor(solenneColors.sage, 0.28) }}
-					>
+					{!hasCandidates && !hasItems ? (
 						<View
-							className="items-center justify-center rounded-full"
-							style={{
-								backgroundColor: mixColor(solenneColors.sage, 0.14),
-								height: 44,
-								width: 44,
-							}}
+							testID="tour-inbox-sections"
+							className="items-center gap-3 rounded-xl border border-dashed px-5 py-8"
+							style={{ borderColor: mixColor(solenneColors.sage, 0.28) }}
 						>
-							<Feather name="inbox" size={20} color={solenneColors.sageDark} />
-						</View>
-						<View className="gap-1 items-center">
-							<Text className="text-espresso font-body-bold text-[16px] leading-[22px] text-center">
-								{hasReceivedEmail
-									? "You're all caught up"
-									: "Forward your first email"}
+							<View
+								className="items-center justify-center rounded-full"
+								style={{
+									backgroundColor: mixColor(solenneColors.sage, 0.14),
+									height: 44,
+									width: 44,
+								}}
+							>
+								<Feather
+									name="inbox"
+									size={20}
+									color={solenneColors.sageDark}
+								/>
+							</View>
+							<View className="gap-1 items-center">
+								<Text className="text-espresso font-body-bold text-[16px] leading-[22px] text-center">
+									{hasReceivedEmail
+										? "You're all caught up"
+										: "Forward your first email"}
+								</Text>
+								<Text className="text-espresso-50 font-body text-[13px] leading-[18px] text-center max-w-[280px]">
+									{hasReceivedEmail
+										? "Nothing to review right now. New suggestions will appear here as you forward more emails."
+										: "Send a permission slip, fee notice, or event invite to the address above — Solenne reads it and posts the dates and to-dos here in seconds."}
+								</Text>
+							</View>
+							<Text className="text-espresso-50 font-body text-[12px] leading-[16px] text-center">
+								No email handy? Tap{" "}
+								<Text className="text-sage-dark font-body-bold">Ask Sol</Text>{" "}
+								below, or{" "}
+								<Text className="text-sage-dark font-body-bold">New task</Text>{" "}
+								up top to add one yourself.
 							</Text>
-							<Text className="text-espresso-50 font-body text-[13px] leading-[18px] text-center max-w-[280px]">
-								{hasReceivedEmail
-									? "Nothing to review right now. New suggestions will appear here as you forward more emails."
-									: "Send a permission slip, fee notice, or event invite to the address above — Solenne reads it and posts the dates and to-dos here in seconds."}
+						</View>
+					) : null}
+
+					{showFilterEmptyNotice ? (
+						<View className="rounded-lg border border-oat bg-oat-light px-3 py-3">
+							<Text className="text-espresso font-body-bold text-[14px] leading-[19px]">
+								{filterEmptyLabel}
+							</Text>
+							<Text className="text-espresso-50 font-body text-[13px] leading-[18px]">
+								{filterEmptyHint}
 							</Text>
 						</View>
-						<Text className="text-espresso-50 font-body text-[12px] leading-[16px] text-center">
-							No email handy? Tap{" "}
-							<Text className="text-sage-dark font-body-bold">Ask Sol</Text>{" "}
-							below, or{" "}
-							<Text className="text-sage-dark font-body-bold">New task</Text> up
-							top to add one yourself.
-						</Text>
-					</View>
-				) : null}
+					) : null}
 
-				{showFilterEmptyNotice ? (
-					<View className="rounded-lg border border-oat bg-oat-light px-3 py-3">
-						<Text className="text-espresso font-body-bold text-[14px] leading-[19px]">
-							{filterEmptyLabel}
-						</Text>
-						<Text className="text-espresso-50 font-body text-[13px] leading-[18px]">
-							{filterEmptyHint}
-						</Text>
-					</View>
-				) : null}
+					<ContextualTip
+						tip="approve"
+						icon="check"
+						title="Quick actions on each item"
+						body="Tap an item to mark done or open it for edits."
+						visible={showApproveTip}
+					/>
 
-				<ContextualTip
-					tip="approve"
-					icon="check"
-					title="Quick actions on each item"
-					body="Tap an item to mark done or open it for edits."
-					visible={showApproveTip}
-				/>
+					<MobileInboxSections
+						groups={groups}
+						getAssigneeLabel={getAssigneeLabel}
+						isMine={isMine}
+						onOpenItem={openInboxItem}
+						buildOpenActions={buildOpenActions}
+						buildReopenActions={buildReopenActions}
+					/>
 
-				<MobileInboxSections
-					groups={groups}
-					getAssigneeLabel={getAssigneeLabel}
-					isMine={isMine}
-					onOpenItem={openInboxItem}
-					buildOpenActions={buildOpenActions}
-					buildReopenActions={buildReopenActions}
-				/>
+					<SnoozeSheet
+						targetItemId={snoozeTargetItemId}
+						onSnooze={(snoozeItemId, preset) =>
+							void handleSnooze(snoozeItemId, preset)
+						}
+						onClose={closeSnoozeSheet}
+					/>
 
-				<SnoozeSheet
-					targetItemId={snoozeTargetItemId}
-					onSnooze={(snoozeItemId, preset) =>
-						void handleSnooze(snoozeItemId, preset)
-					}
-					onClose={closeSnoozeSheet}
-				/>
-
-				<KidPickerSheet
-					ref={kidPickerRef}
-					selectedKidId={kidPickerCandidate?.kidId ?? null}
-					onSelect={handleKidPicked}
-					onDismiss={() => setKidPickerCandidate(null)}
-				/>
-			</View>
+					<KidPickerSheet
+						ref={kidPickerRef}
+						selectedKidId={kidPickerCandidate?.kidId ?? null}
+						onSelect={handleKidPicked}
+						onDismiss={() => setKidPickerCandidate(null)}
+					/>
+				</View>
+			</ScreenScaffold>
 		</KidTagsValueProvider>
 	);
 };

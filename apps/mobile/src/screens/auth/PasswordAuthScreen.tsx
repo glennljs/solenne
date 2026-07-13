@@ -19,6 +19,7 @@ import {
 	buildEmailVerificationRedirectTo,
 	getAlternateAuthHref,
 	getAuthCompletionHref,
+	getPasswordResetHref,
 	readAuthRedirectState,
 } from "@/auth/authRedirects";
 import { BrandMark, Button, Card, Input } from "@/design/primitives";
@@ -198,9 +199,8 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 				flow === "signIn"
 					? getSignInErrorMessage(err)
 					: getSignUpErrorMessage(err);
-			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
 			setError(message);
-			console.warn(copy.failureLogMessage, { message, rawMessage });
+			console.warn(copy.failureLogMessage, { message });
 		} finally {
 			setLoading(false);
 		}
@@ -226,10 +226,9 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 				}),
 			});
 			setInfo("Verification email sent. Check your inbox for a fresh link.");
-		} catch (err) {
-			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
+		} catch {
 			setError("We couldn't resend the verification email right now.");
-			console.warn("Resend verification failed", { rawMessage });
+			console.warn("Resend verification failed");
 		} finally {
 			setLoading(false);
 		}
@@ -278,7 +277,6 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 				return;
 			}
 			const message = getAppleAuthErrorMessage(err);
-			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
 			setError(message);
 			trackEvent("auth_failed", {
 				flow: flow === "signIn" ? "apple_sign_in" : "apple_sign_up",
@@ -286,7 +284,7 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 			});
 			log.warn(
 				flow === "signIn" ? "Apple sign in failed" : "Apple sign up failed",
-				{ message, rawMessage },
+				{ message },
 			);
 		} finally {
 			setAppleLoading(false);
@@ -365,7 +363,6 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 			const message = isApple
 				? getAppleAuthErrorMessage(err)
 				: getGoogleAuthErrorMessage(err);
-			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
 			setError(message);
 			trackEvent("auth_failed", {
 				flow:
@@ -382,10 +379,7 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 				flow === "signIn"
 					? `${providerLabel} sign in failed`
 					: `${providerLabel} sign up failed`,
-				{
-					message,
-					rawMessage,
-				},
+				{ message },
 			);
 		} finally {
 			setProviderLoading(false);
@@ -480,9 +474,23 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 				</View>
 
 				<View className="gap-2">
-					<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase">
-						Password
-					</Text>
+					<View className="items-center flex-row justify-between">
+						<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase">
+							Password
+						</Text>
+						{flow === "signIn" ? (
+							<Link
+								asChild
+								href={getPasswordResetHref(trimmedEmail, redirectState)}
+							>
+								<Pressable accessibilityRole="link">
+									<Text className="text-sage font-body-medium text-[12px]">
+										Forgot password?
+									</Text>
+								</Pressable>
+							</Link>
+						) : null}
+					</View>
 					<View className="relative">
 						<Ionicons
 							name="lock-closed-outline"

@@ -142,10 +142,11 @@
 						<h2>Authentication and tenancy</h2>
 						<h3>Providers and linking</h3>
 						<ul class="lead-list">
-							<li><strong>Password.</strong> Six-digit cryptographically random verification token, 15-minute validity, minimum eight-character password. A test-only fixed token is gated by <code>SOLENNE_TEST_PASSWORD_VERIFICATION_TOKEN</code>.</li>
+							<li><strong>Password.</strong> Six-digit cryptographically random verification and reset tokens, 15-minute validity, minimum eight-character password. Reset completion replaces the credential and revokes prior sessions; authenticated change verifies the current password and preserves only its calling session. A test-only fixed token is gated by <code>SOLENNE_TEST_PASSWORD_VERIFICATION_TOKEN</code>.</li>
 							<li><strong>Google and Apple OAuth.</strong> Enabled when credentials exist. Redirects are restricted to the configured site origin and mobile scheme.</li>
 							<li><strong>Native Apple.</strong> Verifies Apple issuer, allowed service/bundle audience, signature, and remote or locally supplied JWKS.</li>
 							<li><strong>Email linking.</strong> Verified emails can link providers. Password signup rejects an address already associated with a non-password provider.</li>
+							<li><strong>Password capability.</strong> Authenticated clients receive only a boolean indicating whether a password credential exists; they never receive provider account IDs or secrets.</li>
 						</ul>
 						<h3>Authorization helpers</h3>
 						<div class="table-wrap">

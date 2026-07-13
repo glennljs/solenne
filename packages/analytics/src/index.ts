@@ -24,6 +24,23 @@ export type AnalyticsEvents = {
 	verification_email_resent: { source: "password_form" | "verify_email_route" };
 	email_verification_completed: { destination: "inbox" | "onboarding" };
 	email_verification_failed: { source: "verify_email_route" };
+	password_recovery_requested: {
+		surface: "web" | "mobile";
+		source: "initial" | "resend";
+	};
+	password_recovery_completed: {
+		surface: "web" | "mobile";
+		destination: "inbox" | "onboarding";
+	};
+	password_recovery_failed: {
+		surface: "web" | "mobile";
+		stage: "verification" | "completion";
+	};
+	password_change_completed: { surface: "web" | "mobile" };
+	password_change_failed: {
+		surface: "web" | "mobile";
+		stage: "reauth" | "update";
+	};
 	invite_redirect_processed: {
 		outcome:
 			| "accepted"

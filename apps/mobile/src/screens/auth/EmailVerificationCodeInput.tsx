@@ -15,6 +15,7 @@ import { mixColor, solenneColors } from "@/design/tokens";
 export const VERIFICATION_CODE_LENGTH = EMAIL_VERIFICATION_CODE_LENGTH;
 
 type EmailVerificationCodeInputProps = {
+	ariaLabel?: string;
 	value: string;
 	onChange: (next: string) => void;
 	onComplete?: (code: string) => void;
@@ -33,6 +34,7 @@ const IDLE_BORDER = solenneColors.oat;
 const FILLED_BORDER = solenneColors.stone;
 
 export const EmailVerificationCodeInput = ({
+	ariaLabel = "Email verification code",
 	value,
 	onChange,
 	onComplete,
@@ -113,7 +115,7 @@ export const EmailVerificationCodeInput = ({
 				caretHidden
 				selectionColor="transparent"
 				style={styles.hiddenInput}
-				accessibilityLabel="Email verification code"
+				accessibilityLabel={ariaLabel}
 			/>
 		</Pressable>
 	);
@@ -126,13 +128,16 @@ const styles = StyleSheet.create({
 		borderColor: IDLE_BORDER,
 		borderRadius: 14,
 		borderWidth: 1.5,
+		flexBasis: 0,
+		flexGrow: 1,
+		flexShrink: 1,
 		height: 60,
 		justifyContent: "center",
+		maxWidth: 48,
 		shadowColor: "#1e1b15",
 		shadowOffset: { width: 0, height: 1 },
 		shadowOpacity: 0.04,
 		shadowRadius: 2,
-		width: 48,
 	},
 	cellFilled: {
 		borderColor: FILLED_BORDER,

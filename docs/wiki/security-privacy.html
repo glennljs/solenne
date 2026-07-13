@@ -44,12 +44,15 @@
 								<tbody>
 									<tr><td>Password minimum</td><td>Eight characters</td><td>Baseline credential quality; no richer policy is documented.</td></tr>
 									<tr><td>Email verification</td><td>Cryptographically random six-digit codes, 15-minute expiry</td><td>Proves mailbox control before trusted account use.</td></tr>
+									<tr><td>Password recovery</td><td>Separate six-digit reset code, 15-minute expiry, safe account-existence copy, and 60-second client resend cooldown</td><td>Restores email/password access and revokes older sessions. Direct API send throttling remains a documented limitation.</td></tr>
+									<tr><td>Password change</td><td>Authenticated current-password recheck; server-derived account ownership</td><td>Changes only the owned password credential, preserves the calling session, and revokes every other session.</td></tr>
 									<tr><td>OAuth</td><td>Google and Apple providers when configured</td><td>Delegated provider authentication.</td></tr>
 									<tr><td>Native Apple</td><td>Issuer, allowed audience, and Apple JWKS signature verification</td><td>Prevents accepting arbitrary mobile identity tokens.</td></tr>
 									<tr><td>Account linking</td><td>Dangerous email linking enabled only around verified email profiles</td><td>Supports multi-provider identity while reducing unverified-email takeover.</td></tr>
 									<tr><td>Redirect allowlist</td><td>Configured site URL and mobile scheme</td><td>Reduces open-redirect and auth-code handoff abuse.</td></tr>
 									<tr><td>Web token storage</td><td>User-selected persistent or session storage, deployment namespace</td><td>Balances convenience with shared-device session scope.</td></tr>
 									<tr><td>Mobile token storage</td><td>Expo SecureStore</td><td>Keeps auth tokens out of ordinary async storage.</td></tr>
+									<tr><td>Auth telemetry</td><td>Query strings removed from auth page views; web auth forms blocked from replay capture</td><td>Keeps email, OTP, invite, and reset values out of PostHog payloads and client logs.</td></tr>
 								</tbody>
 							</table>
 						</div>

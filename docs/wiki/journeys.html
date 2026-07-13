@@ -66,6 +66,7 @@
 								<thead><tr><th>Step</th><th>Owner path</th><th>Joiner path</th><th>Important state</th></tr></thead>
 								<tbody>
 									<tr><td>Authenticate</td><td>Email verification or enabled social provider</td><td>Same identity path; invite context survives redirect</td><td>Deployment-aware session storage; mobile uses SecureStore</td></tr>
+									<tr><td>Recover password</td><td>Request generic email, enter code or follow HTTPS link, choose new password</td><td>Same flow without revealing account/provider existence</td><td>Fresh reset session replaces older sessions; invite/onboarding destination survives.</td></tr>
 									<tr><td>Establish household</td><td>Create household and become owner</td><td>Resolve and accept an active invite</td><td>Timezone and date-format defaults; active membership</td></tr>
 									<tr><td>Introduce the product</td><td>Explain forwarding and the review queue</td><td>Land in existing shared state, not an empty second-user product</td><td>Activation checklist and contextual tips</td></tr>
 									<tr><td>Set up intake</td><td>Copy household address; choose simple or Gmail-assisted setup</td><td>Can use the same household plan and forwarding address</td><td>Forwarding address is not a mailbox password</td></tr>

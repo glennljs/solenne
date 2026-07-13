@@ -70,9 +70,7 @@ function VerifyEmailPage() {
 				});
 				trackEvent("user_signed_in", { method: "email_verification" });
 				beginRedirectWait();
-			} catch (err) {
-				const rawMessage =
-					err instanceof Error ? err.message : String(err ?? "");
+			} catch {
 				setError(
 					"That code didn't match. Double-check the email we sent, or request a new one.",
 				);
@@ -84,7 +82,7 @@ function VerifyEmailPage() {
 					flow: "email_verification",
 					source: "verify_email_route",
 				});
-				log.warn("Email verification failed", { rawMessage });
+				log.warn("Email verification failed");
 			} finally {
 				setSubmitting(false);
 			}
@@ -124,14 +122,13 @@ function VerifyEmailPage() {
 				source: "verify_email_route",
 			});
 			setInfo("We sent a fresh code to your inbox. It expires in 15 minutes.");
-		} catch (err) {
-			const rawMessage = err instanceof Error ? err.message : String(err ?? "");
+		} catch {
 			setError("We couldn't resend the verification email right now.");
 			trackEvent("auth_failed", {
 				flow: "verification_resend",
 				source: "verify_email_route",
 			});
-			log.warn("Resend verification from route failed", { rawMessage });
+			log.warn("Resend verification from route failed");
 		} finally {
 			setResending(false);
 		}
@@ -163,7 +160,7 @@ function VerifyEmailPage() {
 	const { title, body } = getStatusCopy({ status, error });
 
 	return (
-		<div className="min-h-screen bg-[radial-gradient(circle_at_top,rgba(129,151,126,0.12),transparent_34%),linear-gradient(180deg,rgba(251,248,241,1),rgba(255,255,255,1))]">
+		<div className="min-h-screen bg-[radial-gradient(circle_at_top,rgba(129,151,126,0.12),transparent_34%),linear-gradient(180deg,rgba(251,248,241,1),rgba(255,255,255,1))] ph-no-capture">
 			<div className="mx-auto flex min-h-screen w-full max-w-6xl items-center justify-center px-5 py-10 md:px-8">
 				<Card padding="lg" className="w-full max-w-xl">
 					<StatusBadge status={status} />

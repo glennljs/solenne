@@ -88,14 +88,12 @@ function AcceptInvitePage() {
 							},
 					replace: true,
 				});
-			} catch (error) {
+			} catch {
 				trackEvent("invite_redirect_processed", {
 					outcome: "error",
 					authenticated: isAuthenticated,
 				});
-				log.error("Prepare invite redirect failed", {
-					error: error instanceof Error ? error.message : String(error),
-				});
+				log.error("Prepare invite redirect failed");
 				await navigate({
 					to: isAuthenticated ? "/onboarding" : "/sign-up",
 					search: isAuthenticated

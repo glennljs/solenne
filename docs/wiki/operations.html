@@ -82,7 +82,7 @@
 						<h3>Web</h3>
 						<p>The web Netlify configuration deploys Convex through the build command and publishes the SPA build. Every URL falls back to <code>index.html</code>; TanStack Router resolves the product route client-side.</p>
 						<h3>Mobile</h3>
-						<p>Version 1.3.0/build 36 is present in checked-in metadata. EAS production auto-increments and uses a production OTA channel with a fingerprint runtime. Universal/deep links cover invite acceptance and email verification. iOS records an App Store URL and widget extension; Android package/intent filters exist, while billing and widget code intentionally no-op there.</p>
+						<p>Version 1.3.0/build 36 is present in checked-in metadata. EAS production auto-increments and uses a production OTA channel with a fingerprint runtime. Universal/deep links currently cover invite acceptance and email verification. Password-reset routes exist in code, but HTTPS links remain browser-first until the compatible mobile version floor, Android asset links, and iOS association rollout are verified. iOS records an App Store URL and widget extension; Android package/intent filters exist, while billing and widget code intentionally no-op there.</p>
 						<div class="callout info" data-label="Verification boundary">
 							<p>Checked-in App Store IDs, project IDs, build numbers, and provider product IDs are configuration facts. Public availability, review approval, current build, active webhook, and live entitlement behavior are external facts and require dashboard/device verification.</p>
 						</div>

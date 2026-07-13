@@ -1,5 +1,6 @@
 import type { Id } from "@convex/_generated/dataModel";
 import { Feather } from "@expo/vector-icons";
+import type { BillingWriteBlockReason } from "@solenne/constants";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -17,7 +18,7 @@ import {
 	SafeAreaProvider,
 	SafeAreaView,
 } from "react-native-safe-area-context";
-
+import { usePlanningWriteGate } from "@/billing/usePlanningWriteGate";
 import { api } from "@/convex/api";
 import { solenneColors } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
@@ -27,7 +28,11 @@ import { useTaskNavigator } from "@/screens/useTaskNavigator";
 
 type SendResult =
 	| { status: "ok" }
-	| { status: "capped"; meter?: { remainingUnits: number | "unlimited" } }
+	| {
+			status: "capped";
+			meter?: { remainingUnits: number | "unlimited" };
+			reason: BillingWriteBlockReason | "usage_limit";
+	  }
 	| { status: "error"; code: string };
 
 type ThreadSummary = { _id: Id<"assistantThreads"> };
@@ -56,6 +61,7 @@ export default function AskScreen() {
 function AskScreenInner() {
 	const router = useRouter();
 	const { openCreateTask } = useTaskNavigator();
+	const { ensureCanWrite, showPrompt } = usePlanningWriteGate();
 
 	const household = useQuery(api.households.getCurrentHousehold) as
 		| { _id: Id<"households"> }
@@ -103,6 +109,7 @@ function AskScreenInner() {
 
 	const handleSend = async (text: string) => {
 		if (threadId === null || sending) return;
+		if (!ensureCanWrite("ask_message")) return;
 		setSending(true);
 		setNotice(null);
 		trackEvent("ask_message_sent", { via: "composer" });
@@ -114,12 +121,16 @@ function AskScreenInner() {
 			})) as SendResult;
 			if (res.status === "capped") {
 				trackEvent("ask_chat_capped", {});
-				setNotice(
-					res.meter?.remainingUnits === "unlimited" ||
-						res.meter?.remainingUnits === undefined
-						? "You've reached your AI usage limit for now."
-						: `You've reached your AI usage limit for now (${res.meter.remainingUnits} left).`,
-				);
+				if (res.reason === "usage_limit") {
+					setNotice(
+						res.meter?.remainingUnits === "unlimited" ||
+							res.meter?.remainingUnits === undefined
+							? "You've reached your AI usage limit for now."
+							: `You've reached your AI usage limit for now (${res.meter.remainingUnits} left).`,
+					);
+				} else {
+					showPrompt(res.reason, "ask_message");
+				}
 			} else if (res.status === "error") {
 				setNotice(
 					res.code === "empty_input"

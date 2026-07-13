@@ -2,6 +2,8 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useMutation } from "convex/react";
 import { useState } from "react";
+import { BillingWritePromptDialog } from "@/components/billing/BillingWritePromptDialog";
+import { usePlanningWriteGate } from "@/components/billing/usePlanningWriteGate";
 import { PlanningItemDrawer } from "@/components/planning/PlanningItemDrawer";
 import type { CandidateReviewItemData } from "@/components/planning/planningItemDrawerShared";
 import { trackEvent } from "@/lib/analytics";
@@ -34,6 +36,7 @@ export const EmailDetailPage = ({
 	const message = useQuery(api.ingestion.getMessageForReview, { messageId });
 	const approveCandidate = useMutation(api.ingestion.approveCandidate);
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
+	const writeGate = usePlanningWriteGate(message?.householdId);
 	const [drawerState, setDrawerState] = useState<EmailDetailDrawerState>({
 		type: "closed",
 	});
@@ -59,6 +62,7 @@ export const EmailDetailPage = ({
 
 	const handleApprove = async (candidateId: Id<"extractionCandidates">) => {
 		if (inflightCandidateId) return;
+		if (!writeGate.ensureCanWrite("approve_candidate")) return;
 		setInflightCandidateId(candidateId);
 		try {
 			await approveCandidate({ candidateId });
@@ -69,6 +73,7 @@ export const EmailDetailPage = ({
 				});
 			}
 		} catch (error) {
+			writeGate.handleWriteError(error, "approve_candidate");
 			log.error("Approve candidate failed", {
 				candidateId,
 				error: error instanceof Error ? error.message : String(error),
@@ -80,6 +85,7 @@ export const EmailDetailPage = ({
 
 	const handleDismiss = async (candidateId: Id<"extractionCandidates">) => {
 		if (inflightCandidateId) return;
+		if (!writeGate.ensureCanWrite("dismiss_candidate")) return;
 		setInflightCandidateId(candidateId);
 		try {
 			await dismissCandidate({ candidateId });
@@ -90,6 +96,7 @@ export const EmailDetailPage = ({
 				});
 			}
 		} catch (error) {
+			writeGate.handleWriteError(error, "dismiss_candidate");
 			log.error("Dismiss candidate failed", {
 				candidateId,
 				error: error instanceof Error ? error.message : String(error),
@@ -169,6 +176,11 @@ export const EmailDetailPage = ({
 						}}
 					/>
 				) : null}
+				<BillingWritePromptDialog
+					prompt={writeGate.prompt}
+					onClose={writeGate.closePrompt}
+					onCta={writeGate.openBilling}
+				/>
 			</div>
 		</KidTagsProvider>
 	);

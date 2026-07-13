@@ -49,6 +49,16 @@ vi.mock("@/lib/convexQuery", () => ({
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/logger", () => ({ log: { error: vi.fn() } }));
+vi.mock("@/components/billing/usePlanningWriteGate", () => ({
+	usePlanningWriteGate: () => ({
+		prompt: null,
+		ensureCanWrite: () => true,
+		handleWriteError: () => false,
+		showPrompt: vi.fn(),
+		closePrompt: vi.fn(),
+		openBilling: vi.fn(),
+	}),
+}));
 
 const householdId = "household1" as Id<"households">;
 const memberUserId = "user-jordan" as Id<"users">;

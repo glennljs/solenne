@@ -3,6 +3,7 @@ import type { CreateItemDraft, QuickCreateDraft } from "@solenne/planning";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 
+import { usePlanningWriteGate } from "@/billing/usePlanningWriteGate";
 import type { TaskCandidate, TaskSource } from "@/screens/TaskSession";
 import { registerTaskResolver } from "@/screens/taskRouteResolvers";
 
@@ -18,9 +19,11 @@ type OpenCreateTaskOptions = {
 // the taskRouteResolvers registry.
 export const useTaskNavigator = () => {
 	const router = useRouter();
+	const { ensureCanWrite } = usePlanningWriteGate();
 
 	return useMemo(() => {
 		const openCreateTask = (options?: OpenCreateTaskOptions) => {
+			if (!ensureCanWrite("manual_create")) return;
 			router.push({
 				pathname: "/task",
 				params: {
@@ -84,5 +87,5 @@ export const useTaskNavigator = () => {
 			openCandidateTask,
 			openDraftEdit,
 		};
-	}, [router]);
+	}, [ensureCanWrite, router]);
 };

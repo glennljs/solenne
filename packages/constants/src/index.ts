@@ -89,6 +89,89 @@ export const REVENUECAT_DEFAULT_OFFERING_ID = "default";
 // Error code when a restored purchase belongs elsewhere.
 export const RESTORE_LINKED_ELSEWHERE_CODE = "restore_linked_elsewhere";
 
+// Structured Convex error returned when billing enforcement makes planning
+// mutations read-only. Clients use the reason to show the correct checkout copy.
+export const BILLING_WRITE_REQUIRED_CODE = "billing_write_required";
+
+export type BillingWriteBlockReason =
+	| "trial_not_started"
+	| "trial_ended"
+	| "subscription_inactive";
+
+export type BillingPrompt = {
+	title: string;
+	message: string;
+	ctaLabel?: "Start free trial" | "Subscribe" | "Resubscribe";
+};
+
+export const getBillingPrompt = (
+	reason: BillingWriteBlockReason,
+	isOwner: boolean,
+): BillingPrompt => {
+	if (!isOwner) {
+		return {
+			title:
+				reason === "trial_not_started"
+					? "Free trial not started"
+					: reason === "trial_ended"
+						? "Free trial ended"
+						: "Subscription required",
+			message:
+				"This household doesn't have active access. Ask a household owner to start or renew the plan.",
+		};
+	}
+
+	if (reason === "trial_not_started") {
+		return {
+			title: "Start your free trial",
+			message: `Start your ${HOUSEHOLD_TRIAL_LENGTH_DAYS}-day free trial to use Solenne's AI and create or change tasks.`,
+			ctaLabel: "Start free trial",
+		};
+	}
+	if (reason === "trial_ended") {
+		return {
+			title: "Your free trial has ended",
+			message: "Subscribe to keep using Solenne's AI and creating or changing tasks.",
+			ctaLabel: "Subscribe",
+		};
+	}
+	return {
+		title: "Subscription required",
+		message:
+			"This household's subscription is no longer active. Resubscribe to keep using Solenne.",
+		ctaLabel: "Resubscribe",
+	};
+};
+
+const isBillingWriteBlockReason = (
+	value: unknown,
+): value is BillingWriteBlockReason =>
+	value === "trial_not_started" ||
+	value === "trial_ended" ||
+	value === "subscription_inactive";
+
+export const getBillingWriteBlockReasonFromError = (
+	error: unknown,
+): BillingWriteBlockReason | null => {
+	if (typeof error !== "object" || error === null) return null;
+	const rawData = "data" in error ? (error as { data?: unknown }).data : null;
+	let data: Record<string, unknown> | null = null;
+	if (typeof rawData === "object" && rawData !== null) {
+		data = rawData as Record<string, unknown>;
+	} else if (typeof rawData === "string") {
+		try {
+			const parsed: unknown = JSON.parse(rawData);
+			if (typeof parsed === "object" && parsed !== null) {
+				data = parsed as Record<string, unknown>;
+			}
+		} catch {
+			return null;
+		}
+	}
+	if (data?.code !== BILLING_WRITE_REQUIRED_CODE) return null;
+	return isBillingWriteBlockReason(data.reason) ? data.reason : null;
+};
+
 export type UsageCap = "unlimited" | number;
 
 // Fixed palette for kid color tokens. Stored on `kids.color` as the token name

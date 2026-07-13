@@ -12,11 +12,15 @@ import { CandidateQueueList } from "./CandidateQueueList";
 type CandidateQueueProps = {
 	candidates: CandidateReviewItemData[];
 	onOpenCandidate: (candidate: CandidateReviewItemData) => void;
+	ensureCanWrite: (action: string) => boolean;
+	handleWriteError: (error: unknown, action: string) => boolean;
 };
 
 export const CandidateQueue = ({
 	candidates,
 	onOpenCandidate,
+	ensureCanWrite,
+	handleWriteError,
 }: CandidateQueueProps) => {
 	const approve = useMutation(api.ingestion.approveCandidate);
 	const dismiss = useMutation(api.ingestion.dismissCandidate);
@@ -35,6 +39,7 @@ export const CandidateQueue = ({
 			: candidates.filter((candidate) => candidate.itemType === filter);
 
 	const handleApprove = async (candidateId: Id<"extractionCandidates">) => {
+		if (!ensureCanWrite("approve_candidate")) return;
 		setInflight(candidateId);
 		try {
 			await approve({ candidateId });
@@ -45,6 +50,7 @@ export const CandidateQueue = ({
 				});
 			}
 		} catch (error) {
+			handleWriteError(error, "approve_candidate");
 			log.error("Approve candidate failed", {
 				candidateId,
 				error: error instanceof Error ? error.message : String(error),
@@ -55,6 +61,7 @@ export const CandidateQueue = ({
 	};
 
 	const handleDismiss = async (candidateId: Id<"extractionCandidates">) => {
+		if (!ensureCanWrite("dismiss_candidate")) return;
 		setInflight(candidateId);
 		try {
 			await dismiss({ candidateId });
@@ -71,6 +78,7 @@ export const CandidateQueue = ({
 				},
 			});
 		} catch (error) {
+			handleWriteError(error, "dismiss_candidate");
 			log.error("Dismiss candidate failed", {
 				candidateId,
 				error: error instanceof Error ? error.message : String(error),

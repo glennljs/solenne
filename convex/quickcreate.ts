@@ -26,6 +26,10 @@ import {
 	internalQuery,
 } from "./_generated/server";
 import {
+	type AiUsageBlockReason,
+	aiUsageBlockReasonValidator,
+} from "./ai_usage";
+import {
 	getJsonChatProvider,
 	isAbortError,
 	JsonResponseParseError,
@@ -108,6 +112,7 @@ type Meter = {
 };
 type ReserveResult = {
 	reserved: boolean;
+	reason?: AiUsageBlockReason;
 	meter: Meter;
 };
 type DraftItem = {
@@ -145,6 +150,7 @@ type ParseResult =
 	| {
 			status: "capped";
 			meter: Meter;
+			reason: AiUsageBlockReason;
 	  }
 	| {
 			status: "error";
@@ -451,6 +457,7 @@ const parseReturnsValidator = v.union(
 	v.object({
 		status: v.literal("capped"),
 		meter: meterValidator,
+		reason: aiUsageBlockReasonValidator,
 	}),
 	v.object({
 		status: v.literal("error"),
@@ -530,6 +537,7 @@ async function executeParse(
 			return {
 				status: "capped",
 				meter: reservation.meter,
+				reason: reservation.reason ?? "usage_limit",
 			};
 		}
 	}

@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { env, mutation, query } from "./_generated/server";
+import { requireHouseholdPlanningWriteAccess } from "./billing";
 import { validateEditablePlanningRecordTiming } from "./lib/editable_planning_record";
 import {
 	requireAssignableOwner,
@@ -89,6 +90,7 @@ export async function applyCreateItem(
 		now?: number;
 	},
 ) {
+	await requireHouseholdPlanningWriteAccess(ctx, args.householdId);
 	const fields = await resolveCreateItemFields(
 		ctx,
 		args.householdId,
@@ -147,6 +149,7 @@ export async function applyUpdateItem(
 		eventData?: Record<string, string>;
 	},
 ) {
+	await requireHouseholdPlanningWriteAccess(ctx, args.item.householdId);
 	await requireKidInHousehold(ctx, args.item.householdId, args.fields.kidId);
 	const patch = normalizeEditableItemPatch(args.fields);
 	if (!patch.title) throw new ConvexError("Title is required");
@@ -194,6 +197,7 @@ export async function applyDismiss(
 		actorUserId: Id<"users">;
 	},
 ) {
+	await requireHouseholdPlanningWriteAccess(ctx, args.item.householdId);
 	if (args.item.status === "dismissed") {
 		throw new ConvexError("Item already dismissed");
 	}
@@ -227,6 +231,7 @@ export async function applyRestore(
 		status?: "new" | "active";
 	},
 ) {
+	await requireHouseholdPlanningWriteAccess(ctx, args.item.householdId);
 	if (args.item.status !== "dismissed") {
 		throw new ConvexError("Only dismissed items can be restored");
 	}
@@ -267,6 +272,7 @@ export async function applySetStatus(
 		status: "new" | "active" | "done";
 	},
 ) {
+	await requireHouseholdPlanningWriteAccess(ctx, args.item.householdId);
 	if (args.item.status === "dismissed") {
 		throw new ConvexError("Cannot change status of a dismissed item");
 	}
@@ -324,6 +330,7 @@ export async function applyAssign(
 		ownerUserId: Id<"users"> | null;
 	},
 ) {
+	await requireHouseholdPlanningWriteAccess(ctx, args.item.householdId);
 	if (args.item.status === "dismissed") {
 		throw new ConvexError("Cannot assign a dismissed item");
 	}
@@ -653,6 +660,7 @@ export const snooze = mutation({
 		if (!item) throw new ConvexError("Item not found");
 
 		await requireHouseholdMember(ctx, item.householdId);
+		await requireHouseholdPlanningWriteAccess(ctx, item.householdId);
 		const { userId } = await requireUser(ctx);
 
 		if (item.status === "done" || item.status === "dismissed") {
@@ -764,6 +772,7 @@ export const setKid = mutation({
 		if (!item) throw new ConvexError("Item not found");
 
 		await requireHouseholdMember(ctx, item.householdId);
+		await requireHouseholdPlanningWriteAccess(ctx, item.householdId);
 		const { userId } = await requireUser(ctx);
 		await requireKidInHousehold(ctx, item.householdId, args.kidId);
 

@@ -5,6 +5,7 @@ import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 
+import { usePlanningWriteGate } from "@/billing/usePlanningWriteGate";
 import { api } from "@/convex/api";
 import { fontFamilies } from "@/design/fonts";
 import { mixColor, solenneColors, solenneSpacing } from "@/design/tokens";
@@ -46,6 +47,7 @@ export const EmailDetailScreen = ({
 	const approveCandidate = useMutation(api.ingestion.approveCandidate);
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
 	const { openCandidateTask, openItemTask } = useTaskNavigator();
+	const { ensureCanWrite, handleWriteError } = usePlanningWriteGate();
 	const maybeRequestReview = useMobileRatingPrompt();
 	const [inflightCandidateId, setInflightCandidateId] =
 		useState<Id<"extractionCandidates"> | null>(null);
@@ -251,6 +253,7 @@ export const EmailDetailScreen = ({
 				}
 				onApproveCandidate={(candidateId) => {
 					if (inflightCandidateId) return;
+					if (!ensureCanWrite("approve_candidate")) return;
 					setCandidateError(null);
 					setInflightCandidateId(candidateId);
 					void approveCandidate({ candidateId })
@@ -259,6 +262,7 @@ export const EmailDetailScreen = ({
 							void maybeRequestReview();
 						})
 						.catch((error) => {
+							if (handleWriteError(error, "approve_candidate")) return;
 							setCandidateError(
 								error instanceof Error
 									? error.message
@@ -269,6 +273,7 @@ export const EmailDetailScreen = ({
 				}}
 				onDismissCandidate={(candidateId) => {
 					if (inflightCandidateId) return;
+					if (!ensureCanWrite("dismiss_candidate")) return;
 					setCandidateError(null);
 					setInflightCandidateId(candidateId);
 					void dismissCandidate({ candidateId })
@@ -276,6 +281,7 @@ export const EmailDetailScreen = ({
 							hapticWarning();
 						})
 						.catch((error) => {
+							if (handleWriteError(error, "dismiss_candidate")) return;
 							setCandidateError(
 								error instanceof Error
 									? error.message

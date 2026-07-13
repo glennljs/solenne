@@ -11,6 +11,7 @@ import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { requireHouseholdPlanningWriteAccess } from "../billing";
 import { validateEditablePlanningRecordTiming } from "./editable_planning_record";
 import {
 	type EditableItemArgs,
@@ -214,6 +215,7 @@ export async function applyCreateSeries(
 		adoptItemId?: Id<"items">;
 	},
 ) {
+	await requireHouseholdPlanningWriteAccess(ctx, args.householdId);
 	const fields = await resolveCreateItemFields(
 		ctx,
 		args.householdId,

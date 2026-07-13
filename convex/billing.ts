@@ -1,4 +1,6 @@
 import {
+	BILLING_WRITE_REQUIRED_CODE,
+	type BillingWriteBlockReason,
 	RESTORE_LINKED_ELSEWHERE_CODE,
 	REVENUECAT_DEFAULT_OFFERING_ID,
 	REVENUECAT_HOUSEHOLD_ENTITLEMENT_ID,
@@ -60,6 +62,11 @@ const billingPeriodValidator = v.union(
 	v.literal("annual"),
 );
 const managedViaValidator = v.union(v.literal("app_store"), v.literal("web"));
+export const billingWriteBlockReasonValidator = v.union(
+	v.literal("trial_not_started"),
+	v.literal("trial_ended"),
+	v.literal("subscription_inactive"),
+);
 const providerPurchaseInfoValidator = v.object({
 	providerPurchaseKey: v.string(),
 	store: v.string(),
@@ -86,6 +93,8 @@ const billingAccessValidator = v.object({
 	enforced: v.boolean(),
 	canIngestEmail: v.boolean(),
 	canProcessLlm: v.boolean(),
+	canWritePlanning: v.boolean(),
+	writeBlockReason: v.optional(billingWriteBlockReasonValidator),
 	trialEndsAt: v.optional(v.number()),
 	currentPeriodEnd: v.optional(v.number()),
 	willRenew: v.optional(v.boolean()),
@@ -152,6 +161,8 @@ type BillingAccess = {
 	enforced: boolean;
 	canIngestEmail: boolean;
 	canProcessLlm: boolean;
+	canWritePlanning: boolean;
+	writeBlockReason?: BillingWriteBlockReason;
 	trialEndsAt?: number;
 	currentPeriodEnd?: number;
 	willRenew?: boolean;
@@ -264,6 +275,7 @@ function serializeAccess(args: {
 	managedVia?: ManagedVia;
 	managementUrl?: string;
 	legacyUnmirrored?: boolean;
+	nowTs?: number;
 }): BillingAccess {
 	const caps = getPlanCaps(args.plan, args.household, {
 		legacyUnmirrored: args.legacyUnmirrored,
@@ -272,6 +284,15 @@ function serializeAccess(args: {
 		args.source === "manual_comp" ||
 		(args.entitlementActive &&
 			(args.status === "trialing" || args.status === "active"));
+	const canWritePlanning =
+		!isBillingEnforcementEnabled() || args.entitlementActive;
+	const writeBlockReason = canWritePlanning
+		? undefined
+		: getBillingWriteBlockReason({
+				status: args.status,
+				trialEndsAt: args.trialEndsAt,
+				nowTs: args.nowTs ?? Date.now(),
+			});
 	return {
 		planVersion: BILLING_PLAN_VERSION,
 		plan: args.plan,
@@ -283,6 +304,8 @@ function serializeAccess(args: {
 		enforced: isBillingEnforcementEnabled(),
 		canIngestEmail: canUsePaidProcessingFeatures,
 		canProcessLlm: canUsePaidProcessingFeatures,
+		canWritePlanning,
+		writeBlockReason,
 		trialEndsAt: args.trialEndsAt,
 		currentPeriodEnd: args.currentPeriodEnd,
 		willRenew: args.willRenew,
@@ -290,6 +313,43 @@ function serializeAccess(args: {
 		managedVia: args.managedVia,
 		managementUrl: args.managementUrl,
 	};
+}
+
+function getBillingWriteBlockReason(args: {
+	status: BillingStatus;
+	trialEndsAt?: number;
+	nowTs: number;
+}): BillingWriteBlockReason {
+	if (args.status === "none") return "trial_not_started";
+	if (
+		args.trialEndsAt !== undefined &&
+		args.trialEndsAt <= args.nowTs &&
+		(args.status === "expired" || args.status === "canceled")
+	) {
+		return "trial_ended";
+	}
+	return "subscription_inactive";
+}
+
+export async function requireHouseholdPlanningWriteAccess(
+	ctx: MutationCtx,
+	householdId: Id<"households">,
+	nowTs = Date.now(),
+): Promise<void> {
+	const access = await getHouseholdBillingAccess(ctx, householdId, nowTs);
+	if (access.canWritePlanning) return;
+	const reason =
+		access.writeBlockReason ??
+		getBillingWriteBlockReason({
+			status: access.status,
+			trialEndsAt: access.trialEndsAt,
+			nowTs,
+		});
+	throw new ConvexError({
+		code: BILLING_WRITE_REQUIRED_CODE,
+		reason,
+		message: "An active household plan is required to change planning data.",
+	});
 }
 
 async function getManualGrant(
@@ -371,6 +431,7 @@ export async function getHouseholdBillingAccess(
 			status: "active",
 			source: "manual_comp",
 			entitlementActive: true,
+			nowTs,
 		});
 	}
 
@@ -383,6 +444,7 @@ export async function getHouseholdBillingAccess(
 			source: "revenuecat",
 			entitlementActive: false,
 			legacyUnmirrored: !isBillingEnforcementEnabled(),
+			nowTs,
 		});
 	}
 
@@ -402,6 +464,7 @@ export async function getHouseholdBillingAccess(
 		managedVia: row.managedVia,
 		managementUrl: row.managementUrl,
 		legacyUnmirrored: !isBillingEnforcementEnabled(),
+		nowTs,
 	});
 }
 

@@ -211,6 +211,7 @@ describe("ai usage meter", () => {
 
 		expect(result).toMatchObject({
 			reserved: false,
+			reason: "usage_limit",
 			meter: {
 				cap: 0,
 				completedUnits: 0,

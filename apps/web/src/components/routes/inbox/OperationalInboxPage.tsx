@@ -2,6 +2,7 @@ import { Navigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { AssigneeFilterToggle } from "@/components/AssigneeFilterToggle";
+import { BillingWritePromptDialog } from "@/components/billing/BillingWritePromptDialog";
 import { KidFilterChips } from "@/components/kids/KidFilterChips";
 import { KidTagsValueProvider } from "@/lib/kidTags";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
@@ -40,6 +41,7 @@ export const OperationalInboxPage = () => {
 		setDrawerState,
 		setIsChecklistDismissedLocally,
 		setIsFirstCandidateBannerDismissed,
+		writeGate,
 	} = useOperationalInboxController();
 	const [searchText, setSearchText] = useState("");
 	const debouncedSearchText = useDebouncedValue(searchText.trim());
@@ -102,6 +104,8 @@ export const OperationalInboxPage = () => {
 						) : null}
 						<CandidateQueue
 							candidates={loadedState.visibleCandidates}
+							ensureCanWrite={writeGate.ensureCanWrite}
+							handleWriteError={writeGate.handleWriteError}
 							onOpenCandidate={(candidate) =>
 								setDrawerState({ type: "candidate", candidate })
 							}
@@ -183,6 +187,11 @@ export const OperationalInboxPage = () => {
 					drawerState={drawerState}
 					householdId={household._id}
 					onClose={closeDrawer}
+				/>
+				<BillingWritePromptDialog
+					prompt={writeGate.prompt}
+					onClose={writeGate.closePrompt}
+					onCta={writeGate.openBilling}
 				/>
 			</div>
 		</KidTagsValueProvider>

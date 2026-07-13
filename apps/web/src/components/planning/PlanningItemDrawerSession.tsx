@@ -2,6 +2,8 @@ import { api } from "@convex/_generated/api";
 import { SheetContent, SheetDescription, SheetTitle } from "@solenne/ui";
 import { useMutation } from "convex/react";
 import { useState } from "react";
+import { BillingWritePromptDialog } from "@/components/billing/BillingWritePromptDialog";
+import { usePlanningWriteGate } from "@/components/billing/usePlanningWriteGate";
 import { trackEvent } from "@/lib/analytics";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { log } from "@/lib/logger";
@@ -54,6 +56,7 @@ export const PlanningItemDrawerSession = ({
 	onOpenChange,
 	onViewFullEmail,
 }: PlanningItemDrawerSessionProps) => {
+	const writeGate = usePlanningWriteGate(householdId ?? item?.householdId);
 	const updateCandidate = useMutation(api.ingestion.updateCandidate);
 	const approveCandidate = useMutation(api.ingestion.approveCandidate);
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
@@ -222,6 +225,7 @@ export const PlanningItemDrawerSession = ({
 	};
 
 	const runAction = async (name: string, action: () => Promise<void>) => {
+		if (!writeGate.ensureCanWrite(name)) return;
 		setInflightAction(name);
 		setActionError(null);
 		setSaveMessage(null);
@@ -234,9 +238,11 @@ export const PlanningItemDrawerSession = ({
 				source,
 				error: error instanceof Error ? error.message : String(error),
 			});
-			setActionError(
-				error instanceof Error ? error.message : "Something went wrong.",
-			);
+			if (!writeGate.handleWriteError(error, name)) {
+				setActionError(
+					error instanceof Error ? error.message : "Something went wrong.",
+				);
+			}
 		} finally {
 			setInflightAction(null);
 		}
@@ -426,6 +432,11 @@ export const PlanningItemDrawerSession = ({
 					) : null}
 				</>
 			)}
+			<BillingWritePromptDialog
+				prompt={writeGate.prompt}
+				onClose={writeGate.closePrompt}
+				onCta={writeGate.openBilling}
+			/>
 		</SheetContent>
 	);
 };

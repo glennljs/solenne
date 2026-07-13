@@ -1,9 +1,12 @@
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import type { BillingWriteBlockReason } from "@solenne/constants";
 import { useAction, useMutation } from "convex/react";
 import { AlertTriangle, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AIShimmerText } from "@/components/AIShimmerText";
+import { BillingWritePromptDialog } from "@/components/billing/BillingWritePromptDialog";
+import { usePlanningWriteGate } from "@/components/billing/usePlanningWriteGate";
 import { trackEvent } from "@/lib/analytics";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { log } from "@/lib/logger";
@@ -36,7 +39,11 @@ type ParseResult =
 			drafts: QuickCreateDraft[];
 			needsClarification: string | null;
 	  }
-	| { status: "capped"; meter: { remainingUnits: number | "unlimited" } }
+	| {
+			status: "capped";
+			meter: { remainingUnits: number | "unlimited" };
+			reason: BillingWriteBlockReason | "usage_limit";
+	  }
 	| { status: "error"; code: string };
 
 const CAPTURE_LABEL_CLASS =
@@ -69,6 +76,7 @@ export const QuickCreateCreateBody = ({
 	const householdMembers = useQuery(api.household_members.getMembersWithUsers, {
 		householdId,
 	});
+	const writeGate = usePlanningWriteGate(householdId);
 
 	const { form, updateField, updateTimingMode, handleAllDayChange, reset } =
 		usePlanningItemDrawerDraft({ initialForm });
@@ -136,6 +144,7 @@ export const QuickCreateCreateBody = ({
 	const handleParse = async () => {
 		const trimmed = text.trim();
 		if (!trimmed || parsing) return;
+		if (!writeGate.ensureCanWrite("ai_quick_create")) return;
 		setParsing(true);
 		setActionError(null);
 		try {
@@ -145,6 +154,9 @@ export const QuickCreateCreateBody = ({
 				requestId: crypto.randomUUID(),
 			})) as ParseResult;
 			setParseResult(res);
+			if (res.status === "capped" && res.reason !== "usage_limit") {
+				writeGate.showPrompt(res.reason, "ai_quick_create");
+			}
 			if (res.status === "ok") {
 				setCreatedIndices(new Set());
 				if (res.drafts.length === 1) {
@@ -220,15 +232,18 @@ export const QuickCreateCreateBody = ({
 				source,
 				error: error instanceof Error ? error.message : String(error),
 			});
-			setActionError(
-				error instanceof Error ? error.message : "Something went wrong.",
-			);
+			if (!writeGate.handleWriteError(error, name)) {
+				setActionError(
+					error instanceof Error ? error.message : "Something went wrong.",
+				);
+			}
 		} finally {
 			setInflight(null);
 		}
 	};
 
 	const handleCreate = () => {
+		if (!writeGate.ensureCanWrite("manual_create")) return;
 		const validationError = getPlanningFormValidationError(form);
 		if (validationError) {
 			setShowCreateErrors(true);
@@ -483,6 +498,11 @@ export const QuickCreateCreateBody = ({
 					</div>
 				</div>
 			)}
+			<BillingWritePromptDialog
+				prompt={writeGate.prompt}
+				onClose={writeGate.closePrompt}
+				onCta={writeGate.openBilling}
+			/>
 		</>
 	);
 };

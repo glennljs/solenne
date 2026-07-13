@@ -1,4 +1,5 @@
 import type { Id } from "@convex/_generated/dataModel";
+import type { BillingWriteBlockReason } from "@solenne/constants";
 import {
 	type CreateItemDraft,
 	createFormState,
@@ -117,7 +118,11 @@ export type QuickCreateParseResult =
 			drafts: QuickCreateDraftValue[];
 			needsClarification: string | null;
 	  }
-	| { status: "capped"; meter: { remainingUnits: number | "unlimited" } }
+	| {
+			status: "capped";
+			meter: { remainingUnits: number | "unlimited" };
+			reason: BillingWriteBlockReason | "usage_limit";
+	  }
 	| { status: "error"; code: string };
 
 type TaskDraftEditRequest = {

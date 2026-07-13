@@ -1,3 +1,4 @@
+import type { BillingWriteBlockReason } from "@solenne/constants";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
@@ -14,6 +15,14 @@ const aiUsageKind = v.union(
 
 type AiUsageKind = "emailExtraction" | "nlCreate" | "chatTurn";
 type UsageBucket = "emailExtraction" | "aiRequest";
+export type AiUsageBlockReason = BillingWriteBlockReason | "usage_limit";
+
+export const aiUsageBlockReasonValidator = v.union(
+	v.literal("usage_limit"),
+	v.literal("trial_not_started"),
+	v.literal("trial_ended"),
+	v.literal("subscription_inactive"),
+);
 
 type Meter = {
 	period: string;
@@ -92,13 +101,19 @@ function serializeMeter(
 	};
 }
 
-async function getHouseholdCap(
+async function getHouseholdAccessAndCap(
 	ctx: QueryCtx | MutationCtx,
 	householdId: Id<"households">,
 	bucket: UsageBucket,
-): Promise<"unlimited" | number> {
+): Promise<{
+	access: Awaited<ReturnType<typeof getHouseholdBillingAccess>>;
+	cap: "unlimited" | number;
+}> {
 	const access = await getHouseholdBillingAccess(ctx, householdId);
-	return bucket === "emailExtraction" ? access.caps.email : access.caps.ai;
+	return {
+		access,
+		cap: bucket === "emailExtraction" ? access.caps.email : access.caps.ai,
+	};
 }
 
 async function getUsageForPeriod(
@@ -217,6 +232,7 @@ export const reserve = internalMutation({
 	},
 	returns: v.object({
 		reserved: v.boolean(),
+		reason: v.optional(aiUsageBlockReasonValidator),
 		meter: v.object({
 			period: v.string(),
 			cap: usageCapValidator,
@@ -241,7 +257,11 @@ export const reserve = internalMutation({
 		}
 
 		const bucket = getUsageBucket(args.kind);
-		const cap = await getHouseholdCap(ctx, args.householdId, bucket);
+		const { access, cap } = await getHouseholdAccessAndCap(
+			ctx,
+			args.householdId,
+			bucket,
+		);
 		const period = existingReservation?.period ?? getUsagePeriod(args.nowTs);
 		const usage = await ensureUsageForPeriod(ctx, {
 			householdId: args.householdId,
@@ -260,8 +280,13 @@ export const reserve = internalMutation({
 		}
 
 		if (!canReserve(usage, cap, args.units, bucket)) {
+			const reason: AiUsageBlockReason =
+				access.enforced && !access.canProcessLlm
+					? (access.writeBlockReason ?? "subscription_inactive")
+					: "usage_limit";
 			return {
 				reserved: false,
+				reason,
 				meter: serializeMeter(usage, cap, bucket),
 			};
 		}
@@ -412,7 +437,11 @@ export const getHouseholdAiUsage = query({
 		const period = getUsagePeriod(args.nowTs ?? Date.now());
 		const usage = await getUsageForPeriod(ctx, args.householdId, period);
 		const bucket: UsageBucket = "aiRequest";
-		const cap = await getHouseholdCap(ctx, args.householdId, bucket);
+		const { cap } = await getHouseholdAccessAndCap(
+			ctx,
+			args.householdId,
+			bucket,
+		);
 		const counts = usage
 			? getBucketCounts(usage, bucket)
 			: { completedUnits: 0, reservedUnits: 0 };

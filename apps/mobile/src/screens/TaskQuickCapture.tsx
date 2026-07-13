@@ -1,4 +1,5 @@
 import { MaterialIcons } from "@expo/vector-icons";
+import { getBillingPrompt } from "@solenne/constants";
 import { Text, View } from "react-native";
 
 import { Button, Input } from "@/design/primitives";
@@ -29,6 +30,10 @@ export const TaskQuickCapture = ({
 }: TaskQuickCaptureProps) => {
 	const remaining =
 		parseResult?.status === "capped" ? parseResult.meter.remainingUnits : null;
+	const billingPrompt =
+		parseResult?.status === "capped" && parseResult.reason !== "usage_limit"
+			? getBillingPrompt(parseResult.reason, true)
+			: null;
 
 	return (
 		<View className="gap-2">
@@ -72,11 +77,13 @@ export const TaskQuickCapture = ({
 
 			{parseResult?.status === "capped" ? (
 				<Text className="text-espresso-75 font-body text-[13px] leading-[18px]">
-					You've used your AI quota for now
-					{remaining === null || remaining === "unlimited"
-						? ""
-						: ` (${remaining} left)`}
-					. You can still add an item by hand below.
+					{billingPrompt
+						? `${billingPrompt.title}. ${billingPrompt.message}`
+						: `You've used your AI quota for now${
+								remaining === null || remaining === "unlimited"
+									? ""
+									: ` (${remaining} left)`
+							}.`}
 				</Text>
 			) : null}
 

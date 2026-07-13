@@ -4,6 +4,17 @@ import type { ComponentPropsWithoutRef } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { PlanningItemDrawer } from "./PlanningItemDrawer";
 
+vi.mock("@/components/billing/usePlanningWriteGate", () => ({
+	usePlanningWriteGate: () => ({
+		prompt: null,
+		ensureCanWrite: () => true,
+		handleWriteError: () => false,
+		showPrompt: vi.fn(),
+		closePrompt: vi.fn(),
+		openBilling: vi.fn(),
+	}),
+}));
+
 type MockLinkProps = ComponentPropsWithoutRef<"a"> & {
 	to?: string;
 	params?: unknown;

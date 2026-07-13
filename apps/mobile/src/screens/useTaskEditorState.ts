@@ -14,7 +14,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert } from "react-native";
 import { KeyboardController } from "react-native-keyboard-controller";
-
+import { usePlanningWriteGate } from "@/billing/usePlanningWriteGate";
 import { api } from "@/convex/api";
 import { trackEvent } from "@/lib/analytics";
 import { hapticSuccess, hapticWarning } from "@/lib/haptics";
@@ -74,6 +74,7 @@ export const useTaskEditorState = ({
 		request.mode === "item" ? { itemId: request.itemId } : "skip",
 	);
 	const maybeRequestReview = useMobileRatingPrompt();
+	const { ensureCanWrite, handleWriteError } = usePlanningWriteGate();
 
 	const [form, setForm] = useState<MobilePlanningFormState>(() => initialForm);
 	const [baselineForm, setBaselineForm] = useState<MobilePlanningFormState>(
@@ -184,6 +185,10 @@ export const useTaskEditorState = ({
 		setError(null);
 		setSaveMessage(null);
 	};
+	const handleActionError = (error: unknown, action: string) => {
+		if (handleWriteError(error, action)) return;
+		setError(error instanceof Error ? error.message : "Something went wrong.");
+	};
 
 	const updateField = <K extends keyof MobilePlanningFormState>(
 		key: K,
@@ -235,6 +240,7 @@ export const useTaskEditorState = ({
 
 	const handleParse = async () => {
 		if (request.mode !== "create" || !household) return;
+		if (!ensureCanWrite("ai_quick_create")) return;
 		const trimmed = captureText.trim();
 		if (!trimmed || isParsing) return;
 		setIsParsing(true);
@@ -317,7 +323,7 @@ export const useTaskEditorState = ({
 			hapticSuccess();
 			onClose();
 		} catch (e) {
-			setError(e instanceof Error ? e.message : "Something went wrong.");
+			handleActionError(e, "bulk_create");
 		} finally {
 			setIsSaving(false);
 		}
@@ -463,7 +469,10 @@ export const useTaskEditorState = ({
 				onClose();
 			}
 		} catch (e) {
-			setError(e instanceof Error ? e.message : "Something went wrong.");
+			handleActionError(
+				e,
+				request.mode === "create" ? "manual_create" : "save",
+			);
 		} finally {
 			setIsSaving(false);
 		}
@@ -497,7 +506,7 @@ export const useTaskEditorState = ({
 			void maybeRequestReview();
 			onClose();
 		} catch (e) {
-			setError(e instanceof Error ? e.message : "Something went wrong.");
+			handleActionError(e, "approve_candidate");
 		} finally {
 			setIsSaving(false);
 		}
@@ -523,7 +532,7 @@ export const useTaskEditorState = ({
 				},
 			});
 		} catch (e) {
-			setError(e instanceof Error ? e.message : "Something went wrong.");
+			handleActionError(e, "dismiss_candidate");
 		} finally {
 			setIsSaving(false);
 		}
@@ -554,7 +563,7 @@ export const useTaskEditorState = ({
 			hapticWarning();
 			onClose();
 		} catch (e) {
-			setError(e instanceof Error ? e.message : "Something went wrong.");
+			handleActionError(e, "flag_candidate");
 		} finally {
 			setIsSaving(false);
 		}
@@ -578,7 +587,7 @@ export const useTaskEditorState = ({
 					hapticWarning();
 					onClose();
 				} catch (e) {
-					setError(e instanceof Error ? e.message : "Something went wrong.");
+					handleActionError(e, "dismiss_item_series");
 				} finally {
 					setIsSaving(false);
 				}
@@ -602,7 +611,7 @@ export const useTaskEditorState = ({
 				},
 			});
 		} catch (e) {
-			setError(e instanceof Error ? e.message : "Something went wrong.");
+			handleActionError(e, "dismiss_item");
 		} finally {
 			setIsSaving(false);
 		}
@@ -634,7 +643,7 @@ export const useTaskEditorState = ({
 				});
 			}
 		} catch (e) {
-			setError(e instanceof Error ? e.message : "Something went wrong.");
+			handleActionError(e, "change_item_status");
 		} finally {
 			setIsSaving(false);
 		}

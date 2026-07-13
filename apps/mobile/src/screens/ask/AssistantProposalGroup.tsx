@@ -2,6 +2,7 @@ import { useMutation } from "convex/react";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { usePlanningWriteGate } from "@/billing/usePlanningWriteGate";
 import { api } from "@/convex/api";
 import { Button } from "@/design/primitives";
 import { trackEvent } from "@/lib/analytics";
@@ -22,9 +23,13 @@ export const AssistantProposalGroup = ({
 }) => {
 	const confirmProposal = useMutation(api.assistant.confirmProposal);
 	const rejectProposal = useMutation(api.assistant.rejectProposal);
+	const { ensureCanWrite, handleWriteError } = usePlanningWriteGate();
 	const [bulk, setBulk] = useState<null | "confirm" | "reject">(null);
 
 	const runBulk = async (mode: "confirm" | "reject") => {
+		if (mode === "confirm" && !ensureCanWrite("confirm_assistant_proposals")) {
+			return;
+		}
 		setBulk(mode);
 		const snapshot = [...proposals];
 		for (const proposal of snapshot) {
@@ -36,7 +41,10 @@ export const AssistantProposalGroup = ({
 					await rejectProposal({ proposalId: proposal._id });
 					trackEvent("ask_proposal_rejected", { kind: proposal.kind });
 				}
-			} catch {
+			} catch (error) {
+				if (mode === "confirm") {
+					handleWriteError(error, "confirm_assistant_proposals");
+				}
 				// Leave the row for the user to retry individually.
 			}
 		}

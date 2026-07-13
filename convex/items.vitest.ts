@@ -1,4 +1,5 @@
 import { register as registerMigrationsComponent } from "@convex-dev/migrations/test";
+import { getBillingWriteBlockReasonFromError } from "@solenne/constants";
 import { convexTest } from "convex-test";
 import { describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
@@ -652,6 +653,39 @@ describe("items date semantics", () => {
 				summary: "Created manual item",
 			});
 		});
+	});
+
+	test("rejects manual planning writes when billing enforcement is active", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_255_000_000;
+		const { userId, householdId } = await seedHousehold(t, now);
+		vi.stubEnv("ENFORCE_BILLING", "true");
+		try {
+			let thrown: unknown;
+			try {
+				await t
+					.withIdentity(asUserIdentity(userId))
+					.mutation(api.items.create, {
+						householdId,
+						title: "Blocked task",
+						type: "task",
+						actionability: "action",
+						summary: null,
+						location: null,
+						allDay: null,
+						startAt: null,
+						endAt: null,
+						dueAt: null,
+					});
+			} catch (error) {
+				thrown = error;
+			}
+			expect(getBillingWriteBlockReasonFromError(thrown)).toBe(
+				"trial_not_started",
+			);
+		} finally {
+			vi.unstubAllEnvs();
+		}
 	});
 
 	test("keeps explicit unassigned manual creates unassigned in a solo household", async () => {

@@ -54,6 +54,16 @@ export type AnalyticsEvents = {
 	onboarding_paywall_viewed: { surface: "web" | "ios" };
 	onboarding_paywall_skipped: { surface: "web" | "ios" };
 	read_only_banner_cta_clicked: { surface: "web" | "ios" };
+	billing_write_blocked: {
+		surface: "web" | "ios";
+		action: string;
+		reason: "trial_not_started" | "trial_ended" | "subscription_inactive";
+		role: "owner" | "member";
+	};
+	billing_write_prompt_cta_clicked: {
+		surface: "web" | "ios";
+		reason: "trial_not_started" | "trial_ended" | "subscription_inactive";
+	};
 	onboarding_tab_selected: { tab: "create" | "join" };
 	email_setup_option_selected: {
 		option: "advanced" | "simple";

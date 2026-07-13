@@ -2,6 +2,17 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { AskPage } from "./AskPage";
 
+vi.mock("@/components/billing/usePlanningWriteGate", () => ({
+	usePlanningWriteGate: () => ({
+		prompt: null,
+		ensureCanWrite: () => true,
+		handleWriteError: () => false,
+		showPrompt: vi.fn(),
+		closePrompt: vi.fn(),
+		openBilling: vi.fn(),
+	}),
+}));
+
 const mockedApi = vi.hoisted(() => ({
 	households: { getCurrentHousehold: { name: "household" } },
 	users: { getCurrentUser: { name: "getCurrentUser" } },

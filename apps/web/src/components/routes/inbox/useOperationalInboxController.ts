@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMutation } from "convex/react";
 import { Check, Clock, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { usePlanningWriteGate } from "@/components/billing/usePlanningWriteGate";
 import type { KidFilterValue } from "@/components/kids/KidFilterChips";
 import { useProductTour } from "@/components/ProductTour";
 import { trackEvent } from "@/lib/analytics";
@@ -39,6 +40,7 @@ export const useOperationalInboxController = () => {
 	const tour = useProductTour();
 	const currentUser = useQuery(api.users.getCurrentUser);
 	const household = useQuery(api.households.getCurrentHousehold);
+	const writeGate = usePlanningWriteGate(household?._id);
 	const members = useQuery(
 		api.household_members.getMembersWithUsers,
 		household ? { householdId: household._id } : "skip",
@@ -280,7 +282,10 @@ export const useOperationalInboxController = () => {
 	const prefetchItem = (itemId: Id<"items">) => {
 		void queryClient.prefetchQuery(convexQuery(api.items.getById, { itemId }));
 	};
-	const openCreateDrawer = () => setDrawerState({ type: "create" });
+	const openCreateDrawer = () => {
+		if (!writeGate.ensureCanWrite("manual_create")) return;
+		setDrawerState({ type: "create" });
+	};
 	const openItem = (itemId: Id<"items">) => {
 		trackEvent("inbox_item_opened", { source: "inbox" });
 		setDrawerState({ type: "item", itemId });
@@ -306,6 +311,7 @@ export const useOperationalInboxController = () => {
 		priorStatus?: "new" | "active",
 	) => {
 		if (pendingStatusItemId) return;
+		if (!writeGate.ensureCanWrite("change_item_status")) return;
 		setPendingStatusItemId(itemId);
 		try {
 			await setItemStatus({ itemId, status });
@@ -322,6 +328,7 @@ export const useOperationalInboxController = () => {
 				});
 			}
 		} catch (error) {
+			writeGate.handleWriteError(error, "change_item_status");
 			log.error("Inbox item status update failed", {
 				itemId,
 				status,
@@ -337,6 +344,7 @@ export const useOperationalInboxController = () => {
 		preset: "tomorrow" | "nextWeek",
 	) => {
 		if (pendingStatusItemId) return;
+		if (!writeGate.ensureCanWrite("snooze_item")) return;
 		setPendingStatusItemId(itemId);
 		try {
 			const result = await snoozeItem({ itemId, preset });
@@ -355,6 +363,7 @@ export const useOperationalInboxController = () => {
 				},
 			});
 		} catch (error) {
+			writeGate.handleWriteError(error, "snooze_item");
 			log.error("Snooze item failed", {
 				itemId,
 				preset,
@@ -436,5 +445,6 @@ export const useOperationalInboxController = () => {
 		setDrawerState,
 		setIsChecklistDismissedLocally,
 		setIsFirstCandidateBannerDismissed,
+		writeGate,
 	};
 };

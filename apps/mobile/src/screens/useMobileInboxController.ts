@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { usePlanningWriteGate } from "@/billing/usePlanningWriteGate";
 import { api } from "@/convex/api";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -75,6 +76,7 @@ export const useMobileInboxController = ({
 	const setItemStatus = useMutation(api.items.setStatus);
 	const snoozeItem = useMutation(api.items.snooze);
 	const { openCandidateTask, openItemTask } = useTaskNavigator();
+	const { ensureCanWrite, handleWriteError } = usePlanningWriteGate();
 	const maybeRequestReview = useMobileRatingPrompt();
 	const [busyCandidateId, setBusyCandidateId] =
 		useState<Id<"extractionCandidates"> | null>(null);
@@ -249,6 +251,7 @@ export const useMobileInboxController = ({
 		candidateId: Id<"extractionCandidates">,
 	) => {
 		if (busyCandidateId || !candidates) return;
+		if (!ensureCanWrite("approve_candidate")) return;
 		try {
 			setError(null);
 			setBusyCandidateId(candidateId);
@@ -266,7 +269,11 @@ export const useMobileInboxController = ({
 				candidateId,
 				error: e instanceof Error ? e.message : String(e),
 			});
-			setError(e instanceof Error ? e.message : "Could not approve candidate.");
+			if (!handleWriteError(e, "approve_candidate")) {
+				setError(
+					e instanceof Error ? e.message : "Could not approve candidate.",
+				);
+			}
 		} finally {
 			setBusyCandidateId(null);
 		}
@@ -276,6 +283,7 @@ export const useMobileInboxController = ({
 		candidateId: Id<"extractionCandidates">,
 	) => {
 		if (busyCandidateId || !candidates) return;
+		if (!ensureCanWrite("dismiss_candidate")) return;
 		try {
 			setError(null);
 			setBusyCandidateId(candidateId);
@@ -298,7 +306,11 @@ export const useMobileInboxController = ({
 				candidateId,
 				error: e instanceof Error ? e.message : String(e),
 			});
-			setError(e instanceof Error ? e.message : "Could not dismiss candidate.");
+			if (!handleWriteError(e, "dismiss_candidate")) {
+				setError(
+					e instanceof Error ? e.message : "Could not dismiss candidate.",
+				);
+			}
 		} finally {
 			setBusyCandidateId(null);
 		}
@@ -308,6 +320,7 @@ export const useMobileInboxController = ({
 		candidateId: Id<"extractionCandidates">,
 		kidId: Id<"kids"> | null,
 	) => {
+		if (!ensureCanWrite("change_candidate_kid")) return;
 		try {
 			setError(null);
 			await setCandidateKid({ candidateId, kidId });
@@ -318,7 +331,9 @@ export const useMobileInboxController = ({
 				candidateId,
 				error: e instanceof Error ? e.message : String(e),
 			});
-			setError(e instanceof Error ? e.message : "Could not update kid tag.");
+			if (!handleWriteError(e, "change_candidate_kid")) {
+				setError(e instanceof Error ? e.message : "Could not update kid tag.");
+			}
 		}
 	};
 
@@ -328,6 +343,7 @@ export const useMobileInboxController = ({
 		priorStatus?: "new" | "active",
 	) => {
 		if (busyItemId) return;
+		if (!ensureCanWrite("change_item_status")) return;
 		try {
 			setError(null);
 			setBusyItemId(itemId);
@@ -351,7 +367,9 @@ export const useMobileInboxController = ({
 				status,
 				error: e instanceof Error ? e.message : String(e),
 			});
-			setError(e instanceof Error ? e.message : "Could not update item.");
+			if (!handleWriteError(e, "change_item_status")) {
+				setError(e instanceof Error ? e.message : "Could not update item.");
+			}
 		} finally {
 			setBusyItemId(null);
 		}
@@ -362,6 +380,7 @@ export const useMobileInboxController = ({
 		preset: "tomorrow" | "nextWeek",
 	) => {
 		if (busyItemId) return;
+		if (!ensureCanWrite("snooze_item")) return;
 		try {
 			setError(null);
 			setBusyItemId(itemId);
@@ -387,7 +406,9 @@ export const useMobileInboxController = ({
 				preset,
 				error: e instanceof Error ? e.message : String(e),
 			});
-			setError(e instanceof Error ? e.message : "Could not snooze item.");
+			if (!handleWriteError(e, "snooze_item")) {
+				setError(e instanceof Error ? e.message : "Could not snooze item.");
+			}
 		} finally {
 			setBusyItemId(null);
 		}

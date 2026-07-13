@@ -169,6 +169,7 @@ describe("billing access", () => {
 			caps: { email: "unlimited", image: 7, ai: 11 },
 			canIngestEmail: false,
 			canProcessLlm: false,
+			canWritePlanning: true,
 		});
 	});
 
@@ -190,6 +191,8 @@ describe("billing access", () => {
 			caps: { email: 0, image: 0, ai: 0 },
 			canIngestEmail: false,
 			canProcessLlm: false,
+			canWritePlanning: false,
+			writeBlockReason: "trial_not_started",
 		});
 
 		const reservation = await t.mutation(internal.ai_usage.reserve, {
@@ -200,7 +203,38 @@ describe("billing access", () => {
 			nowTs: seeded.now,
 		});
 		expect(reservation.reserved).toBe(false);
+		expect(reservation.reason).toBe("trial_not_started");
 		expect(reservation.meter.cap).toBe(0);
+	});
+
+	test("classifies an ended trial separately from an inactive subscription", async () => {
+		const { t, seeded } = await seedHousehold();
+		vi.stubEnv("ENFORCE_BILLING", "true");
+		await t.run(async (ctx) => {
+			await ctx.db.insert("householdBillingAccess", {
+				householdId: seeded.householdId,
+				plan: "none",
+				status: "expired",
+				source: "revenuecat",
+				entitlementActive: false,
+				trialEndsAt: seeded.now - 1,
+				currentPeriodEnd: seeded.now - 1,
+				lastSyncedAt: seeded.now,
+				lastKnownGoodActive: false,
+			});
+		});
+
+		const access = await t
+			.withIdentity(asUserIdentity(seeded.ownerId))
+			.query(api.billing.getAccess, {
+				householdId: seeded.householdId,
+				nowTs: seeded.now,
+			});
+
+		expect(access).toMatchObject({
+			canWritePlanning: false,
+			writeBlockReason: "trial_ended",
+		});
 	});
 
 	test("members can read billing access but cannot prepare purchase", async () => {

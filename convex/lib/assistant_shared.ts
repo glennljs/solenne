@@ -1,4 +1,5 @@
 import type { ContextOptions } from "@convex-dev/agent";
+import type { BillingWriteBlockReason } from "@solenne/constants";
 import { v } from "convex/values";
 import { z } from "zod/v4";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -180,6 +181,7 @@ export type SendMessageResult =
 	| {
 			status: "capped";
 			meter: Meter;
+			reason: BillingWriteBlockReason | "usage_limit";
 			pendingProposals: unknown[];
 	  }
 	| {

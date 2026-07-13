@@ -5,6 +5,8 @@ import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AssigneeFilterToggle } from "@/components/AssigneeFilterToggle";
+import { BillingWritePromptDialog } from "@/components/billing/BillingWritePromptDialog";
+import { usePlanningWriteGate } from "@/components/billing/usePlanningWriteGate";
 import {
 	KidFilterChips,
 	type KidFilterValue,
@@ -74,6 +76,7 @@ function CalendarPage() {
 	const queryClient = useQueryClient();
 	const currentUser = useQuery(api.users.getCurrentUser);
 	const household = useQuery(api.households.getCurrentHousehold);
+	const writeGate = usePlanningWriteGate(household?._id);
 	const members = useQuery(
 		api.household_members.getMembersWithUsers,
 		household ? { householdId: household._id } : "skip",
@@ -323,6 +326,7 @@ function CalendarPage() {
 	};
 
 	const handleCreateItem = (date: Date) => {
+		if (!writeGate.ensureCanWrite("manual_create")) return;
 		trackEvent("calendar_create_started", { source: "calendar_cell" });
 		setDrawerState({
 			type: "create",
@@ -335,6 +339,7 @@ function CalendarPage() {
 	};
 
 	const openCreateDrawer = (source: "toolbar" | "fab") => {
+		if (!writeGate.ensureCanWrite("manual_create")) return;
 		trackEvent("calendar_create_started", { source });
 		setDrawerState(
 			view === "day"
@@ -436,6 +441,11 @@ function CalendarPage() {
 					drawerState={drawerState}
 					householdId={household._id}
 					onClose={() => setDrawerState({ type: "closed" })}
+				/>
+				<BillingWritePromptDialog
+					prompt={writeGate.prompt}
+					onClose={writeGate.closePrompt}
+					onCta={writeGate.openBilling}
 				/>
 			</div>
 		</KidTagsValueProvider>

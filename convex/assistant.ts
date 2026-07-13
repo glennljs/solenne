@@ -17,6 +17,10 @@ import {
 	mutation,
 	query,
 } from "./_generated/server";
+import {
+	type AiUsageBlockReason,
+	aiUsageBlockReasonValidator,
+} from "./ai_usage";
 import { normalizeActionability } from "./lib/actionability";
 import { getAssistantAgent } from "./lib/assistant_agent";
 import {
@@ -986,6 +990,7 @@ export const sendMessage = action({
 		v.object({
 			status: v.literal("capped"),
 			meter: meterValidator,
+			reason: aiUsageBlockReasonValidator,
 			pendingProposals: v.array(v.any()),
 		}),
 		v.object({
@@ -1071,14 +1076,17 @@ export const sendMessage = action({
 		}
 
 		const opKey = `chatTurn:${args.threadId}:${args.requestId}`;
-		const reservation: { reserved: boolean; meter: Meter } =
-			await ctx.runMutation(internal.ai_usage.reserve, {
-				householdId: thread.householdId,
-				kind: "chatTurn",
-				units: 1,
-				opKey,
-				nowTs: Date.now(),
-			});
+		const reservation: {
+			reserved: boolean;
+			meter: Meter;
+			reason?: AiUsageBlockReason;
+		} = await ctx.runMutation(internal.ai_usage.reserve, {
+			householdId: thread.householdId,
+			kind: "chatTurn",
+			units: 1,
+			opKey,
+			nowTs: Date.now(),
+		});
 		if (!reservation.reserved) {
 			const pendingProposals: unknown[] = await ctx.runQuery(
 				internal.assistant.listPendingProposalsForAction,
@@ -1092,6 +1100,7 @@ export const sendMessage = action({
 			return {
 				status: "capped",
 				meter: reservation.meter,
+				reason: reservation.reason ?? "usage_limit",
 				pendingProposals,
 			};
 		}

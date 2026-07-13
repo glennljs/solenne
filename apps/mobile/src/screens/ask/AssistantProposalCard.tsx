@@ -15,6 +15,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 
+import { usePlanningWriteGate } from "@/billing/usePlanningWriteGate";
 import { api } from "@/convex/api";
 import { Button } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
@@ -69,6 +70,7 @@ export const AssistantProposalCard = ({
 	const confirmProposal = useMutation(api.assistant.confirmProposal);
 	const rejectProposal = useMutation(api.assistant.rejectProposal);
 	const { openDraftEdit } = useTaskNavigator();
+	const { ensureCanWrite, handleWriteError } = usePlanningWriteGate();
 
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -108,6 +110,7 @@ export const AssistantProposalCard = ({
 	const icon = KIND_ICON[proposal.kind];
 
 	const confirm = async (editedPayload?: { drafts: DraftValue[] }) => {
+		if (!ensureCanWrite("confirm_assistant_proposal")) return;
 		setBusy(true);
 		setError(null);
 		try {
@@ -123,8 +126,10 @@ export const AssistantProposalCard = ({
 			} else {
 				setError(`This change ${res.status}. Ask again to retry.`);
 			}
-		} catch {
-			setError("Couldn't apply that — try again.");
+		} catch (error) {
+			if (!handleWriteError(error, "confirm_assistant_proposal")) {
+				setError("Couldn't apply that — try again.");
+			}
 		} finally {
 			setBusy(false);
 		}

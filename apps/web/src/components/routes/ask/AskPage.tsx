@@ -1,9 +1,12 @@
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import type { BillingWriteBlockReason } from "@solenne/constants";
 import { EmptyState, LoadingState } from "@solenne/ui";
 import { useAction, useMutation } from "convex/react";
 import { useEffect, useRef, useState } from "react";
 import { AIShimmerText } from "@/components/AIShimmerText";
+import { BillingWritePromptDialog } from "@/components/billing/BillingWritePromptDialog";
+import { usePlanningWriteGate } from "@/components/billing/usePlanningWriteGate";
 import { useConvexQuery as useQuery } from "@/lib/convexQuery";
 import { KidTagsProvider } from "@/lib/kidTags";
 import { log } from "@/lib/logger";
@@ -11,7 +14,11 @@ import { AskTranscript } from "./AskTranscript";
 
 type SendResult =
 	| { status: "ok" }
-	| { status: "capped"; meter: { remainingUnits: number | "unlimited" } }
+	| {
+			status: "capped";
+			meter: { remainingUnits: number | "unlimited" };
+			reason: BillingWriteBlockReason | "usage_limit";
+	  }
 	| { status: "error"; code: string };
 
 // "Ask" — the conversational assistant (PRD §9.3). One private thread per user,
@@ -23,6 +30,7 @@ export function AskPage() {
 	const createThread = useMutation(api.assistant.createThread);
 	const deleteThread = useMutation(api.assistant.deleteThread);
 	const sendMessage = useAction(api.assistant.sendMessage);
+	const writeGate = usePlanningWriteGate(household?._id);
 
 	const [threadId, setThreadId] = useState<Id<"assistantThreads"> | null>(null);
 	const [sending, setSending] = useState(false);
@@ -62,6 +70,7 @@ export function AskPage() {
 
 	const handleSend = async (text: string) => {
 		if (threadId === null || sending) return;
+		if (!writeGate.ensureCanWrite("ask_message")) return;
 		setSending(true);
 		setNotice(null);
 		try {
@@ -71,11 +80,15 @@ export function AskPage() {
 				requestId: crypto.randomUUID(),
 			})) as SendResult;
 			if (res.status === "capped") {
-				setNotice(
-					res.meter.remainingUnits === "unlimited"
-						? "You've reached your AI usage limit for now."
-						: `You've reached your AI usage limit for now (${res.meter.remainingUnits} left).`,
-				);
+				if (res.reason === "usage_limit") {
+					setNotice(
+						res.meter.remainingUnits === "unlimited"
+							? "You've reached your AI usage limit for now."
+							: `You've reached your AI usage limit for now (${res.meter.remainingUnits} left).`,
+					);
+				} else {
+					writeGate.showPrompt(res.reason, "ask_message");
+				}
 			} else if (res.status === "error") {
 				setNotice(
 					res.code === "empty_input"
@@ -160,6 +173,11 @@ export function AskPage() {
 						/>
 					)}
 				</div>
+				<BillingWritePromptDialog
+					prompt={writeGate.prompt}
+					onClose={writeGate.closePrompt}
+					onCta={writeGate.openBilling}
+				/>
 			</div>
 		</KidTagsProvider>
 	);

@@ -39,6 +39,15 @@ vi.mock("@/lib/logger", () => ({ log: { error: vi.fn() } }));
 vi.mock("@/lib/convexQuery", () => ({
 	useConvexQuery: () => [],
 }));
+vi.mock("@/components/billing/usePlanningWriteGate", () => ({
+	usePlanningWriteGate: () => ({
+		prompt: null,
+		ensureCanWrite: () => true,
+		handleWriteError: () => false,
+		closePrompt: vi.fn(),
+		openBilling: vi.fn(),
+	}),
+}));
 
 const draft: QuickCreateDraft = {
 	actionability: "action",

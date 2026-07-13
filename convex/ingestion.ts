@@ -10,7 +10,10 @@ import {
 	type QueryCtx,
 	query,
 } from "./_generated/server";
-import { getHouseholdBillingAccess } from "./billing";
+import {
+	getHouseholdBillingAccess,
+	requireHouseholdPlanningWriteAccess,
+} from "./billing";
 import { safeRecordBillingMetricEventForMutation } from "./billing_metrics";
 import { applyCreateItem } from "./items";
 import {
@@ -1256,6 +1259,7 @@ export const updateCandidate = mutation({
 		}
 
 		await requireHouseholdMember(ctx, candidate.householdId);
+		await requireHouseholdPlanningWriteAccess(ctx, candidate.householdId);
 		await requireKidInHousehold(ctx, candidate.householdId, args.kidId);
 
 		const patch = normalizeEditableCandidatePatch(args);
@@ -1288,6 +1292,7 @@ export const setCandidateKid = mutation({
 		}
 
 		await requireHouseholdMember(ctx, candidate.householdId);
+		await requireHouseholdPlanningWriteAccess(ctx, candidate.householdId);
 		await requireKidInHousehold(ctx, candidate.householdId, args.kidId);
 
 		await ctx.db.patch(args.candidateId, {
@@ -1311,6 +1316,7 @@ export const dismissCandidate = mutation({
 		}
 
 		await requireHouseholdMember(ctx, candidate.householdId);
+		await requireHouseholdPlanningWriteAccess(ctx, candidate.householdId);
 
 		await ctx.db.patch(args.candidateId, {
 			status: "dismissed",
@@ -1333,6 +1339,7 @@ export const restoreCandidate = mutation({
 		}
 
 		await requireHouseholdMember(ctx, candidate.householdId);
+		await requireHouseholdPlanningWriteAccess(ctx, candidate.householdId);
 
 		await ctx.db.patch(args.candidateId, {
 			status: "pendingReview",
@@ -1357,6 +1364,7 @@ export const flagCandidate = mutation({
 		}
 
 		await requireHouseholdMember(ctx, candidate.householdId);
+		await requireHouseholdPlanningWriteAccess(ctx, candidate.householdId);
 
 		const flagId = await ctx.db.insert("extractionFlags", {
 			householdId: candidate.householdId,
@@ -1386,6 +1394,7 @@ export const flagMissedExtraction = mutation({
 		const message = await ctx.db.get(args.messageId);
 		if (!message) throw new ConvexError("Message not found");
 		await requireHouseholdMember(ctx, message.householdId);
+		await requireHouseholdPlanningWriteAccess(ctx, message.householdId);
 
 		const latestRun = (
 			await ctx.db

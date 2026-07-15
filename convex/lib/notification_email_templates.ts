@@ -170,17 +170,17 @@ export function renderNotificationEmail(
 		const forwardingParagraph = forwardingAddress
 			? `The quickest way in: forward an email to ${forwardingAddress} and watch it land as a real item in ${householdName}. That's the whole loop.`
 			: `The quickest way in: open Solenne, set up email forwarding for ${householdName}, then forward something and watch it land as a real item. That's the whole loop.`;
-		const intro = `I'm Glenn, the person building Solenne. Thanks for trying it this early — it really does mean a lot.`;
+		const intro = `I'm Glenn, the person building Solenne. Thanks for trying it this early. It really does mean a lot.`;
 		const blocks: Block[] = [
-			{ kind: "p", text: `Hi ${recipient} —` },
+			{ kind: "p", text: `Hi ${recipient},` },
 			{ kind: "p", text: intro },
 			{ kind: "p", text: forwardingParagraph },
 			{
 				kind: "p",
-				text: `If anything is broken, weird, or just confusing, please reply to this email — it goes straight to me.`,
+				text: `If anything is broken, weird, or just confusing, please reply to this email. It goes straight to me.`,
 			},
 			{ kind: "link", label: "Open Solenne", url: appUrl },
-			{ kind: "p", text: `— Glenn` },
+			{ kind: "p", text: `Glenn, Founder of Solenne` },
 		];
 		return {
 			subject,

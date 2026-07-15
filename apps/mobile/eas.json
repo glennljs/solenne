@@ -6,6 +6,7 @@
 	},
 	"build": {
 		"development": {
+			"pnpm": "10.27.0",
 			"developmentClient": true,
 			"distribution": "internal",
 			"android": {
@@ -16,6 +17,7 @@
 			}
 		},
 		"preview": {
+			"pnpm": "10.27.0",
 			"distribution": "internal",
 			"channel": "preview",
 			"android": {
@@ -23,6 +25,7 @@
 			}
 		},
 		"production": {
+			"pnpm": "10.27.0",
 			"autoIncrement": true,
 			"channel": "production",
 			"environment": "production"

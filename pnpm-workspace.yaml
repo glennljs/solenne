@@ -2,6 +2,15 @@ packages:
   - "apps/*"
   - "packages/*"
 
+# pnpm requires every dependency install script to be explicitly reviewed.
+# Keep these entries version-scoped so lockfile updates surface new scripts.
+allowBuilds:
+  "core-js@3.49.0": false
+  "esbuild@0.27.0": true
+  "protobufjs@7.5.5": false
+  "re2@1.22.3": true
+  "sharp@0.34.5": true
+
 # Pin all Convex packages to a single version. 1.41.0 split the mutation vs
 # action `runMutation` signature (added a `transactionLimits` option to the
 # mutation flavor only), which breaks @convex-dev/resend's `RunMutationCtx`

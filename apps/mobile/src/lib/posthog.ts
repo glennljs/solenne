@@ -24,8 +24,24 @@ export function createPostHogClient(
 	posthogClient = new PostHog(apiKey, {
 		captureAppLifecycleEvents: false,
 		disableSurveys: true,
+		enableSessionReplay: true,
+		errorTracking: {
+			autocapture: {
+				console: [],
+				nativeCrashes: true,
+				uncaughtExceptions: true,
+				unhandledRejections: true,
+			},
+		},
 		host,
 		personProfiles: "identified_only",
+		sessionReplayConfig: {
+			captureLog: false,
+			captureNetworkTelemetry: false,
+			maskAllImages: true,
+			maskAllSandboxedViews: true,
+			maskAllTextInputs: true,
+		},
 	});
 
 	return posthogClient;

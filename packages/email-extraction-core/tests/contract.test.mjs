@@ -286,6 +286,130 @@ test("resolveCandidateTiming preserves explicit due times", () => {
 	assert.equal(resolved.requiresReviewOverride, undefined);
 });
 
+test("resolveCandidateTiming parses explicit dates independently from trailing weekdays and title-case connectors", () => {
+	for (const startText of [
+		"Sep 14, 2026 Mon After 3:00 PM",
+		"14 Sep 2026 Mon After 3:00 PM",
+		"2026-09-14 Mon After 15:00",
+		"September 14th, 2026 Monday After 3 PM",
+	]) {
+		const resolved = resolveCandidateTiming({
+			itemType: "event",
+			startText,
+			endText: "Sep 17, 2026 Thu Before 12:00 PM",
+			sentAt: Date.parse("2026-07-15T20:00:00+08:00"),
+			receivedAt: Date.parse("2026-07-15T20:05:00+08:00"),
+			timezone: "Asia/Seoul",
+			dateFormatPreference: "month_day",
+		});
+
+		assert.equal(resolved.startAt, Date.parse("2026-09-14T15:00:00+09:00"));
+		assert.equal(resolved.endAt, Date.parse("2026-09-17T12:00:00+09:00"));
+		assert.equal(resolved.allDay, false);
+		assert.equal(resolved.requiresReviewOverride, undefined);
+	}
+});
+
+test("resolveCandidateTiming recovers two explicit endpoints from one malformed range span", () => {
+	const resolved = resolveCandidateTiming({
+		itemType: "event",
+		startText:
+			"Sep 14, 2026 Mon After 3:00 PM to Sep 17, 2026 Thu Before 12:00 PM",
+		sentAt: Date.parse("2026-07-15T20:00:00+08:00"),
+		receivedAt: Date.parse("2026-07-15T20:05:00+08:00"),
+		timezone: "Asia/Seoul",
+		dateFormatPreference: "month_day",
+	});
+
+	assert.equal(resolved.startAt, Date.parse("2026-09-14T15:00:00+09:00"));
+	assert.equal(resolved.endAt, Date.parse("2026-09-17T12:00:00+09:00"));
+	assert.equal(resolved.requiresReviewOverride, undefined);
+});
+
+test("resolveCandidateTiming retains a reliable date when its clock time is ambiguous", () => {
+	const resolved = resolveCandidateTiming({
+		itemType: "event",
+		startText: "Sep 14, 2026 at 3",
+		sentAt: Date.parse("2026-07-15T20:00:00+08:00"),
+		receivedAt: Date.parse("2026-07-15T20:05:00+08:00"),
+		timezone: "Asia/Seoul",
+		dateFormatPreference: "month_day",
+	});
+
+	assert.equal(resolved.startAt, Date.parse("2026-09-14T00:00:00+09:00"));
+	assert.equal(resolved.allDay, true);
+	assert.equal(resolved.requiresReviewOverride, true);
+});
+
+test("resolveCandidateTiming never turns a separately parsed clock into implied noon", () => {
+	const resolved = resolveCandidateTiming({
+		itemType: "event",
+		startText: "Monday After 3:00 PM",
+		sentAt: Date.parse("2026-07-15T20:00:00+08:00"),
+		receivedAt: Date.parse("2026-07-15T20:05:00+08:00"),
+		timezone: "Asia/Seoul",
+	});
+
+	assert.equal(resolved.startAt, Date.parse("2026-07-20T00:00:00+09:00"));
+	assert.equal(resolved.allDay, true);
+	assert.equal(resolved.requiresReviewOverride, true);
+});
+
+test("resolveCandidateTiming keeps a valid start when the end cannot be parsed", () => {
+	const resolved = resolveCandidateTiming({
+		itemType: "event",
+		startText: "Sep 14, 2026 at 3:00 PM",
+		endText: "sometime later",
+		sentAt: Date.parse("2026-07-15T20:00:00+08:00"),
+		receivedAt: Date.parse("2026-07-15T20:05:00+08:00"),
+		timezone: "Asia/Seoul",
+		dateFormatPreference: "month_day",
+	});
+
+	assert.equal(resolved.startAt, Date.parse("2026-09-14T15:00:00+09:00"));
+	assert.equal(resolved.endAt, undefined);
+	assert.equal(resolved.requiresReviewOverride, true);
+});
+
+test("resolveCandidateTiming trusts an explicit date over a conflicting weekday and requests review", () => {
+	const resolved = resolveCandidateTiming({
+		itemType: "event",
+		startText: "Sep 14, 2026 Tue at 3:00 PM",
+		sentAt: Date.parse("2026-07-15T20:00:00+08:00"),
+		receivedAt: Date.parse("2026-07-15T20:05:00+08:00"),
+		timezone: "Asia/Seoul",
+		dateFormatPreference: "month_day",
+	});
+
+	assert.equal(resolved.startAt, Date.parse("2026-09-14T15:00:00+09:00"));
+	assert.equal(resolved.allDay, false);
+	assert.equal(resolved.requiresReviewOverride, true);
+});
+
+test("resolveCandidateTiming ignores timing fields that do not apply to the item type", () => {
+	const event = resolveCandidateTiming({
+		itemType: "event",
+		startText: "Sep 14, 2026 at 3:00 PM",
+		dueText: "sometime before then",
+		sentAt: Date.parse("2026-07-15T20:00:00+08:00"),
+		receivedAt: Date.parse("2026-07-15T20:05:00+08:00"),
+		timezone: "Asia/Seoul",
+	});
+	const task = resolveCandidateTiming({
+		itemType: "task",
+		dueText: "Sep 10, 2026 at 11:59 PM",
+		startText: "sometime before then",
+		sentAt: Date.parse("2026-07-15T20:00:00+08:00"),
+		receivedAt: Date.parse("2026-07-15T20:05:00+08:00"),
+		timezone: "Asia/Seoul",
+	});
+
+	assert.equal(event.startAt, Date.parse("2026-09-14T15:00:00+09:00"));
+	assert.equal(event.requiresReviewOverride, undefined);
+	assert.equal(task.dueAt, Date.parse("2026-09-10T23:59:00+09:00"));
+	assert.equal(task.requiresReviewOverride, undefined);
+});
+
 test("resolveRescheduledTiming preserves an existing local time and duration for date-only moves", () => {
 	const resolved = resolveRescheduledTiming({
 		itemType: "event",
@@ -481,7 +605,7 @@ test("resolveCandidateTiming parses unambiguous numeric dates", () => {
 	assert.equal(resolved.requiresReviewOverride, undefined);
 });
 
-test("resolveCandidateTiming requires review for numeric date weekday conflicts", () => {
+test("resolveCandidateTiming preserves numeric dates with conflicting weekdays for review", () => {
 	const resolved = resolveCandidateTiming({
 		itemType: "event",
 		startText: "Tuesday 04/05/2026",
@@ -491,7 +615,8 @@ test("resolveCandidateTiming requires review for numeric date weekday conflicts"
 		dateFormatPreference: "day_month",
 	});
 
-	assert.equal(resolved.startAt, undefined);
+	assert.equal(resolved.startAt, Date.parse("2026-05-04T00:00:00Z"));
+	assert.equal(resolved.allDay, true);
 	assert.equal(resolved.requiresReviewOverride, true);
 });
 

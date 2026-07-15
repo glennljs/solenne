@@ -33,10 +33,12 @@ export const INSTRUCTION_PROMPT_INPUT_PLACEHOLDER = "{{INSTRUCTION_INPUT}}";
 // households get a byte-identical prompt to the pre-kid-tags template.
 export const KID_CONTEXT_PLACEHOLDER = "{{KID_CONTEXT}}";
 
-const MONTH_PATTERN =
-	/\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/i;
-const WEEKDAY_PATTERN =
-	/\b(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs?(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/i;
+const MONTH_NAME_SOURCE =
+	"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
+const WEEKDAY_NAME_SOURCE =
+	"mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs?(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?";
+const MONTH_PATTERN = new RegExp(`\\b(?:${MONTH_NAME_SOURCE})\\b`, "i");
+const WEEKDAY_PATTERN = new RegExp(`\\b(?:${WEEKDAY_NAME_SOURCE})\\b`, "i");
 const RELATIVE_DAY_PATTERN = /\b(?:today|tomorrow|tonight|yesterday)\b/i;
 const ISO_DATE_PATTERN = /\b\d{4}-\d{2}-\d{2}\b/;
 const NUMERIC_DATE_PATTERN =
@@ -124,14 +126,8 @@ function getMentionedWeekdayIndexes(text) {
 	const pattern =
 		/\b(mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs?(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/gi;
 	for (const match of text.matchAll(pattern)) {
-		const value = match[1].toLowerCase();
-		if (value.startsWith("mon")) indexes.add(1);
-		else if (value.startsWith("tue")) indexes.add(2);
-		else if (value.startsWith("wed")) indexes.add(3);
-		else if (value.startsWith("thu")) indexes.add(4);
-		else if (value.startsWith("fri")) indexes.add(5);
-		else if (value.startsWith("sat")) indexes.add(6);
-		else if (value.startsWith("sun")) indexes.add(7);
+		const weekday = weekdayNameToIndex(match[1]);
+		if (weekday !== undefined) indexes.add(weekday);
 	}
 	return indexes;
 }
@@ -221,6 +217,238 @@ function normalizeNumericDates(text, dateFormatPreference) {
 	);
 
 	return { text: normalizedText, ambiguous, invalid, weekdayConflict };
+}
+
+function monthNameToIndex(value) {
+	const normalized = value.slice(0, 3).toLowerCase();
+	return [
+		"jan",
+		"feb",
+		"mar",
+		"apr",
+		"may",
+		"jun",
+		"jul",
+		"aug",
+		"sep",
+		"oct",
+		"nov",
+		"dec",
+	].indexOf(normalized) + 1;
+}
+
+function weekdayNameToIndex(value) {
+	const normalized = value.toLowerCase();
+	if (normalized.startsWith("mon")) return 1;
+	if (normalized.startsWith("tue")) return 2;
+	if (normalized.startsWith("wed")) return 3;
+	if (normalized.startsWith("thu")) return 4;
+	if (normalized.startsWith("fri")) return 5;
+	if (normalized.startsWith("sat")) return 6;
+	if (normalized.startsWith("sun")) return 7;
+	return undefined;
+}
+
+function getAdjacentWeekdayIndexes(text, startIndex, endIndex) {
+	const before = text.slice(Math.max(0, startIndex - 18), startIndex);
+	const after = text.slice(endIndex, Math.min(text.length, endIndex + 18));
+	const beforePattern = new RegExp(
+		`\\b(${WEEKDAY_NAME_SOURCE})\\s*,?\\s*$`,
+		"i",
+	);
+	const afterPattern = new RegExp(
+		`^\\s*,?\\s*(${WEEKDAY_NAME_SOURCE})\\b`,
+		"i",
+	);
+	return [before.match(beforePattern)?.[1], after.match(afterPattern)?.[1]]
+		.filter(Boolean)
+		.map(weekdayNameToIndex)
+		.filter((value) => value !== undefined);
+}
+
+// Chrono can split otherwise explicit timing spans into unrelated date,
+// weekday, and clock results. Extract calendar components independently so a
+// partial natural-language parse cannot erase a grounded date.
+function extractExplicitCalendarDates(text) {
+	const patterns = [
+		new RegExp(
+			`\\b(?<month>${MONTH_NAME_SOURCE})\\s+(?<day>\\d{1,2})(?:st|nd|rd|th)?(?:(?:\\s*,\\s*|\\s+)(?<year>\\d{4}))?\\b`,
+			"gi",
+		),
+		new RegExp(
+			`\\b(?<day>\\d{1,2})(?:st|nd|rd|th)?(?:\\s+of)?\\s+(?<month>${MONTH_NAME_SOURCE})(?:(?:\\s*,\\s*|\\s+)(?<year>\\d{4}))?\\b`,
+			"gi",
+		),
+		/\b(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})\b/g,
+	];
+	const matches = [];
+	for (const pattern of patterns) {
+		for (const match of text.matchAll(pattern)) {
+			const groups = match.groups ?? {};
+			const month = /^\d+$/.test(groups.month ?? "")
+				? Number(groups.month)
+				: monthNameToIndex(groups.month ?? "");
+			const day = Number(groups.day);
+			const year = groups.year ? Number(groups.year) : undefined;
+			if (
+				!Number.isInteger(month) ||
+				!Number.isInteger(day) ||
+				(year !== undefined && !isValidDateParts(year, month, day))
+			) {
+				continue;
+			}
+			const startIndex = match.index;
+			const endIndex = startIndex + match[0].length;
+			if (
+				matches.some(
+					(existing) =>
+						startIndex < existing.endIndex && endIndex > existing.startIndex,
+				)
+			) {
+				continue;
+			}
+			matches.push({
+				month,
+				day,
+				year,
+				startIndex,
+				endIndex,
+				weekdayIndexes: getAdjacentWeekdayIndexes(
+					text,
+					startIndex,
+					endIndex,
+				),
+			});
+		}
+	}
+	return matches.sort((a, b) => a.startIndex - b.startIndex);
+}
+
+function extractExplicitClockTimes(text) {
+	const matches = [];
+	const meridiemPattern =
+		/\b(?<hour>\d{1,2})(?::(?<minute>\d{2}))?\s*(?<meridiem>a\.?m\.?|p\.?m\.?)\b/gi;
+	for (const match of text.matchAll(meridiemPattern)) {
+		let hour = Number(match.groups?.hour);
+		const minute = Number(match.groups?.minute ?? 0);
+		if (hour < 1 || hour > 12 || minute < 0 || minute > 59) continue;
+		const meridiem = match.groups?.meridiem?.toLowerCase() ?? "";
+		if (meridiem.startsWith("p") && hour !== 12) hour += 12;
+		if (meridiem.startsWith("a") && hour === 12) hour = 0;
+		matches.push({
+			hour,
+			minute,
+			startIndex: match.index,
+			endIndex: match.index + match[0].length,
+		});
+	}
+
+	const twentyFourHourPattern =
+		/\b(?<hour>[01]?\d|2[0-3]):(?<minute>[0-5]\d)\b/g;
+	for (const match of text.matchAll(twentyFourHourPattern)) {
+		const startIndex = match.index;
+		const endIndex = startIndex + match[0].length;
+		if (
+			matches.some(
+				(existing) =>
+					startIndex < existing.endIndex && endIndex > existing.startIndex,
+			)
+		) {
+			continue;
+		}
+		matches.push({
+			hour: Number(match.groups?.hour),
+			minute: Number(match.groups?.minute),
+			startIndex,
+			endIndex,
+		});
+	}
+	return matches.sort((a, b) => a.startIndex - b.startIndex);
+}
+
+function resolveExplicitCalendarDates(matches, anchor, zone) {
+	const resolved = [];
+	let dateAnchor = anchor;
+	for (const match of matches) {
+		const hasExplicitYear = match.year !== undefined;
+		let date = DateTime.fromObject(
+			{
+				year: match.year ?? dateAnchor.year,
+				month: match.month,
+				day: match.day,
+			},
+			{ zone },
+		).startOf("day");
+		if (!date.isValid) continue;
+		if (!hasExplicitYear && date.endOf("day") < dateAnchor) {
+			date = date.plus({ years: 1 });
+		}
+		if (!date.isValid) continue;
+		const weekdayConflict =
+			hasExplicitYear &&
+			match.weekdayIndexes.some((weekday) => weekday !== date.weekday);
+		resolved.push({ ...match, date, hasExplicitYear, weekdayConflict });
+		dateAnchor = date;
+	}
+	return resolved;
+}
+
+function buildExplicitTimingFallback({ text, anchorMs, zone }) {
+	const anchor = DateTime.fromMillis(anchorMs, { zone });
+	if (!anchor.isValid) return null;
+	const dateMatches = extractExplicitCalendarDates(text);
+	const dates = resolveExplicitCalendarDates(dateMatches, anchor, zone);
+	if (dates.length === 0) return null;
+
+	const times = extractExplicitClockTimes(text);
+	// Pair clocks only when their relationship to one or two dates is explicit.
+	// Otherwise retain the dates at all-day precision and require review.
+	const canPairTimes =
+		times.length === 0 ||
+		(dates.length === 1 && times.length === 1) ||
+		(dates.length === 2 && times.length === 2);
+	const pairedTimes = canPairTimes ? times : [];
+	const applyTime = (date, time) =>
+		time
+			? date.set({
+					hour: time.hour,
+					minute: time.minute,
+					second: 0,
+					millisecond: 0,
+				})
+			: date;
+	const start = applyTime(dates[0].date, pairedTimes[0]);
+	const hasRange = dates.length === 2;
+	const end = hasRange
+		? pairedTimes[1]
+			? applyTime(dates[1].date, pairedTimes[1])
+			: dates[1].date.endOf("day")
+		: null;
+	const weekdayConflict = dates.some((date) => date.weekdayConflict);
+	const lostTimePrecision = times.length > 0 && !canPairTimes;
+
+	return {
+		kind: "parsed",
+		start,
+		end,
+		dateOnly: pairedTimes.length === 0,
+		requiresReview:
+			weekdayConflict || lostTimePrecision || dates.length > 2,
+		isComparable: dates.length <= 2 && canPairTimes,
+		expectsStartTime: pairedTimes[0] !== undefined,
+		expectsEndTime: pairedTimes[1] !== undefined,
+	};
+}
+
+function sameLocalTiming(left, right) {
+	if (!left || !right) return left === right;
+	return (
+		left.year === right.year &&
+		left.month === right.month &&
+		left.day === right.day &&
+		left.hour === right.hour &&
+		left.minute === right.minute
+	);
 }
 
 function parseTimestamp(value) {
@@ -470,27 +698,32 @@ function parseTimingPhrase({
 		return { kind: "empty" };
 	}
 	const normalizedWeekdays = normalizeWeekdayAliases(cleaned);
-	if (
-		hasAmbiguousTimingText(
-			normalizedWeekdays,
-			allowTimeOnly,
-			trustRelativeDates,
-		)
-	) {
-		return { kind: "ambiguous" };
-	}
+	const hasAmbiguousTiming = hasAmbiguousTimingText(
+		normalizedWeekdays,
+		allowTimeOnly,
+		trustRelativeDates,
+	);
 	const numericDateNormalization = normalizeNumericDates(
 		normalizedWeekdays,
 		dateFormatPreference,
 	);
-	if (
-		numericDateNormalization.ambiguous ||
-		numericDateNormalization.weekdayConflict
-	) {
-		return { kind: "ambiguous" };
+	const zoneConfig = getZoneConfig(timezone, anchorMs);
+	const explicitFallback = buildExplicitTimingFallback({
+		text: numericDateNormalization.text,
+		anchorMs,
+		zone: zoneConfig.zone,
+	});
+	const reviewedFallback = explicitFallback
+		? { ...explicitFallback, requiresReview: true }
+		: null;
+	if (numericDateNormalization.ambiguous) {
+		return reviewedFallback ?? { kind: "ambiguous" };
 	}
 	if (numericDateNormalization.invalid) {
-		return { kind: "unparsed" };
+		return reviewedFallback ?? { kind: "unparsed" };
+	}
+	if (numericDateNormalization.weekdayConflict || hasAmbiguousTiming) {
+		return reviewedFallback ?? { kind: "ambiguous" };
 	}
 	// chrono treats the deadline word "by" as a separator, so "next monday by
 	// 7pm" splits into two results and the time is dropped from results[0]. In
@@ -504,7 +737,6 @@ function parseTimingPhrase({
 				.trim()
 		: numericDateNormalization.text;
 
-	const zoneConfig = getZoneConfig(timezone, anchorMs);
 	const isoResult = parseIsoLike(parseText, zoneConfig.zone);
 	if (isoResult) {
 		const dateOnly = !hasExplicitTime(parseText);
@@ -522,20 +754,45 @@ function parseTimingPhrase({
 		{ forwardDate: true },
 	);
 	const primary = results[0];
-	if (!primary) return { kind: "unparsed" };
+	if (!primary) return explicitFallback ?? { kind: "unparsed" };
 	if (
 		hasExplicitDayReference(parseText) &&
 		!hasExplicitDayReference(primary.text)
 	) {
-		return { kind: "unparsed" };
+		return explicitFallback ?? { kind: "unparsed" };
 	}
 
 	const primaryZone = toComponentZone(primary.start, zoneConfig.zone);
+	if (hasExplicitTime(parseText) && !primary.start.isCertain("hour")) {
+		if (explicitFallback) return explicitFallback;
+		const degradedStart = toBoundaryDateTime(
+			primaryZone,
+			primary.start,
+			"start",
+		);
+		const degradedEnd = primary.end
+			? toBoundaryDateTime(
+					toComponentZone(primary.end, zoneConfig.zone),
+					primary.end,
+					"end",
+				)
+			: null;
+		if (!degradedStart.isValid || (degradedEnd && !degradedEnd.isValid)) {
+			return { kind: "unparsed" };
+		}
+		return {
+			kind: "parsed",
+			start: degradedStart,
+			end: degradedEnd,
+			dateOnly: true,
+			requiresReview: true,
+		};
+	}
 	const dateOnly = !hasExplicitTime(parseText);
 	const start = dateOnly
 		? toBoundaryDateTime(primaryZone, primary.start, "start")
 		: toDateTime(primaryZone, primary.start);
-	if (!start.isValid) return { kind: "unparsed" };
+	if (!start.isValid) return explicitFallback ?? { kind: "unparsed" };
 
 	const end = primary.end
 		? dateOnly
@@ -546,7 +803,25 @@ function parseTimingPhrase({
 				)
 			: toDateTime(toComponentZone(primary.end, zoneConfig.zone), primary.end)
 		: null;
-	if (end && !end.isValid) return { kind: "unparsed" };
+	if (end && !end.isValid) return explicitFallback ?? { kind: "unparsed" };
+
+	if (explicitFallback?.isComparable) {
+		const startTimeWasConsumed =
+			!explicitFallback.expectsStartTime || primary.start.isCertain("hour");
+		const endTimeWasConsumed =
+			!explicitFallback.expectsEndTime || primary.end?.isCertain("hour") === true;
+		if (
+			!startTimeWasConsumed ||
+			!endTimeWasConsumed ||
+			!sameLocalTiming(start, explicitFallback.start) ||
+			!sameLocalTiming(end, explicitFallback.end)
+		) {
+			return explicitFallback;
+		}
+	}
+	if (explicitFallback?.requiresReview) {
+		return explicitFallback;
+	}
 
 	return {
 		kind: "parsed",
@@ -573,6 +848,24 @@ function resolveDateOnlyStart(start, itemType) {
 	};
 }
 
+function isFailedTimingResolution(resolution) {
+	return resolution.kind === "ambiguous" || resolution.kind === "unparsed";
+}
+
+function getResolvedEndAt(resolution) {
+	if (resolution.kind !== "parsed") return undefined;
+	if (resolution.end) return resolution.end.toMillis();
+	return resolution.dateOnly
+		? resolution.start.endOf("day").toMillis()
+		: resolution.start.toMillis();
+}
+
+function includeReviewOverride(result, requiresReview) {
+	return requiresReview
+		? { ...result, requiresReviewOverride: true }
+		: result;
+}
+
 export function resolveCandidateTiming({
 	itemType,
 	dueText,
@@ -590,10 +883,9 @@ export function resolveCandidateTiming({
 		return { requiresReviewOverride: true };
 	}
 
-	const preferredStartText =
-		isStartBasedItemType(itemType) ? startText ?? dueText : startText;
-	const preferredDueText =
-		isStartBasedItemType(itemType) ? dueText : dueText ?? startText;
+	const startBased = isStartBasedItemType(itemType);
+	const preferredStartText = startBased ? startText ?? dueText : undefined;
+	const preferredDueText = startBased ? undefined : dueText ?? startText;
 
 	const startResolution = preferredStartText
 		? parseTimingPhrase({
@@ -604,12 +896,6 @@ export function resolveCandidateTiming({
 				trustRelativeDates,
 			})
 		: { kind: "empty" };
-	if (
-		startResolution.kind === "ambiguous" ||
-		startResolution.kind === "unparsed"
-	) {
-		return { requiresReviewOverride: true };
-	}
 
 	const dueResolution = preferredDueText
 		? parseTimingPhrase({
@@ -620,9 +906,6 @@ export function resolveCandidateTiming({
 				trustRelativeDates,
 			})
 		: { kind: "empty" };
-	if (dueResolution.kind === "ambiguous" || dueResolution.kind === "unparsed") {
-		return { requiresReviewOverride: true };
-	}
 
 	const endAnchorMs =
 		startResolution.kind === "parsed"
@@ -638,14 +921,24 @@ export function resolveCandidateTiming({
 				trustRelativeDates,
 			})
 		: { kind: "empty" };
-	if (endResolution.kind === "ambiguous" || endResolution.kind === "unparsed") {
-		return { requiresReviewOverride: true };
-	}
 
-	if (isStartBasedItemType(itemType)) {
+	if (startBased) {
 		if (startResolution.kind !== "parsed") {
-			return {};
+			const endAt = getResolvedEndAt(endResolution);
+			const hasFailedTiming =
+				isFailedTimingResolution(startResolution) ||
+				isFailedTimingResolution(endResolution) ||
+				endResolution.requiresReview === true;
+			if (endAt !== undefined) {
+				return includeReviewOverride({ endAt }, true);
+			}
+			return hasFailedTiming ? { requiresReviewOverride: true } : {};
 		}
+		const endFailed = isFailedTimingResolution(endResolution);
+		const resolutionRequiresReview =
+			startResolution.requiresReview === true ||
+			endResolution.requiresReview === true ||
+			endFailed;
 		if (startResolution.dateOnly) {
 			const dateOnlyResolved = resolveDateOnlyStart(
 				startResolution.start,
@@ -653,11 +946,7 @@ export function resolveCandidateTiming({
 			);
 			const endAt =
 				endResolution.kind === "parsed"
-					? endResolution.end
-						? endResolution.end.toMillis()
-						: endResolution.dateOnly
-							? endResolution.start.endOf("day").toMillis()
-							: endResolution.start.toMillis()
+					? getResolvedEndAt(endResolution)
 					: startResolution.end
 						? startResolution.end.toMillis()
 						: undefined;
@@ -666,12 +955,15 @@ export function resolveCandidateTiming({
 				dateOnlyResolved.startAt !== undefined &&
 				endAt < dateOnlyResolved.startAt
 			) {
-				return { requiresReviewOverride: true };
+				return includeReviewOverride(dateOnlyResolved, true);
 			}
-			return {
-				...dateOnlyResolved,
-				endAt,
-			};
+			return includeReviewOverride(
+				{
+					...dateOnlyResolved,
+					endAt,
+				},
+				resolutionRequiresReview,
+			);
 		}
 
 		const startAt = startResolution.start.toMillis();
@@ -681,28 +973,46 @@ export function resolveCandidateTiming({
 				? endResolution.start.toMillis()
 				: undefined);
 		if (fallbackEnd !== undefined && fallbackEnd < startAt) {
-			return { requiresReviewOverride: true };
+			return includeReviewOverride(
+				{
+					startAt,
+					allDay: allDayHint === true ? true : false,
+				},
+				true,
+			);
 		}
-		return {
-			startAt,
-			endAt: fallbackEnd,
-			allDay: allDayHint === true ? true : false,
-		};
+		return includeReviewOverride(
+			{
+				startAt,
+				endAt: fallbackEnd,
+				allDay: allDayHint === true ? true : false,
+			},
+			resolutionRequiresReview,
+		);
 	}
 
+	if (isFailedTimingResolution(dueResolution)) {
+		return { requiresReviewOverride: true };
+	}
 	if (dueResolution.kind !== "parsed") {
 		return {};
 	}
 	if (dueResolution.dateOnly) {
-		return {
-			dueAt: dueResolution.start.startOf("day").toMillis(),
-			allDay: true,
-		};
+		return includeReviewOverride(
+			{
+				dueAt: dueResolution.start.startOf("day").toMillis(),
+				allDay: true,
+			},
+			dueResolution.requiresReview === true,
+		);
 	}
-	return {
-		dueAt: dueResolution.start.toMillis(),
-		allDay: allDayHint === true ? true : false,
-	};
+	return includeReviewOverride(
+		{
+			dueAt: dueResolution.start.toMillis(),
+			allDay: allDayHint === true ? true : false,
+		},
+		dueResolution.requiresReview === true,
+	);
 }
 
 export function resolveRescheduledTiming({

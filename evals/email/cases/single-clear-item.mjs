@@ -453,4 +453,45 @@ export const singleClearItemCases = [
 			}),
 		],
 	}),
+	buildCase({
+		id: "single-event-hotel-booking-range",
+		description:
+			"A hotel confirmation whose check-in and check-out use trailing weekday abbreviations and title-case time connectors.",
+		tags: ["relevant:some", "event", "travel", "reservation", "date-range"],
+		email: buildEmail({
+			subject:
+				"Fw: [Booking confirmation] Your booking at NINE TREE BY PARNAS SEOUL MYEONGDONG 2 has been confirmed",
+			fromAddress: "bookings@example.com",
+			snippet:
+				"Check-in Sep 14, 2026 Mon After 3:00 PM Hotel's local time. Check-out Sep 17, 2026 Thu Before 12:00 PM Hotel's local time.",
+			normalizedText: lines(
+				"Your booking at NINE TREE BY PARNAS SEOUL MYEONGDONG 2 has been confirmed.",
+				"Check-in Sep 14, 2026 Mon After 3:00 PM Hotel's local time",
+				"Check-out Sep 17, 2026 Thu Before 12:00 PM Hotel's local time",
+				"Free cancellation available before Sep 10, 2026, 11:59 PM.",
+				"28 Mareunnae-ro, Jung-gu, Seoul, 04555, South Korea",
+			),
+			sentAtIso: "2026-07-15T20:00:00+08:00",
+			receivedAtIso: "2026-07-15T20:05:00+08:00",
+			timezone: "Asia/Seoul",
+		}),
+		expectedCandidates: [
+			buildCandidate({
+				actionability: "fyi",
+				itemType: "event",
+				title: "Stay at NINE TREE BY PARNAS SEOUL MYEONGDONG 2",
+				summary:
+					"Hotel stay in Seoul. Check-in Sep 14, 2026 after 3:00 PM. Check-out Sep 17, 2026 before 12:00 PM. Free cancellation available before Sep 10, 2026, 11:59 PM.",
+				location:
+					"28 Mareunnae-ro, Jung-gu, Seoul, 04555, South Korea",
+				startAtIso: "2026-09-14T06:00:00.000Z",
+				endAtIso: "2026-09-17T03:00:00.000Z",
+				allDay: false,
+				confidenceScore: 0.95,
+				requiresReview: false,
+				evidenceText:
+					"Check-in Sep 14, 2026 Mon After 3:00 PM Hotel's local time",
+			}),
+		],
+	}),
 ];

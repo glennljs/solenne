@@ -114,6 +114,24 @@ describe("resolveExtractedCandidateTiming", () => {
 		expect(resolved.allDay).toBe(true);
 	});
 
+	it("keeps booking dates when vendor-formatted weekdays split the clock parse", () => {
+		const resolved = resolveExtractedCandidateTiming({
+			itemType: "event",
+			startText: "Sep 14, 2026 Mon After 3:00 PM",
+			endText: "Sep 17, 2026 Thu Before 12:00 PM",
+			allDayHint: false,
+			sentAt: Date.parse("2026-07-15T20:00:00+08:00"),
+			receivedAt: Date.parse("2026-07-15T20:05:00+08:00"),
+			timezone: "Asia/Seoul",
+			dateFormatPreference: "month_day",
+		});
+
+		expect(resolved.startAt).toBe(Date.parse("2026-09-14T15:00:00+09:00"));
+		expect(resolved.endAt).toBe(Date.parse("2026-09-17T12:00:00+09:00"));
+		expect(resolved.allDay).toBe(false);
+		expect(resolved.requiresReviewOverride).toBeUndefined();
+	});
+
 	it("falls back to the email timestamp offset when no user timezone exists", () => {
 		const resolved = resolveExtractedCandidateTiming({
 			itemType: "event",

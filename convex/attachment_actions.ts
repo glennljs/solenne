@@ -793,7 +793,11 @@ export const processMessageAttachments = internalAction({
 				});
 				return null;
 			}
-			if (isBillingEnforcementEnabled()) {
+			// Preview extractions bypass the entitlement gate (see
+			// processMessageExtraction); individual attachments below still go
+			// through the image cap, so a preview degrades to text-only extraction
+			// rather than getting stuck as "capped".
+			if (isBillingEnforcementEnabled() && !message.previewExtraction) {
 				const access = await ctx.runQuery(
 					internal.billing.getAccessForHousehold,
 					{

@@ -71,6 +71,7 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 		otherMembers,
 		setCandidateFilter,
 		setIsFirstCandidateBannerDismissed,
+		notificationsChecklistStep,
 		showActivationChecklist,
 		showAssigneeFilter,
 		showFilterEmptyNotice,
@@ -193,7 +194,15 @@ export const InboxScreen = ({ itemId, pushEventId }: InboxScreenProps) => {
 							hasReceivedEmail={hasReceivedEmail}
 							hasApprovedItem={hasApprovedItem}
 							hasHouseholdPartner={hasHouseholdPartner}
-							onDismiss={() => setIsChecklistDismissedLocally(true)}
+							notificationsStep={notificationsChecklistStep}
+							// Before the first email lands the checklist is the only guidance
+							// on screen, so it must not be dismissible. Omitting onDismiss
+							// hides the dismiss control (see ActivationChecklist).
+							onDismiss={
+								hasReceivedEmail
+									? () => setIsChecklistDismissedLocally(true)
+									: undefined
+							}
 						/>
 					) : null}
 

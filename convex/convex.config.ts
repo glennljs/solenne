@@ -40,6 +40,7 @@ const app = defineApp({
 		REVENUECAT_SECRET_API_KEY: v.optional(v.string()),
 		REVENUECAT_WEBHOOK_SECRET: v.optional(v.string()),
 		ENFORCE_BILLING: v.optional(v.string()),
+		ONBOARDING_RECOVERY_EMAIL_ENABLED: v.optional(v.string()),
 		BILLING_ACCEPTANCE_RUNNER_ENABLED: v.optional(v.string()),
 
 		// Billing (Stripe — web Customer Portal sessions). Stripe is the web

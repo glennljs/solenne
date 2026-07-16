@@ -21,10 +21,15 @@ interface CreateHouseholdFormProps {
 	// resolved onboarding query so we can prefill without a second query or a
 	// post-mount effect that would flash an empty field. See OnboardingScreen.
 	suggestedDisplayName?: string;
+	// "v2" is the Onboarding Lite one-tap confirm: when an SSO name is present we
+	// hide the name field and prefill the household name, so a brand-new user can
+	// create their inbox in a single tap.
+	variant?: "legacy" | "v2";
 }
 
 export const CreateHouseholdForm = ({
 	suggestedDisplayName,
+	variant = "legacy",
 }: CreateHouseholdFormProps) => {
 	const createHousehold = useMutation(api.households.createHousehold);
 	const [displayName, setDisplayName] = useState(suggestedDisplayName ?? "");
@@ -32,6 +37,12 @@ export const CreateHouseholdForm = ({
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
 	const hasEditedDisplayNameRef = useRef(false);
+	const hasEditedNameRef = useRef(false);
+
+	const isV2 = variant === "v2";
+	// In v2 the SSO name doubles as the display name, so the "Your name" field is
+	// unnecessary. Password sign-ups have no SSO name, so both fields still show.
+	const hideNameField = isV2 && Boolean(suggestedDisplayName);
 
 	useEffect(() => {
 		// This is intentionally a narrow prop-to-state sync. The SSO name can arrive
@@ -43,10 +54,19 @@ export const CreateHouseholdForm = ({
 		}
 	}, [suggestedDisplayName]);
 
+	useEffect(() => {
+		// Same narrow prop-to-state sync as displayName, for the v2 one-tap flow:
+		// prefill "<FirstName>'s household" only while the user hasn't edited it.
+		if (!isV2 || hasEditedNameRef.current || !suggestedDisplayName) return;
+		const firstName = suggestedDisplayName.trim().split(/\s+/)[0];
+		if (firstName) setName(`${firstName}'s household`);
+	}, [isV2, suggestedDisplayName]);
+
 	const handleSubmit = async () => {
 		if (loading) return;
 		setError(null);
 		setLoading(true);
+		trackEvent("household_create_submitted");
 		try {
 			const householdId = await createHousehold({
 				name,
@@ -57,9 +77,10 @@ export const CreateHouseholdForm = ({
 			trackEvent("household_created", { householdId });
 			// Navigation is handled by OnboardingScreen via query state change
 		} catch (err) {
-			setError(
-				err instanceof Error ? err.message : "Failed to create household.",
-			);
+			const message =
+				err instanceof Error ? err.message : "Failed to create household.";
+			setError(message);
+			trackEvent("household_create_failed", { message });
 		} finally {
 			setLoading(false);
 		}
@@ -70,22 +91,24 @@ export const CreateHouseholdForm = ({
 
 	return (
 		<View className="gap-4">
-			<View className="gap-2">
-				<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase tracking-wider">
-					Your name
-				</Text>
-				<Input
-					autoCapitalize="words"
-					autoComplete="name"
-					onChangeText={(value) => {
-						hasEditedDisplayNameRef.current = true;
-						setDisplayName(value);
-					}}
-					placeholder="Jane Smith"
-					returnKeyType="next"
-					value={displayName}
-				/>
-			</View>
+			{hideNameField ? null : (
+				<View className="gap-2">
+					<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase tracking-wider">
+						Your name
+					</Text>
+					<Input
+						autoCapitalize="words"
+						autoComplete="name"
+						onChangeText={(value) => {
+							hasEditedDisplayNameRef.current = true;
+							setDisplayName(value);
+						}}
+						placeholder="Jane Smith"
+						returnKeyType="next"
+						value={displayName}
+					/>
+				</View>
+			)}
 
 			<View className="gap-2">
 				<Text className="text-espresso-75 font-mono-medium text-[11px] uppercase tracking-wider">
@@ -93,7 +116,10 @@ export const CreateHouseholdForm = ({
 				</Text>
 				<Input
 					autoCapitalize="words"
-					onChangeText={setName}
+					onChangeText={(value) => {
+						hasEditedNameRef.current = true;
+						setName(value);
+					}}
 					placeholder="The Smith Family"
 					returnKeyType="done"
 					value={name}
@@ -132,7 +158,11 @@ export const CreateHouseholdForm = ({
 					/>
 				}
 			>
-				{loading ? "Creating…" : "Create household"}
+				{loading
+					? "Creating…"
+					: isV2
+						? "Create my family inbox"
+						: "Create household"}
 			</Button>
 		</View>
 	);

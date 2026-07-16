@@ -33,6 +33,31 @@ export const hasReceivedForwardedEmail = (
 	forwardingInbox: ForwardingInboxReceiptState,
 ) => forwardingInbox?.lastReceivedAt !== undefined;
 
+type NotificationsChecklistUser =
+	| {
+			mobileOnboardingCohort?: string;
+			mobilePushPromptedAt?: number;
+	  }
+	| null
+	| undefined;
+
+export type NotificationsChecklistStep = { done: boolean };
+
+/**
+ * The notifications checklist step only targets v2-onboarding users, who skip
+ * the OS push prompt during onboarding. Everyone else (v1 users, users already
+ * prompted at signup) keeps the original three-step checklist, so shipping the
+ * step never resurfaces a completed checklist for existing households. Done
+ * means "prompted and answered", not "enabled" — a user who declines the OS
+ * prompt must not be left with a step they can only complete in iOS Settings.
+ */
+export const getNotificationsChecklistStep = (
+	user: NotificationsChecklistUser,
+): NotificationsChecklistStep | undefined =>
+	user?.mobileOnboardingCohort === "v2"
+		? { done: user.mobilePushPromptedAt !== undefined }
+		: undefined;
+
 export const groupItems = (
 	items: InboxItem[],
 	now = Date.now(),

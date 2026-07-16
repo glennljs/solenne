@@ -2,7 +2,7 @@
   "expo": {
     "name": "Solenne",
     "slug": "solenne",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
@@ -76,6 +76,7 @@
       "expo-apple-authentication",
       "expo-notifications",
       "expo-updates",
+      "expo-status-bar",
       [
         "expo-splash-screen",
         {
@@ -87,6 +88,12 @@
       ],
       "expo-localization",
       "expo-secure-store",
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Solenne saves your forwarding address as a contact so it autocompletes when you forward emails."
+        }
+      ],
       [
         "expo-widgets",
         {

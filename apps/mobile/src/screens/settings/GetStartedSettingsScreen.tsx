@@ -3,11 +3,15 @@ import { Text, View } from "react-native";
 
 import { api } from "@/convex/api";
 import { ActivationChecklist } from "@/screens/inbox/ActivationChecklist";
-import { hasReceivedForwardedEmail } from "@/screens/inbox/inboxUtils";
+import {
+	getNotificationsChecklistStep,
+	hasReceivedForwardedEmail,
+} from "@/screens/inbox/inboxUtils";
 
 import { SettingsSubScreen } from "./SettingsSubScreen";
 
 export const GetStartedSettingsScreen = () => {
+	const currentUser = useQuery(api.users.getCurrentUser);
 	const household = useQuery(api.households.getCurrentHousehold);
 	const forwardingInbox = useQuery(
 		api.forwarding.getCurrentHouseholdForwardingInbox,
@@ -45,6 +49,7 @@ export const GetStartedSettingsScreen = () => {
 				hasReceivedEmail={hasReceivedEmail}
 				hasApprovedItem={hasApprovedItem}
 				hasHouseholdPartner={hasHouseholdPartner}
+				notificationsStep={getNotificationsChecklistStep(currentUser)}
 			/>
 		</SettingsSubScreen>
 	);

@@ -297,6 +297,19 @@ export const processInboundEmailEvent = internalAction({
 				});
 				return { status: "ignored" as const };
 			}
+			const previewReserved = canIngestEmail
+				? false
+				: (
+						await ctx.runMutation(
+							internal.billing.tryReservePreviewExtraction,
+							{
+								householdId: source.householdId,
+								sourceId: source._id,
+								externalMessageId: receivedEmail.id,
+							},
+						)
+					).reserved;
+			const effectiveIngest = canIngestEmail || previewReserved;
 			const messageId: Id<"messages"> = await ctx.runMutation(
 				internal.forwarding.upsertForwardedMessage,
 				{
@@ -321,14 +334,15 @@ export const processInboundEmailEvent = internalAction({
 					receivedAt: normalized.receivedAt,
 					receivedAtOffsetMinutes: normalized.receivedAtOffsetMinutes,
 					processedAt: undefined,
-					withheld: !canIngestEmail,
+					withheld: !effectiveIngest,
+					previewExtraction: previewReserved,
 				},
 			);
 
 			// Only kick off extraction (attachment download + LLM) when the
 			// household can process email. Withheld messages stay stored until a
 			// later reingest sweep runs them through onMessageIngested.
-			if (canIngestEmail) {
+			if (effectiveIngest) {
 				await ctx.runMutation(internal.ingestion.onMessageIngested, {
 					messageId,
 				});
@@ -340,7 +354,7 @@ export const processInboundEmailEvent = internalAction({
 				nowTs,
 			});
 
-			return canIngestEmail
+			return effectiveIngest
 				? { status: "processed" as const, messageId }
 				: { status: "withheld" as const, messageId };
 		} catch (error) {

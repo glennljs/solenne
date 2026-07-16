@@ -286,6 +286,20 @@ export const onMessageIngested = internalMutation({
 		}
 
 		const nowTs = Date.now();
+		// Preview extractions are funded by the household's preview attempt
+		// counter (tryReservePreviewExtraction, max 3), not the plan's numeric
+		// email cap — a "none"-plan household has an email cap of 0, which would
+		// flip the proof-before-paywall email straight to "capped".
+		if (message.previewExtraction) {
+			await ctx.scheduler.runAfter(
+				0,
+				message.hasAttachments
+					? internal.attachment_actions.processMessageAttachments
+					: internal.ingestion_actions.processMessageExtraction,
+				{ messageId: args.messageId },
+			);
+			return null;
+		}
 		const reservation = await ctx.runMutation(
 			internal.email_usage.reserveEmailProcessingCapacity,
 			{
@@ -901,6 +915,30 @@ export const completeExtractionRun = internalMutation({
 				});
 			}
 		}
+		if (message.previewExtraction) {
+			const household = await ctx.db.get(run.householdId);
+			if (candidateIds.length > 0) {
+				await ctx.db.patch(run.householdId, {
+					previewExtractionSucceededAt: args.finishedAt,
+				});
+			} else if (household && run.trigger !== "manualReprocess") {
+				await ctx.runMutation(internal.notifications.enqueue, {
+					type: "previewReceipt",
+					idempotencyKey: `previewReceipt:${run.householdId}:${run._id}`,
+					householdId: run.householdId,
+					userId: household.createdBy,
+					messageId: args.messageId,
+					metadata: {
+						householdName: household.name,
+						messageSubjects: message.subject ? [message.subject] : [],
+						outcome: "noCandidates",
+					},
+				});
+				await ctx.runMutation(internal.notifications.flushEmailQueue, {
+					limit: 5,
+				});
+			}
+		}
 		return { candidateIds };
 	},
 });
@@ -939,6 +977,27 @@ export const failExtractionRun = internalMutation({
 			await ctx.db.patch(args.messageId, {
 				status: "error",
 			});
+		}
+		const message = await ctx.db.get(args.messageId);
+		if (message?.previewExtraction && run.trigger !== "manualReprocess") {
+			const household = await ctx.db.get(run.householdId);
+			if (household) {
+				await ctx.runMutation(internal.notifications.enqueue, {
+					type: "previewReceipt",
+					idempotencyKey: `previewReceipt:${run.householdId}:${run._id}`,
+					householdId: run.householdId,
+					userId: household.createdBy,
+					messageId: args.messageId,
+					metadata: {
+						householdName: household.name,
+						messageSubjects: message.subject ? [message.subject] : [],
+						outcome: "failed",
+					},
+				});
+				await ctx.runMutation(internal.notifications.flushEmailQueue, {
+					limit: 5,
+				});
+			}
 		}
 		return null;
 	},

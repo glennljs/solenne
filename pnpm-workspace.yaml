@@ -18,3 +18,8 @@ allowBuilds:
 # split and still supports typed env vars. Re-bump once resend fixes its types.
 overrides:
   convex: "1.39.1"
+
+# expo-modules-jsi 57.0.3 fails to compile with Swift 6.2 because C++
+# interoperability makes the unqualified global `abs` call ambiguous.
+patchedDependencies:
+  expo-modules-jsi@57.0.3: patches/expo-modules-jsi@57.0.3.patch

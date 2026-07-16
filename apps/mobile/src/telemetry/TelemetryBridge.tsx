@@ -24,7 +24,7 @@ export const TelemetryBridge = () => {
 		[pathname, searchParams],
 	);
 	const lastTrackedHrefRef = useRef<string | null>(null);
-	const identifiedUserIdRef = useRef<string | null>(null);
+	const identifiedUserKeyRef = useRef<string | null>(null);
 	const groupedHouseholdIdRef = useRef<string | null>(null);
 
 	useEffect(() => {
@@ -35,15 +35,22 @@ export const TelemetryBridge = () => {
 	}, [href]);
 
 	useEffect(() => {
-		if (!user?._id || identifiedUserIdRef.current === user._id) return;
+		if (!user?._id) return;
+		// The v2 onboarding cohort latches shortly after the first identify (a
+		// brand-new user enrolls on onboarding mount), so key the dedupe on
+		// user + cohort to re-identify once when it flips undefined -> "v2".
+		const onboardingCohort = user.mobileOnboardingCohort ?? "legacy";
+		const identifyKey = `${user._id}:${onboardingCohort}`;
+		if (identifiedUserKeyRef.current === identifyKey) return;
 
 		const emailDomain = getEmailDomain(user.email ?? undefined);
 		identifyUser(user._id, {
 			...(emailDomain ? { email_domain: emailDomain } : {}),
 			has_name: Boolean(user.name?.trim()),
+			onboarding_cohort: onboardingCohort,
 		});
-		identifiedUserIdRef.current = user._id;
-	}, [user?._id, user?.email, user?.name]);
+		identifiedUserKeyRef.current = identifyKey;
+	}, [user?._id, user?.email, user?.name, user?.mobileOnboardingCohort]);
 
 	useEffect(() => {
 		if (!household?._id || groupedHouseholdIdRef.current === household._id) {
@@ -60,14 +67,14 @@ export const TelemetryBridge = () => {
 	useEffect(() => {
 		if (isLoading || isAuthenticated) return;
 		if (
-			identifiedUserIdRef.current === null &&
+			identifiedUserKeyRef.current === null &&
 			groupedHouseholdIdRef.current === null
 		) {
 			return;
 		}
 
 		resetUser();
-		identifiedUserIdRef.current = null;
+		identifiedUserKeyRef.current = null;
 		groupedHouseholdIdRef.current = null;
 	}, [isAuthenticated, isLoading]);
 

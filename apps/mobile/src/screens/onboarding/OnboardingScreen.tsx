@@ -30,8 +30,12 @@ export const OnboardingScreen = () => {
 	);
 
 	const markIntroSeen = useMutation(api.users.markMobileIntroSeen);
+	const enrollMobileOnboardingV2 = useMutation(
+		api.users.enrollMobileOnboardingV2,
+	);
 
 	const hasTrackedForwardingStepRef = useRef(false);
+	const hasEnrolledV2Ref = useRef(false);
 
 	const resolvedInviteStatus =
 		inviteStatus === "accepted" ||
@@ -40,6 +44,14 @@ export const OnboardingScreen = () => {
 		inviteStatus === "revoked"
 			? inviteStatus
 			: undefined;
+
+	useEffect(() => {
+		// Brand-new users latch into v2 here; everyone else no-ops. Fired
+		// independently of the state query, which reactively re-runs after the latch.
+		if (!isAuthenticated || hasEnrolledV2Ref.current) return;
+		hasEnrolledV2Ref.current = true;
+		void enrollMobileOnboardingV2({});
+	}, [isAuthenticated, enrollMobileOnboardingV2]);
 
 	useEffect(() => {
 		if (
@@ -81,6 +93,7 @@ export const OnboardingScreen = () => {
 						initialInviteHandoffId={invite}
 						initialInviteStatus={resolvedInviteStatus}
 						suggestedDisplayName={onboarding.suggestedName}
+						variant={onboarding.cohort === "v2" ? "v2" : "legacy"}
 					/>
 				</ScreenScaffold>
 			);
@@ -92,6 +105,7 @@ export const OnboardingScreen = () => {
 			return (
 				<EmailSetupWizard
 					forwardingAddress={onboarding.forwardingAddress}
+					preview={onboarding.cohort === "v2" ? onboarding.preview : undefined}
 					onDone={() => {}}
 				/>
 			);

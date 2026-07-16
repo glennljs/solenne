@@ -7,6 +7,7 @@ import { api } from "@/convex/api";
 import { StatusPill } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
+import { AddToContactsButton } from "@/screens/AddToContactsButton";
 import { CopyTextButton } from "@/screens/CopyTextButton";
 
 import { SettingsGroup } from "./SettingsGroup";
@@ -49,19 +50,26 @@ export const ConnectionsSettingsScreen = () => {
 				>
 					{forwardingAddress}
 				</Text>
-				<CopyTextButton
-					accessibilityLabel="Copy forwarding address"
-					className="self-start mt-1"
-					disabled={!canCopyAddress}
-					label="Copy address"
-					onCopied={() =>
-						trackEvent("forwarding_address_copied", {
-							kind: "address",
-							source: "settings",
-						})
-					}
-					text={forwardingInbox?.forwardingAddress ?? ""}
-				/>
+				<View className="flex-row flex-wrap items-center gap-2 mt-1">
+					<CopyTextButton
+						accessibilityLabel="Copy forwarding address"
+						disabled={!canCopyAddress}
+						label="Copy address"
+						onCopied={() =>
+							trackEvent("forwarding_address_copied", {
+								kind: "address",
+								source: "settings",
+							})
+						}
+						text={forwardingInbox?.forwardingAddress ?? ""}
+					/>
+					{canCopyAddress && forwardingInbox?.forwardingAddress ? (
+						<AddToContactsButton
+							forwardingAddress={forwardingInbox.forwardingAddress}
+							source="settings_connections"
+						/>
+					) : null}
+				</View>
 			</View>
 
 			<SettingsGroup

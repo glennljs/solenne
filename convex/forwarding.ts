@@ -356,6 +356,7 @@ export const upsertForwardedMessage = internalMutation({
 		// it "withheld" so the inbound handler skips extraction. Defaults to a
 		// normal "received" message that flows into processing.
 		withheld: v.optional(v.boolean()),
+		previewExtraction: v.optional(v.boolean()),
 	},
 	returns: v.id("messages"),
 	handler: async (ctx, args) => {
@@ -405,10 +406,16 @@ export const upsertForwardedMessage = internalMutation({
 			receivedAt: args.receivedAt,
 			receivedAtOffsetMinutes: args.receivedAtOffsetMinutes,
 			processedAt: args.processedAt,
+			...(args.previewExtraction ? { previewExtraction: true } : {}),
 		};
 
 		if (existing) {
 			await ctx.db.patch(existing._id, record);
+			if (args.previewExtraction) {
+				await ctx.db.patch(args.householdId, {
+					previewExtractionMessageId: existing._id,
+				});
+			}
 			return existing._id;
 		}
 
@@ -436,7 +443,13 @@ export const upsertForwardedMessage = internalMutation({
 			receivedAt: args.receivedAt,
 			receivedAtOffsetMinutes: args.receivedAtOffsetMinutes,
 			processedAt: args.processedAt,
+			...(args.previewExtraction ? { previewExtraction: true } : {}),
 		});
+		if (args.previewExtraction) {
+			await ctx.db.patch(args.householdId, {
+				previewExtractionMessageId: messageId,
+			});
+		}
 		await safeRecordBillingMetricEventForMutation(ctx, {
 			householdId: args.householdId,
 			name: "first_email_received",

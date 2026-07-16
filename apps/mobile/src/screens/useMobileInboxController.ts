@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useApprovalPaywallGate } from "@/billing/useApprovalPaywallGate";
 import { usePlanningWriteGate } from "@/billing/usePlanningWriteGate";
 import { api } from "@/convex/api";
 import { trackEvent } from "@/lib/analytics";
@@ -24,6 +25,7 @@ import { useMobileRatingPrompt } from "@/screens/useMobileRatingPrompt";
 import { useTaskNavigator } from "@/screens/useTaskNavigator";
 
 import {
+	getNotificationsChecklistStep,
 	groupItems,
 	hasReceivedForwardedEmail,
 	type InboxItem,
@@ -77,6 +79,7 @@ export const useMobileInboxController = ({
 	const snoozeItem = useMutation(api.items.snooze);
 	const { openCandidateTask, openItemTask } = useTaskNavigator();
 	const { ensureCanWrite, handleWriteError } = usePlanningWriteGate();
+	const { runApproval } = useApprovalPaywallGate();
 	const maybeRequestReview = useMobileRatingPrompt();
 	const [busyCandidateId, setBusyCandidateId] =
 		useState<Id<"extractionCandidates"> | null>(null);
@@ -226,11 +229,14 @@ export const useMobileInboxController = ({
 
 	const hasApprovedItem = mobileItems.length > 0;
 	const hasHouseholdPartner = (members?.length ?? 0) > 1;
+	const notificationsChecklistStep = getNotificationsChecklistStep(currentUser);
 	const allChecklistStepsDone =
 		Boolean(forwardingInbox?.forwardingAddress) &&
 		hasReceivedEmail &&
 		hasApprovedItem &&
-		hasHouseholdPartner;
+		hasHouseholdPartner &&
+		(notificationsChecklistStep === undefined ||
+			notificationsChecklistStep.done);
 	const showActivationChecklist =
 		currentUser !== undefined &&
 		currentUser !== null &&
@@ -251,11 +257,16 @@ export const useMobileInboxController = ({
 		candidateId: Id<"extractionCandidates">,
 	) => {
 		if (busyCandidateId || !candidates) return;
-		if (!ensureCanWrite("approve_candidate")) return;
 		try {
 			setError(null);
 			setBusyCandidateId(candidateId);
-			await approveCandidate({ candidateId });
+			// Billing gating (blocked prompt, or the trial paywall for
+			// never-trialed owners) is handled inside runApproval.
+			const outcome = await runApproval(
+				() => approveCandidate({ candidateId }),
+				"approve_candidate",
+			);
+			if (outcome !== "completed") return;
 			const candidate = candidates.find((item) => item._id === candidateId);
 			if (candidate) {
 				trackEvent("inbox_candidate_approved", {
@@ -269,11 +280,7 @@ export const useMobileInboxController = ({
 				candidateId,
 				error: e instanceof Error ? e.message : String(e),
 			});
-			if (!handleWriteError(e, "approve_candidate")) {
-				setError(
-					e instanceof Error ? e.message : "Could not approve candidate.",
-				);
-			}
+			setError(e instanceof Error ? e.message : "Could not approve candidate.");
 		} finally {
 			setBusyCandidateId(null);
 		}
@@ -535,5 +542,6 @@ export const useMobileInboxController = ({
 		hasReceivedEmail,
 		hasApprovedItem,
 		hasHouseholdPartner,
+		notificationsChecklistStep,
 	};
 };

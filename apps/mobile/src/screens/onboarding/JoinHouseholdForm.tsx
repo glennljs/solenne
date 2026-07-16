@@ -66,6 +66,7 @@ export const JoinHouseholdForm = ({
 
 		setError(null);
 		setLoading(true);
+		trackEvent("household_join_submitted");
 		try {
 			const householdId = await acceptInvite({
 				inviteHandoffId: initialInviteHandoffId,
@@ -74,7 +75,10 @@ export const JoinHouseholdForm = ({
 			trackEvent("invite_accepted", { householdId });
 			// Navigation handled by OnboardingScreen via query state change
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Failed to accept invite.");
+			const message =
+				err instanceof Error ? err.message : "Failed to accept invite.";
+			setError(message);
+			trackEvent("household_join_failed", { message });
 		} finally {
 			setLoading(false);
 		}

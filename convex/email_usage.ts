@@ -142,6 +142,10 @@ export const completeEmailProcessingUsage = internalMutation({
 	handler: async (ctx, args) => {
 		const message = await getMessageForEmailUsage(ctx, args.messageId);
 		if (message.usageCountedAt !== undefined) return null;
+		// Preview extractions never reserve against the plan's email cap (see
+		// onMessageIngested) and are funded by the household's preview attempt
+		// counter, so they must not be counted against the metered allowance.
+		if (message.previewExtraction) return null;
 
 		const period = message.usagePeriod ?? getUsagePeriod(args.nowTs);
 		await ctx.runMutation(internal.ai_usage.ensureLegacyReservation, {

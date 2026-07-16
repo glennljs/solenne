@@ -174,6 +174,12 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 					redirectState,
 				}),
 			});
+			if (flow === "signUp") {
+				trackEvent("user_signed_up", {
+					method: "password",
+					verificationRequired: !result.signingIn,
+				});
+			}
 
 			if (!result.signingIn) {
 				router.replace({
@@ -193,6 +199,9 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 				return;
 			}
 
+			if (flow === "signIn") {
+				trackEvent("user_signed_in", { method: "password" });
+			}
 			setWaitingForSession(true);
 		} catch (err) {
 			const message =
@@ -200,6 +209,10 @@ export const PasswordAuthScreen = ({ flow }: PasswordAuthScreenProps) => {
 					? getSignInErrorMessage(err)
 					: getSignUpErrorMessage(err);
 			setError(message);
+			trackEvent("auth_failed", {
+				flow: flow === "signIn" ? "password_sign_in" : "password_sign_up",
+				source: "password_form",
+			});
 			console.warn(copy.failureLogMessage, { message });
 		} finally {
 			setLoading(false);

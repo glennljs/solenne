@@ -54,8 +54,8 @@ export const FirstCandidateBanner = ({
 					Your first extracted item
 				</Text>
 				<Text className="text-espresso-75 font-body text-[13px] leading-[18px]">
-					Review and approve below. Solenne never adds anything without your
-					tap.
+					Solenne suggests; you decide. Nothing lands on your calendar or to-do
+					list without your say-so — review and approve below.
 				</Text>
 			</View>
 			<Pressable

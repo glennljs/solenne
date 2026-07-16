@@ -82,5 +82,15 @@ export const usePlanningWriteGate = () => {
 		[showPrompt],
 	);
 
-	return { ensureCanWrite, handleWriteError, showPrompt };
+	return {
+		// Exposed for useApprovalPaywallGate, which needs the raw billing status
+		// and role to decide whether an approval attempt should open the trial
+		// paywall instead of the blocked prompt.
+		access,
+		ensureCanWrite,
+		handleWriteError,
+		household,
+		isOwner,
+		showPrompt,
+	};
 };

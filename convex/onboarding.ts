@@ -1,5 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
+import type { Id } from "./_generated/dataModel";
 import { mutation, type QueryCtx, query } from "./_generated/server";
 import { getHouseholdBillingAccess } from "./billing";
 import { FORWARDING_SOURCE_KIND } from "./forwarding";
@@ -34,6 +35,13 @@ type ForwardingFilterState =
 			forwardingAddress?: string;
 			gmailVerification: GmailVerificationSummary;
 	  };
+
+type PreviewState =
+	| { state: "waiting" }
+	| { state: "processing"; subject?: string }
+	| { state: "ready"; candidateCount: number; messageId: Id<"messages"> }
+	| { state: "noResult" }
+	| { state: "failed" };
 
 // Single source of truth for the household / creator / forwarding progression.
 // Both the web-facing getForwardingFilterStepState query and the mobile
@@ -127,8 +135,11 @@ export const getForwardingFilterStepState = query({
 
 // Mobile-only resolver that collapses the whole onboarding flow into the single
 // step the app should render. The route gate and the onboarding screen both read
-// this, so they always route consistently. The flow is strictly linear:
-//   intro -> household -> forwarding (creators only) -> notifications -> complete
+// this, so they always route consistently. The flows are strictly linear:
+//   legacy: intro -> household -> forwarding (creators only) -> notifications -> paywall -> complete
+//   v2: household -> forwarding (creators only) -> complete
+// v2's cohort field is additive: older clients ignore it, and never receive an
+// unknown step literal because v2 only removes steps.
 // Each step advances reactively: the screen records the step, this query re-runs,
 // and the next step renders. Re-entering forwarding after setup lives on its own
 // /forwarding route, so it is intentionally absent here.
@@ -143,9 +154,10 @@ export const getMobileOnboardingState = query({
 		if (!user) {
 			return { step: "household" as const, suggestedName: undefined };
 		}
+		const isV2 = user.mobileOnboardingCohort === "v2";
 
-		// 1. The intro carousel is the first thing every mobile user sees.
-		if (user.mobileIntroSeenAt === undefined) {
+		// 1. The intro carousel is the first thing every legacy mobile user sees.
+		if (!isV2 && user.mobileIntroSeenAt === undefined) {
 			return { step: "intro" as const };
 		}
 
@@ -155,12 +167,73 @@ export const getMobileOnboardingState = query({
 		const state: ForwardingFilterState =
 			await resolveForwardingFilterState(ctx);
 		if (state.applicability === "noHousehold") {
+			if (isV2) {
+				return {
+					step: "household" as const,
+					suggestedName: user.name,
+					cohort: "v2" as const,
+				};
+			}
 			return { step: "household" as const, suggestedName: user.name };
 		}
 
 		// 3. Only the household creator runs forwarding setup, and only until it
 		//    is done. Joiners ("notCreator") and finished creators fall through.
 		if (state.applicability === "pending") {
+			if (isV2) {
+				const [membership] = await ctx.db
+					.query("householdMembers")
+					.withIndex("by_userId", (q) => q.eq("userId", userId))
+					.take(1);
+				const household = membership
+					? await ctx.db.get(membership.householdId)
+					: null;
+				let preview: PreviewState = { state: "waiting" };
+				if (household?.previewExtractionMessageId !== undefined) {
+					const message = await ctx.db.get(
+						household.previewExtractionMessageId,
+					);
+					const latestRun = message
+						? (
+								await ctx.db
+									.query("messageExtractionRuns")
+									.withIndex("by_messageId", (q) =>
+										q.eq("messageId", message._id),
+									)
+									.order("desc")
+									.take(1)
+							)[0]
+						: undefined;
+					if (message?.status === "capped") {
+						// Terminal billing-blocked state with no extraction run: without
+						// this branch the "no run yet" fallthrough below would show an
+						// infinite "processing" spinner. Surfacing "failed" tells the
+						// user to forward again (consuming another preview attempt).
+						preview = { state: "failed" };
+					} else if (!latestRun || latestRun.status === "running") {
+						preview = { state: "processing", subject: message?.subject };
+					} else if (latestRun.status === "completed") {
+						preview =
+							latestRun.candidateCount > 0 && message
+								? {
+										state: "ready",
+										candidateCount: latestRun.candidateCount,
+										messageId: message._id,
+									}
+								: { state: "noResult" };
+					} else if (latestRun.status === "failed") {
+						preview = { state: "failed" };
+					}
+				}
+				return {
+					step: "forwarding" as const,
+					householdName: state.householdName,
+					forwardingAddress: state.forwardingAddress,
+					gmailVerification: state.gmailVerification,
+					cohort: "v2" as const,
+					preview,
+				};
+			}
 			return {
 				step: "forwarding" as const,
 				householdName: state.householdName,
@@ -172,7 +245,7 @@ export const getMobileOnboardingState = query({
 		// 4. Notifications run last, after a household exists, so enabling push
 		//    preferences succeeds (it requires a household). The OS prompt fires
 		//    here once; whether granted or skipped, mobilePushPromptedAt is set.
-		if (user.mobilePushPromptedAt === undefined) {
+		if (!isV2 && user.mobilePushPromptedAt === undefined) {
 			return { step: "notifications" as const };
 		}
 
@@ -193,6 +266,7 @@ export const getMobileOnboardingState = query({
 		//    onboardingPaywallSeenAt is what lets a brand-new owner advance past this
 		//    step when they tap "Maybe later" without yet subscribing.
 		if (
+			!isV2 &&
 			user.mobileOnboardingCompletedAt === undefined &&
 			user.onboardingPaywallSeenAt === undefined
 		) {

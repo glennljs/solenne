@@ -57,6 +57,7 @@ type Env = {
   readonly NL_QUICKCREATE_LOG_RAW_RESPONSE: string | undefined;
   readonly NON_TRANSACTIONAL_EMAILS_DISABLED: string | undefined;
   readonly NOREPLY_EMAIL: string | undefined;
+  readonly ONBOARDING_RECOVERY_EMAIL_ENABLED: string | undefined;
   readonly OPENROUTER_API_KEY: string;
   readonly OPENROUTER_ATTACHMENT_MODEL: string | undefined;
   readonly OPENROUTER_BASE_URL: string | undefined;

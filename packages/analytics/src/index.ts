@@ -59,14 +59,29 @@ export type AnalyticsEvents = {
 	invite_resent: { householdId: string };
 	invite_revoked: { householdId: string };
 	invite_accepted: { householdId: string };
+	onboarding_household_viewed: { tab: "create" | "join" };
+	household_create_submitted: Record<string, never>;
+	household_create_failed: { message: string };
+	household_join_submitted: Record<string, never>;
+	household_join_failed: { message: string };
+	mobile_onboarding_completed: Record<string, never>;
 	forwarding_filter_onboarding_viewed: Record<string, never>;
 	forwarding_filter_address_copied: Record<string, never>;
 	forwarding_filter_verification_surfaced: Record<string, never>;
 	forwarding_filter_onboarding_confirmed: Record<string, never>;
 	forwarding_filter_onboarding_skipped: Record<string, never>;
+	// v2 onboarding live preview. Fired once per distinct state the user sees
+	// on the forwarding step; candidateCount only accompanies "ready". Never
+	// include subject, sender, or message ids.
+	forwarding_preview_state_reached: {
+		state: "waiting" | "processing" | "ready" | "noResult" | "failed";
+		candidateCount?: number;
+	};
 	forwarding_web_setup_opened: { source: "settings" };
 	notifications_onboarding_viewed: Record<string, never>;
-	notifications_onboarding_enabled: Record<string, never>;
+	notifications_onboarding_enabled: {
+		source?: "onboarding" | "checklist";
+	};
 	notifications_onboarding_skipped: Record<string, never>;
 	onboarding_paywall_viewed: { surface: "web" | "ios" };
 	onboarding_paywall_skipped: { surface: "web" | "ios" };
@@ -93,6 +108,7 @@ export type AnalyticsEvents = {
 	gmail_setup_opened: {
 		source: "onboarding_advanced" | "settings" | "emails_empty";
 	};
+	forwarding_contact_saved: { source: string };
 	gmail_verification_check_requested: Record<string, never>;
 	gmail_confirmation_link_opened: Record<string, never>;
 	member_removed: { householdId: string };
@@ -111,14 +127,14 @@ export type AnalyticsEvents = {
 	};
 	billing_checkout_opened: {
 		surface: "web" | "ios";
-		source: "settings" | "onboarding";
+		source: "settings" | "onboarding" | "approval";
 		plan: "household" | "comp" | "none";
 		status: "trialing" | "active" | "in_grace" | "expired" | "canceled" | "none";
 		period?: "monthly" | "annual";
 	};
 	billing_checkout_completed: {
 		surface: "web" | "ios";
-		source: "settings" | "onboarding";
+		source: "settings" | "onboarding" | "approval";
 		period?: "monthly" | "annual";
 		resultingStatus:
 			| "trialing"
@@ -130,11 +146,11 @@ export type AnalyticsEvents = {
 	};
 	billing_checkout_canceled: {
 		surface: "web" | "ios";
-		source: "settings" | "onboarding";
+		source: "settings" | "onboarding" | "approval";
 	};
 	billing_checkout_failed: {
 		surface: "web" | "ios";
-		source: "settings" | "onboarding";
+		source: "settings" | "onboarding" | "approval";
 		error?: string;
 	};
 	billing_restore_started: { surface: "ios"; source: "settings" };
@@ -226,7 +242,12 @@ export type AnalyticsEvents = {
 	mobile_intro_completed: { atStepIndex: number };
 	mobile_intro_skipped: { atStepIndex: number };
 	activation_checklist_step_completed: {
-		step: "forwarding" | "first_email" | "first_approval" | "invite";
+		step:
+			| "forwarding"
+			| "first_email"
+			| "first_approval"
+			| "notifications"
+			| "invite";
 	};
 	activation_checklist_dismissed: { completedCount: number };
 	mobile_tip_shown: { tip: "approve" | "calendar" };

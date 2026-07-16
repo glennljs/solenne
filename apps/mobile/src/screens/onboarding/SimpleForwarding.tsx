@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import type { ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -6,6 +7,7 @@ import { fontFamilies } from "@/design/fonts";
 import { Button } from "@/design/primitives";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
+import { AddToContactsButton } from "@/screens/AddToContactsButton";
 import { CopyButton } from "./CopyButton";
 
 const FALLBACK_FORWARDING_ADDRESS = "lee-family@solenne.app";
@@ -19,11 +21,18 @@ const STEPS = [
 interface SimpleForwardingProps {
 	forwardingAddress?: string;
 	onComplete: () => void;
+	/**
+	 * v2 onboarding: replaces the bare "Continue" footer with the live
+	 * ForwardingPreviewStatus region. Legacy callers omit it and render
+	 * exactly as before.
+	 */
+	footer?: ReactNode;
 }
 
 export const SimpleForwarding = ({
 	forwardingAddress = FALLBACK_FORWARDING_ADDRESS,
 	onComplete,
+	footer,
 }: SimpleForwardingProps) => {
 	const insets = useSafeAreaInsets();
 
@@ -34,52 +43,53 @@ export const SimpleForwarding = ({
 		>
 			<ScrollView
 				className="flex-1"
-				contentContainerClassName="px-6 pt-6 pb-8"
+				contentContainerClassName="px-6 pt-2 pb-2"
 				showsVerticalScrollIndicator={false}
+				alwaysBounceVertical={false}
 			>
 				<View
 					className="items-center justify-center rounded-full self-start"
 					style={{
 						backgroundColor: mixColor(solenneColors.sage, 0.14),
-						height: 64,
-						width: 64,
+						height: 44,
+						width: 44,
 					}}
 				>
-					<Feather name="mail" size={28} color={solenneColors.sageDark} />
+					<Feather name="mail" size={20} color={solenneColors.sageDark} />
 				</View>
 
-				<Text className="text-sage-dark font-mono-medium text-[11px] tracking-[1.6px] uppercase mt-8">
+				<Text className="text-sage-dark font-mono-medium text-[11px] tracking-[1.6px] uppercase mt-4">
 					Forward to begin
 				</Text>
 				<Text
 					style={{
 						color: solenneColors.espresso,
 						fontFamily: fontFamilies.displayBold,
-						fontSize: 34,
-						letterSpacing: -0.6,
-						lineHeight: 40,
-						marginTop: 8,
+						fontSize: 28,
+						letterSpacing: -0.4,
+						lineHeight: 34,
+						marginTop: 6,
 					}}
 				>
 					{"Send Solenne\nyour first email."}
 				</Text>
-				<Text className="text-espresso-75 font-body text-[16px] leading-[24px] mt-4">
+				<Text className="text-espresso-75 font-body text-[15px] leading-[21px] mt-4">
 					Forward any school notice, fee, or invite to your Solenne address and
 					it pulls out the dates, deadlines, and to-dos for you.
 				</Text>
 
 				<View
-					className="rounded-2xl border p-5 mt-7"
+					className="rounded-2xl border p-4 mt-5"
 					style={{
 						borderColor: solenneColors.oat,
 						backgroundColor: solenneColors.surface,
 					}}
 				>
-					<Text className="font-mono-medium text-[10px] uppercase tracking-wider text-espresso-50 mb-2.5">
+					<Text className="font-mono-medium text-[10px] uppercase tracking-wider text-espresso-50 mb-1.5">
 						Your forwarding address
 					</Text>
 					<Text
-						className="font-mono text-[17px] text-espresso mb-4"
+						className="font-mono text-[16px] text-espresso mb-3"
 						numberOfLines={1}
 						adjustsFontSizeToFit
 					>
@@ -96,21 +106,21 @@ export const SimpleForwarding = ({
 					/>
 				</View>
 
-				<View className="mt-8 gap-4">
+				<View className="mt-5 gap-3">
 					{STEPS.map((text, index) => (
 						<View key={text} className="flex-row items-start gap-3.5">
 							<View
-								className="h-7 w-7 rounded-full items-center justify-center shrink-0"
+								className="h-6 w-6 rounded-full items-center justify-center shrink-0"
 								style={{ backgroundColor: mixColor(solenneColors.sage, 0.14) }}
 							>
 								<Text
-									className="font-mono-medium text-[12px]"
+									className="font-mono-medium text-[11px]"
 									style={{ color: solenneColors.sageDark }}
 								>
 									{index + 1}
 								</Text>
 							</View>
-							<Text className="flex-1 font-body text-[15px] leading-[22px] text-espresso-75 pt-0.5">
+							<Text className="flex-1 font-body text-[14px] leading-[20px] text-espresso-75 pt-0.5">
 								{text}
 							</Text>
 						</View>
@@ -118,28 +128,36 @@ export const SimpleForwarding = ({
 				</View>
 
 				<View
-					className="rounded-xl px-4 py-3.5 mt-8 flex-row items-start gap-2.5"
+					className="rounded-xl px-4 py-3 mt-5 gap-2"
 					style={{ backgroundColor: solenneColors.oatLight }}
 				>
-					<Feather
-						name="bookmark"
-						size={16}
-						color={solenneColors.espresso50}
-						style={{ marginTop: 2 }}
+					<View className="flex-row items-start gap-2.5">
+						<Feather
+							name="bookmark"
+							size={16}
+							color={solenneColors.espresso50}
+							style={{ marginTop: 1 }}
+						/>
+						<Text className="flex-1 font-body text-[13px] leading-[19px] text-espresso-75">
+							Save it as a contact called{" "}
+							<Text className="font-body-medium text-espresso">Solenne</Text> so
+							it autocompletes whenever you forward.
+						</Text>
+					</View>
+					<AddToContactsButton
+						forwardingAddress={forwardingAddress}
+						source="onboarding_simple"
 					/>
-					<Text className="flex-1 font-body text-[13px] leading-[19px] text-espresso-75">
-						Save it as a contact called{" "}
-						<Text className="font-body-medium text-espresso">Solenne</Text> so
-						it autocompletes whenever you forward.
-					</Text>
 				</View>
 			</ScrollView>
 
-			<View className="px-6 pt-3">
-				<Button onPress={onComplete} size="lg">
-					Continue
-				</Button>
-			</View>
+			{footer ?? (
+				<View className="px-6 pt-3">
+					<Button onPress={onComplete} size="lg">
+						Continue
+					</Button>
+				</View>
+			)}
 		</View>
 	);
 };

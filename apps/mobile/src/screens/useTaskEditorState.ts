@@ -14,6 +14,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert } from "react-native";
 import { KeyboardController } from "react-native-keyboard-controller";
+import { useApprovalPaywallGate } from "@/billing/useApprovalPaywallGate";
 import { usePlanningWriteGate } from "@/billing/usePlanningWriteGate";
 import { api } from "@/convex/api";
 import { trackEvent } from "@/lib/analytics";
@@ -75,6 +76,7 @@ export const useTaskEditorState = ({
 	);
 	const maybeRequestReview = useMobileRatingPrompt();
 	const { ensureCanWrite, handleWriteError } = usePlanningWriteGate();
+	const { runApproval } = useApprovalPaywallGate();
 
 	const [form, setForm] = useState<MobilePlanningFormState>(() => initialForm);
 	const [baselineForm, setBaselineForm] = useState<MobilePlanningFormState>(
@@ -485,20 +487,26 @@ export const useTaskEditorState = ({
 			const payload = buildEditablePlanningPayload(form);
 			setIsSaving(true);
 			resetMessages();
-			await updateCandidate({
-				candidateId: request.candidate._id,
-				itemType: payload.type,
-				title: payload.title,
-				actionability: payload.actionability,
-				summary: payload.summary,
-				location: payload.location,
-				kidId: payload.kidId,
-				allDay: payload.allDay,
-				startAt: payload.startAt,
-				endAt: payload.endAt,
-				dueAt: payload.dueAt,
-			});
-			await approveCandidate({ candidateId: request.candidate._id });
+			// The edit + approval pair runs through the approval paywall gate: for a
+			// never-trialed owner a billing rejection presents the trial paywall and
+			// retries the whole sequence once after purchase.
+			const outcome = await runApproval(async () => {
+				await updateCandidate({
+					candidateId: request.candidate._id,
+					itemType: payload.type,
+					title: payload.title,
+					actionability: payload.actionability,
+					summary: payload.summary,
+					location: payload.location,
+					kidId: payload.kidId,
+					allDay: payload.allDay,
+					startAt: payload.startAt,
+					endAt: payload.endAt,
+					dueAt: payload.dueAt,
+				});
+				await approveCandidate({ candidateId: request.candidate._id });
+			}, "approve_candidate");
+			if (outcome !== "completed") return;
 			trackEvent("inbox_candidate_approved", {
 				itemType: payload.type,
 			});

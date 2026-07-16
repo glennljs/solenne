@@ -86,4 +86,29 @@ describe("mobile CreateHouseholdForm", () => {
 			"Manual Name",
 		);
 	});
+
+	test("v2 with an SSO name hides the name field and prefills the household name", () => {
+		render(
+			<CreateHouseholdForm suggestedDisplayName="Alex Parent" variant="v2" />,
+		);
+
+		// "Your name" field is hidden — the SSO name backs the display name.
+		expect(screen.queryByPlaceholderText("Jane Smith")).toBeNull();
+		// Household name is prefilled from the first name.
+		expect(screen.getByPlaceholderText("The Smith Family")).toHaveProp(
+			"value",
+			"Alex's household",
+		);
+		expect(screen.getByText("Create my family inbox")).toBeTruthy();
+	});
+
+	test("v2 without an SSO name still shows both fields", () => {
+		render(<CreateHouseholdForm variant="v2" />);
+
+		expect(screen.getByPlaceholderText("Jane Smith")).toHaveProp("value", "");
+		expect(screen.getByPlaceholderText("The Smith Family")).toHaveProp(
+			"value",
+			"",
+		);
+	});
 });

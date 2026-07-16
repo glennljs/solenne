@@ -252,6 +252,8 @@ const notificationType = v.union(
 	// Legacy only. New review-alert emails are disabled in notifications.ts.
 	v.literal("reviewAlert"),
 	v.literal("ingestionReceipt"),
+	v.literal("previewReceipt"),
+	v.literal("onboardingRecovery"),
 	v.literal("assignmentAlert"),
 	v.literal("dueReminder"),
 	v.literal("weeklyDigest"),
@@ -313,6 +315,7 @@ const notificationMetadata = v.object({
 	itemTitle: v.optional(v.string()),
 	itemTitles: v.optional(v.array(v.string())),
 	messageSubjects: v.optional(v.array(v.string())),
+	outcome: v.optional(v.union(v.literal("noCandidates"), v.literal("failed"))),
 	recipientName: v.optional(v.string()),
 	reviewCount: v.optional(v.number()),
 	totalCount: v.optional(v.number()),
@@ -344,6 +347,8 @@ export default defineSchema({
 		productTourSkippedAt: v.optional(v.number()),
 		firstCandidateBannerSeenAt: v.optional(v.number()),
 		mobileIntroSeenAt: v.optional(v.number()),
+		// Latched at first mobile onboarding entry for brand-new users; undefined means legacy flow.
+		mobileOnboardingCohort: v.optional(v.literal("v2")),
 		activationChecklistDismissedAt: v.optional(v.number()),
 		mobileTipApproveSeenAt: v.optional(v.number()),
 		mobileTipCalendarSeenAt: v.optional(v.number()),
@@ -408,6 +413,13 @@ export default defineSchema({
 		emailProcessingCap: v.optional(usageCap),
 		imageProcessingCap: v.optional(usageCap),
 		aiUsageCap: v.optional(usageCap),
+		// Free pre-trial preview for v2-cohort creators. Attempts count cost-bearing
+		// extractions (max 3); succeededAt latches after the first run that persists
+		// at least one candidate; messageId points to the latest preview message and
+		// drives the onboarding waiting screen across retry attempts.
+		previewExtractionAttempts: v.optional(v.number()),
+		previewExtractionSucceededAt: v.optional(v.number()),
+		previewExtractionMessageId: v.optional(v.id("messages")),
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	}).index("by_createdBy", ["createdBy"]),
@@ -718,6 +730,7 @@ export default defineSchema({
 		usagePeriod: v.optional(v.string()),
 		usageReservedAt: v.optional(v.number()),
 		usageCountedAt: v.optional(v.number()),
+		previewExtraction: v.optional(v.boolean()),
 	})
 		.index("by_householdId", ["householdId"])
 		.index("by_householdId_and_status", ["householdId", "status"])

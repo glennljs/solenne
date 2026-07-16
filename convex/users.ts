@@ -246,6 +246,31 @@ export const markMobileIntroSeen = mutation({
 	},
 });
 
+// The client calls this on onboarding mount; only brand-new users latch into v2.
+export const enrollMobileOnboardingV2 = mutation({
+	args: {},
+	returns: v.null(),
+	handler: async (ctx) => {
+		const { userId } = await requireUser(ctx);
+		const user = await ctx.db.get(userId);
+		if (
+			!user ||
+			user.mobileOnboardingCohort !== undefined ||
+			user.mobileIntroSeenAt !== undefined ||
+			user.mobileOnboardingCompletedAt !== undefined
+		) {
+			return null;
+		}
+		const [membership] = await ctx.db
+			.query("householdMembers")
+			.withIndex("by_userId", (q) => q.eq("userId", userId))
+			.take(1);
+		if (membership) return null;
+		await ctx.db.patch(userId, { mobileOnboardingCohort: "v2" });
+		return null;
+	},
+});
+
 export const markOnboardingPaywallSeen = mutation({
 	args: {},
 	returns: v.null(),

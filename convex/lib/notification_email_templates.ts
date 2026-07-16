@@ -272,6 +272,49 @@ export function renderNotificationEmail(
 		});
 	}
 
+	if (args.event.type === "previewReceipt") {
+		const subjectLine = metadata.messageSubjects?.[0] ?? "your forwarded email";
+		const noCandidates = metadata.outcome === "noCandidates";
+		const subject = noCandidates
+			? "We read your email — nothing to add yet"
+			: "We hit a snag with your email";
+		const intro = noCandidates
+			? `We read “${subjectLine}” and found no dates, deadlines, or to-dos to add yet.`
+			: `Something went wrong while processing “${subjectLine}”.`;
+		return buildEmail({
+			subject,
+			preheader: intro,
+			blocks: [
+				{ kind: "p", text: greeting },
+				{ kind: "p", text: intro },
+				{
+					kind: "p",
+					text: noCandidates
+						? "Try forwarding a permission slip, fee notice, or event invite."
+						: "Please try forwarding it again.",
+				},
+				{ kind: "p", text: signoff },
+				{ kind: "settings", url: preferencesUrl },
+			],
+		});
+	}
+
+	if (args.event.type === "onboardingRecovery") {
+		const forwardingAddress = metadata.forwardingAddress ?? "your family inbox";
+		const intro = `Your family inbox is ready. Forward any school notice, fee, or invite to ${forwardingAddress} and Solenne pulls out the dates, deadlines, and to-dos.`;
+		return buildEmail({
+			subject: "Forward one email — Solenne does the rest",
+			preheader: "Your family inbox is ready.",
+			blocks: [
+				{ kind: "p", text: greeting },
+				{ kind: "p", text: intro },
+				{ kind: "link", label: "Open Solenne", url: appUrl },
+				{ kind: "p", text: signoff },
+				{ kind: "settings", url: preferencesUrl },
+			],
+		});
+	}
+
 	if (args.event.type === "assignmentAlert") {
 		const rows = cleanRows(args.itemRows ?? []);
 		const primary = rows[0];

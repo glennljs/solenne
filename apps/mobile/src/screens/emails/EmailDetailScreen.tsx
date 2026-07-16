@@ -5,6 +5,7 @@ import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 
+import { useApprovalPaywallGate } from "@/billing/useApprovalPaywallGate";
 import { usePlanningWriteGate } from "@/billing/usePlanningWriteGate";
 import { api } from "@/convex/api";
 import { fontFamilies } from "@/design/fonts";
@@ -48,6 +49,7 @@ export const EmailDetailScreen = ({
 	const dismissCandidate = useMutation(api.ingestion.dismissCandidate);
 	const { openCandidateTask, openItemTask } = useTaskNavigator();
 	const { ensureCanWrite, handleWriteError } = usePlanningWriteGate();
+	const { runApproval } = useApprovalPaywallGate();
 	const maybeRequestReview = useMobileRatingPrompt();
 	const [inflightCandidateId, setInflightCandidateId] =
 		useState<Id<"extractionCandidates"> | null>(null);
@@ -253,16 +255,20 @@ export const EmailDetailScreen = ({
 				}
 				onApproveCandidate={(candidateId) => {
 					if (inflightCandidateId) return;
-					if (!ensureCanWrite("approve_candidate")) return;
 					setCandidateError(null);
 					setInflightCandidateId(candidateId);
-					void approveCandidate({ candidateId })
-						.then(() => {
+					// Billing gating (blocked prompt, or the trial paywall for
+					// never-trialed owners) is handled inside runApproval.
+					void runApproval(
+						() => approveCandidate({ candidateId }),
+						"approve_candidate",
+					)
+						.then((outcome) => {
+							if (outcome !== "completed") return;
 							hapticSuccess();
 							void maybeRequestReview();
 						})
 						.catch((error) => {
-							if (handleWriteError(error, "approve_candidate")) return;
 							setCandidateError(
 								error instanceof Error
 									? error.message

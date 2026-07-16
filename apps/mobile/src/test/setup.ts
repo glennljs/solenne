@@ -30,6 +30,12 @@ jest.mock("expo-web-browser", () => ({
 	openBrowserAsync: jest.fn(() => Promise.resolve({ type: "opened" })),
 }));
 
+jest.mock("expo-contacts", () => ({
+	Contact: {
+		presentCreateForm: jest.fn(() => Promise.resolve(true)),
+	},
+}));
+
 jest.mock("react-native-purchases", () => ({
 	__esModule: true,
 	default: {

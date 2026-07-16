@@ -359,6 +359,115 @@ describe("getMobileOnboardingState step machine", () => {
 			return householdId;
 		});
 
+	test("enrollMobileOnboardingV2 latches only brand-new users and is idempotent", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_300_000_000;
+		const brandNewUserId = await seedBareUser(t, now);
+		const introSeenUserId = await t.run(async (ctx) =>
+			ctx.db.insert("users", {
+				name: "Intro Seen",
+				tokenIdentifier: `test|intro-seen-${now}`,
+				mobileIntroSeenAt: now,
+				createdAt: now,
+				updatedAt: now,
+			}),
+		);
+		const memberUserId = await seedBareUser(t, now + 1);
+		await seedHouseholdForUser(t, memberUserId, now + 1);
+
+		const brandNewUser = t.withIdentity(asUserIdentity(brandNewUserId));
+		await brandNewUser.mutation(api.users.enrollMobileOnboardingV2, {});
+		await brandNewUser.mutation(api.users.enrollMobileOnboardingV2, {});
+		await t
+			.withIdentity(asUserIdentity(introSeenUserId))
+			.mutation(api.users.enrollMobileOnboardingV2, {});
+		await t
+			.withIdentity(asUserIdentity(memberUserId))
+			.mutation(api.users.enrollMobileOnboardingV2, {});
+
+		await t.run(async (ctx) => {
+			expect((await ctx.db.get(brandNewUserId))?.mobileOnboardingCohort).toBe(
+				"v2",
+			);
+			expect(
+				(await ctx.db.get(introSeenUserId))?.mobileOnboardingCohort,
+			).toBeUndefined();
+			expect(
+				(await ctx.db.get(memberUserId))?.mobileOnboardingCohort,
+			).toBeUndefined();
+		});
+	});
+
+	test("returns v2 household state without intro for a user with no household", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_300_000_000;
+		const userId = await seedBareUser(t, now);
+		await t.run(async (ctx) => {
+			await ctx.db.patch(userId, { mobileOnboardingCohort: "v2" });
+		});
+
+		expect(
+			await t
+				.withIdentity(asUserIdentity(userId))
+				.query(api.onboarding.getMobileOnboardingState, {}),
+		).toMatchObject({
+			step: "household",
+			suggestedName: "New User",
+			cohort: "v2",
+		});
+	});
+
+	test("returns v2 forwarding state for a creator with forwarding pending", async () => {
+		const t = convexTest(schema, modules);
+		const now = 1_712_300_000_000;
+		const userId = await seedBareUser(t, now);
+		await t.run(async (ctx) => {
+			await ctx.db.patch(userId, { mobileOnboardingCohort: "v2" });
+		});
+		await seedHouseholdForUser(t, userId, now);
+
+		expect(
+			await t
+				.withIdentity(asUserIdentity(userId))
+				.query(api.onboarding.getMobileOnboardingState, {}),
+		).toMatchObject({ step: "forwarding", cohort: "v2" });
+	});
+
+	test("v2 skips notifications and the enforced paywall after forwarding", async () => {
+		vi.stubEnv("ENFORCE_BILLING", "true");
+		const t = convexTest(schema, modules);
+		const now = 1_712_300_000_000;
+		const userId = await seedBareUser(t, now);
+		const asUser = t.withIdentity(asUserIdentity(userId));
+		await t.run(async (ctx) => {
+			await ctx.db.patch(userId, { mobileOnboardingCohort: "v2" });
+		});
+		await seedHouseholdForUser(t, userId, now);
+		await asUser.mutation(api.onboarding.completeForwardingFilterStep, {
+			outcome: "confirmed",
+		});
+
+		await t.run(async (ctx) => {
+			expect((await ctx.db.get(userId))?.mobilePushPromptedAt).toBeUndefined();
+		});
+		expect(
+			(await asUser.query(api.onboarding.getMobileOnboardingState, {})).step,
+		).toBe("complete");
+	});
+
+	test("keeps a cohort-less user on the legacy intro step", async () => {
+		const t = convexTest(schema, modules);
+		const userId = await seedBareUser(t, 1_712_300_000_000);
+
+		expect(
+			(
+				await t
+					.withIdentity(asUserIdentity(userId))
+					.query(api.onboarding.getMobileOnboardingState, {})
+			).step,
+		).toBe("intro");
+	});
+
 	test("walks a creator through intro -> household -> forwarding -> notifications -> complete", async () => {
 		const t = convexTest(schema, modules);
 		const now = 1_712_300_000_000;

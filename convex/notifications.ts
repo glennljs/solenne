@@ -18,6 +18,8 @@ import {
 	type QueryCtx,
 	query,
 } from "./_generated/server";
+import { isOnboardingRecoveryEmailEnabled } from "./billing";
+import { FORWARDING_SOURCE_KIND } from "./forwarding";
 import { normalizeActionability } from "./lib/actionability";
 import {
 	getGlennEmail,
@@ -41,6 +43,8 @@ const notificationType = v.union(
 	v.literal("welcome"),
 	v.literal("inviteAccepted"),
 	v.literal("ingestionReceipt"),
+	v.literal("previewReceipt"),
+	v.literal("onboardingRecovery"),
 	v.literal("assignmentAlert"),
 	v.literal("dueReminder"),
 	v.literal("weeklyDigest"),
@@ -68,6 +72,7 @@ const notificationMetadata = v.object({
 	itemTitle: v.optional(v.string()),
 	itemTitles: v.optional(v.array(v.string())),
 	messageSubjects: v.optional(v.array(v.string())),
+	outcome: v.optional(v.union(v.literal("noCandidates"), v.literal("failed"))),
 	recipientName: v.optional(v.string()),
 	reviewCount: v.optional(v.number()),
 	totalCount: v.optional(v.number()),
@@ -508,7 +513,11 @@ async function pushAllowedByPrefs(
 	if (event.type === "testPush") return true;
 	if (event.transactional) return true;
 	if (event.type === "dueReminder") return prefs.dueSoonEnabled;
-	if (event.type === "ingestionReceipt") {
+	if (
+		event.type === "ingestionReceipt" ||
+		event.type === "previewReceipt" ||
+		event.type === "onboardingRecovery"
+	) {
 		return prefs.ingestionReceiptEnabled ?? true;
 	}
 	if (event.type === "assignmentAlert") {
@@ -543,7 +552,11 @@ async function emailAllowedByPrefs(
 	if (!prefs.emailEnabled) return false;
 	if (event.type === "weeklyDigest") return prefs.digestEnabled;
 	if (event.type === "dueReminder") return prefs.dueSoonEnabled;
-	if (event.type === "ingestionReceipt") {
+	if (
+		event.type === "ingestionReceipt" ||
+		event.type === "previewReceipt" ||
+		event.type === "onboardingRecovery"
+	) {
 		return prefs.ingestionReceiptEnabled ?? true;
 	}
 	if (event.type === "assignmentAlert") {
@@ -564,6 +577,8 @@ async function resolveRecipients(
 		event.type === "welcome" ||
 		event.type === "weeklyDigest" ||
 		event.type === "ingestionReceipt" ||
+		event.type === "previewReceipt" ||
+		event.type === "onboardingRecovery" ||
 		event.type === "testPush"
 	) {
 		return event.userId
@@ -948,6 +963,39 @@ export const enqueue = internalMutation({
 	},
 	returns: v.id("notificationEvents"),
 	handler: async (ctx, args) => await enqueueNotification(ctx, args),
+});
+
+export const sendOnboardingRecoveryEmail = internalMutation({
+	args: { householdId: v.id("households"), userId: v.id("users") },
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		if (!isOnboardingRecoveryEmailEnabled()) return null;
+		const household = await ctx.db.get(args.householdId);
+		if (!household || household.createdBy !== args.userId) return null;
+		const source = await ctx.db
+			.query("sources")
+			.withIndex("by_householdId_and_kind", (q) =>
+				q
+					.eq("householdId", args.householdId)
+					.eq("kind", FORWARDING_SOURCE_KIND),
+			)
+			.unique();
+		if (!source?.forwardingAddress || source.lastReceivedAt !== undefined) {
+			return null;
+		}
+		await enqueueNotification(ctx, {
+			type: "onboardingRecovery",
+			idempotencyKey: `onboardingRecovery:${args.householdId}`,
+			householdId: args.householdId,
+			userId: args.userId,
+			metadata: {
+				householdName: household.name,
+				forwardingAddress: source.forwardingAddress,
+			},
+		});
+		await ctx.runMutation(internal.notifications.flushEmailQueue, { limit: 5 });
+		return null;
+	},
 });
 
 export const flushEmailQueue = internalMutation({

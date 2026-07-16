@@ -79,6 +79,14 @@ export const createHousehold = mutation({
 				householdName: args.name.trim() || args.name,
 			},
 		);
+		const creator = await ctx.db.get(userId);
+		if (creator?.mobileOnboardingCohort === "v2") {
+			await ctx.scheduler.runAfter(
+				24 * 60 * 60 * 1000,
+				internal.notifications.sendOnboardingRecoveryEmail,
+				{ householdId, userId },
+			);
+		}
 		await ctx.runMutation(internal.notifications.enqueue, {
 			type: "welcome",
 			idempotencyKey: `welcome:${householdId}:${userId}`,

@@ -445,7 +445,10 @@ export const processMessageExtraction = internalAction({
 			});
 			return null;
 		}
-		if (isBillingEnforcementEnabled()) {
+		// Preview extractions run for households that are not yet entitled — that
+		// is their entire point — so they bypass the canProcessLlm gate. Cost is
+		// bounded by the preview attempt counter in tryReservePreviewExtraction.
+		if (isBillingEnforcementEnabled() && !message.previewExtraction) {
 			const access = await ctx.runQuery(
 				internal.billing.getAccessForHousehold,
 				{ householdId: message.householdId },

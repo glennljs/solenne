@@ -1,15 +1,22 @@
 import { Feather } from "@expo/vector-icons";
 import { useMutation } from "convex/react";
 import { useRouter } from "expo-router";
-import { useEffect, useMemo, useRef } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { api } from "@/convex/api";
 import { mixColor, solenneColors } from "@/design/tokens";
 import { trackEvent } from "@/lib/analytics";
+import { registerPushNotifications } from "@/notifications/registerPushNotifications";
 import { CopyTextButton } from "@/screens/CopyTextButton";
 
-export type ChecklistStepKey = "first_email" | "first_approval" | "invite";
+import type { NotificationsChecklistStep } from "./inboxUtils";
+
+export type ChecklistStepKey =
+	| "first_email"
+	| "first_approval"
+	| "notifications"
+	| "invite";
 
 type ChecklistStep = {
 	key: ChecklistStepKey;
@@ -24,6 +31,12 @@ type ActivationChecklistProps = {
 	hasApprovedItem: boolean;
 	hasHouseholdPartner: boolean;
 	/**
+	 * When provided, renders the "Turn on notifications" step. Omitted for
+	 * users outside the contextual re-ask audience (see
+	 * getNotificationsChecklistStep), whose checklist keeps three steps.
+	 */
+	notificationsStep?: NotificationsChecklistStep;
+	/**
 	 * When provided, renders the dismiss control and persists the dismissal.
 	 * Omitted when the checklist is shown from a place it can always be
 	 * revisited (e.g. Settings), where dismissing makes no sense.
@@ -36,10 +49,17 @@ export const ActivationChecklist = ({
 	hasReceivedEmail,
 	hasApprovedItem,
 	hasHouseholdPartner,
+	notificationsStep,
 	onDismiss,
 }: ActivationChecklistProps) => {
 	const router = useRouter();
 	const dismiss = useMutation(api.users.dismissActivationChecklist);
+	const registerPushDevice = useMutation(api.notifications.registerPushDevice);
+	const updatePrefs = useMutation(api.notifications.updateCurrentPreferences);
+	const markPushPrompted = useMutation(
+		api.notifications.markPushPermissionPrompted,
+	);
+	const [isEnablingNotifications, setIsEnablingNotifications] = useState(false);
 
 	const steps = useMemo<ChecklistStep[]>(
 		() => [
@@ -55,6 +75,16 @@ export const ActivationChecklist = ({
 				hint: "Solenne suggests; you decide.",
 				done: hasApprovedItem,
 			},
+			...(notificationsStep
+				? [
+						{
+							key: "notifications" as const,
+							label: "Turn on notifications",
+							hint: "Get a ping when Solenne finds something new.",
+							done: notificationsStep.done,
+						},
+					]
+				: []),
 			{
 				key: "invite",
 				label: "Invite your partner",
@@ -62,8 +92,31 @@ export const ActivationChecklist = ({
 				done: hasHouseholdPartner,
 			},
 		],
-		[hasApprovedItem, hasHouseholdPartner, hasReceivedEmail],
+		[hasApprovedItem, hasHouseholdPartner, hasReceivedEmail, notificationsStep],
 	);
+
+	// Mirrors the onboarding NotificationsPrompt enable flow: whatever the OS
+	// prompt outcome, markPushPermissionPrompted latches the step done so the
+	// user is never trapped on a step they can only finish in iOS Settings.
+	const handleEnableNotifications = async () => {
+		if (isEnablingNotifications) return;
+		setIsEnablingNotifications(true);
+		try {
+			const result = await registerPushNotifications(registerPushDevice);
+			await markPushPrompted({});
+			if (result.status === "registered") {
+				await updatePrefs({ pushEnabled: true });
+			}
+			trackEvent("notifications_onboarding_enabled", { source: "checklist" });
+		} catch (error) {
+			await markPushPrompted({}).catch(() => {});
+			console.warn("Push notification checklist step failed", {
+				error: error instanceof Error ? error.message : String(error),
+			});
+		} finally {
+			setIsEnablingNotifications(false);
+		}
+	};
 
 	const completedCount = steps.filter((step) => step.done).length;
 	const total = steps.length;
@@ -137,6 +190,10 @@ export const ActivationChecklist = ({
 						step={step}
 						forwardingAddress={forwardingAddress}
 						onInvitePress={() => router.push("/settings/household")}
+						onNotificationsPress={() => {
+							void handleEnableNotifications();
+						}}
+						isEnablingNotifications={isEnablingNotifications}
 					/>
 				))}
 			</View>
@@ -148,12 +205,16 @@ type ChecklistRowProps = {
 	step: ChecklistStep;
 	forwardingAddress?: string;
 	onInvitePress: () => void;
+	onNotificationsPress: () => void;
+	isEnablingNotifications: boolean;
 };
 
 const ChecklistRow = ({
 	step,
 	forwardingAddress,
 	onInvitePress,
+	onNotificationsPress,
+	isEnablingNotifications,
 }: ChecklistRowProps) => {
 	const labelColor = step.done
 		? solenneColors.espresso50
@@ -177,6 +238,27 @@ const ChecklistRow = ({
 						});
 					}}
 				/>
+			);
+		}
+		if (step.key === "notifications") {
+			return (
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel="Turn on notifications"
+					disabled={isEnablingNotifications}
+					onPress={onNotificationsPress}
+					className="items-center rounded-full flex-row gap-[6px] px-3 py-[6px]"
+					style={{ backgroundColor: mixColor(solenneColors.sage, 0.12) }}
+				>
+					{isEnablingNotifications ? (
+						<ActivityIndicator size={13} color={solenneColors.sageDark} />
+					) : (
+						<Feather name="bell" size={13} color={solenneColors.sageDark} />
+					)}
+					<Text className="text-sage-dark font-body-medium text-[12px] leading-[16px]">
+						Turn on
+					</Text>
+				</Pressable>
 			);
 		}
 		if (step.key === "invite") {

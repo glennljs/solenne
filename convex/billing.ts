@@ -224,6 +224,10 @@ export function isBillingEnforcementEnabled(): boolean {
 	return env.ENFORCE_BILLING === "true";
 }
 
+export function isOnboardingRecoveryEmailEnabled(): boolean {
+	return env.ONBOARDING_RECOVERY_EMAIL_ENABLED === "true";
+}
+
 function isActiveBillingStatus(status: BillingStatus): boolean {
 	return status === "trialing" || status === "active" || status === "in_grace";
 }
@@ -467,6 +471,57 @@ export async function getHouseholdBillingAccess(
 		nowTs,
 	});
 }
+
+export const tryReservePreviewExtraction = internalMutation({
+	args: {
+		householdId: v.id("households"),
+		sourceId: v.id("sources"),
+		externalMessageId: v.string(),
+	},
+	returns: v.object({ reserved: v.boolean() }),
+	handler: async (ctx, args) => {
+		const household = await ctx.db.get(args.householdId);
+		if (!household) return { reserved: false };
+
+		// Webhook redeliveries re-run the inbound pipeline for a message that was
+		// already stored. Re-issue the original decision without consuming another
+		// attempt: a previously previewed message stays previewed, a previously
+		// withheld one stays withheld.
+		const existingMessage = await ctx.db
+			.query("messages")
+			.withIndex("by_sourceId_and_externalMessageId", (q) =>
+				q
+					.eq("sourceId", args.sourceId)
+					.eq("externalMessageId", args.externalMessageId),
+			)
+			.unique();
+		if (existingMessage) {
+			return { reserved: existingMessage.previewExtraction === true };
+		}
+
+		const access = await getHouseholdBillingAccess(ctx, args.householdId);
+		if (access.entitlementActive || access.status !== "none") {
+			return { reserved: false };
+		}
+
+		const creator = await ctx.db.get(household.createdBy);
+		if (creator?.mobileOnboardingCohort !== "v2") {
+			return { reserved: false };
+		}
+
+		// The preview allows three cost-bearing attempts. Its success latch is set
+		// at extraction completion in ingestion.ts after candidates are persisted.
+		const attempts = household.previewExtractionAttempts ?? 0;
+		if (household.previewExtractionSucceededAt !== undefined || attempts >= 3) {
+			return { reserved: false };
+		}
+
+		await ctx.db.patch(household._id, {
+			previewExtractionAttempts: attempts + 1,
+		});
+		return { reserved: true };
+	},
+});
 
 async function upsertAccessRow(
 	ctx: MutationCtx,

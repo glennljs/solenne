@@ -20,7 +20,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "life.solenne.mobile",
-      "buildNumber": "38",
+      "buildNumber": "40",
       "associatedDomains": [
         "applinks:app.solenne.life"
       ],

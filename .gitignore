@@ -28,21 +28,26 @@ evals/email/cache
 *.sw?
 
 .env
-.env.local
-.env.production
+.env.*
+!.env.example
+
+# Local signing keys and credentials
+*.p8
+*.p12
+*.pem
+*.key
+*.jks
+*.keystore
+*.mobileprovision
+credentials.json
+keys/
 
 apps/mobile/.expo/
 apps/mobile/ios
 apps/mobile/android
 apps/mobile/build
 
-apps/mobile/AppstoreConnectApiKey.p8
-
 coverage/
-
-.DS_Store
 
 screenshot-studio
 seo-audit-solenne
-
-keys/
